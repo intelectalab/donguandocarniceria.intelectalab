@@ -60,7 +60,7 @@ export default function CostoPersonal() {
         <FiltroSelect etiqueta="Marca" value={marca} onChange={setMarca} todos="todas" options={(op?.marcas ?? []).map((m) => ({ value: m.id, label: m.name }))} />
       </div>
       {datos && !datos.planilla_importada && <Alert tone="warn">La planilla de {datos.nombre} aún no se importa: el monto es una estimación con las condiciones de pago.</Alert>}
-      {datos?.planilla_importada && <Alert tone="ok">Planilla importada el {fecha(datos.planilla_importada)}.</Alert>}
+                 {datos?.planilla_importada && <Alert tone="ok">Planilla importada el {fecha((datos.planilla_importada as any)?.fecha ?? datos.planilla_importada)}.</Alert>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Costo de personal" valor={t ? soles(t.total) : undefined} detalle={datos ? `hasta el ${fecha(datos.hasta)}` : ""} destacada />
         <Cifra titulo="Planilla" valor={t ? soles(t.planilla) : undefined} detalle={datos?.planilla_importada ? "importada" : "estimada"} />
