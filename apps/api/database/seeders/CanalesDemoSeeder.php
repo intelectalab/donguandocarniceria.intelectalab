@@ -6,7 +6,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * CON, B2B y CMP · ajustes de la demo sobre los datos del prototipo (data/prototipo-canales.json.gz).
+ * CSG, B2B y CMP · ajustes de la demo sobre los datos del prototipo (data/prototipo-canales.json.gz).
  * - Los usuarios con cuenta del portal quedan como usuarios de cliente (user_type B2B_CUSTOMER) y ligados a su cliente.
  * - Los clientes sin código de referido reciben uno (CMP-10).
  */

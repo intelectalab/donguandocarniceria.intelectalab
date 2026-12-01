@@ -10,14 +10,14 @@ use App\Modulos\Canales\Soporte as S;
 use App\Modulos\Cmp\Services\Audiencia;
 use App\Modulos\Cmp\Services\Campanas;
 use App\Modulos\Cmp\Services\Puntos;
-use App\Modulos\Con\Services\LiquidacionesService;
-use App\Modulos\Con\Services\VisitasService;
+use App\Modulos\Csg\Services\LiquidacionesService;
+use App\Modulos\Csg\Services\VisitasService;
 use App\Support\TenantContext;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Tareas diarias de CON, B2B y CMP, por empresa y solo si el módulo está prendido. Programadas en routes/console.php.
+ * Tareas diarias de CSG, B2B y CMP, por empresa y solo si el módulo está prendido. Programadas en routes/console.php.
  * Todas son idempotentes: correrlas dos veces el mismo día no duplica visitas, avisos, recordatorios, puntos ni pedidos.
  *   canales:diario con   → plan de visitas de la semana, visitas urgentes por lotes retirados, liquidaciones por vencer.
  *   canales:diario b2b   → bloqueo y desbloqueo automático por vencido, recordatorios de cobranza, promesas, reclamos sin respuesta.
@@ -26,14 +26,14 @@ use Illuminate\Support\Facades\DB;
  */
 class CanalesDiario extends Command
 {
-    protected $signature = 'canales:diario {modulo : con, b2b, cmp o corrida} {--fecha= : Fecha (AAAA-MM-DD), por defecto hoy en Lima} {--forzar : La corrida se ejecuta aunque no sea su hora}';
+    protected $signature = 'canales:diario {modulo : csg, b2b, cmp o corrida} {--fecha= : Fecha (AAAA-MM-DD), por defecto hoy en Lima} {--forzar : La corrida se ejecuta aunque no sea su hora}';
 
     protected $description = 'Tareas diarias de consignación, clientes empresariales y campañas';
 
     public function handle(): int
     {
         $m = strtolower($this->argument('modulo'));
-        $codigo = ['con' => 'CON', 'b2b' => 'B2B', 'cmp' => 'CMP', 'corrida' => 'B2B'][$m] ?? null;
+        $codigo = ['csg' => 'CSG', 'b2b' => 'B2B', 'cmp' => 'CMP', 'corrida' => 'B2B'][$m] ?? null;
         if (! $codigo) {
             $this->error('Módulo desconocido: usa con, b2b, cmp o corrida.');
 
@@ -47,7 +47,7 @@ class CanalesDiario extends Command
                 continue;
             }
             $this->info($tenant['name'].': '.match ($m) {
-                'con' => $this->con($f),
+                'csg' => $this->csg($f),
                 'b2b' => $this->b2b($f),
                 'cmp' => $this->cmp($f),
                 'corrida' => $this->corrida($f),
@@ -58,7 +58,7 @@ class CanalesDiario extends Command
         return self::SUCCESS;
     }
 
-    private function con(?string $f): string
+    private function csg(?string $f): string
     {
         if (! class_exists(VisitasService::class) || ! class_exists(LiquidacionesService::class)) {
             return 'Módulo CON no instalado.';

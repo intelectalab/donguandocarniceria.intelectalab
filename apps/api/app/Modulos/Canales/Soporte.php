@@ -11,24 +11,24 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Ayudas comunes de los módulos del bloque «Nuevos canales» (CON, B2B y CMP): fechas en Lima, cifras
+ * Ayudas comunes de los módulos del bloque «Nuevos canales» (CSG, B2B y CMP): fechas en Lima, cifras
  * como texto, numeración, avisos y la traducción de las restricciones de la base a reglas de la spec.
  */
 final class Soporte
 {
     /** Restricción de la base => [regla, mensaje para la persona]. */
     private const RESTRICCIONES = [
-        'consignment_contracts_sin_traslape' => ['RN-CON-03', 'El punto ya tiene un contrato activo en esas fechas: las vigencias no se traslapan.'],
-        'consignment_deliveries_gre' => ['RN-CON-07', 'Una entrega despachada lleva la serie y el número de su guía de remisión.'],
-        'cvc_vendido' => ['RN-CON-12', 'Las cantidades del conteo no cuadran con el stock teórico.'],
-        'cel_baja_con_motivo' => ['RN-CON-23', 'Dar de baja un equipo exige motivo.'],
-        'cvp_equipo_con_temperatura' => ['RN-CON-14', 'La foto del equipo lleva la lectura de temperatura.'],
-        'consignment_margin_tiers_contract_id_from_amount_unique' => ['RN-CON-21', 'Los tramos de un contrato no repiten su monto inicial.'],
-        'consignment_visits_una_por_dia' => ['RN-CON-08', 'El punto ya tiene una visita ese día.'],
-        'consignment_points_customer_id_unique' => ['RN-CON-01', 'Ese cliente ya es un punto de consignación.'],
-        'consignment_points_warehouse_id_unique' => ['RN-CON-02', 'Ese almacén ya es de otro punto: un almacén no se comparte.'],
-        'consignment_contracts_tenant_id_number_unique' => ['RN-CON-03', 'Ya existe un contrato con ese número.'],
-        'consignment_equipment_loans_tenant_id_asset_code_unique' => ['RN-CON-23', 'Ya existe un equipo prestado con ese código.'],
+        'consignment_contracts_sin_traslape' => ['RN-CSG-03', 'El punto ya tiene un contrato activo en esas fechas: las vigencias no se traslapan.'],
+        'consignment_deliveries_gre' => ['RN-CSG-07', 'Una entrega despachada lleva la serie y el número de su guía de remisión.'],
+        'cvc_vendido' => ['RN-CSG-12', 'Las cantidades del conteo no cuadran con el stock teórico.'],
+        'cel_baja_con_motivo' => ['RN-CSG-23', 'Dar de baja un equipo exige motivo.'],
+        'cvp_equipo_con_temperatura' => ['RN-CSG-14', 'La foto del equipo lleva la lectura de temperatura.'],
+        'consignment_margin_tiers_contract_id_from_amount_unique' => ['RN-CSG-21', 'Los tramos de un contrato no repiten su monto inicial.'],
+        'consignment_visits_una_por_dia' => ['RN-CSG-08', 'El punto ya tiene una visita ese día.'],
+        'consignment_points_customer_id_unique' => ['RN-CSG-01', 'Ese cliente ya es un punto de consignación.'],
+        'consignment_points_warehouse_id_unique' => ['RN-CSG-02', 'Ese almacén ya es de otro punto: un almacén no se comparte.'],
+        'consignment_contracts_tenant_id_number_unique' => ['RN-CSG-03', 'Ya existe un contrato con ese número.'],
+        'consignment_equipment_loans_tenant_id_asset_code_unique' => ['RN-CSG-23', 'Ya existe un equipo prestado con ese código.'],
         'customer_prices_sin_traslape' => ['RN-B2B-06', 'Ya hay un precio para esa presentación en esas fechas: las vigencias no se traslapan.'],
         'credit_exceptions_otra_persona' => ['RN-B2B-05', 'Quien solicita la excepción no la aprueba.'],
         'recurring_order_runs_recurring_order_id_delivery_date_unique' => ['RN-B2B-09', 'Ya hay una corrida para esa programación y fecha.'],
