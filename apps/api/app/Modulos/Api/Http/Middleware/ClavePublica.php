@@ -79,8 +79,8 @@ final class ClavePublica
         if (RateLimiter::tooManyAttempts($balde, $porMinuto)) {
             return $this->error($id, 429, 'RN-API-09', "Superaste las {$porMinuto} llamadas por minuto de la clave.", ['Retry-After' => (string) RateLimiter::availableIn($balde)]);
         }
-        $porDia = Params::get('api_calls_per_day');
-        if ($porDia !== null && (int) $porDia > 0 && Uso::delDia($k->environment) >= (int) $porDia) {
+        $porDia = Uso::limiteDiario($k->environment);
+        if ($porDia !== null && Uso::delDia($k->environment) >= $porDia) {
             $manana = now('America/Lima')->addDay()->startOfDay();
 
             return $this->error($id, 429, 'RN-API-09', 'Llegaste al límite de '.number_format((int) $porDia, 0, ',', ' ').' llamadas del día de tu empresa.',

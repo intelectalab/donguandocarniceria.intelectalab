@@ -16,7 +16,8 @@ final class Complementos
 {
     public const ESTADOS = ['DRAFT' => 'Borrador', 'PUBLISHED' => 'Publicado', 'RETIRED' => 'Retirado'];
 
-    public const LIMITES = ['users' => 'usuarios', 'brands' => 'marcas', 'sites' => 'locales'];
+    public const LIMITES = ['users' => 'usuarios', 'companies' => 'empresas (RUC)', 'sites' => 'locales', 'brands' => 'marcas', 'orders_month' => 'pedidos del mes',
+        'whatsapp' => 'números de WhatsApp', 'tel_minutes' => 'minutos de telefonía', 'api_calls_day' => 'llamadas de API del día', 'storage_gb' => 'GB de almacenamiento'];
 
     public static function lista(): array
     {

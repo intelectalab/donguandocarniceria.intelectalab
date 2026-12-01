@@ -423,7 +423,7 @@ final class Documentacion
         if (RateLimiter::tooManyAttempts($balde, $porMinuto)) {
             return self::registrarYResponder($k, 429, ['code' => 'RN-API-09', 'message' => "Superaste las {$porMinuto} llamadas por minuto de la clave."], $reqId, $inicio, $metodo, $soloRuta, $qs, $ip, $idem, $cuerpo, ['Retry-After' => (string) RateLimiter::availableIn($balde)]);
         }
-        $porDia = Params::get('api_calls_per_day');
+        $porDia = Uso::limiteDiario($k->environment);
         if ($porDia !== null && (int) $porDia > 0 && Uso::delDia($k->environment) >= (int) $porDia) {
             return self::registrarYResponder($k, 429, ['code' => 'RN-API-09', 'message' => 'Llegaste al límite de '.number_format((int) $porDia, 0, ',', ' ').' llamadas del día de tu empresa.'], $reqId, $inicio, $metodo, $soloRuta, $qs, $ip, $idem, $cuerpo, ['Retry-After' => '3600']);
         }

@@ -36,7 +36,11 @@ class EmpresaController extends Controller
 
     public function store(Request $request)
     {
-        $empresa = Company::create($this->validar($request));
+        $datos = $this->validar($request);
+        if (($datos['status'] ?? 'ACTIVE') === 'ACTIVE') {
+            \App\Modulos\Sus\Services\Suscripcion::exigirLimite('companies'); // RN-SUS-06: empresas (RUC) del plan
+        }
+        $empresa = Company::create($datos);
 
         return response()->json($empresa->fresh(), 201);
     }

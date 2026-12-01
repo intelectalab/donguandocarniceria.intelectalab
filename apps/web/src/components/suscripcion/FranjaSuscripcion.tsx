@@ -5,7 +5,7 @@ import { AlertTriangle, CalendarClock, Lock } from "lucide-react";
 import { fecha, soles } from "@/lib/formato";
 
 export type AvisoSuscripcion = {
-  status: string; deuda: number; dias: number; solo_lectura_desde: string | null; trial_ends_at: string | null;
+  status: string; deuda: number; dias: number; solo_lectura_desde: string | null; suspension_desde?: string | null; trial_ends_at: string | null;
   cancel_effective_on: string | null; conservacion_hasta: string | null;
 };
 
@@ -15,9 +15,9 @@ export type AvisoSuscripcion = {
  */
 export function FranjaSuscripcion({ a, puedePagar }: { a: AvisoSuscripcion; puedePagar: boolean }) {
   const [tono, Icono, texto] = a.status === "READ_ONLY"
-    ? ["bg-bad text-white", Lock, `Tu empresa está en solo lectura por un pago pendiente de ${soles(a.deuda)}: puedes consultar, exportar y pagar, pero no registrar nada nuevo.`]
+    ? ["bg-bad text-white", Lock, `Tu empresa está en solo lectura por un pago pendiente de ${soles(a.deuda)}: puedes consultar, exportar y pagar, pero no registrar nada nuevo.${a.suspension_desde ? ` Si no se paga, se suspende el ${fecha(a.suspension_desde)}.` : ""}`]
     : a.status === "PAST_DUE"
-      ? ["bg-warn text-black", AlertTriangle, `Tienes un pago vencido hace ${a.dias} día(s) (${soles(a.deuda)}).${a.solo_lectura_desde ? ` Si no se paga, el ${fecha(a.solo_lectura_desde)} pasa a solo lectura.` : ""}`]
+      ? ["bg-warn text-black", AlertTriangle, `Tienes un pago vencido hace ${a.dias} día(s) (${soles(a.deuda)}). Sigues operando con normalidad.${a.solo_lectura_desde ? ` Si no se paga, el ${fecha(a.solo_lectura_desde)} pasa a solo lectura.` : ""}`]
       : a.status === "CANCELLED"
         ? ["bg-surface-2 text-ink", Lock, `Tu suscripción está cancelada: puedes consultar y exportar tus datos${a.conservacion_hasta ? ` hasta el ${fecha(a.conservacion_hasta)}` : ""}.`]
         : a.trial_ends_at

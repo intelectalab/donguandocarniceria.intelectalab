@@ -157,6 +157,9 @@ class Canales
             DB::table('messaging_channels')->where('id', $id)->update($fila);
             Events::emit('channel.updated', 'messaging_channels', $id, ['by' => $u->id]);
         } else {
+            if ($red === 'WHATSAPP' && ($fila['status'] ?? 'ACTIVE') === 'ACTIVE') {
+                \App\Modulos\Sus\Services\Suscripcion::exigirLimite('whatsapp'); // RN-SUS-06: números de WhatsApp del plan
+            }
             $id = DB::table('messaging_channels')->insertGetId($fila + [
                 'kind' => $red, 'number' => $numero, 'display_phone' => $red === 'WHATSAPP' ? $numero : null, 'provider' => $red === 'WHATSAPP' ? 'CLOUD_API' : null,
                 'free_service_quota' => $red === 'WHATSAPP' ? (int) (Params::get('crm_wa_service_free_per_number') ?? 1000) : 0, 'group_msgs_discarded' => 0,

@@ -242,8 +242,8 @@ final class CambioDePlan
             ->where('x.status', 'ACTIVE')->where('a.kind', 'LIMIT')->selectRaw('a.limit_key, sum(x.quantity * a.unit_qty) AS n')->groupBy('a.limit_key')->pluck('n', 'limit_key');
         $r = [];
         foreach (Suscripcion::LIMITES as $k => [$col, $nombre]) {
-            if ($v->{$col} === null) {
-                continue;
+            if ($v->{$col} === null || Suscripcion::tipo($k, $v) === 'SOFT') {
+                continue; // sin límite, o uno que solo avisa: no impide el cambio
             }
             $limite = (int) $v->{$col} + (int) ($extra[$k] ?? 0);
             $usado = Suscripcion::usado($k);

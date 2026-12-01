@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CreditCard, Printer, RotateCcw, XCircle } from "lucide-react";
@@ -11,7 +12,7 @@ import { usePagina, type Pagina } from "@/lib/paginas";
 import { fecha, fechaHora, soles } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
 
-type Uso = { clave: string; nombre: string; usado: number; limite: number | null };
+type Uso = { clave: string; nombre: string; usado: number; limite: number | null; tipo?: "HARD" | "SOFT"; complementos?: number; avisos?: number[] };
 type Medio = { brand: string; last4: string; exp_month: number; exp_year: number; auto_pay: boolean; billing_email: string | null };
 type Resumen = {
   sin_suscripcion: boolean; status: string; status_name: string; efecto: string; plan_name: string; plan_version: number | null; plan_description: string | null;
@@ -105,7 +106,10 @@ function PlanYUso({ r, onPagar }: { r: Resumen; onPagar: () => void }) {
             const pct = u.limite ? Math.min(100, Math.round((u.usado / u.limite) * 100)) : 0;
             return (
               <div key={u.clave} className="grid gap-1 text-[13px]">
-                <div className="flex justify-between"><span className="text-ink">{u.nombre}</span><span className="text-muted">{u.usado}{u.limite !== null ? ` de ${u.limite} · ${pct} %` : " · sin límite"}</span></div>
+                <div className="flex flex-wrap justify-between gap-x-2">
+                  <span className="text-ink">{u.nombre}{u.limite !== null && <span className={`ml-1.5 text-[11px] font-semibold ${u.tipo === "SOFT" ? "text-info" : "text-bad"}`}>{u.tipo === "SOFT" ? "Solo avisa" : "Bloquea"}</span>}</span>
+                  <span className="text-muted">{u.usado}{u.limite !== null ? ` de ${u.limite} · ${pct} %` : " · sin límite"}{u.complementos ? ` · incluye +${u.complementos} de complementos` : ""}{u.avisos?.length ? ` · avisado al ${u.avisos.join(" y ")} %` : ""}</span>
+                </div>
                 {u.limite !== null && (
                   <div className="h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={u.nombre}>
                     <div className={`h-full rounded-full ${pct >= 100 ? "bg-bad" : pct >= 80 ? "bg-warn" : "bg-ok"}`} style={{ width: `${pct}%` }} />
@@ -114,7 +118,7 @@ function PlanYUso({ r, onPagar }: { r: Resumen; onPagar: () => void }) {
               </div>
             );
           })}
-          <p className="text-[12.5px] text-muted">Pedidos de este mes: {r.pedidos_mes}. Al llegar a un límite, la alta se rechaza hasta cambiar de plan o contratar más.</p>
+          <p className="text-[12.5px] text-muted">Pedidos de este mes: {r.pedidos_mes}. Al llegar a un límite que bloquea, la alta se rechaza hasta cambiar de plan o contratar más; los que solo avisan no frenan nada. <Link href="/m/sus/sus-04" className="font-semibold text-accent hover:underline">Ver el detalle del uso</Link>.</p>
         </div>
       </div>
       {r.historial.length > 0 && (

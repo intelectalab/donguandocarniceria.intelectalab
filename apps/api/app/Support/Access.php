@@ -18,6 +18,9 @@ final class Access
     private static array $cache = [];
 
     /** Permisos del servicio (soporte, suscripción y alta inicial): valen aunque el plan no tenga su módulo (OPS, SUS, ONB). */
+    /** Módulos del servicio (suscripción, soporte y alta): no se apagan, la empresa siempre puede ver su plan, pagar y pedir ayuda. */
+    public const MODULOS_DEL_SERVICIO = ['SUS', 'OPS', 'ONB'];
+
     public const DEL_SERVICIO = ['ops.ticket.create', 'ops.ticket.view_all', 'ops.support_access.approve', 'ops.support_access.revoke', 'ops.support_access.view_log',
         'sus.subscription.view', 'sus.subscription.change_plan', 'sus.subscription.cancel', 'sus.invoice.view', 'sus.payment_method.manage',
         'onb.setup.run', 'onb.template.apply', 'onb.import.run', 'onb.import.release_opening_stock', 'onb.balance.import'];

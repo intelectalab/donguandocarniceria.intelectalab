@@ -1,0 +1,153 @@
+<?php
+
+namespace Tests\Feature\Modulos;
+
+use App\Modulos\Api\Services\Uso;
+use App\Modulos\Ops\Services\UsuariosPlataforma;
+use App\Modulos\Sus\Services\Suscripcion;
+use App\Support\RuleError;
+use App\Support\TenantContext;
+use App\Support\Totp;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/** SUS · los 9 límites del plan (bloquea o solo avisa), SUS-04 Uso del plan y SUS-08 Aviso de mora y solo lectura. */
+class SusLimitesTest extends TestCase
+{
+    private const CLAVE_CONSOLA = 'Consola#Segura2026';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(Carbon::parse('2026-11-19 10:00:00', 'America/Lima'));
+        $this->withoutMiddleware(ThrottleRequests::class);
+    }
+
+    private function consola(?string $token = null): static
+    {
+        $this->app['auth']->forgetGuards();
+        $this->flushHeaders();
+
+        return $this->withHeaders(['Accept' => 'application/json'] + ($token ? ['Authorization' => "Bearer {$token}"] : []));
+    }
+
+    /** Empresa nueva en el plan Crecimiento (prueba): [id de la empresa, token de su administradora]. */
+    private function empresa(): array
+    {
+        $email = 'ana.rios@intelectalab.com';
+        $codigo = UsuariosPlataforma::primeraCuenta($email, 'Ana Ríos Paredes');
+        $base = ['email' => $email, 'codigo' => $codigo, 'password' => self::CLAVE_CONSOLA, 'password_confirmation' => self::CLAVE_CONSOLA];
+        $secreto = $this->consola()->postJson('/api/v1/consola/activar/preparar', $base)->assertOk()->json('secreto');
+        $this->consola()->postJson('/api/v1/consola/activar', $base + ['totp' => Totp::codigo($secreto, Totp::pasoActual())])->assertOk();
+        $this->travel(31)->seconds();
+        $admin = $this->consola()->postJson('/api/v1/consola/ingreso', ['email' => $email, 'password' => self::CLAVE_CONSOLA,
+            'codigo' => Totp::codigo($secreto, Totp::pasoActual())])->assertOk()->json('token');
+        $r = $this->consola($admin)->postJson('/api/v1/consola/empresas', [
+            'ruc' => '20100047218', 'legal_name' => 'Distribuidora Cárnica del Norte SAC', 'trade_name' => 'Carnes del Norte', 'tax_regime' => 'MYPE',
+            'fiscal_address' => 'Av. Industrial 123, Trujillo', 'business_type' => 'DISTRIBUIDORA', 'plan_code' => 'CRECIMIENTO',
+            'admin_name' => 'Rosa Medina Paz', 'admin_email' => 'rosa.medina@carnesdelnorte.pe', 'admin_phone' => '987654321',
+        ])->assertCreated();
+        $this->consola()->flushHeaders();
+        $this->desde(self::DG)->postJson('/api/v1/auth/reset', ['email' => 'rosa.medina@carnesdelnorte.pe', 'code' => $r->json('codigo'), 'password' => 'Norte#Carnes2026'])->assertOk();
+
+        return [$r->json('id'), $this->ingresar(self::DG, 'rosa.medina@carnesdelnorte.pe', 'Norte#Carnes2026')];
+    }
+
+    private function en(string $tenant, callable $f): mixed
+    {
+        TenantContext::set(TenantContext::find($tenant));
+        try {
+            return $f();
+        } finally {
+            TenantContext::set(null);
+        }
+    }
+
+    public function test_los_nueve_limites_con_su_tipo_y_los_avisos_al_80_y_100(): void
+    {
+        [$norte, $token] = $this->empresa();
+        $r = $this->desde(self::DG, $token)->getJson('/api/v1/suscripcion/uso')->assertOk();
+        $l = collect($r->json('limites'))->keyBy('clave');
+        $this->assertSame(['users', 'companies', 'sites', 'brands', 'orders_month', 'whatsapp', 'tel_minutes', 'api_calls_day', 'storage_gb'], $l->keys()->all());
+        $this->assertSame([1, 1, 'HARD'], [$l['companies']['usado'], $l['companies']['limite'], $l['companies']['tipo']]);
+        $this->assertSame([1500, 'SOFT'], [$l['orders_month']['limite'], $l['orders_month']['tipo']]);
+        $this->assertSame(['SOFT', 20], [$l['storage_gb']['tipo'], $l['storage_gb']['limite']]);
+        $this->assertSame([3, 1000, 0], [$l['whatsapp']['limite'], $l['api_calls_day']['limite'], $l['tel_minutes']['limite']]);
+        $this->assertSame('Empresas (RUC)', $r->json('cifras.mas_usado.nombre'));
+        $this->assertSame([80, 100], $r->json('cifras.avisos'));
+        $this->assertSame('Plan siguiente', $r->json('cifras.exceso'));
+        $this->assertSame(['orders_month', 'users', 'tel_minutes', 'storage_gb'], array_column($r->json('series'), 'clave'));
+        $this->assertCount(12, $r->json('series.0.meses'));
+        $this->assertSame([80, 100], $l['companies']['avisos'], 'Al 100 % se marcan los dos avisos');
+
+        // Un aviso por mes y límite: volver a medir no lo repite.
+        $this->desde(self::DG, $token)->getJson('/api/v1/suscripcion/uso')->assertOk();
+        $this->en($norte, fn () => $this->assertSame(1, DB::table('notifications')->where('title', 'Llegaste al límite de Empresas (RUC)')->count()));
+        $this->en($norte, fn () => $this->assertSame(9, DB::table('usage_counters')->where('tenant_id', $norte)->count()));
+        $this->assertStringNotContainsString('RN-SUS', $r->getContent());
+    }
+
+    public function test_los_que_bloquean_rechazan_y_los_que_solo_avisan_no(): void
+    {
+        [$norte, $token] = $this->empresa();
+        // Una segunda empresa (RUC) pasa el límite de Crecimiento.
+        $this->desde(self::DG, $token)->postJson('/api/v1/plt/empresas', ['legal_name' => 'Carnes del Norte Sur SAC', 'ruc' => '20100047226', 'tax_regime' => 'MYPE',
+            'fiscal_address' => 'Av. Sur 1, Trujillo', 'default_currency' => 'PEN', 'timezone' => 'America/Lima', 'status' => 'ACTIVE'])
+            ->assertStatus(422)->assertJsonPath('code', 'RN-SUS-06');
+
+        $this->en($norte, function () {
+            // Pedidos del mes «solo avisa»: aunque se pase de largo el límite (1 500), no bloquea.
+            Suscripcion::exigirLimite('orders_month', 5000);
+            // El plan puede marcar un límite como «bloquea» o «solo avisa»; sin marca, vale el tipo por defecto.
+            $this->assertSame('HARD', Suscripcion::tipo('orders_month', (object) ['limit_enforcement' => json_encode(['orders_month' => 'HARD'])]));
+            $this->assertSame('SOFT', Suscripcion::tipo('orders_month', (object) ['limit_enforcement' => '{}']));
+            $this->assertSame('HARD', Suscripcion::tipo('whatsapp'));
+            // Las llamadas de API del día salen del plan en producción, del parámetro en prueba.
+            $this->assertSame(1000, Uso::limiteDiario('LIVE'));
+            $this->assertNotSame(1000, Uso::limiteDiario('TEST'));
+            // Minutos de telefonía: Crecimiento no trae (0), así que no se puede llamar.
+            try {
+                Suscripcion::exigirLimite('tel_minutes');
+                $this->fail('Debió bloquear las llamadas');
+            } catch (RuleError $e) {
+                $this->assertSame('RN-SUS-06', $e->rule);
+            }
+        });
+    }
+
+    public function test_la_empresa_piloto_ve_su_uso_sin_limites(): void
+    {
+        $g = $this->desde(self::DG, $this->ingresar(self::DG, 'lccahuana@donguando.pe'));
+        $r = $g->getJson('/api/v1/suscripcion/uso')->assertOk();
+        $this->assertTrue($r->json('sin_suscripcion'));
+        $this->assertCount(9, $r->json('limites'));
+        $this->assertNull($r->json('limites.0.limite'));
+        $this->assertGreaterThan(0, $r->json('limites.0.usado'));
+        $m = $g->getJson('/api/v1/suscripcion/mora')->assertOk();
+        $this->assertTrue($m->json('sin_suscripcion'));
+        $this->assertCount(5, $m->json('que_puede'));
+    }
+
+    public function test_aviso_de_mora_con_los_pasos_y_lo_que_se_puede_hacer(): void
+    {
+        [$norte, $token] = $this->empresa();
+        // Un comprobante vencido hace 3 días.
+        $this->en($norte, function () use ($norte) {
+            TenantContext::platform();
+            $sub = DB::table('subscriptions')->where('tenant_id', $norte)->first();
+            DB::table('subscriptions')->where('id', $sub->id)->update(['status' => 'PAST_DUE', 'status_changed_at' => now()]);
+        });
+        TenantContext::set(null);
+        $m = $this->desde(self::DG, $token)->getJson('/api/v1/suscripcion/mora')->assertOk();
+        $this->assertSame(['PAST_DUE', false], [$m->json('status'), $m->json('sin_suscripcion')]);
+        $this->assertSame(['ACTIVE', 'PAST_DUE', 'READ_ONLY', 'SUSPENDED'], array_column($m->json('estados'), 'value'));
+        $fila = collect($m->json('que_puede'))->firstWhere('accion', 'Registrar pedidos, comprobantes, cobros y movimientos');
+        $this->assertSame(['ACTIVE' => true, 'PAST_DUE' => true, 'READ_ONLY' => false, 'SUSPENDED' => false], $fila['en']);
+        $this->assertStringContainsString('Sigues operando con normalidad', $m->json('franjas.PAST_DUE'));
+        $this->assertSame([1, 3, 5], $m->json('parametros.reintentos'));
+        // Sin comprobante por pagar no hay pasos que mostrar.
+        $this->assertSame([], $m->json('pasos'));
+    }
+}

@@ -976,7 +976,7 @@ final class Asistente
         if (DB::table('messaging_channels')->where('kind', 'WHATSAPP')->where('number', $num)->where('status', '<>', 'DISCONNECTED')->exists()) {
             RuleError::fail('RN-ONB-19', "El número {$num} ya está conectado.");
         }
-        $lim = self::limiteWhatsapp($run->plan_code);
+        $lim = Suscripcion::vigente() ? (Suscripcion::limite('whatsapp') ?? PHP_INT_MAX) : self::limiteWhatsapp($run->plan_code);
         $activos = DB::table('messaging_channels')->where('kind', 'WHATSAPP')->where('status', '<>', 'DISCONNECTED')->count();
         if ($activos >= $lim) {
             RuleError::fail('RN-SUS-06', "Tu plan permite {$lim} número(s) de WhatsApp y ya tienes {$activos}.");

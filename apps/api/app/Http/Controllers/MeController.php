@@ -37,7 +37,7 @@ class MeController extends Controller
                     'code' => $m->code,
                     'name' => $m->name,
                     'phase' => $m->phase,
-                    'enabled' => in_array($m->code, $access['enabled_modules'], true),
+                    'enabled' => in_array($m->code, $access['enabled_modules'], true) || in_array($m->code, Access::MODULOS_DEL_SERVICIO, true),
                     'actions' => $actions,
                 ];
             })

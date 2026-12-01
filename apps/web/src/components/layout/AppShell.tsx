@@ -231,7 +231,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
           soporte={Boolean(sesion && ["ops.ticket.create", "ops.ticket.view_all", "ops.support_access.approve", "ops.support_access.revoke", "ops.support_access.view_log"].some((p) => sesion.can(p)))}
           suscripcion={Boolean(sesion && ["sus.subscription.view", "sus.invoice.view", "sus.payment_method.manage", "sus.subscription.cancel"].some((p) => sesion.can(p)))} />
 
-        <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-10">
+        {/* relative: los elementos ocultos con posición absoluta (casillas, archivos) quedan dentro del área que se desplaza y no alargan la página. */}
+        <main className="relative min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-10">
           {error ? (
             <Aviso titulo="No se pudo cargar tu sesión" texto={`${error} El servidor no respondió.`}>
               <button onClick={reintentar} className="rounded-[9px] bg-primary px-4 py-2 text-[13px] font-semibold text-primary-ink hover:brightness-110">Reintentar</button>

@@ -15,6 +15,18 @@ class SuscripcionController extends Controller
         return response()->json(Suscripcion::resumen($request->user()) + ['encuesta' => Suscripcion::ENCUESTA]);
     }
 
+    /** SUS-04 Uso del plan: los 9 límites, cifras e historial de 12 meses. */
+    public function uso()
+    {
+        return response()->json(Suscripcion::usoDelPlan());
+    }
+
+    /** SUS-08 Aviso de mora y solo lectura: lo que ve hoy, los pasos de la mora y qué se puede hacer en cada estado. */
+    public function mora(Request $request)
+    {
+        return response()->json(Suscripcion::moraDeLaEmpresa($request->user()));
+    }
+
     public function comprobantes()
     {
         return response()->json(Suscripcion::comprobantes());

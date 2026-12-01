@@ -53,15 +53,30 @@ final class Uso
         }
     }
 
+    /**
+     * Llamadas por día de la empresa: en producción, el límite «Llamadas de API del día» del plan contratado (con sus
+     * complementos); sin suscripción o en el entorno de prueba, el parámetro api_calls_per_day. null = sin límite.
+     */
+    public static function limiteDiario(string $entorno = 'LIVE'): ?int
+    {
+        $plan = $entorno === 'LIVE' && \App\Modulos\Sus\Services\Suscripcion::vigente() ? \App\Modulos\Sus\Services\Suscripcion::limite('api_calls_day') : null;
+        if ($plan !== null) {
+            return $plan;
+        }
+        $p = Params::get('api_calls_per_day');
+
+        return $p !== null && (int) $p > 0 ? (int) $p : null;
+    }
+
     /** Lo que muestran Claves (API-01) y su detalle (API-03): llamadas de hoy contra el límite y rechazadas en 30 días. */
     public static function resumen(): array
     {
         $hoy = now('America/Lima')->toDateString();
         $desde = Carbon::parse($hoy)->subDays(29)->toDateString();
         $t = DB::table('api_usage_daily')->where('environment', 'LIVE')->whereBetween('day', [$desde, $hoy])->selectRaw('coalesce(sum(calls), 0) AS c, coalesce(sum(rejected_limit), 0) AS r')->first();
-        $limite = Params::get('api_calls_per_day');
+        $limite = self::limiteDiario('LIVE');
 
-        return ['hoy' => self::delDia('LIVE', $hoy), 'limite' => $limite !== null && (int) $limite > 0 ? (int) $limite : null,
+        return ['hoy' => self::delDia('LIVE', $hoy), 'limite' => $limite,
             'rechazadas_30' => (int) $t->r, 'llamadas_30' => (int) $t->c, 'rechazadas_pct' => (int) $t->c ? round((int) $t->r / (int) $t->c * 100, 2) : null];
     }
 
@@ -114,7 +129,7 @@ final class Uso
         }
         arsort($rutas);
         $tot = collect($dias);
-        $limite = Params::get('api_calls_per_day');
+        $limite = self::limiteDiario('LIVE');
         $t = trim((string) ($f['buscar'] ?? ''));
         $claves = $porClave->map(fn ($x) => ['id' => $x->key_id, 'name' => $x->name, 'prefix' => $x->prefix, 'llamadas' => (int) $x->calls, 'err_4xx' => (int) $x->e4,
             'err_5xx' => (int) $x->e5, 'rechazadas' => (int) $x->rj, 'rechazadas_pct' => (int) $x->calls ? round((int) $x->rj / (int) $x->calls * 100, 2) : null, 'ultimo' => $x->ultimo])

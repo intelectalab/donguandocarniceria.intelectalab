@@ -17,14 +17,30 @@ use Illuminate\Support\Facades\DB;
  * La suscripción de la empresa en contexto (SUS-01, SUS-04 a SUS-08) y el contrato de SUS para los demás módulos
  * (docs/contratos.md). La tabla subscriptions no tiene RLS: aquí siempre se filtra por la empresa del contexto.
  *  - RN-SUS-21: una empresa sin suscripción (piloto, interna) no tiene límites ni bloqueos.
- *  - RN-SUS-06: límites del plan contratado (usuarios del personal, marcas y locales activos).
+ *  - RN-SUS-06: los 9 límites del plan contratado. Los que «bloquean» rechazan la alta que los pasa; los que «solo
+ *    avisan» (por defecto pedidos del mes y almacenamiento) nunca bloquean. Avisos al 80 y 100 %, uno por mes y límite.
  *  - RN-SUS-17: cancelar al fin del período; los datos se conservan sus_data_retention_days.
  *  - RN-SUS-20: la tarjeta nunca llega al sistema: la pasarela la convierte en un token en el navegador.
  */
 final class Suscripcion
 {
-    /** Límites que mide SUS: clave => [columna del plan, nombre]. */
-    public const LIMITES = ['users' => ['users_max', 'Usuarios del personal'], 'brands' => ['brands_max', 'Marcas'], 'sites' => ['sites_max', 'Locales']];
+    /** Límites que mide SUS: clave => [columna del plan, nombre, tipo por defecto (HARD bloquea, SOFT solo avisa)]. */
+    public const LIMITES = [
+        'users' => ['users_max', 'Usuarios del personal', 'HARD'],
+        'companies' => ['companies_max', 'Empresas (RUC)', 'HARD'],
+        'sites' => ['sites_max', 'Locales', 'HARD'],
+        'brands' => ['brands_max', 'Marcas', 'HARD'],
+        'orders_month' => ['orders_month_max', 'Pedidos del mes', 'SOFT'],
+        'whatsapp' => ['whatsapp_max', 'Números de WhatsApp', 'HARD'],
+        'tel_minutes' => ['tel_minutes_max', 'Minutos de telefonía del mes', 'HARD'],
+        'api_calls_day' => ['api_calls_day_max', 'Llamadas de API del día', 'HARD'],
+        'storage_gb' => ['storage_gb_max', 'Almacenamiento (GB)', 'SOFT'],
+    ];
+
+    /** Unidad para los textos: [singular, plural]. */
+    public const UNIDAD = ['users' => ['usuario', 'usuarios'], 'companies' => ['empresa', 'empresas'], 'sites' => ['local', 'locales'], 'brands' => ['marca', 'marcas'],
+        'orders_month' => ['pedido', 'pedidos'], 'whatsapp' => ['número', 'números'], 'tel_minutes' => ['minuto', 'minutos'], 'api_calls_day' => ['llamada', 'llamadas'],
+        'storage_gb' => ['GB', 'GB']];
 
     public const ENCUESTA = ['PRICE' => 'Es caro para mi negocio', 'MISSING' => 'Le faltan funciones que necesito', 'HARD' => 'Es difícil de usar',
         'OTHER_SYSTEM' => 'Me cambio a otro sistema', 'CLOSING' => 'Cierro o pauso el negocio', 'OTHER' => 'Otro motivo'];
@@ -50,6 +66,14 @@ final class Suscripcion
         return ! $s || ! in_array($s->status, ['READ_ONLY', 'SUSPENDED', 'CANCELLED'], true);
     }
 
+    /** HARD (bloquea) o SOFT (solo avisa) para la versión del plan; sin versión, el tipo por defecto. */
+    public static function tipo(string $clave, ?object $version = null): string
+    {
+        $t = $version ? (json_decode((string) ($version->limit_enforcement ?? '{}'), true) ?: []) : [];
+
+        return in_array($t[$clave] ?? null, ['HARD', 'SOFT'], true) ? $t[$clave] : (self::LIMITES[$clave][2] ?? 'HARD');
+    }
+
     /** RN-SUS-06: límite efectivo de una clave de LIMITES; null = sin límite. */
     public static function limite(string $clave): ?int
     {
@@ -68,15 +92,23 @@ final class Suscripcion
         return (int) $v + $extra;
     }
 
-    /** Uso actual de una clave de LIMITES en la empresa en contexto. */
-    public static function usado(string $clave): int
+    /** Uso actual de una clave de LIMITES en la empresa en contexto (el almacenamiento, en GB con un decimal). */
+    public static function usado(string $clave): int|float
     {
+        $mes = now('America/Lima')->startOfMonth()->utc();
+
         return match ($clave) {
             // Los usuarios técnicos del soporte y los del portal B2B no cuentan (RN-SUS-06).
             // Las invitaciones pendientes y los bloqueados por intentos también ocupan su lugar.
             'users' => DB::table('users')->whereIn('status', ['ACTIVE', 'INVITED', 'LOCKED'])->where(fn ($q) => $q->whereNull('user_type')->orWhereNotIn('user_type', ['PLATFORM_SUPPORT', 'B2B_CUSTOMER']))->count(),
             'brands' => DB::table('brands')->where('status', 'ACTIVE')->count(),
             'sites' => DB::table('establishments')->where('status', 'ACTIVE')->count(),
+            'companies' => DB::table('companies')->where('status', 'ACTIVE')->count(),
+            'orders_month' => DB::table('sales_orders')->where('status', '!=', 'DRAFT')->where('created_at', '>=', $mes)->count(),
+            'whatsapp' => DB::table('messaging_channels')->where('kind', 'WHATSAPP')->where('status', 'ACTIVE')->count(),
+            'tel_minutes' => (int) ceil((int) DB::table('tel_calls')->where('started_at', '>=', $mes)->sum('duration_seconds') / 60),
+            'api_calls_day' => (int) DB::table('api_usage_daily')->where('environment', 'LIVE')->where('day', now('America/Lima')->toDateString())->sum('calls'),
+            'storage_gb' => round((int) DB::table('file_attachments')->where('status', 'ACTIVE')->sum('size_bytes') / 1_000_000_000, 1),
             default => 0,
         };
     }
@@ -85,13 +117,69 @@ final class Suscripcion
     public static function exigirLimite(string $clave, int $agrega = 1): void
     {
         $limite = self::limite($clave);
-        if ($limite === null) {
-            return;
+        $s = self::vigente();
+        if ($limite === null || self::tipo($clave, $s ? DB::table('saas_plan_versions')->where('id', $s->plan_version_id)->first() : null) === 'SOFT') {
+            return; // sin límite, o un límite que solo avisa
         }
         $uso = self::usado($clave);
         if ($uso + $agrega > $limite) {
-            RuleError::fail('RN-SUS-06', 'Tu plan permite '.$limite.' '.mb_strtolower(self::LIMITES[$clave][1])." y ya tienes {$uso}. Cambia de plan o contrata un complemento para agregar más.");
+            RuleError::fail('RN-SUS-06', 'Tu plan permite '.$limite.' '.self::unidad($clave, $limite)." y ya tienes {$uso}. Cambia de plan o contrata un complemento para agregar más.");
         }
+    }
+
+    public static function unidad(string $clave, int|float $n): string
+    {
+        return (self::UNIDAD[$clave] ?? ['', ''])[abs($n) == 1 ? 0 : 1];
+    }
+
+    /**
+     * Los 9 límites con su uso, lo del plan, lo de los complementos, el límite efectivo, el tipo y los avisos del mes.
+     * Deja la medición del mes en usage_counters y avisa a la empresa la primera vez que pasa el 80 y el 100 %.
+     */
+    public static function medir(): array
+    {
+        $s = self::vigente();
+        if (! $s || $s->status === 'CANCELLED') {
+            return collect(self::LIMITES)->map(fn ($l, $k) => ['clave' => $k, 'nombre' => $l[1], 'usado' => self::usado($k), 'del_plan' => null, 'complementos' => 0,
+                'limite' => null, 'tipo' => $l[2], 'pct' => null, 'avisos' => []])->values()->all();
+        }
+        $v = DB::table('saas_plan_versions')->where('id', $s->plan_version_id)->first();
+        $extra = DB::table('subscription_addons as x')->join('saas_addons as a', 'a.code', '=', 'x.addon_code')->where('x.subscription_id', $s->id)
+            ->where('x.status', 'ACTIVE')->where('a.kind', 'LIMIT')->selectRaw('a.limit_key, sum(x.quantity * a.unit_qty) AS n')->groupBy('a.limit_key')->pluck('n', 'limit_key');
+        $periodo = now('America/Lima')->format('Y-m');
+        $umbrales = array_map('intval', (array) Consola::param('sus_usage_alert_pcts', [80, 100]));
+        $out = [];
+        foreach (self::LIMITES as $k => [$col, $nombre]) {
+            $delPlan = $v && $v->{$col} !== null ? (int) $v->{$col} : null;
+            $comp = (int) ($extra[$k] ?? 0);
+            $limite = $delPlan === null ? null : $delPlan + $comp;
+            $usado = self::usado($k);
+            $pct = $limite ? round($usado / $limite * 100, 1) : ($limite === 0 && $usado > 0 ? 100.0 : null);
+            $c = DB::table('usage_counters')->where('tenant_id', $s->tenant_id)->where('period', $periodo)->where('limit_key', $k)->first();
+            $avisos = $c ? (json_decode((string) $c->alerted_pcts, true) ?: []) : [];
+            $nuevos = $pct === null ? [] : array_values(array_filter($umbrales, fn ($u) => $pct >= $u && ! in_array($u, $avisos, true)));
+            $fila = ['used' => $usado, 'limit_value' => $limite, 'alerted_pcts' => json_encode(array_values(array_unique(array_merge($avisos, $nuevos)))), 'measured_at' => now()];
+            $c ? DB::table('usage_counters')->where('id', $c->id)->update($fila)
+                : DB::table('usage_counters')->insert($fila + ['tenant_id' => $s->tenant_id, 'period' => $periodo, 'limit_key' => $k]);
+            if ($nuevos) {
+                self::avisarUso($k, $nombre, max($nuevos), $usado, (int) $limite, self::tipo($k, $v));
+            }
+            $out[] = ['clave' => $k, 'nombre' => $nombre, 'usado' => $usado, 'del_plan' => $delPlan, 'complementos' => $comp, 'limite' => $limite,
+                'tipo' => self::tipo($k, $v), 'pct' => $pct, 'avisos' => array_values(array_unique(array_merge($avisos, $nuevos)))];
+        }
+
+        return $out;
+    }
+
+    /** Aviso en la campana de la administración: llegó al 80 o al 100 % de un límite (una vez por mes y límite). */
+    private static function avisarUso(string $clave, string $nombre, int $pct, int|float $usado, int $limite, string $tipo): void
+    {
+        $titulo = $pct >= 100 ? "Llegaste al límite de {$nombre}" : "Usas el {$pct} % de {$nombre}";
+        $cuerpo = "{$usado} de {$limite} ".self::unidad($clave, $limite).' de tu plan. '.($tipo === 'HARD'
+            ? ($pct >= 100 ? 'No podrás agregar más hasta cambiar de plan o contratar un complemento.' : 'Al llegar al 100 % no podrás agregar más.')
+            : 'Este límite solo avisa: puedes seguir operando.');
+        DB::table('notifications')->insert(['role' => 'ADMINISTRACION', 'module' => 'SUS', 'tone' => $pct >= 100 ? 'bad' : 'warn', 'severity' => $pct >= 100 ? 'CRITICAL' : 'WARNING',
+            'type' => 'ALERTS', 'at' => now(), 'title' => mb_substr($titulo, 0, 120), 'body' => $cuerpo, 'ref' => json_encode(['href' => '/m/sus/sus-04'])]);
     }
 
     /* ------------------------------------------------------------------ SUS-01 y SUS-04 */
@@ -115,7 +203,7 @@ final class Suscripcion
             'started_at' => $s->started_at, 'trial_ends_at' => $s->trial_ends_at, 'proximo_cobro' => $s->status === 'TRIAL' ? null : now()->startOfMonth()->addMonth()->toDateString(),
             'cancel_at_period_end' => (bool) $s->cancel_at_period_end, 'cancel_effective_on' => $s->cancel_effective_on,
             'conservacion_hasta' => $s->status === 'CANCELLED' && $s->cancelled_at ? Carbon::parse($s->cancelled_at)->addDays((int) Consola::param('sus_data_retention_days', 90))->toDateString() : null,
-            'uso' => collect(self::LIMITES)->map(fn ($l, $k) => ['clave' => $k, 'nombre' => $l[1], 'usado' => self::usado($k), 'limite' => self::limite($k), 'tipo' => 'HARD'])->values(),
+            'uso' => self::medir(),
             // SUS-04: historial de 12 meses (la foto de uso de cada mes).
             'historial' => DB::table('tenant_usage_snapshots')->orderByDesc('period')->limit(12)->get(['period', 'users', 'brands', 'sites', 'users_limit', 'brands_limit', 'sites_limit']),
             'pedidos_mes' => DB::table('sales_orders')->where('status', '!=', 'DRAFT')->where('created_at', '>=', $mes)->count(),
@@ -123,6 +211,114 @@ final class Suscripcion
             'medio_pago' => self::medio(),
             'puede' => ['facturas' => self::puede($u, 'sus.invoice.view'), 'pagar' => self::puede($u, 'sus.payment_method.manage'), 'cancelar' => self::puede($u, 'sus.subscription.cancel'),
                 'cambiar' => self::puede($u, 'sus.subscription.change_plan')],
+        ];
+    }
+
+    /* ------------------------------------------------------------------ SUS-04 Uso del plan */
+
+    /** Para el gráfico de 12 meses de SUS-04. */
+    public const SERIES = ['orders_month' => 'Pedidos', 'users' => 'Usuarios', 'tel_minutes' => 'Minutos', 'storage_gb' => 'Almacenamiento'];
+
+    public static function usoDelPlan(): array
+    {
+        $s = self::vigente();
+        $limites = self::medir();
+        $conLimite = array_values(array_filter($limites, fn ($l) => $l['pct'] !== null));
+        usort($conLimite, fn ($a, $b) => $b['pct'] <=> $a['pct']);
+        $top = $conLimite[0] ?? null;
+
+        // 12 meses: pedidos y minutos se cuentan de sus tablas; usuarios, de la foto mensual; almacenamiento, de lo medido.
+        $desde = now('America/Lima')->startOfMonth()->subMonths(11);
+        $meses = collect(range(0, 11))->map(fn ($i) => $desde->copy()->addMonths($i)->format('Y-m'));
+        $tz = "AT TIME ZONE 'America/Lima'";
+        $pedidos = DB::table('sales_orders')->where('status', '!=', 'DRAFT')->where('created_at', '>=', $desde->copy()->utc())
+            ->selectRaw("to_char(created_at {$tz}, 'YYYY-MM') AS m, count(*) AS n")->groupBy('m')->pluck('n', 'm');
+        $minutos = DB::table('tel_calls')->where('started_at', '>=', $desde->copy()->utc())
+            ->selectRaw("to_char(started_at {$tz}, 'YYYY-MM') AS m, ceil(coalesce(sum(duration_seconds), 0) / 60.0) AS n")->groupBy('m')->pluck('n', 'm');
+        $usuarios = DB::table('tenant_usage_snapshots')->where('period', '>=', $meses->first())->pluck('users', 'period');
+        $medido = DB::table('usage_counters')->where('tenant_id', TenantContext::id())->where('period', '>=', $meses->first())
+            ->get(['period', 'limit_key', 'used'])->groupBy('limit_key')->map(fn ($g) => $g->pluck('used', 'period'));
+        $porClave = collect($limites)->keyBy('clave');
+        $series = [];
+        foreach (self::SERIES as $k => $nombre) {
+            $series[] = ['clave' => $k, 'nombre' => $nombre, 'limite' => $porClave[$k]['limite'] ?? null, 'tipo' => $porClave[$k]['tipo'] ?? self::LIMITES[$k][2],
+                'meses' => $meses->map(fn ($m) => ['periodo' => $m, 'valor' => (float) match ($k) {
+                    'orders_month' => $pedidos[$m] ?? 0,
+                    'tel_minutes' => $minutos[$m] ?? 0,
+                    'users' => $usuarios[$m] ?? ($medido['users'][$m] ?? 0),
+                    default => $medido[$k][$m] ?? 0,
+                }])->values()];
+        }
+        $umbrales = array_map('intval', (array) Consola::param('sus_usage_alert_pcts', [80, 100]));
+
+        return [
+            'sin_suscripcion' => ! $s,
+            'plan_name' => $s ? (DB::table('saas_plan_versions')->where('id', $s->plan_version_id)->value('name') ?? $s->plan_code) : null,
+            'limites' => $limites,
+            'cifras' => [
+                'mas_usado' => $top ? ['nombre' => $top['nombre'], 'pct' => $top['pct'], 'usado' => $top['usado'], 'limite' => $top['limite']] : null,
+                'avisos' => $umbrales,
+                'exceso' => Consola::param('sus_orders_overage_policy', 'UPGRADE_NEXT_CYCLE') === 'CHARGE_OVERAGE' ? 'Cobro del excedente' : 'Plan siguiente',
+                'tolerancia' => (int) Consola::param('sus_soft_limit_tolerance_pct', 20),
+                'avisos_del_mes' => array_sum(array_map(fn ($l) => count($l['avisos']), $limites)),
+            ],
+            'series' => $series,
+        ];
+    }
+
+    /* ------------------------------------------------------------------ SUS-08 Aviso de mora y solo lectura */
+
+    /** Qué puede hacer la empresa en cada estado (filas para la tabla de SUS-08): activa, con deuda, solo lectura, suspendida. */
+    public const QUE_PUEDE = [
+        ['Consultar pedidos, reportes y fichas', [true, true, true, false]],
+        ['Registrar pedidos, comprobantes, cobros y movimientos', [true, true, false, false]],
+        ['Exportar sus datos', [true, true, true, false]],
+        ['Pagar y actualizar la tarjeta', [true, true, true, true]],
+        ['Ingresar al sistema', [true, true, true, false]],
+    ];
+
+    public static function moraDeLaEmpresa(User $u): array
+    {
+        $s = self::vigente();
+        $estados = ['ACTIVE' => 'Activa', 'PAST_DUE' => 'Con deuda', 'READ_ONLY' => 'Solo lectura', 'SUSPENDED' => 'Suspendida'];
+        $base = [
+            'estados' => collect($estados)->map(fn ($n, $k) => ['value' => $k, 'label' => $n])->values(),
+            'que_puede' => collect(self::QUE_PUEDE)->map(fn ($f) => ['accion' => $f[0], 'en' => array_combine(array_keys($estados), $f[1])])->values(),
+            'franjas' => [
+                'PAST_DUE' => 'Tienes un pago vencido. Sigues operando con normalidad; si no se paga, pasa a solo lectura en la fecha indicada.',
+                'READ_ONLY' => 'Tu empresa está en solo lectura por un pago pendiente: puedes consultar, exportar y pagar, pero no registrar nada nuevo. Si no se paga, se suspende en la fecha indicada.',
+                'SUSPENDED' => 'Tu empresa está suspendida por falta de pago: nadie puede ingresar hasta que se pague. Los datos se conservan.',
+            ],
+            'puede' => ['pagar' => self::puede($u, 'sus.payment_method.manage')],
+        ];
+        if (! $s) {
+            return $base + ['sin_suscripcion' => true, 'status' => null];
+        }
+        $d = self::deuda();
+        $reintentos = array_map('intval', (array) Consola::param('sus_payment_retry_days', [1, 3, 5]));
+        $gracia = (int) Consola::param('sus_grace_days', 7);
+        $lectura = (int) Consola::param('sus_read_only_days', 15);
+        $pasos = [];
+        if ($d['vence']) {
+            $v = Carbon::parse($d['vence']);
+            $hoy = today();
+            $estado = fn (Carbon $f) => $f->lt($hoy) ? 'HECHO' : ($f->isSameDay($hoy) ? 'HOY' : 'PENDIENTE');
+            $pasos[] = ['paso' => 'Vencimiento del comprobante', 'fecha' => $v->toDateString(), 'estado' => $estado($v), 'detalle' => 'Desde aquí la suscripción queda con deuda; sigues operando.'];
+            foreach ($reintentos as $i => $n) {
+                $f = $v->copy()->addDays($n);
+                $pasos[] = ['paso' => 'Reintento de cobro '.($i + 1), 'fecha' => $f->toDateString(), 'estado' => $estado($f), 'detalle' => "Día {$n} de mora: se vuelve a cobrar a la tarjeta registrada."];
+            }
+            $f = $v->copy()->addDays($gracia);
+            $pasos[] = ['paso' => 'Solo lectura', 'fecha' => $f->toDateString(), 'estado' => $estado($f), 'detalle' => "Día {$gracia} de mora: se puede consultar, exportar y pagar, pero no registrar."];
+            $f = $v->copy()->addDays($gracia + $lectura);
+            $pasos[] = ['paso' => 'Suspensión', 'fecha' => $f->toDateString(), 'estado' => $estado($f), 'detalle' => 'Día '.($gracia + $lectura).' de mora: nadie de la empresa puede ingresar.'];
+        }
+
+        return $base + [
+            'sin_suscripcion' => false, 'status' => $s->status, 'status_name' => Empresas::ESTADOS[$s->status] ?? $s->status,
+            'efecto' => Suscripciones::EFECTO[$s->status] ?? '', 'prorroga_hasta' => $s->grace_until,
+            'deuda' => $d, 'medio_pago' => self::medio(), 'pasos' => $pasos,
+            'parametros' => ['reintentos' => $reintentos, 'gracia' => $gracia, 'solo_lectura' => $lectura],
         ];
     }
 
@@ -242,6 +438,8 @@ final class Suscripcion
         return [
             'status' => $s->status, 'deuda' => $deuda['total'] ?? 0, 'dias' => $deuda['dias'] ?? 0,
             'solo_lectura_desde' => $s->status === 'PAST_DUE' && isset($deuda['vence']) ? Carbon::parse($deuda['vence'])->addDays($gracia)->toDateString() : null,
+            'suspension_desde' => in_array($s->status, ['PAST_DUE', 'READ_ONLY'], true) && isset($deuda['vence'])
+                ? Carbon::parse($deuda['vence'])->addDays($gracia + (int) Consola::param('sus_read_only_days', 15))->toDateString() : null,
             'trial_ends_at' => $pruebaPorVencer ? $s->trial_ends_at : null, 'cancel_effective_on' => $s->cancel_at_period_end ? $s->cancel_effective_on : null,
             'conservacion_hasta' => $s->status === 'CANCELLED' && $s->cancelled_at ? Carbon::parse($s->cancelled_at)->addDays((int) Consola::param('sus_data_retention_days', 90))->toDateString() : null,
         ];

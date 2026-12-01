@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('suscripcion')->group(function () {
     Route::get('/', [SuscripcionController::class, 'resumen'])
         ->middleware('permiso:sus.subscription.view|sus.invoice.view|sus.payment_method.manage|sus.subscription.cancel');
+    Route::get('/uso', [SuscripcionController::class, 'uso'])
+        ->middleware(['permiso:sus.subscription.view|sus.invoice.view|sus.payment_method.manage|sus.subscription.cancel', 'throttle:60,1,susget-uso']);
+    Route::get('/mora', [SuscripcionController::class, 'mora'])
+        ->middleware(['permiso:sus.subscription.view|sus.invoice.view|sus.payment_method.manage|sus.subscription.cancel', 'throttle:60,1,susget-mora']);
     Route::get('/comprobantes', [SuscripcionController::class, 'comprobantes'])->middleware('permiso:sus.invoice.view');
     Route::get('/comprobantes/{id}', [SuscripcionController::class, 'comprobante'])->middleware('permiso:sus.invoice.view')->whereUuid('id');
     Route::post('/comprobantes/{id}/pagar', [SuscripcionController::class, 'pagar'])->middleware(['permiso:sus.payment_method.manage', 'throttle:10,1'])->whereUuid('id');

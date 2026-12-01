@@ -265,6 +265,7 @@ class Llamadas
         if (! Access::can($u, 'tel.call.make')) {
             RuleError::fail('RN-TEL-05', 'Tu rol no hace llamadas.');
         }
+        \App\Modulos\Sus\Services\Suscripcion::exigirLimite('tel_minutes', 1); // RN-SUS-06: minutos de telefonía del mes del plan
         $s = self::ajustes();
         self::proveedorListo($s);
         $dest = self::destino($ref, $u);

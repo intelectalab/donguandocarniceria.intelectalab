@@ -1187,7 +1187,7 @@ class OpsTest extends TestCase
         // SUS-01 y SUS-04: plan, estado y uso. Don Guando opera sin suscripción (RN-SUS-21).
         $r = $this->desde(self::DG, $empresa)->getJson('/api/v1/suscripcion')->assertOk();
         $this->assertSame([false, 'ACTIVE', 'CRECIMIENTO'], [$r->json('sin_suscripcion'), $r->json('status'), $r->json('plan_code')]);
-        $this->assertSame(['users', 'brands', 'sites'], array_column($r->json('uso'), 'clave'));
+        $this->assertSame(['users', 'companies', 'sites', 'brands', 'orders_month', 'whatsapp', 'tel_minutes', 'api_calls_day', 'storage_gb'], array_column($r->json('uso'), 'clave'));
         $this->assertSame(1, $r->json('uso.0.usado'));
         $gerenteDg = $this->ingresar(self::DG, 'rquispe@donguando.pe');
         $this->desde(self::DG, $gerenteDg)->getJson('/api/v1/suscripcion')->assertOk()->assertJsonPath('sin_suscripcion', true);
