@@ -60,7 +60,7 @@ function CrearOEditarDestinoVista() {
 
   useEffect(() => {
     const u = d.url.trim();
-    if (!u || u === "https://") { setRevUrl(null); return; }
+    if (!u || u === "https://") return;
     const h = setTimeout(() => {
       api<RevisionUrl>("/v1/api/destinos/revisar-url", { method: "POST", body: { url: u } })
         .then((r) => setRevUrl({ texto: r.aviso, tono: r.ip_privada ? "warn" : "ok" }))
@@ -169,7 +169,7 @@ function CrearOEditarDestinoVista() {
               </Field>
               <Field label="URL del receptor" required error={errores.url} className="sm:col-span-2">
                 <Input className="font-mono" maxLength={500} placeholder="https://erp.cliente.pe/hooks/gestioncarnica" value={d.url} onChange={(e) => setD({ ...d, url: e.target.value })} />
-                {revUrl && (
+                {revUrl && d.url.trim() && d.url.trim() !== "https://" && (
                   <p className={`mt-1 text-[12px] font-medium ${revUrl.tono === "ok" ? "text-ok" : revUrl.tono === "warn" ? "text-warn" : "text-bad"}`}>
                     {revUrl.texto}
                   </p>

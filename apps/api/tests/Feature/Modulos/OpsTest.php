@@ -278,9 +278,9 @@ class OpsTest extends TestCase
         $this->desde(self::DG)->postJson('/api/v1/auth/reset', ['email' => 'rosa.medina@carnesdelnorte.pe', 'code' => $codigo, 'password' => 'Norte#Carnes2026'])->assertOk();
         $tokenEmpresa = $this->ingresar(self::DG, 'rosa.medina@carnesdelnorte.pe', 'Norte#Carnes2026');
         $this->desde(self::DG, $tokenEmpresa)->getJson('/api/v1/me')->assertOk()->assertJsonPath('tenant.id', $id);
-        // Y no ve nada de Don Guando.
+        // Y no ve nada de Don Guando: solo «Clientes varios», que el alta crea para vender sin documento.
         TenantContext::set(TenantContext::find($id));
-        $this->assertSame(0, DB::table('customers')->count());
+        $this->assertSame(['Clientes varios'], DB::table('customers')->pluck('full_name')->all());
         TenantContext::set(null);
     }
 
@@ -657,8 +657,9 @@ class OpsTest extends TestCase
         $this->assertSame('Persona de Prueba', $r->json('assigned_name'));
         $this->assertDatabaseHas('platform_audit_log', ['action' => 'TICKET_ANSWERED', 'entity_id' => $t['id']]);
         $campana = $this->desde(self::DG, $contadora)->getJson('/api/v1/me/notifications')->assertOk()->json('data');
-        $this->assertStringContainsString($t['number'], $campana[0]['title']);
-        $this->assertSame("/soporte?ticket={$t['id']}", $campana[0]['link']);
+        $aviso = collect($campana)->first(fn ($n) => str_contains($n['title'], $t['number']));
+        $this->assertNotNull($aviso, 'Le avisa en la campana');
+        $this->assertSame("/soporte?ticket={$t['id']}", $aviso['link']);
 
         // El cliente escribe de nuevo: se reabre. Resuelto otra vez, lo cierra y califica.
         $this->desde(self::DG, $contadora)->postJson("/api/v1/soporte/tickets/{$t['id']}/responder", ['body' => 'Sigue saliendo el error.'])->assertOk()->assertJsonPath('status', 'IN_PROGRESS');
@@ -758,7 +759,7 @@ class OpsTest extends TestCase
         $cajero = $this->ingresar(self::DG, 'jsalas@donguando.pe');
         $gerente = $this->ingresar(self::DG, 'rquispe@donguando.pe');
         $this->desde(self::DG, $cajero)->postJson("/api/v1/soporte/accesos/{$a['id']}/aprobar")->assertStatus(403);
-        $this->assertSame('GestionCarnica pide acceso de soporte', $this->desde(self::DG, $gerente)->getJson('/api/v1/me/notifications')->json('data.0.title'));
+        $this->assertContains('GestionCarnica pide acceso de soporte', array_column($this->desde(self::DG, $gerente)->getJson('/api/v1/me/notifications')->json('data'), 'title'));
         $ok = $this->desde(self::DG, $gerente)->postJson("/api/v1/soporte/accesos/{$a['id']}/aprobar", [])->assertOk();
         $this->assertSame(['ACTIVE', 8], [$ok->json('status'), $ok->json('hours')]);
         $this->assertSame(now()->addHours(8)->format('Y-m-d H:i'), Carbon::parse($ok->json('expires_at'))->timezone('America/Lima')->format('Y-m-d H:i'));
@@ -878,7 +879,7 @@ class OpsTest extends TestCase
         $u = $this->consola($ing)->postJson("/api/v1/consola/incidentes/{$i['id']}/actualizaciones", ['status' => 'IDENTIFIED', 'public' => true,
             'message' => 'Las boletas se están enviando con demora; no hace falta volver a emitirlas.'])->assertOk();
         $this->assertSame(['IDENTIFIED', 'A_TIEMPO'], [$u->json('status'), $u->json('aviso.estado')]);
-        $this->assertSame('Incidente en GestionCarnica: Boletas sin respuesta del OSE', $this->desde(self::DG, $gerente)->getJson('/api/v1/me/notifications')->json('data.0.title'));
+        $this->assertContains('Incidente en GestionCarnica: Boletas sin respuesta del OSE', array_column($this->desde(self::DG, $gerente)->getJson('/api/v1/me/notifications')->json('data'), 'title'));
         $this->assertSame('INCIDENT', $this->desde(self::DG, $gerente)->getJson('/api/v1/anuncios')->assertOk()->json('data.0.kind'));
         $this->assertSame([], $this->desde(self::DG, $tokenNorte)->getJson('/api/v1/anuncios')->assertOk()->json('data'), 'Otra empresa no ve el incidente');
 

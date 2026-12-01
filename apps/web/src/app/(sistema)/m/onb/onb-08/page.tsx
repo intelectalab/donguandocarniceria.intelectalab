@@ -40,6 +40,11 @@ export default function Onb08WhatsappPage() {
 
   function cargar() {
     setCargando(true);
+    pedir();
+  }
+
+  /** Pide los datos; «cargando» lo apaga al terminar (al abrir ya empieza encendido). */
+  function pedir() {
     api<RespuestaWa>("/v1/onb/whatsapp")
       .then((r) => {
         setDatos(r);
@@ -52,7 +57,7 @@ export default function Onb08WhatsappPage() {
   }
 
   useEffect(() => {
-    cargar();
+    pedir();
   }, []);
 
   async function conectar(e: React.FormEvent) {

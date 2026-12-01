@@ -44,6 +44,11 @@ export default function Onb02ListaPasosPage() {
 
   function cargar() {
     setCargando(true);
+    pedir();
+  }
+
+  /** Pide los datos; «cargando» lo apaga al terminar (al abrir ya empieza encendido). */
+  function pedir() {
     api<EstadoGeneral>("/v1/onb/pasos")
       .then(setDatos)
       .catch((e) => toast.error(mensajeDe(e)))
@@ -51,7 +56,7 @@ export default function Onb02ListaPasosPage() {
   }
 
   useEffect(() => {
-    cargar();
+    pedir();
   }, []);
 
   async function marcarHecho(code: string) {

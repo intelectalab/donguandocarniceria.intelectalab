@@ -63,7 +63,6 @@ function ContenidoOnb13() {
   const [revirtiendo, setRevirtiendo] = useState(false);
 
   function cargarLista(preferId?: string) {
-    setCargando(true);
     api<{ imports: ResumenImp[] }>("/v1/onb/importaciones")
       .then((r) => {
         setLista(r.imports);

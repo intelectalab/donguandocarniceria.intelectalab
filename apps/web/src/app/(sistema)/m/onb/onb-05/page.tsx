@@ -65,6 +65,11 @@ export default function Onb05LocalesAlmacenesPage() {
 
   function cargar() {
     setCargando(true);
+    pedir();
+  }
+
+  /** Pide los datos; «cargando» lo apaga al terminar (al abrir ya empieza encendido). */
+  function pedir() {
     api<RespuestaLocales>("/v1/onb/locales")
       .then((r) => {
         setDatos(r);
@@ -78,7 +83,7 @@ export default function Onb05LocalesAlmacenesPage() {
   }
 
   useEffect(() => {
-    cargar();
+    pedir();
   }, []);
 
   function cambiarTipoAlmacen(tipo: string) {

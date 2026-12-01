@@ -59,7 +59,6 @@ function ContenidoOnb12() {
   const [procesando, setProcesando] = useState(false);
 
   function cargarLista(preferId?: string) {
-    setCargando(true);
     api<{ imports: ResumenImp[] }>("/v1/onb/importaciones")
       .then((r) => {
         setLista(r.imports);

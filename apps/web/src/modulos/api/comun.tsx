@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Copy, Play, RotateCcw } from "lucide-react";
 import { Alert, Badge, Button, DetailList, Field, Input, Modal, Select, Textarea, toast, type Tone } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
@@ -124,7 +124,9 @@ export function ConsolaApi({ claves, operaciones, entornoFijo, ejemploPedido, on
   onLlamada?: () => void;
 }) {
   const filtradas = entornoFijo ? claves.filter((c) => c.environment === entornoFijo) : claves;
-  const [keyId, setKeyId] = useState<string>(filtradas[0]?.id ?? "__paste");
+  const [keyElegida, setKeyId] = useState<string>(filtradas[0]?.id ?? "__paste");
+  // Si la clave elegida ya no está en la lista (otro entorno o revocada), se usa la primera.
+  const keyId = keyElegida === "__paste" || !filtradas.length || filtradas.some((c) => c.id === keyElegida) ? keyElegida : filtradas[0].id;
   const [tokenPegado, setTokenPegado] = useState("");
   const [opIdx, setOpIdx] = useState(0);
   const [path, setPath] = useState("/orders?limit=5");
@@ -136,12 +138,6 @@ export function ConsolaApi({ claves, operaciones, entornoFijo, ejemploPedido, on
   const [err, setErr] = useState("");
 
   const op = operaciones[opIdx] ?? operaciones[0];
-
-  useEffect(() => {
-    if (filtradas.length && keyId !== "__paste" && !filtradas.some((c) => c.id === keyId)) {
-      setKeyId(filtradas[0].id);
-    }
-  }, [filtradas, keyId]);
 
   function aplicarEjemplo(idx: number) {
     const o = operaciones[idx] ?? operaciones[0];

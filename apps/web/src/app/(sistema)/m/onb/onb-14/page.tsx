@@ -41,6 +41,11 @@ export default function Onb14UsuariosPage() {
 
   function cargar() {
     setCargando(true);
+    pedir();
+  }
+
+  /** Pide los datos; «cargando» lo apaga al terminar (al abrir ya empieza encendido). */
+  function pedir() {
     api<RespuestaUsuarios>("/v1/onb/usuarios")
       .then(setDatos)
       .catch((e) => toast.error(mensajeDe(e)))
@@ -48,7 +53,7 @@ export default function Onb14UsuariosPage() {
   }
 
   useEffect(() => {
-    cargar();
+    pedir();
   }, []);
 
   function toggleId(list: string[], setList: (v: string[]) => void, id: string) {

@@ -33,7 +33,6 @@ export default function Onb07PagosCajasPage() {
   const [guardandoCaja, setGuardandoCaja] = useState(false);
 
   function cargar() {
-    setCargando(true);
     api<RespuestaPagos>("/v1/onb/pagos")
       .then((r) => {
         setDatos(r);

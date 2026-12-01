@@ -26,7 +26,7 @@ type ItemPlantilla = {
   requires_module: string | null;
   requires_module_name: string | null;
   module_enabled: boolean;
-  payload: Record<string, any>;
+  payload: { mode?: string; price?: number | string; target?: number | string; lines?: [string, number][]; items?: unknown[] };
 };
 
 type Aplicacion = {
@@ -65,6 +65,11 @@ export default function Onb10PlantillaRubroPage() {
 
   function cargar(code?: string) {
     setCargando(true);
+    pedir(code);
+  }
+
+  /** Pide los datos; «cargando» lo apaga al terminar (al abrir ya empieza encendido). */
+  function pedir(code?: string) {
     api<RespuestaPlantillas>(`/v1/onb/plantillas${code ? `?code=${code}` : ""}`)
       .then((r) => {
         setDatos(r);
@@ -76,7 +81,7 @@ export default function Onb10PlantillaRubroPage() {
   }
 
   useEffect(() => {
-    cargar();
+    pedir();
   }, []);
 
   async function aplicar() {
@@ -207,7 +212,7 @@ export default function Onb10PlantillaRubroPage() {
               }
               if (r.item_type === "KPI_TARGET") return `Meta ${p.target}`;
               if (r.item_type === "BREAKDOWN" && Array.isArray(p.lines)) {
-                return p.lines.map((l: any) => `${l[0]} ${l[1]} %`).join(", ");
+                return p.lines.map((l) => `${l[0]} ${l[1]} %`).join(", ");
               }
               if (r.item_type === "CHECKLIST" && Array.isArray(p.items)) return `${p.items.length} puntos`;
               return "";

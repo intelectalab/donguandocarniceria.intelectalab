@@ -63,6 +63,11 @@ export default function Onb06SeriesOsePage() {
 
   function cargar() {
     setCargando(true);
+    pedir();
+  }
+
+  /** Pide los datos; «cargando» lo apaga al terminar (al abrir ya empieza encendido). */
+  function pedir() {
     api<RespuestaSeries>("/v1/onb/series")
       .then((r) => {
         setDatos(r);
@@ -74,7 +79,7 @@ export default function Onb06SeriesOsePage() {
   }
 
   useEffect(() => {
-    cargar();
+    pedir();
   }, []);
 
   async function proponer() {

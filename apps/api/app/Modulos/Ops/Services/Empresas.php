@@ -304,9 +304,18 @@ final class Empresas
      */
     private static function rolesYPermisos($db, string $tenant): array
     {
+        // Se queda solo con lo que usa (lo de Don Guando y el acceso por módulo): la plantilla entera ocupa cientos de MB.
         static $plantilla = null;
-        $plantilla ??= json_decode(gzdecode(file_get_contents(database_path('seeders/data/prototipo.json.gz'))), true);
-        $de = fn (string $t) => array_values(array_filter($plantilla['tenants'][$t], fn ($r) => $r['tenant'] === 'DG'));
+        if ($plantilla === null) {
+            $todo = json_decode(gzdecode(file_get_contents(database_path('seeders/data/prototipo.json.gz'))), true);
+            $plantilla = ['access' => $todo['access'], 'tenants' => []];
+            foreach (['roles', 'permissions', 'role_permissions', 'kpi_definitions'] as $t) {
+                $plantilla['tenants'][$t] = array_values(array_filter($todo['tenants'][$t] ?? [], fn ($r) => $r['tenant'] === 'DG'));
+            }
+            unset($todo);
+            gc_collect_cycles();
+        }
+        $de = fn (string $t) => $plantilla['tenants'][$t];
         $ahora = now();
 
         $roles = [];

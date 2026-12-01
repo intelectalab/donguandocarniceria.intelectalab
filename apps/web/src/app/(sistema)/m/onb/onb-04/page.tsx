@@ -37,6 +37,11 @@ export default function Onb04MarcasPage() {
 
   function cargar() {
     setCargando(true);
+    pedir();
+  }
+
+  /** Pide los datos; «cargando» lo apaga al terminar (al abrir ya empieza encendido). */
+  function pedir() {
     api<RespuestaMarcas>("/v1/onb/marcas")
       .then(setDatos)
       .catch((e) => toast.error(mensajeDe(e)))
@@ -44,7 +49,7 @@ export default function Onb04MarcasPage() {
   }
 
   useEffect(() => {
-    cargar();
+    pedir();
   }, []);
 
   async function agregar(e: React.FormEvent) {

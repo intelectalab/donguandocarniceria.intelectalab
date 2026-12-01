@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Modulos;
 
+use App\Modulos\Int\Services\Corridas;
 use App\Modulos\Int\Services\Credenciales;
 use App\Modulos\Int\Services\Salientes;
 use App\Modulos\Int\Services\Webhooks;
+use App\Modulos\Web\Services\Procesadores;
 use App\Support\RuleError;
 use App\Support\TenantContext;
 use Illuminate\Http\UploadedFile;
@@ -271,8 +273,24 @@ class IntTest extends TestCase
         return $this->call('POST', parse_url($url, PHP_URL_PATH), [], [], [], $this->transformHeadersToServerVars($cab), $crudo);
     }
 
+    protected function tearDown(): void
+    {
+        Webhooks::$procesadores = [];
+        Corridas::$procesos = [];
+        Procesadores::instalar();
+        parent::tearDown();
+    }
+
+    /** INT por sí solo: sin lo que instala WEB (sus procesadores se prueban en WebTest). */
+    private function sinProcesadoresDeWeb(): void
+    {
+        Webhooks::$procesadores = [];
+        Corridas::$procesos = [];
+    }
+
     public function test_webhook_firmado_una_sola_vez_rechazado_e_ignorado(): void
     {
+        $this->sinProcesadoresDeWeb();
         $ep = $this->endpoint('Mercado Pago · prueba');
         $this->assertFalse($ep['con_secreto'], 'Los de la demostración traen un secreto de ejemplo que no sirve');
         $this->assertStringEndsWith('/api/hooks/'.basename($ep['url']), $ep['url']);
@@ -368,6 +386,7 @@ class IntTest extends TestCase
 
     public function test_corridas_programadas_reales_de_prueba_y_no_instaladas(): void
     {
+        $this->sinProcesadoresDeWeb();
         $l = $this->como(self::ADMIN)->getJson('/api/v1/int/corridas')->assertOk();
         $this->assertGreaterThanOrEqual(80, $l->json('total'), 'Las de la demostración');
         $this->assertSame('Tipo de cambio SUNAT', collect($l->json('data'))->firstWhere('job', 'FX_DAILY')['job_name'] ?? 'Tipo de cambio SUNAT');

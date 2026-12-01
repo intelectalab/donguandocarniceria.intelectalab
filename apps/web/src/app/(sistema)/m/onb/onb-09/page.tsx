@@ -44,6 +44,11 @@ export default function Onb09ZonasRepartoPage() {
 
   function cargar() {
     setCargando(true);
+    pedir();
+  }
+
+  /** Pide los datos; «cargando» lo apaga al terminar (al abrir ya empieza encendido). */
+  function pedir() {
     api<RespuestaZonas>("/v1/onb/zonas")
       .then((r) => {
         setDatos(r);
@@ -56,7 +61,7 @@ export default function Onb09ZonasRepartoPage() {
   }
 
   useEffect(() => {
-    cargar();
+    pedir();
   }, []);
 
   async function agregar(e: React.FormEvent) {
