@@ -1151,6 +1151,12 @@
     "name": "Detalle y exportación",
     "desc": "Bajada al detalle de cualquier valor (por ejemplo, del costo por entrega a las rutas y costos que lo componen) y exportación del tablero o del detalle a Excel y PDF",
     "roles": null
+   },
+   {
+    "code": "TAB-11",
+    "name": "Análisis de ventas",
+    "desc": "Ventas sin IGV con costo y margen frente al período anterior o al año pasado, por categoría, marca, local, canal, vendedora, cliente, producto, zona, día u hora; productos ABC",
+    "roles": null
    }
   ]
  },
@@ -2100,6 +2106,12 @@
     "code": "WEB-08",
     "name": "Stock publicado",
     "desc": "Por SKU: disponible en los almacenes de la tienda, reservado, margen y cantidad publicada",
+    "roles": null
+   },
+   {
+    "code": "WEB-09",
+    "name": "Conexión con las tiendas",
+    "desc": "Conectar cada tienda WooCommerce con su API REST: webhook con clave, traer pedidos y productos por SKU, desconectar",
     "roles": null
    }
   ]

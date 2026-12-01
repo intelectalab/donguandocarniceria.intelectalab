@@ -35,4 +35,8 @@ Route::prefix('tab')->group(function () {
     // TAB-10 Detalle de un indicador
     Route::get('/indicadores/{codigo}/detalle', [T::class, 'detalle'])->middleware($leer)->where('codigo', '[A-Za-z0-9-]+');
     Route::get('/indicadores/{codigo}/exportar', [T::class, 'exportarDetalle'])->middleware($exportar)->where('codigo', '[A-Za-z0-9-]+');
+
+    // TAB-11 Análisis de ventas: todos los que ven su tablero; cada uno dentro de su alcance (la vendedora, solo lo suyo).
+    Route::get('/analisis', [T::class, 'analisis'])->middleware([...$leer, 'throttle:60,1,tabget-analisis']);
+    Route::get('/analisis/exportar', [T::class, 'exportarAnalisis'])->middleware(['modulo:TAB', 'permiso:tab.dashboard.view', 'throttle:10,1,tabget-analisis-exportar']);
 });

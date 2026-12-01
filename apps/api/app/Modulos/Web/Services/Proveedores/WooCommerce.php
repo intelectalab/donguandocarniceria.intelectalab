@@ -161,6 +161,72 @@ final class WooCommerce
         return $todos;
     }
 
+    /**
+     * WEB-09: lo que responde la tienda al conectarla (productos y moneda). Con el conector de prueba, lo vinculado.
+     *
+     * @return array{productos: int, moneda: ?string}
+     */
+    public static function resumen(object $c, object $s): array
+    {
+        if (self::dePrueba($c)) {
+            if ($c->simulate_down) {
+                throw new \RuntimeException('HTTP 503 Service Unavailable: WooCommerce no respondió');
+            }
+
+            return ['productos' => DB::table('web_product_mappings')->where('store_id', $s->id)->count(), 'moneda' => 'PEN'];
+        }
+        $r = self::http($c)->get(self::base($c).'/products', ['per_page' => 1]);
+        if (! $r->successful()) {
+            throw new \RuntimeException(self::error($r));
+        }
+        $st = self::http($c)->get(self::base($c).'/system_status');
+
+        return ['productos' => (int) ($r->header('X-WP-Total') ?: count($r->json() ?? [])), 'moneda' => $st->successful() ? ($st->json('settings.currency') ?: null) : null];
+    }
+
+    /**
+     * WEB-09 «Traer productos»: el catálogo de la tienda con sus variaciones (hasta 2000 productos).
+     *
+     * @return list<array{sku: string, product_id: int, variation_id: int, name: string, status: string}>
+     */
+    public static function catalogo(object $c, object $s): array
+    {
+        if (self::dePrueba($c)) {
+            if ($c->simulate_down) {
+                throw new \RuntimeException('HTTP 503 Service Unavailable: WooCommerce no respondió');
+            }
+
+            return DB::table('web_product_mappings')->where('store_id', $s->id)->where('woo_product_id', '>', 0)->get()
+                ->map(fn ($m) => ['sku' => $m->sku, 'product_id' => (int) $m->woo_product_id, 'variation_id' => (int) $m->woo_variation_id,
+                    'name' => $m->woo_name, 'status' => $m->web_status ?: 'publish'])->all();
+        }
+        $out = [];
+        for ($pagina = 1; $pagina <= 20; $pagina++) {
+            $r = self::http($c)->get(self::base($c).'/products', ['per_page' => 100, 'page' => $pagina, 'status' => 'any']);
+            if (! $r->successful()) {
+                throw new \RuntimeException(self::error($r));
+            }
+            $lote = $r->json() ?? [];
+            foreach ($lote as $p) {
+                if (($p['type'] ?? '') === 'variable') {
+                    $v = self::http($c)->get(self::base($c)."/products/{$p['id']}/variations", ['per_page' => 100]);
+                    foreach ($v->successful() ? ($v->json() ?? []) : [] as $x) {
+                        $out[] = ['sku' => (string) ($x['sku'] ?? ''), 'product_id' => (int) $p['id'], 'variation_id' => (int) $x['id'],
+                            'name' => mb_substr(trim(($p['name'] ?? '').' '.implode(' ', array_column($x['attributes'] ?? [], 'option'))), 0, 80), 'status' => (string) ($x['status'] ?? 'publish')];
+                    }
+                } else {
+                    $out[] = ['sku' => (string) ($p['sku'] ?? ''), 'product_id' => (int) $p['id'], 'variation_id' => 0,
+                        'name' => mb_substr((string) ($p['name'] ?? ''), 0, 80), 'status' => (string) ($p['status'] ?? 'publish')];
+                }
+            }
+            if (count($lote) < 100) {
+                break;
+            }
+        }
+
+        return $out;
+    }
+
     /** Pedidos del lado de WooCommerce en el adaptador falso (los deja el simulador; viven 3 días). */
     public static function guardarRemoto(string $storeId, array $p): void
     {
@@ -199,7 +265,8 @@ final class WooCommerce
             throw new \RuntimeException('Faltan las credenciales de WooCommerce (consumer_key y consumer_secret): cárgalas en Credenciales (INT-03).');
         }
 
-        return Http::withBasicAuth($key, $secret)->acceptJson()->timeout(self::TIEMPO)->connectTimeout(5);
+        // Sin seguir redirecciones: una tienda no debe poder mandar la consulta (con las claves) a otra dirección.
+        return Http::withBasicAuth($key, $secret)->acceptJson()->timeout(self::TIEMPO)->connectTimeout(5)->withOptions(['allow_redirects' => false]);
     }
 
     private static function error($r): string

@@ -3,6 +3,7 @@
 namespace App\Modulos\Tab\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modulos\Tab\Services\Analisis;
 use App\Modulos\Tab\Services\Base;
 use App\Modulos\Tab\Services\Catalogo;
 use App\Modulos\Tab\Services\Cierre;
@@ -197,5 +198,55 @@ class TableroController extends Controller
         }
 
         return $libro->descargar('indicador-'.strtolower($codigo).'-'.substr($x['mes'], 0, 7));
+    }
+
+    // TAB-11 Análisis de ventas
+    private function filtrosAnalisis(Request $request): array
+    {
+        return $request->validate([
+            'rango' => ['nullable', 'string', 'max:20'], 'desde' => ['nullable', 'date_format:Y-m-d'], 'hasta' => ['nullable', 'date_format:Y-m-d'],
+            'comparar' => ['nullable', 'string', 'max:10'], 'dim' => ['nullable', 'string', 'max:10'], 'canal' => ['nullable', 'string', 'max:20'],
+            'marca' => ['nullable', 'uuid'], 'local' => ['nullable', 'uuid'],
+        ]);
+    }
+
+    public function analisis(Request $request)
+    {
+        return response()->json(Analisis::datos($this->filtrosAnalisis($request), $request->user()));
+    }
+
+    public function exportarAnalisis(Request $request)
+    {
+        $x = Analisis::datos($this->filtrosAnalisis($request), $request->user());
+        $dim = Analisis::DIMENSIONES[$x['filtros']['dim']];
+        $fecha = fn (string $d) => \Carbon\Carbon::parse($d)->format('d/m/Y');
+        $desc = 'Ventas sin IGV del '.$fecha($x['desde']).' al '.$fecha($x['hasta'])
+            .($x['comparacion'] ? ' frente al '.$fecha($x['comparacion']['desde']).' al '.$fecha($x['comparacion']['hasta']) : '')
+            .' · '.$x['alcance']['marca'].' · '.$x['alcance']['local'].($x['filtros']['canal'] ? ' · canal '.Analisis::CANALES[$x['filtros']['canal']] : '')
+            .($x['alcance']['solo_mias'] ? ' · solo tus ventas' : '');
+        $A = $x['A'];
+        $pct = fn ($v) => $v === null ? null : $v / 100;
+        $libro = Exportar::libro('Análisis de ventas', $request->user());
+        $libro->hoja("Por {$dim}", columnas: [
+            ['titulo' => $dim, 'ancho' => 32], ['titulo' => 'Venta neta', 'ancho' => 14, 'tipo' => 'soles'], ['titulo' => 'Costo', 'ancho' => 13, 'tipo' => 'soles'],
+            ['titulo' => 'Margen', 'ancho' => 13, 'tipo' => 'soles'], ['titulo' => 'Margen %', 'ancho' => 10, 'tipo' => 'porcentaje'], ['titulo' => 'Kg', 'ancho' => 10, 'tipo' => 'numero'],
+            ['titulo' => 'Comprobantes', 'ancho' => 12, 'tipo' => 'numero'], ['titulo' => 'Ticket', 'ancho' => 12, 'tipo' => 'soles'],
+            ['titulo' => 'Comparación', 'ancho' => 14, 'tipo' => 'soles'], ['titulo' => 'Variación', 'ancho' => 13, 'tipo' => 'soles'], ['titulo' => 'Variación %', 'ancho' => 11, 'tipo' => 'porcentaje'],
+            ['titulo' => 'Participación', 'ancho' => 12, 'tipo' => 'porcentaje'],
+        ], filas: array_map(fn ($f) => [$f['name'], $f['a']['net'], $f['a']['cost'], $f['a']['margin'], $pct($f['a']['margin_pct']), $f['a']['kg'], $f['a']['docs'], $f['a']['ticket'],
+            $f['b']['net'] ?? null, $f['delta'], $pct($f['delta_pct']), $pct($f['share'])], $x['filas']),
+            descripcion: $desc, resumen: ['Venta neta' => 'S/ '.number_format($A['net'], 2), 'Margen' => 'S/ '.number_format($A['margin'], 2),
+                'Margen %' => $A['margin_pct'] === null ? '—' : number_format($A['margin_pct'], 1).' %', 'Comprobantes' => $A['docs'], 'Kilos' => number_format($A['kg'], 1)]);
+        if ($x['abc']) {
+            $libro->hoja('Productos ABC', columnas: [['titulo' => 'Clase', 'ancho' => 8, 'tipo' => 'centro'], ['titulo' => 'Producto', 'ancho' => 40],
+                ['titulo' => 'Venta neta', 'ancho' => 14, 'tipo' => 'soles'], ['titulo' => 'Acumulado', 'ancho' => 11, 'tipo' => 'porcentaje'],
+                ['titulo' => 'Margen %', 'ancho' => 10, 'tipo' => 'porcentaje'], ['titulo' => 'Kg', 'ancho' => 10, 'tipo' => 'numero']],
+                filas: array_map(fn ($p) => [$p['cls'], $p['name'], $p['net'], $pct($p['cum']), $pct($p['margin_pct']), $p['kg']], $x['abc']),
+                descripcion: 'A: hasta el 80 % de la venta · B: el siguiente 15 % · C: el último 5 %', resumen: [
+                    'A' => count(array_filter($x['abc'], fn ($p) => $p['cls'] === 'A')), 'B' => count(array_filter($x['abc'], fn ($p) => $p['cls'] === 'B')),
+                    'C' => count(array_filter($x['abc'], fn ($p) => $p['cls'] === 'C'))]);
+        }
+
+        return $libro->descargar('analisis-ventas-'.strtolower($x['filtros']['dim']).'-'.$x['desde'].'-a-'.$x['hasta']);
     }
 }

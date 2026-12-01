@@ -6,6 +6,7 @@ use App\Modulos\Web\Http\Controllers\MapeoController;
 use App\Modulos\Web\Http\Controllers\PagoController;
 use App\Modulos\Web\Http\Controllers\SincronizacionController;
 use App\Modulos\Web\Http\Controllers\TiendaController;
+use App\Modulos\Web\Http\Controllers\ConexionController;
 use Illuminate\Support\Facades\Route;
 
 // WEB · Tienda WooCommerce y pasarela Mercado Pago (WEB-01 a WEB-08). Reglas en app/Modulos/Web/Services.
@@ -61,4 +62,11 @@ Route::prefix('web')->group(function () {
     // WEB-08 Stock publicado
     Route::get('/stock', [MapeoController::class, 'stock'])->middleware('modulo:WEB');
     Route::get('/stock/{id}', [MapeoController::class, 'stockDe'])->middleware('modulo:WEB')->whereUuid('id');
+
+    // WEB-09 Conexión con las tiendas: conectar con la API REST de WooCommerce, traer pedidos y productos, desconectar.
+    Route::get('/conexiones', [ConexionController::class, 'index'])->middleware(['modulo:WEB', 'throttle:60,1,webget-conexiones']);
+    Route::post('/conexiones/{id}', [ConexionController::class, 'conectar'])->middleware(['modulo:WEB', 'permiso:web.store.manage', 'throttle:10,1,webpost-conexion'])->whereUuid('id');
+    Route::post('/conexiones/{id}/pedidos', [ConexionController::class, 'pedidos'])->middleware(['modulo:WEB', 'permiso:web.sync.run|web.store.manage', 'throttle:20,1,webpost-conexion-pedidos'])->whereUuid('id');
+    Route::post('/conexiones/{id}/productos', [ConexionController::class, 'productos'])->middleware(['modulo:WEB', 'permiso:web.mapping.manage|web.store.manage', 'throttle:10,1,webpost-conexion-productos'])->whereUuid('id');
+    Route::post('/conexiones/{id}/desconectar', [ConexionController::class, 'desconectar'])->middleware(['modulo:WEB', 'permiso:web.store.manage', 'throttle:10,1,webpost-conexion-desconectar'])->whereUuid('id');
 });
