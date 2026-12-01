@@ -47,7 +47,7 @@ class PltModulosTest extends TestCase
         $this->cambiar('PRS', true)->assertOk()->assertJsonPath('enabled', true);
 
         // Con CNT apagado no se enciende PRS, que lo necesita.
-        foreach (['CON', 'B2B', 'FLO', 'PER', 'PRS'] as $c) {
+        foreach (['CSG', 'B2B', 'FLO', 'PER', 'PRS'] as $c) {
             $this->cambiar($c, false)->assertOk();
         }
         $this->cambiar('CNT', false)->assertOk();

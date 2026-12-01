@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 
 // B2B · Clientes empresariales: crédito, precios por cliente, pedidos recurrentes, portal, reclamos y
 // cobranza. Tablas escritas a mano (el generador no reconoce los nombres con dígitos y dejaba tipos
-// de texto en fechas y cantidades). Decisiones: docs/cambios/2026-11-24_canales-con-b2b-cmp.md.
+// de texto en fechas y cantidades). Decisiones: docs/cambios/2026-11-24_canales-csg-b2b-cmp.md.
 //
 //  - RN-B2B-06: los precios de un cliente para una presentación no se traslapan (EXCLUDE con gist);
 //    un precio por aprobar ya ocupa la vigencia que pidió.
@@ -315,7 +315,7 @@ return new class extends Migration
                 FOR EACH ROW EXECUTE FUNCTION b2b_completar_vencimiento();
             SQL);
 
-        // Días de mora del comprobante a crédito más antiguo con saldo (RN-B2B-03, RN-CON-22).
+        // Días de mora del comprobante a crédito más antiguo con saldo (RN-B2B-03, RN-CSG-22).
         DB::unprepared(<<<'SQL'
             CREATE OR REPLACE FUNCTION customer_overdue_days(p_customer uuid, p_today date DEFAULT CURRENT_DATE)
             RETURNS int LANGUAGE sql STABLE AS $$

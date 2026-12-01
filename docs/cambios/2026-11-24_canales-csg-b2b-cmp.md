@@ -1,12 +1,12 @@
-# Nuevos canales · CON, B2B y CMP (24/11/2026)
+# Nuevos canales · CSG, B2B y CMP (24/11/2026)
 
 Los tres módulos del bloque «Nuevos canales», completos y con datos reales:
 
-- **CON · Consignación:** CON-01 a CON-17.
+- **CSG · Consignación:** CSG-01 a CSG-17.
 - **B2B · Clientes empresariales y portal del cliente:** B2B-01 a B2B-17.
 - **CMP · Campañas y fidelización:** CMP-01 a CMP-13.
 
-Son 47 pantallas, 141 rutas bajo `/api/v1` (CON 53, B2B 51, CMP 37), tres migraciones nuevas y 41 pruebas. Los contratos con los demás módulos están publicados en [docs/contratos.md](../contratos.md), en las secciones CON, B2B y CMP.
+Son 47 pantallas, 141 rutas bajo `/api/v1` (CSG 53, B2B 51, CMP 37), tres migraciones nuevas y 41 pruebas. Los contratos con los demás módulos están publicados en [docs/contratos.md](../contratos.md), en las secciones CSG, B2B y CMP.
 
 ## Base de datos
 
@@ -39,7 +39,7 @@ Las tres migraciones crean tablas con RLS por empresa, auditoría y `CHECK` con 
   - Un cobro gana puntos una sola vez.
   - El libro de puntos es solo de inserción: `aycha_app` no puede `UPDATE` ni `DELETE`, y un error se corrige con un reverso (RN-CMP-13).
 
-**`2026_11_24_000300_con_consignacion.php`**
+**`2026_11_24_000300_csg_consignacion.php`**
 - Tablas:
   - Calendario: `calendar_holidays`.
   - Puntos y contratos: `consignment_points`, `consignment_contracts`, `consignment_contract_products`, `consignment_margin_tiers`, `consignment_targets`.
@@ -50,11 +50,11 @@ Las tres migraciones crean tablas con RLS por empresa, auditoría y `CHECK` con 
   - Liquidaciones: `consignment_settlements`, `consignment_settlement_lines`.
 - Cada punto tiene su propio almacén (`wh_type = CONSIGNMENT`): lo que está en el punto sigue siendo de la empresa hasta que se vende.
 - Lo que garantiza la base:
-  - Un contrato activo por punto y fecha (RN-CON-03).
-  - El registro es solo de inserción (RN-CON-13).
+  - Un contrato activo por punto y fecha (RN-CSG-03).
+  - El registro es solo de inserción (RN-CSG-13).
 
 **Datos de demo:** `data/prototipo-canales.json.gz` trae los datos del prototipo:
-- CON: 3 puntos con sus contratos, entregas, visitas y liquidaciones.
+- CSG: 3 puntos con sus contratos, entregas, visitas y liquidaciones.
 - B2B: 10 clientes con crédito y 2 usuarios del portal.
 - CMP: 9 campañas, 7 cupones, el programa de puntos y referidos.
 
@@ -64,7 +64,7 @@ Las tres migraciones crean tablas con RLS por empresa, auditoría y `CHECK` con 
 
 Cada módulo vive en `app/Modulos/<Mod>` y sus rutas en `routes/modulos/<mod>.php`. Lo común de los tres está en `app/Modulos/Canales`: fechas de Lima, numeración, avisos, el emisor de WhatsApp y la traducción de los errores de la base a mensajes claros.
 
-**CON**
+**CSG**
 - Servicios:
   - `Base`: días hábiles con feriados, semáforo de plazo, comisión con escala, reposición y margen neto.
   - `PuntosService`, `EntregasService`, `VisitasService`, `LiquidacionesService` e `IndicadoresService`.
@@ -75,7 +75,7 @@ Cada módulo vive en `app/Modulos/<Mod>` y sus rutas en `routes/modulos/<mod>.ph
   - **Fotos:** con la temperatura de cada congeladora prestada.
   - **Reposición:** sugerida, con tope en el máximo del contrato.
   - **Cierre:** asienta el registro y mueve el stock con ALM.
-- Entregas: lotes FEFO con 10 días de vida útil como mínimo (RN-CON-06). Sin guía de remisión (motivo 05) no se despachan.
+- Entregas: lotes FEFO con 10 días de vida útil como mínimo (RN-CSG-06). Sin guía de remisión (motivo 05) no se despachan.
 - Liquidaciones:
   - La comisión del mes sale con la escala del contrato (tramo alcanzado sobre toda la venta).
   - Semáforo de 9 días hábiles para facturar.
@@ -111,7 +111,7 @@ Cada módulo vive en `app/Modulos/<Mod>` y sus rutas en `routes/modulos/<mod>.ph
 - **Referidos:** el bono llega cuando el referido tiene su primer pedido entregado y cobrado.
 
 **Tarea diaria `canales:diario {con|b2b|cmp|corrida}`** (hora de Lima):
-- 06:20 CON: plan de visitas, retiros urgentes por lotes retirados y avisos de liquidaciones vencidas.
+- 06:20 CSG: plan de visitas, retiros urgentes por lotes retirados y avisos de liquidaciones vencidas.
 - 06:30 B2B: bloqueo y desbloqueo de crédito, recordatorios, promesas y reclamos atrasados.
 - 06:40 CMP: segmentos vencidos, puntos de cobros, vencimiento de puntos, atribución y referidos.
 - 18:00: corrida de recurrentes.
@@ -124,23 +124,23 @@ Todas son idempotentes.
 
 Pantallas en `src/app/(sistema)/m/{con,b2b,cmp}`. Las piezas compartidas están en `src/modulos/canales` (paneles, cifras, semáforo, días de la semana, filtros) y en cada `src/modulos/<mod>`.
 
-**CON**
+**CSG**
 
 | Pantallas | Qué hacen |
 |---|---|
-| CON-01 | Puntos con mapa, filtros y semáforo de liquidación |
-| CON-02 | Ficha con pestañas y cambios de estado |
-| CON-03 | Contratos: aprobar, nueva versión, terminar |
-| CON-04 | Productos y precios al punto |
-| CON-05 | Equipos: prestar, devolver, dar de baja |
-| CON-06 | Entregas con lotes FEFO, guía y despacho |
-| CON-07 | Registro con exportación y reverso |
-| CON-08 | Plan semanal de visitas y feriados |
-| CON-09 a 12 | App de visita para el celular: llegada, conteo, retiros, fotos (subida real y vista) y reposición |
-| CON-13 y 14 | Liquidaciones con aprobación, factura y anulación con nota de crédito |
-| CON-15 | Incentivos: ranking, escalas y metas |
-| CON-16 | Rentabilidad por punto y mes |
-| CON-17 | Stock en puntos con alertas |
+| CSG-01 | Puntos con mapa, filtros y semáforo de liquidación |
+| CSG-02 | Ficha con pestañas y cambios de estado |
+| CSG-03 | Contratos: aprobar, nueva versión, terminar |
+| CSG-04 | Productos y precios al punto |
+| CSG-05 | Equipos: prestar, devolver, dar de baja |
+| CSG-06 | Entregas con lotes FEFO, guía y despacho |
+| CSG-07 | Registro con exportación y reverso |
+| CSG-08 | Plan semanal de visitas y feriados |
+| CSG-09 a 12 | App de visita para el celular: llegada, conteo, retiros, fotos (subida real y vista) y reposición |
+| CSG-13 y 14 | Liquidaciones con aprobación, factura y anulación con nota de crédito |
+| CSG-15 | Incentivos: ranking, escalas y metas |
+| CSG-16 | Rentabilidad por punto y mes |
+| CSG-17 | Stock en puntos con alertas |
 
 **B2B**
 
@@ -177,7 +177,7 @@ Las 47 pantallas se revisaron a 1440 px y 390 px, sin desborde ni errores en la 
 
 | Archivo | Pruebas | Qué cubre |
 |---|---|---|
-| `tests/Feature/Modulos/ConTest.php` | 14 | CA-CON-01 a 11, alcance del visitador, aislamiento y pantallas |
+| `tests/Feature/Modulos/CsgTest.php` | 14 | CA-CSG-01 a 11, alcance del visitador, aislamiento y pantallas |
 | `tests/Feature/Modulos/B2bTest.php` | 13 | CA-B2B-01 a 09, permisos, estado de cuenta en el portal, aislamiento y pantallas |
 | `tests/Feature/Modulos/CmpTest.php` | 14 | CA-CMP-01 a 09, RN-CMP-02 (creador y umbral), permisos, mensajes sin códigos, aislamiento y pantallas |
 
@@ -207,5 +207,18 @@ Las pruebas encontraron un error y ya está corregido: el conteo de mensajes de 
 - **Administración** aprueba campañas y ajusta puntos sin tener el módulo CMP, como dice la matriz. Esas rutas piden solo el permiso.
 - **MARKETING** tiene el permiso de aprobar campañas: puede aprobar las de otra persona bajo el umbral, nunca las suyas.
 - **La vendedora** tiene solo lectura de B2B, pero sus permisos le habilitan pedir excepciones y programar recurrentes.
-- **El almacenero** despacha entregas con solo lectura de CON, gracias a su permiso de despacho.
-- **El visitador** ve y trabaja solo sus puntos. Ver todos exige `con.visit.view_all`.
+- **El almacenero** despacha entregas con solo lectura de CSG, gracias a su permiso de despacho.
+- **El visitador** ve y trabaja solo sus puntos. Ver todos exige `csg.visit.view_all`.
+
+## Cambio de nombre: CON pasa a CSG (01/12/2026)
+
+«con» es un nombre reservado en Windows: no se pueden crear carpetas ni archivos llamados `con` o `con.*`
+(`app/Modulos/Con`, `routes/modulos/con.php`, `m/con`…), así que el módulo no se podía subir desde Windows. Ahora es **CSG**
+en todo: carpetas, namespace `App\Modulos\Csg`, rutas `/api/v1/csg/…` y `/m/csg/csg-01…`, pantallas CSG-01 a CSG-17,
+permisos `csg.*`, parámetros `csg_*`, indicadores KPI-CSG-*, la regla contable R-CSG-01 y las reglas RN-CSG-*. Las tablas
+`consignment_*` no cambian. El prototipo (`aycha-proto`) sigue diciendo CON: es la misma cosa.
+
+- Bases ya migradas: `2026_11_26_900100_csg_renombrar_con.php` renombra lo que ya esté guardado (y se puede revertir).
+- Fuera de CSG solo cambia el código del módulo en `lib/menu.json`, `lib/menuDia.ts`, `lib/modulos.json`,
+  `landing/Precios.tsx`, `PltModulosTest.php` y las semillas `prototipo.json.gz` y `prototipo-com-grj-cnt.json.gz`.
+- La tarea diaria es `canales:diario csg`.

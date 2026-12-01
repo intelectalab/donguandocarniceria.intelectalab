@@ -20,7 +20,7 @@ const TABLA: { grupo: string; filas: { texto: string; modulos: string[] }[] }[] 
       { texto: "CRM: bandeja, leads de la web y control de vendedoras", modulos: ["CRM"] },
       { texto: "Tienda WooCommerce y pasarela Mercado Pago", modulos: ["WEB"] },
       { texto: "Venta a negocios (B2B)", modulos: ["B2B"] },
-      { texto: "Consignación", modulos: ["CON"] },
+      { texto: "Consignación", modulos: ["CSG"] },
       { texto: "Campañas y fidelización", modulos: ["CMP"] },
       { texto: "Gasto de anuncios y atribución a ventas", modulos: ["ADS"] },
       { texto: "Telefonía con grabación", modulos: ["TEL"] },
@@ -150,7 +150,7 @@ function Calculadora({ planes, onProbar }: { planes: PlanPublico[]; onProbar: (p
 
   const ordenados = [...planes].sort((a, b) => a.price_pen - b.price_pen);
   const elegido = ordenados.find((p) => p.sites_max >= locales && p.users_max >= personas && p.brands_max >= marcas
-    && (!canales || tiene(p, ["CRM", "WEB", "B2B", "CON"])) && (!avanzado || tiene(p, ["API", "TEL", "FLO"])));
+    && (!canales || tiene(p, ["CRM", "WEB", "B2B", "CSG"])) && (!avanzado || tiene(p, ["API", "TEL", "FLO"])));
 
   return (
     <section className="border-y border-line bg-surface-2/70">

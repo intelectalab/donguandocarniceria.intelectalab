@@ -132,7 +132,7 @@ return new class extends Migration
             $table->uuid('lot_id');
             $table->uuid('sales_document_id')->nullable();
             $table->uuid('sales_order_id')->nullable();
-            $table->uuid('consignment_delivery_id')->nullable()->comment('CON (módulo posterior): la FK la agrega su dueño');
+            $table->uuid('consignment_delivery_id')->nullable()->comment('CSG (módulo posterior): la FK la agrega su dueño');
             $table->decimal('qty', 14, 3)->default(0);
             $table->decimal('weight_kg', 14, 3)->nullable();
             $table->string('status', 20)->default('PENDING')->comment('PENDING, CONTACTED, RECOVERED, NOT_REACHABLE');
