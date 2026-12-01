@@ -337,6 +337,11 @@ final class Facturacion
     private static function borrador(object $s, string $periodo, Carbon $inicio, Carbon $fin, ?string $run, array $lineas, ?string $quien, string $kind = 'PERIOD'): string
     {
         $tasa = (float) Consola::param('sus_igv_rate', 0.18);
+        // SUS-06: a nombre de los datos del comprobante que guardó la empresa; si no, su RUC y razón social.
+        $propios = DB::table('subscriptions')->where('id', $s->id)->first(['billing_doc_type', 'billing_doc_number', 'billing_name']);
+        if ($propios?->billing_doc_type) {
+            $s = (object) array_merge((array) $s, ['ruc' => $propios->billing_doc_number, 'legal_name' => $propios->billing_name]);
+        }
         $esRuc = strlen($s->ruc) === 11;
         $filas = array_map(fn ($l) => ['description' => mb_substr($l[0], 0, 200), 'subtotal' => round($l[1], 2), 'igv' => round($l[1] * $tasa, 2)], $lineas);
         $subtotal = round(array_sum(array_column($filas, 'subtotal')), 2);

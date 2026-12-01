@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CreditCard, Printer, RotateCcw, XCircle } from "lucide-react";
-import { Alert, Badge, Button, Checkbox, Cifra, DataTable, Field, Input, Modal, PageHeader, Select, Tabs, Textarea, confirmAction, toast, type Column, type Tone } from "@/components/ui";
+import { Alert, Badge, Button, Checkbox, Cifra, DataTable, Field, FiltroSelect, Input, Modal, PageHeader, Select, Tabs, Textarea, confirmAction, toast, type Column, type Tone } from "@/components/ui";
 import { PasarelaPrueba, type TarjetaTokenizada } from "@/components/suscripcion/PasarelaPrueba";
 import { CambiarPlan, Complementos } from "@/components/suscripcion/CambiarPlan";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
@@ -13,7 +13,9 @@ import { fecha, fechaHora, soles } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
 
 type Uso = { clave: string; nombre: string; usado: number; limite: number | null; tipo?: "HARD" | "SOFT"; complementos?: number; avisos?: number[] };
-type Medio = { brand: string; last4: string; exp_month: number; exp_year: number; auto_pay: boolean; billing_email: string | null };
+type Medio = { brand: string; last4: string; exp_month: number; exp_year: number; auto_pay: boolean; billing_email: string | null; gateway_name?: string; cliente_pasarela?: string | null; token?: string };
+type DatosComprobante = { doc_type: "RUC" | "DNI"; doc_number: string | null; name: string | null; propios: boolean };
+type Cancelacion = { plan: string; fecha_efectiva: string; en_prueba: boolean; solo_lectura_hasta: string; dias_conservacion: number; motivo: string | null; comentario: string | null; probabilidad_volver: number | null };
 type Resumen = {
   sin_suscripcion: boolean; status: string; status_name: string; efecto: string; plan_name: string; plan_version: number | null; plan_description: string | null;
   price_pen: number | null; discount_pct: number; cuota: number | null; igv_rate: number; started_at: string; trial_ends_at: string | null; proximo_cobro: string | null;
@@ -21,7 +23,7 @@ type Resumen = {
   deuda: { total: number; comprobantes: number; vence: string | null; dias: number }; medio_pago: Medio | null;
   historial: { period: string; users: number; brands: number; sites: number; users_limit: number | null; brands_limit: number | null; sites_limit: number | null }[];
   puede: { facturas: boolean; pagar: boolean; cancelar: boolean; cambiar: boolean }; encuesta: Record<string, string>;
-  estado_desde: string | null; periodo: { inicio: string; fin: string }; dias_prueba: number | null;
+  estado_desde: string | null; periodo: { inicio: string; fin: string }; dias_prueba: number | null; datos_comprobante: DatosComprobante; cancelacion: Cancelacion;
   cambio_programado: { plan: string; desde: string } | null;
   complementos: { name: string; cantidad: number; precio: number; al_mes: number; desde: string }[];
   modulos: { code: string; name: string; origen: "CORE" | "PLAN" | "ADDON"; origen_nombre: string }[];
@@ -34,7 +36,9 @@ type Comprobante = {
   id: string; doc_type: string; doc_type_name: string; number: string; payment_status: string; payment_status_name: string; sunat_status_name: string;
   period: string | null; period_start: string | null; period_end: string | null; issue_date: string; due_date: string | null; vencido: boolean;
   customer_doc_type: string; customer_doc_number: string; customer_name: string; customer_address: string | null; subtotal: number; igv: number; total: number; saldo: number;
-  reason: string | null; lineas: { description: string; subtotal: number; igv: number; total: number }[]; cobros: { amount: number; status: string; error: string | null; created_at: string }[];
+  reason: string | null; paid_at?: string | null;
+  lineas: { description: string; quantity?: number; unit_price?: number; subtotal: number; igv: number; total: number }[];
+  cobros: { amount: number; status: string; error: string | null; created_at: string; gateway_ref?: string }[];
   notas: { number: string; total: number; reason: string }[]; original: string | null; emisor?: { ruc: string; nombre: string };
 };
 
@@ -77,7 +81,7 @@ function Contenido() {
       {tab === "planes" && <CambiarPlan puede={r.puede.cambiar} onCambio={cambiar} />}
       {tab === "complementos" && <Complementos puede={r.puede.cambiar} onCambio={cambiar} />}
       {tab === "comprobantes" && <Comprobantes puedePagar={r.puede.pagar} tieneTarjeta={Boolean(r.medio_pago)} onCambio={cambiar} />}
-      {tab === "pago" && <MedioDePago medio={r.medio_pago} onCambio={cambiar} />}
+      {tab === "pago" && <MedioDePago medio={r.medio_pago} datos={r.datos_comprobante} onCambio={cambiar} />}
       {tab === "cancelar" && <Cancelar r={r} onCambio={cambiar} />}
     </div>
   );
@@ -184,32 +188,61 @@ function PlanYUso({ r, onPagar }: { r: Resumen; onPagar: () => void }) {
   );
 }
 
+type ListaComprobantes = Pagina<Comprobante> & {
+  cifras: { por_cobrar: number; dias_mora: number; pagado_anio: number; costo_por_pedido: number | null; costo_mes: number; pedidos_entregados: number };
+  estados: { value: string; label: string }[];
+};
+
+/** SUS-05 Comprobantes del SaaS: cifras, filtro por estado, pago de uno pendiente y detalle con líneas e intentos de cobro. */
 function Comprobantes({ puedePagar, tieneTarjeta, onCambio }: { puedePagar: boolean; tieneTarjeta: boolean; onCambio: () => void }) {
-  const [lista, setLista] = useState<Pagina<Comprobante> | null>(null);
+  const [lista, setLista] = useState<ListaComprobantes | null>(null);
   const pag = usePagina();
   const [error, setError] = useState("");
   const [abierto, setAbierto] = useState<string | null>(null);
+  const [estado, setEstado] = useState("");
+  const [buscar, setBuscar] = useState("");
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setQ(buscar.trim()), 300);
+    return () => clearTimeout(t);
+  }, [buscar]);
   const cargar = useCallback(() => {
-    api<Pagina<Comprobante>>(`/v1/suscripcion/comprobantes?${pag.qs}`).then((x) => { setLista(x); setError(""); }).catch((e) => setError(mensajeDe(e)));
-  }, [pag.qs]);
+    const extra = new URLSearchParams(Object.entries({ estado, buscar: q.length >= 2 ? q : "" }).filter(([, v]) => v)).toString();
+    api<ListaComprobantes>(`/v1/suscripcion/comprobantes?${pag.qs}${extra ? `&${extra}` : ""}`).then((x) => { setLista(x); setError(""); }).catch((e) => setError(mensajeDe(e)));
+  }, [pag.qs, estado, q]);
   useEffect(() => cargar(), [cargar]);
 
   const columnas: Column<Comprobante>[] = [
-    { key: "number", header: "Comprobante", cardTitle: true, render: (c) => <div><p className="font-semibold text-ink">{c.number}</p><p className="text-[12.5px] text-muted">{c.doc_type_name}{c.period ? ` · ${c.period}` : ""}</p></div> },
-    { key: "total", header: "Importe", align: "right", render: (c) => soles(c.total) },
+    { key: "number", header: "Comprobante", cardTitle: true, render: (c) => <span className="font-mono font-semibold text-ink">{c.number}</span> },
+    { key: "doc_type", header: "Tipo", render: (c) => <span className="text-[12.5px]">{c.doc_type_name}</span> },
+    { key: "period", header: "Período", hideOnMobile: true, render: (c) => <span className="text-[12.5px]">{c.period_start && c.period_end ? `${fecha(c.period_start)} – ${fecha(c.period_end)}` : "—"}</span> },
+    { key: "total", header: "Importe", align: "right", render: (c) => <span className="tabular-nums">{soles(c.total)}</span> },
+    { key: "issue_date", header: "Emitido", hideOnMobile: true, render: (c) => <span className="text-[12.5px]">{fecha(c.issue_date)}</span> },
+    { key: "due_date", header: "Vence", render: (c) => <span className={`text-[12.5px] ${c.vencido ? "font-semibold text-bad" : ""}`}>{c.due_date ? fecha(c.due_date) : "—"}</span> },
     { key: "payment_status", header: "Pago", render: (c) => c.doc_type === "CREDIT_NOTE" ? <Badge tone="info">Nota de crédito</Badge>
       : <Badge tone={c.payment_status === "PAID" ? "ok" : c.vencido ? "bad" : c.payment_status === "UNPAID" ? "warn" : "neutral"} dot>{c.vencido ? "Vencido" : c.payment_status_name}</Badge> },
-    { key: "due_date", header: "Emitido y vence", hideOnMobile: true, render: (c) => <div className="text-[12.5px]"><p>{fecha(c.issue_date)}</p>{c.due_date && <p className="text-muted">Vence {fecha(c.due_date)}</p>}</div> },
     { key: "sunat", header: "SUNAT", hideOnMobile: true, render: (c) => <span className="text-[12.5px] text-muted">{c.sunat_status_name}</span> },
+    { key: "acciones", header: "", align: "right", render: (c) => c.doc_type !== "CREDIT_NOTE" && c.saldo > 0 && puedePagar
+      ? <Button size="sm" variant="primary" icon={CreditCard} onClick={(e) => { e.stopPropagation(); setAbierto(c.id); }}>Pagar</Button> : null },
   ];
 
+  const k = lista?.cifras;
   return (
-    <>
+    <div className="grid gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Cifra titulo="Por cobrar" destacada valor={k ? soles(k.por_cobrar) : undefined} detalle="Lo que falta pagar" />
+        <Cifra titulo="Días de mora" tono={k?.dias_mora ? "bad" : undefined} valor={k ? String(k.dias_mora) : undefined} detalle={k?.dias_mora ? "Desde el vencimiento más antiguo" : "Al día"} />
+        <Cifra titulo="Pagado en el año" valor={k ? soles(k.pagado_anio) : undefined} detalle="Comprobantes pagados" />
+        <Cifra titulo="Costo del SaaS por pedido" valor={k ? (k.costo_por_pedido !== null ? soles(k.costo_por_pedido) : "—") : undefined}
+          detalle={k ? `${soles(k.costo_mes)} sin IGV / ${k.pedidos_entregados} pedidos entregados este mes` : undefined} />
+      </div>
       <DataTable columns={columnas} rows={lista?.data ?? []} loading={!lista && !error} error={error} onRetry={cargar} onRowClick={(c) => setAbierto(c.id)} pagination={pag.props(lista)}
-        empty="Todavía no hay comprobantes de GestionCarnica." />
+        empty={estado || q ? "Ningún comprobante con estos filtros." : "Todavía no hay comprobantes de GestionCarnica."}
+        search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar número o período…" }}
+        toolbar={<FiltroSelect etiqueta="Estado" ancho={190} value={estado} onChange={setEstado} options={lista?.estados ?? []} />} />
       {abierto && <DetalleComprobante key={abierto} id={abierto} puedePagar={puedePagar} tieneTarjeta={tieneTarjeta} onClose={() => setAbierto(null)}
         onPagado={() => { cargar(); onCambio(); }} />}
-    </>
+    </div>
   );
 }
 
@@ -243,21 +276,43 @@ function DetalleComprobante({ id, puedePagar, tieneTarjeta, onClose, onPagado }:
           <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
             <div><dt className="text-muted">Emitido por</dt><dd className="text-ink">{c.emisor?.nombre} · RUC {c.emisor?.ruc}</dd></div>
             <div><dt className="text-muted">Para</dt><dd className="text-ink">{c.customer_name} · {c.customer_doc_type} {c.customer_doc_number}</dd></div>
+            <div><dt className="text-muted">Período</dt><dd className="text-ink">{c.period_start && c.period_end ? `${fecha(c.period_start)} al ${fecha(c.period_end)}` : "—"}</dd></div>
             <div><dt className="text-muted">Emitido</dt><dd className="text-ink">{fecha(c.issue_date)}</dd></div>
             <div><dt className="text-muted">Vence</dt><dd className={c.vencido ? "font-semibold text-bad" : "text-ink"}>{c.due_date ? fecha(c.due_date) : "—"}</dd></div>
+            <div><dt className="text-muted">Estado</dt><dd className="text-ink">{c.doc_type === "CREDIT_NOTE" ? "Nota de crédito" : c.vencido ? "Vencido" : c.payment_status_name}</dd></div>
+            <div><dt className="text-muted">Pagado</dt><dd className="text-ink">{c.paid_at ? fechaHora(c.paid_at) : "—"}</dd></div>
+            {c.original && <div><dt className="text-muted">Referencia</dt><dd className="text-ink">{c.original}{c.reason ? ` · ${c.reason}` : ""}</dd></div>}
           </dl>
-          <table className="w-full text-left text-[13px]">
-            <tbody>{c.lineas.map((l, i) => <tr key={i} className="border-b border-line"><td className="py-1.5 pr-2">{l.description}</td><td className="text-right">{soles(l.subtotal)}</td></tr>)}</tbody>
-            <tfoot>
-              <tr><td className="pt-2 text-muted">Subtotal</td><td className="pt-2 text-right">{soles(c.subtotal)}</td></tr>
-              <tr><td className="text-muted">IGV</td><td className="text-right">{soles(c.igv)}</td></tr>
-              <tr className="font-semibold"><td>Total</td><td className="text-right">{soles(c.total)}</td></tr>
-            </tfoot>
-          </table>
-          {c.cobros.length > 0 && <div className="grid gap-1">{c.cobros.map((p, i) => (
-            <p key={i} className="text-[12.5px]"><Badge tone={p.status === "APPROVED" ? "ok" : p.status === "DECLINED" ? "bad" : "neutral"}>{p.status === "APPROVED" ? "Pago aprobado" : p.status === "DECLINED" ? "Pago rechazado" : "Esperando"}</Badge>{" "}
-              {soles(p.amount)} · {fechaHora(p.created_at)}{p.error ? ` · ${p.error}` : ""}</p>))}</div>}
-          <p className="text-[12.5px] text-muted">SUNAT: {c.sunat_status_name}. El XML estará disponible cuando GestionCarnica envíe sus comprobantes al OSE.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[520px] text-left text-[13px]">
+              <thead className="text-[11.5px] text-muted uppercase"><tr className="border-b border-line">
+                <th className="py-1.5 pr-2">Concepto</th><th className="text-right">Cant.</th><th className="text-right">Valor unit.</th><th className="text-right">Subtotal</th><th className="text-right">IGV</th><th className="text-right">Total</th></tr></thead>
+              <tbody>{c.lineas.map((l, i) => (
+                <tr key={i} className="border-b border-line"><td className="py-1.5 pr-2">{l.description}</td><td className="text-right tabular-nums">{Number(l.quantity ?? 1)}</td>
+                  <td className="text-right tabular-nums">{soles(l.unit_price ?? l.subtotal)}</td><td className="text-right tabular-nums">{soles(l.subtotal)}</td>
+                  <td className="text-right tabular-nums">{soles(l.igv)}</td><td className="text-right tabular-nums">{soles(l.total)}</td></tr>
+              ))}</tbody>
+              <tfoot><tr className="font-semibold"><td className="pt-2">Total</td><td /><td /><td className="pt-2 text-right">{soles(c.subtotal)}</td><td className="pt-2 text-right">{soles(c.igv)}</td><td className="pt-2 text-right">{soles(c.total)}</td></tr></tfoot>
+            </table>
+          </div>
+          {c.cobros.length > 0 && (
+            <div className="grid gap-1.5">
+              <p className="font-semibold text-ink">Intentos de cobro</p>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[520px] text-left text-[12.5px]">
+                  <thead className="text-[11px] text-muted uppercase"><tr className="border-b border-line"><th className="py-1 pr-2">#</th><th>Fecha</th><th className="text-right">Monto</th><th className="pl-3">Resultado</th><th>Motivo</th><th>Referencia</th></tr></thead>
+                  <tbody>{[...c.cobros].reverse().map((p, i) => (
+                    <tr key={i} className="border-b border-line last:border-0">
+                      <td className="py-1.5 pr-2 tabular-nums">{i + 1}</td><td>{fechaHora(p.created_at)}</td><td className="text-right tabular-nums">{soles(p.amount)}</td>
+                      <td className="pl-3"><Badge tone={p.status === "APPROVED" ? "ok" : p.status === "DECLINED" ? "bad" : "neutral"}>{p.status === "APPROVED" ? "Aprobado" : p.status === "DECLINED" ? "Rechazado" : "Esperando"}</Badge></td>
+                      <td>{p.error ?? "—"}</td><td className="font-mono text-[11.5px]">{p.gateway_ref ?? "—"}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </div>
+          )}
+          <p className="text-[12.5px] text-muted">SUNAT: {c.sunat_status_name}. El XML («Ver XML») estará disponible cuando GestionCarnica envíe sus comprobantes al OSE.</p>
           <div className="flex flex-wrap gap-2">
             {c.doc_type !== "CREDIT_NOTE" && c.saldo > 0 && puedePagar && (tieneTarjeta
               ? <Button variant="primary" icon={CreditCard} loading={pagando} onClick={pagar}>Pagar {soles(c.saldo)}</Button>
@@ -290,7 +345,7 @@ function imprimir(c: Comprobante) {
   w.document.close();
 }
 
-function MedioDePago({ medio, onCambio }: { medio: Medio | null; onCambio: () => void }) {
+function MedioDePago({ medio, datos, onCambio }: { medio: Medio | null; datos: DatosComprobante; onCambio: () => void }) {
   const [cambiar, setCambiar] = useState(!medio);
   const [guardando, setGuardando] = useState(false);
   const [pref, setPref] = useState({ auto_pay: medio?.auto_pay ?? true, billing_email: medio?.billing_email ?? "" });
@@ -329,6 +384,13 @@ function MedioDePago({ medio, onCambio }: { medio: Medio | null; onCambio: () =>
         <div className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
           <p className="flex items-center gap-2 font-semibold text-ink"><CreditCard size={18} aria-hidden="true" />{medio.brand} ···· {medio.last4}</p>
           <p className="text-[13px] text-muted">Vence {String(medio.exp_month).padStart(2, "0")}/{medio.exp_year}</p>
+          <dl className="grid gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-2">
+            <div><dt className="text-muted">Pasarela</dt><dd className="text-ink">{medio.gateway_name ?? "—"}</dd></div>
+            <div><dt className="text-muted">Cliente en la pasarela</dt><dd className="font-mono text-[12px] text-ink">{medio.cliente_pasarela ?? "—"}</dd></div>
+            <div><dt className="text-muted">Token</dt><dd className="font-mono text-[12px] text-ink">{medio.token ?? "—"}</dd></div>
+            <div><dt className="text-muted">Cobro automático</dt><dd className="text-ink">{medio.auto_pay ? "Sí" : "No"}</dd></div>
+          </dl>
+          <p className="text-[12px] text-muted">La tarjeta se tokeniza en la pasarela: GestionCarnica solo guarda el token, la marca y los 4 últimos dígitos.</p>
           <form onSubmit={guardarPref} className="grid gap-3">
             <Checkbox checked={pref.auto_pay} onChange={(v) => setPref({ ...pref, auto_pay: v })} label="Cobrar automáticamente cada mes" />
             <Field label="Correo para los comprobantes" error={errores.billing_email}><Input type="email" value={pref.billing_email} onChange={(e) => setPref({ ...pref, billing_email: e.target.value })} /></Field>
@@ -337,17 +399,61 @@ function MedioDePago({ medio, onCambio }: { medio: Medio | null; onCambio: () =>
         </div>
       )}
       {cambiar && <PasarelaPrueba correo={medio?.billing_email} guardando={guardando} onTokenizada={guardar} />}
+      <DatosDelComprobante datos={datos} onCambio={onCambio} />
     </div>
   );
 }
 
+/** SUS-06: a nombre de quién sale el comprobante del SaaS (RUC para factura o DNI para boleta). */
+function DatosDelComprobante({ datos, onCambio }: { datos: DatosComprobante; onCambio: () => void }) {
+  const [v, setV] = useState({ doc_type: datos.doc_type, doc_number: datos.doc_number ?? "", name: datos.name ?? "" });
+  const [errores, setErrores] = useState<Record<string, string>>({});
+  const [guardando, setGuardando] = useState(false);
+
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault();
+    setGuardando(true); setErrores({});
+    try {
+      await api("/v1/suscripcion/datos-comprobante", { method: "PUT", body: v });
+      toast.ok("Datos del comprobante guardados: se usan desde el próximo comprobante");
+      onCambio();
+    } catch (err) {
+      setErrores(erroresDe(err));
+      toast.error(mensajeDe(err));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <form onSubmit={guardar} className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <p className="font-semibold text-ink">Datos del comprobante</p>
+        <p className="text-[12.5px] text-muted">{datos.propios ? "Los comprobantes de GestionCarnica salen a nombre de estos datos." : "Hoy salen con el RUC y la razón social de tu empresa. Cámbialos si quieres otro documento."}</p>
+      </div>
+      <Field label="Documento" required error={errores.doc_type}>
+        <Select value={v.doc_type} onChange={(e) => setV({ ...v, doc_type: e.target.value as "RUC" | "DNI" })} options={[{ value: "RUC", label: "RUC (factura)" }, { value: "DNI", label: "DNI (boleta)" }]} />
+      </Field>
+      <Field label="Número" required error={errores.doc_number}>
+        <Input inputMode="numeric" maxLength={v.doc_type === "RUC" ? 11 : 8} value={v.doc_number} onChange={(e) => setV({ ...v, doc_number: e.target.value.replace(/\D/g, "") })} />
+      </Field>
+      <Field label="Razón social o nombre" required error={errores.name} className="sm:col-span-2">
+        <Input maxLength={200} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
+      </Field>
+      <div className="sm:col-span-2"><Button type="submit" loading={guardando}>Guardar datos del comprobante</Button></div>
+    </form>
+  );
+}
+
+/** SUS-07 Cancelar suscripción: al fin del período; los datos quedan en solo lectura con exportación y luego se purgan. */
 function Cancelar({ r, onCambio }: { r: Resumen; onCambio: () => void }) {
-  const [f, setF] = useState({ survey: "", reason: "", exported: false });
+  const [f, setF] = useState({ survey: "", score: "", reason: "" });
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState<string | null>(null);
+  const c = r.cancelacion;
 
-  if (r.status === "CANCELLED") return <Alert tone="info">La suscripción ya está cancelada{r.conservacion_hasta ? `: tus datos se conservan hasta el ${fecha(r.conservacion_hasta)}` : ""}.</Alert>;
+  if (r.status === "CANCELLED") return <Alert tone="info">La suscripción ya está cancelada{r.conservacion_hasta ? `: tus datos se conservan en solo lectura hasta el ${fecha(r.conservacion_hasta)}` : ""}.</Alert>;
 
   async function deshacer() {
     try {
@@ -359,22 +465,34 @@ function Cancelar({ r, onCambio }: { r: Resumen; onCambio: () => void }) {
     }
   }
 
+  const resumen = (
+    <dl className="grid gap-x-6 gap-y-2 rounded-xl border border-line bg-surface p-4 text-[13.5px] shadow-card sm:grid-cols-2">
+      <div><dt className="text-muted">Plan</dt><dd className="font-semibold text-ink">{c.plan}</dd></div>
+      <div><dt className="text-muted">Fecha efectiva</dt><dd className="text-ink">{c.en_prueba && !r.cancel_at_period_end ? `Al terminar la prueba (${fecha(c.fecha_efectiva)})` : fecha(c.fecha_efectiva)}</dd></div>
+      <div><dt className="text-muted">Datos en solo lectura hasta</dt><dd className="text-ink">{fecha(c.solo_lectura_hasta)}</dd></div>
+      <div><dt className="text-muted">Después</dt><dd className="text-ink">Se purgan y queda constancia en la bitácora de GestionCarnica</dd></div>
+    </dl>
+  );
+
   if (r.cancel_at_period_end) {
     return (
-      <div className="grid max-w-xl gap-3">
-        <Alert tone="warn" title={`Tu suscripción se cancela el ${fecha(r.cancel_effective_on)}`}>Hasta entonces sigues operando normal. Después tus datos quedan en solo lectura para consultarlos y exportarlos.</Alert>
-        <Button icon={RotateCcw} className="justify-self-start" onClick={deshacer}>No cancelar, quiero seguir</Button>
+      <div className="grid max-w-2xl gap-3">
+        <Alert tone="warn" title={`Cancelación programada para el ${fecha(r.cancel_effective_on)}`}>
+          {c.motivo ? `Motivo: ${c.motivo}${c.comentario ? ` · ${c.comentario}` : ""}. ` : ""}Hasta entonces sigues operando normal.
+        </Alert>
+        {resumen}
+        <Button icon={RotateCcw} className="justify-self-start" onClick={deshacer}>Mantener mi suscripción</Button>
       </div>
     );
   }
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
-    if (!(await confirmAction({ title: "¿Cancelar tu suscripción?", confirmLabel: "Cancelar suscripción", danger: true,
-      message: "Se cancela al terminar el período pagado. Puedes deshacerlo antes de esa fecha." }))) return;
+    if (!(await confirmAction({ title: "¿Programar la cancelación?", confirmLabel: "Programar cancelación", danger: true,
+      message: `Se cancela el ${fecha(c.fecha_efectiva)}. Puedes deshacerlo antes de esa fecha.` }))) return;
     setEnviando(true);
     try {
-      const x = await api<Resumen>("/v1/suscripcion/cancelar", { method: "POST", body: f });
+      const x = await api<Resumen>("/v1/suscripcion/cancelar", { method: "POST", body: { survey: f.survey, score: f.score ? Number(f.score) : null, reason: f.reason || null } });
       setListo(x.cancel_effective_on);
       onCambio();
     } catch (err) {
@@ -385,18 +503,27 @@ function Cancelar({ r, onCambio }: { r: Resumen; onCambio: () => void }) {
     }
   }
 
-  if (listo) return <Alert tone="info" title="Cancelación registrada">Tu suscripción se cancela el {fecha(listo)}.</Alert>;
+  if (listo) return <Alert tone="info" title="Cancelación programada">Tu suscripción se cancela el {fecha(listo)}.</Alert>;
   return (
-    <form onSubmit={enviar} className="grid max-w-xl gap-4">
-      <Alert tone="info">Al cancelar sigues operando hasta el fin del período pagado. Luego tus datos quedan en solo lectura y puedes exportarlos durante 90 días; después se borran.</Alert>
-      <Field label="¿Por qué te vas?" required error={errores.survey}>
-        <Select value={f.survey} onChange={(e) => setF({ ...f, survey: e.target.value })} placeholder="Elige una opción" options={Object.entries(r.encuesta).map(([value, label]) => ({ value, label }))} />
-      </Field>
-      <Field label="Cuéntanos un poco más" required error={errores.reason}><Textarea rows={3} maxLength={300} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
-      <Checkbox checked={f.exported} onChange={(v) => setF({ ...f, exported: v })} label="Sé que puedo exportar mis clientes, pedidos y comprobantes desde cada pantalla con «Exportar»." />
-      {errores.exported && <p className="text-[12.5px] text-bad">{errores.exported}</p>}
-      <Button type="submit" variant="ghost" icon={XCircle} loading={enviando} className="justify-self-start text-bad">Cancelar mi suscripción</Button>
-    </form>
+    <div className="grid max-w-2xl gap-4">
+      {resumen}
+      <Alert tone="info" title="Antes de cancelar, exporta tus datos">
+        La exportación completa (pedidos, clientes, comprobantes y kárdex) queda disponible durante los {c.dias_conservacion} días de conservación.{" "}
+        <Link href="/m/sep/sep-10" className="font-semibold underline">Ir a la exportación</Link>
+      </Alert>
+      <form onSubmit={enviar} className="grid gap-4 rounded-xl border border-line bg-surface p-4 shadow-card sm:grid-cols-2">
+        <p className="font-semibold text-ink sm:col-span-2">Cancelar</p>
+        <Field label="Motivo" required error={errores.survey}>
+          <Select value={f.survey} onChange={(e) => setF({ ...f, survey: e.target.value })} placeholder="Elige una opción" options={Object.entries(r.encuesta).map(([value, label]) => ({ value, label }))} />
+        </Field>
+        <Field label="¿Qué tan probable es que vuelvas? (1 a 5)" required error={errores.score}>
+          <Select value={f.score} onChange={(e) => setF({ ...f, score: e.target.value })} placeholder="Elige de 1 a 5"
+            options={["1", "2", "3", "4", "5"].map((n) => ({ value: n, label: n === "1" ? "1 · Nada probable" : n === "5" ? "5 · Muy probable" : n }))} />
+        </Field>
+        <Field label="Comentario" error={errores.reason} className="sm:col-span-2"><Textarea rows={3} maxLength={300} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
+        <div className="sm:col-span-2"><Button type="submit" variant="danger" icon={XCircle} loading={enviando}>Programar cancelación</Button></div>
+      </form>
+    </div>
   );
 }
 

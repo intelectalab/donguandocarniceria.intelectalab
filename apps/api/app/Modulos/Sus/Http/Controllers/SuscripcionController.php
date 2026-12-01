@@ -27,9 +27,12 @@ class SuscripcionController extends Controller
         return response()->json(Suscripcion::moraDeLaEmpresa($request->user()));
     }
 
-    public function comprobantes()
+    public function comprobantes(Request $request)
     {
-        return response()->json(Suscripcion::comprobantes());
+        $f = $request->validate(['estado' => ['nullable', Rule::in(array_keys(Suscripcion::ESTADOS_COMPROBANTE))], 'buscar' => ['nullable', 'string', 'max:40'],
+            'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', 'min:5', 'max:100']]);
+
+        return response()->json(Suscripcion::comprobantes($f));
     }
 
     public function comprobante(string $id)
@@ -69,12 +72,24 @@ class SuscripcionController extends Controller
     public function cancelar(Request $request)
     {
         $d = $request->validate([
-            'reason' => ['required', 'string', 'min:5', 'max:300'],
             'survey' => ['required', Rule::in(array_keys(Suscripcion::ENCUESTA))],
-            'exported' => ['accepted'],
-        ], ['exported.accepted' => 'Confirma que sabes cómo exportar tus datos antes de cancelar.'], ['reason' => 'motivo', 'survey' => 'respuesta']);
+            'score' => ['required', 'integer', 'between:1,5'],
+            'reason' => ['nullable', 'string', 'max:300'],
+        ], ['survey.required' => 'Elige el motivo.', 'score.required' => 'Dinos qué tan probable es que vuelvas (1 a 5).'], ['reason' => 'comentario', 'survey' => 'motivo']);
 
         return response()->json(Suscripcion::cancelar($request->user(), $d));
+    }
+
+    /** SUS-06: RUC (factura) o DNI (boleta) y nombre del comprobante. */
+    public function datosComprobante(Request $request)
+    {
+        $d = $request->validate([
+            'doc_type' => ['required', Rule::in(['RUC', 'DNI'])],
+            'doc_number' => ['required', 'string', 'max:15'],
+            'name' => ['required', 'string', 'min:3', 'max:200'],
+        ], ['name.required' => 'Escribe la razón social o el nombre.'], ['doc_number' => 'número', 'name' => 'razón social o nombre']);
+
+        return response()->json(Suscripcion::guardarDatosComprobante($request->user(), $d));
     }
 
     public function deshacer(Request $request)

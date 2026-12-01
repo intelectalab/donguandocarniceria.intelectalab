@@ -1229,8 +1229,8 @@ class OpsTest extends TestCase
     {
         [, $sub, , $empresa] = $this->empresaActiva();
         $this->desde(self::DG, $empresa)->postJson('/api/v1/suscripcion/cancelar', ['reason' => 'Cerramos la tienda', 'survey' => 'CLOSING'])
-            ->assertStatus(422)->assertJsonValidationErrors('exported');
-        $datos = ['reason' => 'Cerramos la tienda por remodelación', 'survey' => 'CLOSING', 'exported' => true];
+            ->assertStatus(422)->assertJsonValidationErrors('score');
+        $datos = ['reason' => 'Cerramos la tienda por remodelación', 'survey' => 'CLOSING', 'score' => 2];
 
         // RN-SUS-17: al fin del período (el primer día del mes siguiente), y se puede deshacer antes.
         $c = $this->desde(self::DG, $empresa)->postJson('/api/v1/suscripcion/cancelar', $datos)->assertOk();

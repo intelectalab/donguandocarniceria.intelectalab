@@ -42,8 +42,12 @@ final class Suscripcion
         'orders_month' => ['pedido', 'pedidos'], 'whatsapp' => ['número', 'números'], 'tel_minutes' => ['minuto', 'minutos'], 'api_calls_day' => ['llamada', 'llamadas'],
         'storage_gb' => ['GB', 'GB']];
 
-    public const ENCUESTA = ['PRICE' => 'Es caro para mi negocio', 'MISSING' => 'Le faltan funciones que necesito', 'HARD' => 'Es difícil de usar',
-        'OTHER_SYSTEM' => 'Me cambio a otro sistema', 'CLOSING' => 'Cierro o pauso el negocio', 'OTHER' => 'Otro motivo'];
+    /** SUS-07: motivos de la encuesta de cancelación (los del prototipo). */
+    public const ENCUESTA = ['PRICE' => 'Precio', 'FEATURES' => 'Falta una función', 'CLOSING' => 'Cierre del negocio', 'COMPETITOR' => 'Otro sistema',
+        'SUPPORT' => 'Soporte', 'OTHER' => 'Otro'];
+
+    /** Motivos de versiones anteriores, para mostrar cancelaciones ya registradas. */
+    public const ENCUESTA_ANTERIOR = ['MISSING' => 'Falta una función', 'HARD' => 'Es difícil de usar', 'OTHER_SYSTEM' => 'Otro sistema'];
 
     /* ------------------------------------------------------------------ contrato para otros módulos */
 
@@ -237,6 +241,8 @@ final class Suscripcion
             'historial' => DB::table('tenant_usage_snapshots')->orderByDesc('period')->limit(12)->get(['period', 'users', 'brands', 'sites', 'users_limit', 'brands_limit', 'sites_limit']),
             'pedidos_mes' => DB::table('sales_orders')->where('status', '!=', 'DRAFT')->where('created_at', '>=', $mes)->count(),
             'estado_desde' => $s->status_changed_at,
+            'datos_comprobante' => self::datosComprobante($s),
+            'cancelacion' => self::resumenCancelacion($s, $v),
             'periodo' => ['inicio' => now('America/Lima')->startOfMonth()->toDateString(), 'fin' => now('America/Lima')->endOfMonth()->toDateString()],
             'dias_prueba' => $s->status === 'TRIAL' && $s->trial_ends_at
                 ? max(0, (int) now('America/Lima')->startOfDay()->diffInDays(Carbon::parse($s->trial_ends_at)->timezone('America/Lima')->startOfDay(), false)) : null,
@@ -362,13 +368,82 @@ final class Suscripcion
         ];
     }
 
+    /** A nombre de quién se emite el comprobante: lo que guardó la empresa o, si no, su RUC y razón social. */
+    public static function datosComprobante(object $s): array
+    {
+        if ($s->billing_doc_type ?? null) {
+            return ['doc_type' => $s->billing_doc_type, 'doc_number' => $s->billing_doc_number, 'name' => $s->billing_name, 'propios' => true];
+        }
+        $t = DB::table('tenants')->where('id', $s->tenant_id)->first(['ruc', 'name']);
+
+        return ['doc_type' => strlen((string) $t?->ruc) === 11 ? 'RUC' : 'DNI', 'doc_number' => $t?->ruc, 'name' => $t?->name, 'propios' => false];
+    }
+
+    /** SUS-06: guarda el RUC (factura) o DNI (boleta) y el nombre del comprobante; se usan desde la próxima corrida. */
+    public static function guardarDatosComprobante(User $u, array $d): array
+    {
+        $s = self::vigente();
+        if (! $s || $s->status === 'CANCELLED') {
+            RuleError::fail('RN-SUS-20', 'Tu empresa no tiene una suscripción activa.');
+        }
+        $num = preg_replace('/\D/', '', $d['doc_number']);
+        if ($d['doc_type'] === 'RUC' && ! \App\Modulos\Plt\Services\Ruc::valido($num)) {
+            RuleError::fail('RN-SUS-19', 'El RUC no es válido: revisa los 11 dígitos.');
+        }
+        if ($d['doc_type'] === 'DNI' && ! preg_match('/^\d{8}$/', $num)) {
+            RuleError::fail('RN-SUS-19', 'El DNI tiene 8 dígitos.');
+        }
+        DB::table('subscriptions')->where('id', $s->id)->update(['billing_doc_type' => $d['doc_type'], 'billing_doc_number' => $num,
+            'billing_name' => mb_substr(trim($d['name']), 0, 200), 'updated_at' => now()]);
+        self::evento($s, 'BILLING_DATA', 'Datos del comprobante: '.$d['doc_type'].' '.$num, $u, ['tipo' => $d['doc_type']]);
+
+        return self::datosComprobante(DB::table('subscriptions')->where('id', $s->id)->first());
+    }
+
+    /** SUS-07: plan, fecha efectiva, hasta cuándo quedan los datos en solo lectura y qué pasa después. */
+    private static function resumenCancelacion(object $s, ?object $v): array
+    {
+        $efectiva = $s->cancel_at_period_end && $s->cancel_effective_on ? Carbon::parse($s->cancel_effective_on)
+            : ($s->status === 'TRIAL' && $s->trial_ends_at ? Carbon::parse($s->trial_ends_at)->startOfDay() : now()->startOfMonth()->addMonth());
+        $dias = (int) Consola::param('sus_data_retention_days', 90);
+
+        return ['plan' => ($v->name ?? $s->plan_code).($v ? ' v'.$v->version : ''), 'fecha_efectiva' => $efectiva->toDateString(), 'en_prueba' => $s->status === 'TRIAL',
+            'solo_lectura_hasta' => $efectiva->copy()->addDays($dias)->toDateString(), 'dias_conservacion' => $dias,
+            'motivo' => $s->cancel_survey ? (self::ENCUESTA[$s->cancel_survey] ?? self::ENCUESTA_ANTERIOR[$s->cancel_survey] ?? $s->cancel_survey) : null,
+            'comentario' => $s->cancel_reason, 'probabilidad_volver' => $s->cancel_score];
+    }
+
     /* ------------------------------------------------------------------ SUS-05 */
 
-    /** Comprobantes emitidos de la empresa (los borradores no se ven: aún no existen para ella). */
-    public static function comprobantes(): array
+    /** Para el filtro de SUS-05. */
+    public const ESTADOS_COMPROBANTE = ['UNPAID' => 'Por cobrar', 'VENCIDO' => 'Vencidos', 'PAID' => 'Pagados', 'CREDIT_NOTE' => 'Notas de crédito'];
+
+    /** Comprobantes emitidos de la empresa (los borradores no se ven: aún no existen para ella), con cifras y filtro. */
+    public static function comprobantes(array $f = []): array
     {
-        return Paginas::de(DB::table('saas_invoices')->where('status', 'ISSUED')->orderByDesc('issue_date')->orderByDesc('created_at')->orderBy('id')->select('id'),
-            fn ($f) => self::sinInternos(Facturacion::ver($f->id)));
+        $estado = $f['estado'] ?? null;
+        $buscar = trim((string) ($f['buscar'] ?? ''));
+        $q = DB::table('saas_invoices')->where('status', 'ISSUED')
+            ->when($estado === 'CREDIT_NOTE', fn ($w) => $w->where('doc_type', 'CREDIT_NOTE'))
+            ->when(in_array($estado, ['UNPAID', 'PAID'], true), fn ($w) => $w->where('doc_type', '!=', 'CREDIT_NOTE')->where('payment_status', $estado))
+            ->when($estado === 'VENCIDO', fn ($w) => $w->where('doc_type', '!=', 'CREDIT_NOTE')->where('payment_status', 'UNPAID')->where('due_date', '<', today()))
+            ->when(mb_strlen($buscar) >= 2, fn ($w) => $w->where(fn ($x) => $x->where('number', 'ilike', '%'.addcslashes($buscar, '%_\\').'%')->orWhere('period', 'like', '%'.addcslashes($buscar, '%_\\').'%')))
+            ->orderByDesc('issue_date')->orderByDesc('created_at')->orderBy('id')->select('id');
+        $d = self::deuda();
+        $anio = now('America/Lima')->startOfYear()->toDateString();
+        $mes = now('America/Lima')->startOfMonth();
+        $costoMes = (float) DB::table('saas_invoices')->where('status', 'ISSUED')->where('doc_type', '!=', 'CREDIT_NOTE')->where('period', $mes->format('Y-m'))->sum('subtotal');
+        $entregados = DB::table('sales_orders')->where('status', 'DELIVERED')->where('updated_at', '>=', $mes->copy()->utc())->count();
+
+        return Paginas::de($q, fn ($x) => self::sinInternos(Facturacion::ver($x->id)), $f) + [
+            'cifras' => [
+                'por_cobrar' => $d['total'], 'dias_mora' => $d['dias'],
+                'pagado_anio' => round((float) DB::table('saas_invoices')->where('status', 'ISSUED')->where('doc_type', '!=', 'CREDIT_NOTE')->where('payment_status', 'PAID')
+                    ->where('issue_date', '>=', $anio)->sum('total'), 2),
+                'costo_por_pedido' => $entregados ? round($costoMes / $entregados, 2) : null, 'costo_mes' => round($costoMes, 2), 'pedidos_entregados' => $entregados,
+            ],
+            'estados' => collect(self::ESTADOS_COMPROBANTE)->map(fn ($l, $v) => ['value' => $v, 'label' => $l])->values(),
+        ];
     }
 
     public static function comprobante(string $id): array
@@ -440,8 +515,10 @@ final class Suscripcion
         }
         $fecha = $s->status === 'TRIAL' && $s->trial_ends_at ? Carbon::parse($s->trial_ends_at)->startOfDay() : now()->startOfMonth()->addMonth();
         DB::table('subscriptions')->where('id', $s->id)->update(['cancel_at_period_end' => true, 'cancel_effective_on' => $fecha->toDateString(),
-            'cancel_reason' => mb_substr(trim($d['reason']), 0, 300), 'cancel_survey' => $d['survey'], 'cancel_requested_by' => $u->id, 'updated_at' => now()]);
-        self::evento($s, 'CANCEL_REQUESTED', trim($d['reason']), $u, ['desde' => $fecha->toDateString(), 'encuesta' => $d['survey']]);
+            'cancel_reason' => trim((string) ($d['reason'] ?? '')) !== '' ? mb_substr(trim($d['reason']), 0, 300) : null, 'cancel_survey' => $d['survey'],
+            'cancel_score' => (int) $d['score'], 'cancel_requested_by' => $u->id, 'updated_at' => now()]);
+        self::evento($s, 'CANCEL_REQUESTED', self::ENCUESTA[$d['survey']].(trim((string) ($d['reason'] ?? '')) !== '' ? ': '.trim($d['reason']) : ''), $u,
+            ['desde' => $fecha->toDateString(), 'encuesta' => $d['survey'], 'volveria' => (int) $d['score']]);
 
         return self::resumen($u);
     }
@@ -453,7 +530,7 @@ final class Suscripcion
             RuleError::fail('RN-SUS-17', 'No hay una cancelación pendiente.');
         }
         DB::table('subscriptions')->where('id', $s->id)->update(['cancel_at_period_end' => false, 'cancel_effective_on' => null, 'cancel_reason' => null,
-            'cancel_survey' => null, 'cancel_requested_by' => null, 'updated_at' => now()]);
+            'cancel_survey' => null, 'cancel_score' => null, 'cancel_requested_by' => null, 'updated_at' => now()]);
         self::evento($s, 'CANCEL_UNDONE', 'La empresa decidió seguir', $u, []);
 
         return self::resumen($u);
@@ -523,7 +600,8 @@ final class Suscripcion
         $m = DB::table('saas_payment_methods')->where('active', true)->first();
 
         return $m ? ['brand' => $m->brand, 'last4' => $m->last4, 'exp_month' => $m->exp_month, 'exp_year' => $m->exp_year, 'auto_pay' => (bool) $m->auto_pay,
-            'billing_email' => $m->billing_email, 'gateway' => $m->gateway] : null;
+            'billing_email' => $m->billing_email, 'gateway' => $m->gateway, 'gateway_name' => ['FAKE' => 'Pasarela de prueba', 'MERCADOPAGO' => 'Mercado Pago'][$m->gateway] ?? $m->gateway,
+            'cliente_pasarela' => $m->gateway_customer, 'token' => mb_substr((string) $m->token, 0, 12).'…'] : null;
     }
 
     /** Lo que la empresa no necesita ver de un comprobante (datos internos de la consola). */

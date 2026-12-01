@@ -188,4 +188,32 @@ class SusLimitesTest extends TestCase
         $this->assertFalse($inicial['alcanza'], 'Don Guando tiene más de una marca');
         $this->assertNotEmpty($inicial['se_pasa']);
     }
+
+    public function test_comprobantes_datos_del_comprobante_y_cancelacion_como_el_prototipo(): void
+    {
+        [$norte, $token] = $this->empresa();
+        $e = $this->desde(self::DG, $token);
+
+        // SUS-05: cifras y filtro por estado.
+        $c = $e->getJson('/api/v1/suscripcion/comprobantes?estado=VENCIDO')->assertOk();
+        $this->assertSame(['por_cobrar', 'dias_mora', 'pagado_anio', 'costo_por_pedido', 'costo_mes', 'pedidos_entregados'], array_keys($c->json('cifras')));
+        $this->assertSame(['UNPAID', 'VENCIDO', 'PAID', 'CREDIT_NOTE'], array_column($c->json('estados'), 'value'));
+        $e->getJson('/api/v1/suscripcion/comprobantes?estado=OTRO')->assertUnprocessable();
+
+        // SUS-06: por defecto, el RUC y la razón social de la empresa; se pueden cambiar (RUC válido o DNI de 8 dígitos).
+        $r = $e->getJson('/api/v1/suscripcion')->assertOk();
+        $this->assertSame(['RUC', '20100047218', false], [$r->json('datos_comprobante.doc_type'), $r->json('datos_comprobante.doc_number'), $r->json('datos_comprobante.propios')]);
+        $e->putJson('/api/v1/suscripcion/datos-comprobante', ['doc_type' => 'RUC', 'doc_number' => '20100047219', 'name' => 'Otra SAC'])->assertStatus(422)->assertJsonPath('code', 'RN-SUS-19');
+        $e->putJson('/api/v1/suscripcion/datos-comprobante', ['doc_type' => 'DNI', 'doc_number' => '1234567', 'name' => 'Rosa Medina'])->assertStatus(422);
+        $e->putJson('/api/v1/suscripcion/datos-comprobante', ['doc_type' => 'DNI', 'doc_number' => '45678912', 'name' => 'Rosa Medina Paz'])->assertOk()->assertJsonPath('propios', true);
+        $this->assertSame(['DNI', '45678912', 'Rosa Medina Paz'], array_values(array_intersect_key($e->getJson('/api/v1/suscripcion')->json('datos_comprobante'), array_flip(['doc_type', 'doc_number', 'name']))));
+
+        // SUS-07: resumen con la fecha efectiva y la conservación; motivo y probabilidad de volver obligatorios, comentario opcional.
+        $r = $e->getJson('/api/v1/suscripcion')->assertOk();
+        $this->assertSame([true, '2026-12-03', '2027-03-03', 90], [$r->json('cancelacion.en_prueba'), $r->json('cancelacion.fecha_efectiva'), $r->json('cancelacion.solo_lectura_hasta'), $r->json('cancelacion.dias_conservacion')]);
+        $this->assertSame('Falta una función', $r->json('encuesta.FEATURES'));
+        $e->postJson('/api/v1/suscripcion/cancelar', ['survey' => 'FEATURES'])->assertUnprocessable()->assertJsonValidationErrors('score');
+        $x = $e->postJson('/api/v1/suscripcion/cancelar', ['survey' => 'FEATURES', 'score' => 4])->assertOk();
+        $this->assertSame(['Falta una función', 4, null], [$x->json('cancelacion.motivo'), $x->json('cancelacion.probabilidad_volver'), $x->json('cancelacion.comentario')]);
+    }
 }
