@@ -112,7 +112,8 @@ final class Registro
         }
         $plan = DB::table('saas_plans')->where('code', $s->plan_code)->where('status', 'ACTIVE')->first()
             ?? DB::table('saas_plans')->where('status', 'ACTIVE')->orderBy('sort_order')->first();
-        $dias = (int) Consola::param('sus_trial_days_default', 14);
+        $dias = (int) (DB::table('saas_plan_versions')->where('plan_code', $plan?->code)->where('status', 'PUBLISHED')->value('trial_days')
+            ?? Consola::param('sus_trial_days_default', 14));
 
         $db = DB::connection();
         try {

@@ -46,6 +46,11 @@ class PlanController extends Controller
             'includes_previous' => ['nullable', 'string', 'max:80'],
             'is_featured' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:99'],
+            'trial_days' => ['sometimes', 'integer', 'min:0', 'max:90'],
+            'limites' => ['sometimes', 'array', 'max:9'],
+            'limites.*.clave' => ['required', 'string', 'in:'.implode(',', array_keys(\App\Modulos\Sus\Services\Suscripcion::LIMITES))],
+            'limites.*.valor' => ['nullable', 'integer', 'min:0', 'max:9999999'],
+            'limites.*.tipo' => ['required', 'in:HARD,SOFT'],
         ], [], ['name' => 'nombre', 'description' => 'descripción', 'price_pen' => 'precio', 'users_max' => 'usuarios', 'brands_max' => 'marcas',
             'sites_max' => 'locales', 'highlights' => 'lo que incluye', 'includes_previous' => 'texto de lo que incluye del plan anterior']);
 

@@ -11,12 +11,16 @@ import { soles } from "@/lib/formato";
 
 type Complemento = {
   code: string; name: string; description: string | null; kind: "MODULE" | "LIMIT"; module_code: string | null; module_name: string | null; limit_key: string | null;
-  limit_name: string | null; unit_qty: number; price_pen: number | null; status: string; status_name: string; empresas: number;
+  limit_name: string | null; unit_qty: number; price_pen: number | null; status: string; status_name: string; empresas: number; cantidad?: number;
 };
 type Datos = { data: Complemento[]; modulos: { code: string; name: string }[] };
 
 const TONO: Record<string, Tone> = { DRAFT: "neutral", PUBLISHED: "ok", RETIRED: "neutral" };
-const SINGULAR: Record<string, string> = { users: "usuario", brands: "marca", sites: "local" };
+const SINGULAR: Record<string, string> = { users: "usuario", brands: "marca", sites: "local", companies: "empresa (RUC)", orders_month: "pedido del mes",
+  whatsapp: "número de WhatsApp", tel_minutes: "minuto de telefonía", api_calls_day: "llamada de API del día", storage_gb: "GB de almacenamiento" };
+const LIMITES = [{ value: "users", label: "Usuarios del personal" }, { value: "companies", label: "Empresas (RUC)" }, { value: "sites", label: "Locales" },
+  { value: "brands", label: "Marcas" }, { value: "orders_month", label: "Pedidos del mes" }, { value: "whatsapp", label: "Números de WhatsApp" },
+  { value: "tel_minutes", label: "Minutos de telefonía del mes" }, { value: "api_calls_day", label: "Llamadas de API del día" }, { value: "storage_gb", label: "Almacenamiento (GB)" }];
 
 /** Complementos: encienden un módulo o suben un límite; nacen en borrador y se publican con precio. */
 export default function ComplementosConsola() {
@@ -47,11 +51,13 @@ export default function ComplementosConsola() {
   const [estado, setEstado] = useState("");
   const ord = useOrdenLocal((datos?.data ?? []).filter((c) => !estado || c.status === estado), { name: (c) => c.name, kind: (c) => c.kind, price_pen: (c) => c.price_pen, status: (c) => c.status_name });
   const columnas: Column<Complemento>[] = [
+    { key: "code", header: "Código", hideOnMobile: true, render: (c) => <span className="font-mono text-[12.5px]">{c.code}</span> },
     { key: "name", sortable: true, header: "Complemento", cardTitle: true, render: (c) => <div><p className="font-semibold text-ink">{c.name}</p><p className="text-[12.5px] text-muted">{c.description}</p></div> },
     { key: "kind", sortable: true, header: "Qué hace", render: (c) => (c.kind === "MODULE" ? `Enciende ${c.module_name ?? c.module_code}` : `Suma ${c.unit_qty} ${c.unit_qty === 1 ? SINGULAR[c.limit_key ?? ""] : c.limit_name}`) },
     { key: "cobro", header: "Cobro", hideOnMobile: true, render: (c) => (c.kind === "MODULE" ? "Fijo al mes" : c.unit_qty > 1 ? `Por paquete de ${c.unit_qty}` : "Por unidad") },
     { key: "price_pen", sortable: true, header: "Precio al mes", align: "right", render: (c) => (c.price_pen !== null ? soles(c.price_pen) : <span className="text-muted">Por definir</span>) },
-    { key: "status", sortable: true, header: "Estado", render: (c) => <div className="grid gap-0.5"><Badge tone={TONO[c.status]} dot>{c.status_name}</Badge>{c.empresas > 0 && <span className="text-[12px] text-muted">{c.empresas} empresa(s)</span>}</div> },
+    { key: "cantidad", header: "Contratados", align: "right", render: (c) => <div className="grid gap-0.5 text-right"><span className="tabular-nums">{c.cantidad ?? 0}</span>{c.empresas > 0 && <span className="text-[11.5px] text-muted">{c.empresas} empresa(s)</span>}</div> },
+    { key: "status", sortable: true, header: "Estado", render: (c) => <Badge tone={TONO[c.status]} dot>{c.status_name}</Badge> },
     ...(puede ? [{ key: "acciones", header: "", align: "right" as const, render: (c: Complemento) => (
       <div className="flex justify-end gap-1.5">
         {c.status !== "RETIRED" && <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEditando(c)}>Editar</Button>}
@@ -63,7 +69,7 @@ export default function ComplementosConsola() {
 
   return (
     <div className="grid gap-5">
-      <PageHeader description="Un complemento enciende un módulo que el plan no trae o suma unidades a un límite (usuarios, marcas, locales). Nace en borrador y se publica con su precio; se cobra en la corrida del mes. Retirado ya no se contrata."
+      <PageHeader description="Un complemento enciende un módulo que el plan no trae o suma unidades a uno de los límites del plan (usuarios, empresas, locales, marcas, pedidos, números de WhatsApp, minutos, llamadas de API o almacenamiento). Nace en borrador y se publica con su precio; se cobra en la corrida del mes. Retirado ya no se contrata."
         actions={puede ? <Button variant="primary" icon={Plus} onClick={() => setEditando("nuevo")}>Nuevo complemento</Button> : undefined} />
       <DataTable toolbar={<>
           <FiltroSelect etiqueta="Estado" ancho={170} value={estado} onChange={(v) => setEstado(v)}
@@ -126,7 +132,7 @@ function FormComplemento({ modulos, actual, onClose, onListo }: { modulos: { cod
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Límite" required error={errores.limit_key}>
               <Select value={f.limit_key} disabled={publicado} onChange={(e) => setF({ ...f, limit_key: e.target.value })}
-                options={[{ value: "users", label: "Usuarios del personal" }, { value: "brands", label: "Marcas" }, { value: "sites", label: "Locales" }]} />
+                options={LIMITES} />
             </Field>
             <Field label="Unidades que suma" required error={errores.unit_qty}><Input type="number" min={1} disabled={publicado} value={f.unit_qty} onChange={(e) => setF({ ...f, unit_qty: e.target.value })} /></Field>
           </div>

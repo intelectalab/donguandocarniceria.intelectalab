@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useOrdenLocal } from "@/lib/paginas";
 import { AlertTriangle, Building2, FilePen, Layers, Pencil, Plus, Send, Tag, Trash2 } from "lucide-react";
-import { Alert, Badge, Button, Checkbox, Cifra, confirmAction, DataTable, DetailList, Field, FiltroSelect, Input, Modal, PageHeader, Textarea, toast, useVista, VistaToggle, type Column, type Tone } from "@/components/ui";
+import { Alert, Badge, Button, Checkbox, Cifra, confirmAction, DataTable, DetailList, Field, FiltroSelect, Input, Modal, PageHeader, Select, Textarea, toast, useVista, VistaToggle, type Column, type Tone } from "@/components/ui";
 import { useUsuarioConsola } from "@/components/consola/sesion";
 import { erroresDe, mensajeDe } from "@/lib/api";
 import { apiConsola } from "@/lib/consola";
@@ -14,7 +14,10 @@ type Version = {
   id: string; plan_code: string; version: number; status: string; status_name: string; name: string; description: string; price_pen: number;
   users_max: number; brands_max: number; sites_max: number; all_modules: boolean; modules: string[]; highlights: string[]; includes_previous: string | null;
   is_featured: boolean; sort_order: number; published_at: string | null; retired_at: string | null; faltan: { modulo: string; faltan: string[] }[]; suscripciones: number;
+  limites: Limite[]; trial_days: number;
 };
+type Limite = { clave: string; nombre: string; valor: number | null; tipo: "HARD" | "SOFT" };
+const valorLimite = (l: Limite) => (l.valor === null ? "Sin límite" : l.valor === 0 ? "No incluido" : l.valor.toLocaleString("es-PE"));
 type Plan = { code: string; name: string; publicada: Version | null; borrador: Version | null; retiradas: Version[] };
 type Catalogo = { planes: Plan[]; modulos: Modulo[] };
 
@@ -49,14 +52,16 @@ export default function CatalogoPlanes() {
   const publicadas = filas.filter((f) => f.status === "PUBLISHED");
   const ord = useOrdenLocal(filas.filter((f) => !estado || f.status === estado), {
     name: (f) => f.name, version: (f) => f.version, status: (f) => f.status_name, price_pen: (f) => f.price_pen, modules: (f) => (f.all_modules ? 999 : f.modules.length),
-    limites: (f) => f.users_max, suscripciones: (f) => f.suscripciones, published_at: (f) => f.published_at, faltan: (f) => f.faltan.length,
+    limites: (f) => f.users_max, suscripciones: (f) => f.suscripciones, plan_code: (f) => f.plan_code, trial_days: (f) => f.trial_days, published_at: (f) => f.published_at, faltan: (f) => f.faltan.length,
   });
   const columnas: Column<Fila>[] = [
     { key: "name", sortable: true, header: "Plan", cardTitle: true, render: (f) => <span className="font-semibold text-ink">{f.name}</span> },
+    { key: "plan_code", sortable: true, header: "Código", hideOnMobile: true, render: (f) => <span className="font-mono text-[12.5px]">{f.plan_code}</span> },
     { key: "version", sortable: true, header: "Versión", align: "right", render: (f) => f.version },
     { key: "status", sortable: true, header: "Estado", render: (f) => <Badge tone={TONO_ESTADO[f.status] ?? "neutral"} dot>{f.status_name}</Badge> },
     { key: "price_pen", sortable: true, header: "Precio + IGV", align: "right", render: (f) => (f.price_pen > 0 ? soles(f.price_pen) : <span className="text-muted">Por decidir</span>) },
     { key: "modules", sortable: true, header: "Módulos", align: "right", render: (f) => (f.all_modules ? "Todos" : f.modules.length) },
+    { key: "trial_days", sortable: true, header: "Prueba", align: "right", hideOnMobile: true, render: (f) => (f.trial_days ? `${f.trial_days} días` : "Sin prueba") },
     { key: "limites", sortable: true, header: "Límites", hideOnMobile: true, render: (f) => <span className="text-[12.5px]">{cuantos(f.users_max, "usuario")} · {cuantos(f.brands_max, "marca")} · {cuantos(f.sites_max, "local", "locales")}</span> },
     { key: "suscripciones", sortable: true, header: "Suscripciones", align: "right", render: (f) => f.suscripciones },
     { key: "published_at", sortable: true, header: "Publicado", hideOnMobile: true, render: (f) => (f.published_at ? fecha(f.published_at) : <span className="text-muted">—</span>) },
@@ -217,6 +222,8 @@ function DetalleVersion({ f, modulos, puede, onClose, onEditar, onPublicar, onNu
       <div className="grid gap-5">
         <DetailList items={[
           { label: "Precio", value: f.price_pen > 0 ? `${soles(f.price_pen)} al mes, más IGV` : "Por decidir" },
+          { label: "Código", value: f.plan_code },
+          { label: "Prueba", value: f.trial_days ? `${f.trial_days} días` : "Sin prueba" },
           { label: "Empresas con esta versión", value: String(f.suscripciones) },
           { label: "Publicado", value: f.published_at ? fecha(f.published_at) : "—" },
           { label: "Retirado", value: f.retired_at ? fecha(f.retired_at) : "—" },
@@ -224,12 +231,12 @@ function DetalleVersion({ f, modulos, puede, onClose, onEditar, onPublicar, onNu
         ]} />
         <div className="grid gap-2">
           <p className="text-[13px] font-semibold text-ink">Límites</p>
-          <DataTable rows={[["Usuarios", f.users_max], ["Marcas", f.brands_max], ["Locales", f.sites_max]] as [string, number][]} rowKey={(l) => l[0]} columns={[
-            { key: "0", header: "Límite", cardTitle: true, render: (l) => l[0] },
-            { key: "1", header: "Valor", align: "right", render: (l) => l[1] },
-            { key: "tipo", header: "Al llegar", render: () => <Badge tone="bad">Bloquea</Badge> },
+          <DataTable rows={f.limites} rowKey={(l) => l.clave} columns={[
+            { key: "nombre", header: "Límite", cardTitle: true, render: (l) => l.nombre },
+            { key: "valor", header: "Valor", align: "right", render: (l) => <span className="tabular-nums">{valorLimite(l)}</span> },
+            { key: "tipo", header: "Al llegar", render: (l) => l.tipo === "HARD" ? <Badge tone="bad">Bloquea</Badge> : <Badge tone="info">Solo avisa</Badge> },
           ]} />
-          <p className="text-[12px] text-muted">Al llegar al límite no se pueden crear más hasta cambiar de plan o contratar un complemento.</p>
+          <p className="text-[12px] text-muted">Los que bloquean no dejan crear más hasta cambiar de plan o contratar un complemento; los que solo avisan mandan el aviso al 80 y 100 %.</p>
         </div>
         <div className="grid gap-2">
           <p className="text-[13px] font-semibold text-ink">Módulos ({filas.length})</p>
@@ -278,7 +285,10 @@ function NuevoPlan({ onClose, onCreado }: { onClose: () => void; onCreado: (v: V
 }
 
 function EditarBorrador({ version, modulos, onClose, onGuardado }: { version: Version; modulos: Modulo[]; onClose: () => void; onGuardado: () => void }) {
-  const [v, setV] = useState({ ...version, highlightsTexto: version.highlights.join("\n") });
+  const [v, setV] = useState({ ...version, highlightsTexto: version.highlights.join("\n"),
+    lims: version.limites.map((l) => ({ ...l, texto: l.valor === null ? "" : String(l.valor) })) });
+  const cambiarLimite = (clave: string, cambio: Partial<{ texto: string; tipo: "HARD" | "SOFT" }>) =>
+    setV((x) => ({ ...x, lims: x.lims.map((l) => (l.clave === clave ? { ...l, ...cambio } : l)) }));
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [general, setGeneral] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -301,7 +311,8 @@ function EditarBorrador({ version, modulos, onClose, onGuardado }: { version: Ve
     try {
       await apiConsola(`/planes/borradores/${v.id}`, { method: "PUT", body: { name: v.name, description: v.description, price_pen: v.price_pen,
         users_max: v.users_max, brands_max: v.brands_max, sites_max: v.sites_max, all_modules: v.all_modules, modules: v.modules,
-        highlights: v.highlightsTexto.split("\n"), includes_previous: v.includes_previous, is_featured: v.is_featured, sort_order: v.sort_order } });
+        highlights: v.highlightsTexto.split("\n"), includes_previous: v.includes_previous, is_featured: v.is_featured, sort_order: v.sort_order,
+        trial_days: v.trial_days, limites: v.lims.map((l) => ({ clave: l.clave, valor: l.texto.trim() === "" ? null : Number(l.texto), tipo: l.tipo })) } });
       toast.ok("Borrador guardado");
       onGuardado();
     } catch (err) {
@@ -324,11 +335,22 @@ function EditarBorrador({ version, modulos, onClose, onGuardado }: { version: Ve
         <Field label="A quién va dirigido" required error={errores.description}>
           <Textarea rows={2} value={v.description} onChange={(e) => setV((x) => ({ ...x, description: e.target.value }))} maxLength={300} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Usuarios" required error={errores.users_max}><Input type="number" min={1} {...numero("users_max")} /></Field>
-          <Field label="Marcas" required error={errores.brands_max}><Input type="number" min={1} {...numero("brands_max")} /></Field>
-          <Field label="Locales" required error={errores.sites_max}><Input type="number" min={1} {...numero("sites_max")} /></Field>
-        </div>
+        <Field label="Días de prueba" error={errores.trial_days} hint="0 = sin prueba. Se usan al dar de alta una empresa con este plan.">
+          <Input type="number" min={0} max={90} value={String(v.trial_days)} onChange={(e) => setV((x) => ({ ...x, trial_days: Number(e.target.value) }))} />
+        </Field>
+        <fieldset className="grid gap-2">
+          <legend className="mb-1 text-[12px] font-semibold tracking-wide text-muted uppercase">Límites</legend>
+          <p className="text-[12px] text-muted">Vacío = sin límite; 0 = no incluido. Usuarios, marcas y locales llevan al menos 1.</p>
+          {v.lims.map((l) => (
+            <div key={l.clave} className="grid grid-cols-[1fr_110px_150px] items-center gap-2">
+              <span className="text-[13px] text-ink">{l.nombre}</span>
+              <Input type="number" min={0} aria-label={`Valor de ${l.nombre}`} value={l.texto} onChange={(e) => cambiarLimite(l.clave, { texto: e.target.value })} />
+              <Select aria-label={`Tipo de ${l.nombre}`} value={l.tipo} onChange={(e) => cambiarLimite(l.clave, { tipo: e.target.value as "HARD" | "SOFT" })}
+                options={[{ value: "HARD", label: "Bloquea" }, { value: "SOFT", label: "Solo avisa" }]} />
+            </div>
+          ))}
+          {(errores["limites"] || Object.keys(errores).some((k) => k.startsWith("limites."))) && <p className="text-[12.5px] text-bad">Revisa los valores de los límites.</p>}
+        </fieldset>
         <Checkbox checked={v.all_modules} onChange={(c) => setV((x) => ({ ...x, all_modules: c }))} label="Incluye todos los módulos de la plataforma" />
         {!v.all_modules && (
           <div className="grid gap-3">

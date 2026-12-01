@@ -166,7 +166,8 @@ final class Empresas
             RuleError::fail('RN-SUS-05', 'Elige un plan activo.');
         }
         $maxPrueba = (int) Consola::param('sus_trial_max_days', 30);
-        $diasPrueba = (int) ($d['trial_days'] ?? Consola::param('sus_trial_days_default', 14));
+        $diasPlan = $db->table('saas_plan_versions')->where('plan_code', $d['plan_code'])->where('status', 'PUBLISHED')->value('trial_days');
+        $diasPrueba = (int) ($d['trial_days'] ?? $diasPlan ?? Consola::param('sus_trial_days_default', 14));
         if ($diasPrueba < 1 || $diasPrueba > $maxPrueba) {
             RuleError::fail('RN-SUS-15', "La prueba dura entre 1 y {$maxPrueba} días.");
         }

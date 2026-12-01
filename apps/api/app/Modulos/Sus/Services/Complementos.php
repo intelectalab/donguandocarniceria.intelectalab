@@ -30,7 +30,7 @@ final class Complementos
                 'module_name' => $a->module_code ? ($catalogo[$a->module_code]['name'] ?? $a->module_code) : null, 'limit_key' => $a->limit_key,
                 'limit_name' => $a->limit_key ? self::LIMITES[$a->limit_key] : null, 'unit_qty' => $a->unit_qty,
                 'price_pen' => $a->price_pen !== null ? (float) $a->price_pen : null, 'status' => $a->status, 'status_name' => self::ESTADOS[$a->status],
-                'empresas' => (int) ($contratos[$a->code]->n ?? 0), 'updated_by_name' => $a->updated_by_name, 'updated_at' => $a->updated_at,
+                'empresas' => (int) ($contratos[$a->code]->n ?? 0), 'cantidad' => (int) ($contratos[$a->code]->q ?? 0), 'updated_by_name' => $a->updated_by_name, 'updated_at' => $a->updated_at,
             ])->all(),
             'modulos' => array_values(array_map(fn ($m) => ['code' => $m['code'], 'name' => $m['name']], array_filter($catalogo, fn ($m) => ! $m['is_core']))),
         ];

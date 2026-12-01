@@ -18,6 +18,8 @@ class SusLimitesTest extends TestCase
 {
     private const CLAVE_CONSOLA = 'Consola#Segura2026';
 
+    private string $adminConsola = '';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -44,6 +46,7 @@ class SusLimitesTest extends TestCase
         $this->travel(31)->seconds();
         $admin = $this->consola()->postJson('/api/v1/consola/ingreso', ['email' => $email, 'password' => self::CLAVE_CONSOLA,
             'codigo' => Totp::codigo($secreto, Totp::pasoActual())])->assertOk()->json('token');
+        $this->adminConsola = $admin;
         $r = $this->consola($admin)->postJson('/api/v1/consola/empresas', [
             'ruc' => '20100047218', 'legal_name' => 'Distribuidora Cárnica del Norte SAC', 'trade_name' => 'Carnes del Norte', 'tax_regime' => 'MYPE',
             'fiscal_address' => 'Av. Industrial 123, Trujillo', 'business_type' => 'DISTRIBUIDORA', 'plan_code' => 'CRECIMIENTO',
@@ -215,5 +218,31 @@ class SusLimitesTest extends TestCase
         $e->postJson('/api/v1/suscripcion/cancelar', ['survey' => 'FEATURES'])->assertUnprocessable()->assertJsonValidationErrors('score');
         $x = $e->postJson('/api/v1/suscripcion/cancelar', ['survey' => 'FEATURES', 'score' => 4])->assertOk();
         $this->assertSame(['Falta una función', 4, null], [$x->json('cancelacion.motivo'), $x->json('cancelacion.probabilidad_volver'), $x->json('cancelacion.comentario')]);
+    }
+
+    public function test_la_consola_edita_los_nueve_limites_su_tipo_y_los_dias_de_prueba(): void
+    {
+        $this->empresa();
+        $a = $this->adminConsola;
+        $b = $this->consola($a)->postJson('/api/v1/consola/planes/borradores', ['plan_code' => 'CRECIMIENTO'])->assertCreated()->json();
+        $this->assertSame(2, $b['version']);
+        $this->assertSame(1500, collect($b['limites'])->firstWhere('clave', 'orders_month')['valor'], 'La versión nueva copia los límites');
+        $this->assertSame(14, $b['trial_days']);
+
+        $lims = collect($b['limites'])->map(fn ($l) => ['clave' => $l['clave'], 'valor' => $l['valor'], 'tipo' => $l['tipo']])->keyBy('clave');
+        $lims['orders_month'] = ['clave' => 'orders_month', 'valor' => 1800, 'tipo' => 'HARD'];
+        $lims['tel_minutes'] = ['clave' => 'tel_minutes', 'valor' => 1000, 'tipo' => 'HARD'];
+        $lims['storage_gb'] = ['clave' => 'storage_gb', 'valor' => null, 'tipo' => 'SOFT'];
+        $datos = ['name' => 'Crecimiento', 'description' => 'Para distribuidoras con varios canales.', 'price_pen' => 349, 'users_max' => 15, 'brands_max' => 3,
+            'sites_max' => 2, 'all_modules' => false, 'modules' => ['CRM'], 'trial_days' => 7, 'limites' => $lims->values()->all()];
+        $e = $this->consola($a)->putJson("/api/v1/consola/planes/borradores/{$b['id']}", $datos)->assertOk()->json();
+        $l = collect($e['limites'])->keyBy('clave');
+        $this->assertSame([1800, 'HARD'], [$l['orders_month']['valor'], $l['orders_month']['tipo']]);
+        $this->assertSame([1000, null, 'SOFT', 7], [$l['tel_minutes']['valor'], $l['storage_gb']['valor'], $l['storage_gb']['tipo'], $e['trial_days']]);
+
+        // Usuarios, marcas y locales llevan al menos 1; un límite que no existe no se acepta.
+        $lims['users'] = ['clave' => 'users', 'valor' => 0, 'tipo' => 'HARD'];
+        $this->consola($a)->putJson("/api/v1/consola/planes/borradores/{$b['id']}", ['limites' => $lims->values()->all()] + $datos)->assertStatus(422);
+        $this->consola($a)->putJson("/api/v1/consola/planes/borradores/{$b['id']}", ['limites' => [['clave' => 'otra', 'valor' => 1, 'tipo' => 'HARD']]] + $datos)->assertUnprocessable();
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Modulos\Ops\Services;
 
+use App\Modulos\Sus\Services\Suscripcion;
 use App\Support\RuleError;
 use Illuminate\Support\Facades\DB;
 
@@ -59,6 +60,9 @@ final class Planes
             'price_pen' => $fila['price_pen'], 'users_max' => $fila['users_max'], 'brands_max' => $fila['brands_max'], 'sites_max' => $fila['sites_max'],
             'all_modules' => $fila['all_modules'], 'modules' => $fila['modules'], 'highlights' => $fila['highlights'], 'includes_previous' => $fila['includes_previous'],
             'is_featured' => $fila['is_featured'], 'sort_order' => $fila['sort_order'], 'created_by' => $quien['id'], 'created_at' => now(),
+            'companies_max' => $fila['companies_max'] ?? 1, 'orders_month_max' => $fila['orders_month_max'] ?? null, 'whatsapp_max' => $fila['whatsapp_max'] ?? 1,
+            'tel_minutes_max' => $fila['tel_minutes_max'] ?? 0, 'api_calls_day_max' => $fila['api_calls_day_max'] ?? 0, 'storage_gb_max' => $fila['storage_gb_max'] ?? null,
+            'limit_enforcement' => $fila['limit_enforcement'] ?? json_encode(['orders_month' => 'SOFT', 'storage_gb' => 'SOFT']), 'trial_days' => $fila['trial_days'] ?? 14,
         ], 'id');
         Consola::bitacora('PLAN_DRAFT_CREATED', $quien, ['entity' => 'saas_plan_versions', 'entity_id' => $id, 'reason' => "Borrador del plan {$codigo}"]);
 
@@ -72,7 +76,26 @@ final class Planes
         $modulos = self::modulos();
         $elegidos = array_values(array_unique(array_filter($d['modules'] ?? [], fn ($m) => isset($modulos[$m]) && ! $modulos[$m]['is_core'])));
         sort($elegidos);
-        DB::table('saas_plan_versions')->where('id', $v->id)->update([
+        $limites = [];
+        $tipos = [];
+        foreach ($d['limites'] ?? [] as $l) {
+            if (! isset(Suscripcion::LIMITES[$l['clave']])) {
+                continue;
+            }
+            [$col, $nombre] = Suscripcion::LIMITES[$l['clave']];
+            if (in_array($l['clave'], ['users', 'brands', 'sites'], true) && (! isset($l['valor']) || (int) $l['valor'] < 1)) {
+                RuleError::fail('RN-SUS-01', "{$nombre}: el plan permite al menos 1.");
+            }
+            $limites[$col] = isset($l['valor']) && $l['valor'] !== '' ? (int) $l['valor'] : null;
+            $tipos[$l['clave']] = $l['tipo'] === 'SOFT' ? 'SOFT' : 'HARD';
+        }
+        if (isset($limites['users_max'])) {
+            $d['users_max'] = $limites['users_max'];
+            $d['brands_max'] = $limites['brands_max'] ?? $d['brands_max'];
+            $d['sites_max'] = $limites['sites_max'] ?? $d['sites_max'];
+        }
+        DB::table('saas_plan_versions')->where('id', $v->id)->update($limites + ($tipos ? ['limit_enforcement' => json_encode($tipos)] : [])
+            + (isset($d['trial_days']) ? ['trial_days' => (int) $d['trial_days']] : []) + [
             'name' => trim($d['name']), 'description' => trim($d['description']), 'price_pen' => $d['price_pen'], 'users_max' => $d['users_max'],
             'brands_max' => $d['brands_max'], 'sites_max' => $d['sites_max'], 'all_modules' => (bool) $d['all_modules'],
             'modules' => json_encode($d['all_modules'] ? [] : $elegidos), 'highlights' => json_encode(array_values(array_filter(array_map('trim', $d['highlights'] ?? [])))),
@@ -167,6 +190,7 @@ final class Planes
             'brands_max' => $v->brands_max, 'sites_max' => $v->sites_max, 'all_modules' => (bool) $v->all_modules, 'modules' => $propios,
             'highlights' => json_decode($v->highlights, true) ?: [], 'includes_previous' => $v->includes_previous, 'is_featured' => (bool) $v->is_featured,
             'sort_order' => $v->sort_order, 'published_at' => $v->published_at, 'retired_at' => $v->retired_at, 'faltan' => $faltan,
+            'limites' => Suscripcion::limitesDe($v), 'trial_days' => (int) ($v->trial_days ?? 14),
             'suscripciones' => $suscripciones,
         ];
     }
