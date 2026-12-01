@@ -31,7 +31,8 @@ export function AccionesSuscripcion({ s, puedeEstado, puedePlanes, onCambio, efe
   const [guardando, setGuardando] = useState(false);
   const efecto = (efectos ?? s.efectos ?? {})[destino];
 
-  const abrir = (a: Accion) => { setAccion(a); setMotivo(""); setErrores({}); setGeneral(""); setDestino(s.transiciones[0] ?? ""); };
+  const abrir = (a: Accion, a_destino?: string) => { setAccion(a); setMotivo(""); setErrores({}); setGeneral(""); setDestino(a_destino ?? s.transiciones[0] ?? ""); };
+  const VERBO: Record<string, string> = { ACTIVE: "Activar", PAST_DUE: "Marcar con deuda", READ_ONLY: "Pasar a solo lectura", SUSPENDED: "Suspender", CANCELLED: "Cancelar" };
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
@@ -58,7 +59,10 @@ export function AccionesSuscripcion({ s, puedeEstado, puedePlanes, onCambio, efe
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        {puedeEstado && s.transiciones.length > 0 && <Button size="sm" icon={RefreshCw} onClick={() => abrir("estado")}>Cambiar estado</Button>}
+        {puedeEstado && s.transiciones.map((t) => (
+          <Button key={t} size="sm" icon={RefreshCw} variant={t === "SUSPENDED" || t === "CANCELLED" ? "ghost" : "secondary"} className={t === "SUSPENDED" || t === "CANCELLED" ? "text-bad" : ""}
+            onClick={() => abrir("estado", t)}>{VERBO[t] ?? ESTADOS_SUSCRIPCION[t]?.[0] ?? t}</Button>
+        ))}
         {puedePlanes && s.status === "TRIAL" && <Button size="sm" icon={CalendarPlus} onClick={() => abrir("extender")}>Extender prueba</Button>}
         {puedePlanes && s.status !== "CANCELLED" && <Button size="sm" icon={Percent} onClick={() => abrir("descuento")}>Descuento</Button>}
       </div>

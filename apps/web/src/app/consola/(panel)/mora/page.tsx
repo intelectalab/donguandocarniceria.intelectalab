@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, BellRing, CalendarClock, CreditCard, Eye, Lock, Play, Wallet } from "lucide-react";
 import { Badge, Button, Cifra, DataTable, Field, Input, Modal, PageHeader, confirmAction, toast, type Column, type Tone } from "@/components/ui";
 import { useUsuarioConsola } from "@/components/consola/sesion";
+import { DetalleSuscripcion, type DetalleSus } from "@/components/consola/DetalleSuscripcion";
 import { erroresDe, mensajeDe } from "@/lib/api";
 import { usePagina, type Pagina } from "@/lib/paginas";
 import { apiConsola } from "@/lib/consola";
@@ -36,6 +37,8 @@ export default function Mora() {
   const yo = useUsuarioConsola();
   const puede = Boolean(yo.puede["billing.manage"]);
   const [filas, setFilas] = useState<Respuesta | null>(null);
+  const [detalle, setDetalle] = useState<DetalleSus | null>(null);
+  const abrirDetalle = (id: string) => apiConsola<DetalleSus>(`/suscripciones/${id}`).then(setDetalle).catch((e) => toast.error(mensajeDe(e)));
   const [corriendo, setCorriendo] = useState(false);
   const [resultado, setResultado] = useState<Resumen | null>(null);
   const pag = usePagina();
@@ -96,7 +99,7 @@ export default function Mora() {
       </div>
     ) },
     ...(puede ? [{ key: "acciones", header: "", align: "right" as const, render: (f: Fila) => (
-      <div className="flex flex-wrap justify-end gap-1.5">
+      <div className="flex flex-wrap justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
         {f.medio_pago && <Button size="sm" variant="primary" icon={CreditCard} onClick={() => accion(f, "cobrar")}>Cobrar</Button>}
         <Button size="sm" variant="ghost" icon={BellRing} onClick={() => accion(f, "recordatorio")}>Recordar</Button>
         <Button size="sm" variant="ghost" icon={CalendarClock} onClick={() => setProrroga(f)}>Prórroga</Button>
@@ -131,7 +134,9 @@ export default function Mora() {
         {puede && <Button variant="primary" icon={Play} loading={corriendo} onClick={procesar}>Ejecutar reintentos y cambios de estado</Button>}
       </section>
       <DataTable {...pag.orden} columns={columnas} rows={filas?.data ?? []} rowKey={(f) => f.subscription_id} loading={!filas && !error} error={error} onRetry={cargar} pagination={pag.props(filas)}
-        empty="Ninguna empresa debe comprobantes." />
+        onRowClick={(f) => abrirDetalle(f.subscription_id)} empty="Ninguna empresa debe comprobantes." />
+      {detalle && <DetalleSuscripcion d={detalle} puedeEstado={yo.puede["tenant.status"]} puedePlanes={yo.puede["plans.manage"]}
+        onClose={() => setDetalle(null)} onCambio={() => { cargar(); abrirDetalle(detalle.id); }} />}
       {prorroga && <Prorroga f={prorroga} onClose={() => setProrroga(null)} onListo={() => { setProrroga(null); cargar(); }} />}
     </div>
   );

@@ -84,6 +84,18 @@ class PlanController extends Controller
         return response()->json(['data' => Suscripciones::lista()]);
     }
 
+    public function crearSuscripcion(Request $request)
+    {
+        $d = $request->validate([
+            'tenant_id' => ['required', 'uuid'],
+            'plan_code' => ['required', 'string', 'max:20'],
+            'trial_days' => ['nullable', 'integer', 'min:0', 'max:90'],
+            'reason' => self::MOTIVO,
+        ], [], ['tenant_id' => 'empresa', 'plan_code' => 'plan', 'trial_days' => 'días de prueba', 'reason' => 'motivo']);
+
+        return response()->json(Suscripciones::crear($d, $this->quien($request)), 201);
+    }
+
     public function suscripcion(string $id)
     {
         return response()->json(Suscripciones::detalle($id));

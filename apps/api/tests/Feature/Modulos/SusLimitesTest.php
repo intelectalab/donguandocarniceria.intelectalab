@@ -245,4 +245,28 @@ class SusLimitesTest extends TestCase
         $this->consola($a)->putJson("/api/v1/consola/planes/borradores/{$b['id']}", ['limites' => $lims->values()->all()] + $datos)->assertStatus(422);
         $this->consola($a)->putJson("/api/v1/consola/planes/borradores/{$b['id']}", ['limites' => [['clave' => 'otra', 'valor' => 1, 'tipo' => 'HARD']]] + $datos)->assertUnprocessable();
     }
+
+    public function test_la_consola_ve_los_pilotos_crea_su_suscripcion_y_abre_el_detalle_completo(): void
+    {
+        [$norte] = $this->empresa();
+        $a = $this->adminConsola;
+        $l = collect($this->consola($a)->getJson('/api/v1/consola/suscripciones')->assertOk()->json('data'));
+        $dg = $l->firstWhere('short', 'Don Guando');
+        $this->assertSame(['PILOT', null], [$dg['status'], $dg['id']], 'El piloto aparece sin suscripción');
+
+        // Detalle completo de la de Carnes del Norte: documento, precio, período, deuda, tarjeta y los 9 límites.
+        $id = $l->firstWhere('tenant_id', $norte)['id'];
+        $d = $this->consola($a)->getJson("/api/v1/consola/suscripciones/{$id}")->assertOk();
+        $this->assertEquals([299.0, 0.0, null], [$d->json('precio'), $d->json('deuda'), $d->json('tarjeta')]);
+        $this->assertCount(9, $d->json('limites'));
+        $this->assertNotNull($d->json('periodo.inicio'));
+
+        // Nueva suscripción para el piloto: en prueba con los días del plan; no se crea otra si ya tiene una vigente.
+        $this->consola($a)->postJson('/api/v1/consola/suscripciones', ['tenant_id' => $dg['tenant_id'], 'plan_code' => 'MULTIMARCA'])->assertUnprocessable()->assertJsonValidationErrors('reason');
+        $n = $this->consola($a)->postJson('/api/v1/consola/suscripciones', ['tenant_id' => $dg['tenant_id'], 'plan_code' => 'MULTIMARCA', 'reason' => 'Deja de ser piloto'])->assertCreated();
+        $this->assertSame(['TRIAL', 14, 'MULTIMARCA'], [$n->json('status'), $n->json('trial_days_granted'), $n->json('plan_code')]);
+        $this->consola($a)->postJson('/api/v1/consola/suscripciones', ['tenant_id' => $dg['tenant_id'], 'plan_code' => 'INICIAL', 'reason' => 'Otra vez'])
+            ->assertStatus(422)->assertJsonPath('code', 'RN-SUS-03');
+        $this->assertSame('TRIAL', collect($this->consola($a)->getJson('/api/v1/consola/suscripciones')->json('data'))->firstWhere('short', 'Don Guando')['status'], 'Ya no es piloto');
+    }
 }

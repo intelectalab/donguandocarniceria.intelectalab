@@ -52,7 +52,59 @@ final class Suscripciones
                 'discount_pct' => (float) $s->discount_pct, 'discount_reason' => $s->discount_reason,
                 'mrr' => self::mrr($s), 'uso' => $empresas[$s->tenant_id]['uso'] ?? [], 'started_at' => $s->started_at,
                 'transiciones' => self::TRANSICIONES[$s->status],
-            ])->all();
+            ])
+            ->concat(DB::table('tenants as t')->whereNotExists(fn ($q) => $q->from('subscriptions as s')->whereColumn('s.tenant_id', 't.id'))
+                ->orderBy('t.short')->get(['t.id', 't.short', 't.name', 't.ruc', 't.created_at'])
+                ->map(fn ($t) => [
+                    'id' => null, 'tenant_id' => $t->id, 'short' => $t->short, 'tenant_name' => $t->name, 'ruc' => $t->ruc, 'plan_code' => 'PILOTO',
+                    'plan_name' => 'Piloto', 'version' => null, 'status' => 'PILOT', 'status_name' => 'Piloto (sin suscripción)', 'days_in_status' => 0,
+                    'trial_ends_at' => null, 'trial_days_granted' => 0, 'discount_pct' => 0.0, 'discount_reason' => null, 'mrr' => 0.0,
+                    'uso' => $empresas[$t->id]['uso'] ?? [], 'started_at' => $t->created_at, 'transiciones' => [],
+                ]))
+            ->values()->all();
+    }
+
+    /**
+     * SUS-11 «Nueva suscripción»: para una empresa piloto o con la suscripción cancelada (RN-SUS-03: una viva por empresa).
+     * Nace en prueba con los días indicados (o activa si son 0) y sus módulos pasan a ser los del plan (RN-SUS-08).
+     */
+    public static function crear(array $d, array $quien): array
+    {
+        Consola::exigir($quien, 'plans.manage');
+        $t = DB::table('tenants')->where('id', $d['tenant_id'])->first() ?? abort(response()->json(['message' => 'No encontrado.', 'code' => 'NOT_FOUND'], 404));
+        if (DB::table('subscriptions')->where('tenant_id', $t->id)->where('status', '!=', 'CANCELLED')->exists()) {
+            RuleError::fail('RN-SUS-03', "{$t->short} ya tiene una suscripción vigente: cambia su plan o su estado.");
+        }
+        $v = DB::table('saas_plan_versions')->where('plan_code', $d['plan_code'])->where('status', 'PUBLISHED')->first();
+        if (! $v) {
+            RuleError::fail('RN-SUS-05', 'Elige un plan publicado.');
+        }
+        $dias = (int) ($d['trial_days'] ?? $v->trial_days ?? 14);
+        $tope = (int) Consola::param('sus_trial_max_days', 30);
+        if ($dias < 0 || $dias > $tope) {
+            RuleError::fail('RN-SUS-15', "La prueba dura entre 0 y {$tope} días.");
+        }
+        $estado = $dias > 0 ? 'TRIAL' : 'ACTIVE';
+        $id = DB::transaction(function () use ($t, $v, $dias, $estado, $d, $quien) {
+            $id = (string) \Ramsey\Uuid\Uuid::uuid4();
+            DB::table('subscriptions')->insert([
+                'id' => $id, 'tenant_id' => $t->id, 'plan_code' => $v->plan_code, 'plan_version_id' => $v->id, 'status' => $estado,
+                'trial_ends_at' => $dias > 0 ? now()->addDays($dias)->endOfDay() : null, 'trial_days_granted' => $dias, 'started_at' => now(),
+                'status_changed_at' => now(), 'created_by' => $quien['id'], 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('subscription_events')->insert([
+                'subscription_id' => $id, 'tenant_id' => $t->id, 'event' => 'CREATED', 'to_status' => $estado, 'reason' => mb_substr($d['reason'], 0, 300),
+                'actor_type' => 'PLATFORM_USER', 'actor_id' => $quien['id'], 'actor_name' => $quien['full_name'],
+                'detail' => json_encode(['plan' => $v->plan_code, 'trial_days' => $dias]), 'occurred_at' => now(),
+            ]);
+            \App\Modulos\Sus\Services\ModulosDelPlan::sincronizar($t->id, $quien['full_name']);
+            Consola::bitacora('SUBSCRIPTION_CREATED', $quien, ['tenant' => $t->id, 'entity' => 'subscriptions', 'entity_id' => $id, 'reason' => $d['reason'],
+                'detail' => ['plan' => $v->plan_code, 'trial_days' => $dias]]);
+
+            return $id;
+        });
+
+        return self::detalle($id);
     }
 
     public static function detalle(string $id): array
@@ -62,7 +114,24 @@ final class Suscripciones
             abort(response()->json(['message' => 'No encontrado.', 'code' => 'NOT_FOUND'], 404));
         }
 
+        $s = DB::table('subscriptions as s')->leftJoin('saas_plan_versions as v', 'v.id', '=', 's.plan_version_id')->where('s.id', $id)->first(['s.*', 'v.price_pen']);
+        $deuda = (float) DB::table('saas_invoices')->where('tenant_id', $s->tenant_id)->where('status', 'ISSUED')->where('doc_type', '!=', 'CREDIT_NOTE')
+            ->where('payment_status', 'UNPAID')->sum('total');
+        $tarjeta = DB::table('saas_payment_methods')->where('tenant_id', $s->tenant_id)->where('active', true)->first(['brand', 'last4', 'auto_pay']);
+        $previo = \App\Support\TenantContext::tenant();
+        \App\Support\TenantContext::set(\App\Support\TenantContext::find($s->tenant_id));
+        try {
+            $limites = \App\Modulos\Sus\Services\Suscripcion::medir();
+        } finally {
+            $previo ? \App\Support\TenantContext::set($previo) : \App\Support\TenantContext::platform();
+        }
+
         return $fila + [
+            'precio' => $s->price_pen !== null ? (float) $s->price_pen : null,
+            'periodo' => ['inicio' => now('America/Lima')->startOfMonth()->toDateString(), 'fin' => now('America/Lima')->endOfMonth()->toDateString()],
+            'deuda' => round($deuda, 2),
+            'tarjeta' => $tarjeta ? "{$tarjeta->brand} ···· {$tarjeta->last4}".($tarjeta->auto_pay ? ' · cobro automático' : '') : null,
+            'limites' => $limites,
             'historial' => DB::table('subscription_events')->where('subscription_id', $id)->orderByDesc('occurred_at')
                 ->get(['event', 'from_status', 'to_status', 'reason', 'actor_name', 'actor_type', 'occurred_at', 'detail']),
             'efectos' => self::EFECTO,
