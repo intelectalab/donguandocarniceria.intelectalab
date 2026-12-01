@@ -49,6 +49,12 @@ Route::prefix('v1/publico')->group(function () {
     Route::post('/pasarela/{gateway}', PasarelaController::class)->middleware('throttle:120,1')->where('gateway', '[a-z]{3,12}');
     // ETQ-08: página pública del QR de un lote (sin sesión, RN-ETQ-09).
     Route::get('/lotes/{token}', [\App\Modulos\Etq\Http\Controllers\PublicoController::class, 'show'])->middleware('throttle:60,1')->where('token', '[A-Za-z0-9]{8,64}');
+    // Blog de la página y boletín (sin sesión): solo lo publicado; la suscripción con límite por IP y trampa contra robots.
+    Route::get('/blog', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'publicados'])->middleware('throttle:120,1,blog-leer');
+    Route::get('/blog/articulos/{slug}', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'articulo'])->middleware('throttle:120,1,blog-leer')->where('slug', '[a-z0-9-]{1,120}');
+    Route::get('/blog/imagenes/{nombre}', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'verImagen'])->middleware('throttle:600,1,blog-imagenes')->where('nombre', '[0-9a-f-]{36}\.(webp|jpg|png)');
+    Route::post('/boletin', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'suscribir'])->middleware('throttle:5,10,boletin');
+    Route::post('/boletin/baja', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'baja'])->middleware('throttle:20,10,boletin-baja');
     // DEL-08: enlace público de seguimiento del reparto (sin sesión, RN-DEL-08).
     Route::get('/seguimiento/{token}', [\App\Modulos\Del\Http\Controllers\SeguimientoController::class, 'publico'])->middleware('throttle:60,1')->where('token', '[A-Za-z0-9]{16,64}');
 });
@@ -147,6 +153,16 @@ Route::prefix('v1/consola')->group(function () {
         Route::post('/incidentes/{id}/resolver', [OperacionController::class, 'resolverIncidente'])->whereUuid('id');
         Route::put('/incidentes/{id}/postmortem', [OperacionController::class, 'postmortem'])->whereUuid('id');
         Route::post('/tickets/{ticket}/incidente', [OperacionController::class, 'vincularTicket'])->whereUuid('ticket');
+        // Blog de la página (escribir y publicar: PLATFORM_ADMIN; lo valida el servicio)
+        Route::get('/blog', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'index']);
+        Route::get('/blog/suscriptores', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'suscriptores']);
+        Route::post('/blog/imagenes', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'imagen'])->middleware('throttle:30,1,consola-blog-imagen');
+        Route::get('/blog/{id}', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'show'])->whereUuid('id');
+        Route::post('/blog', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'store']);
+        Route::put('/blog/{id}', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'update'])->whereUuid('id');
+        Route::post('/blog/{id}/publicar', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'publicar'])->whereUuid('id');
+        Route::post('/blog/{id}/despublicar', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'despublicar'])->whereUuid('id');
+        Route::delete('/blog/{id}', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'destroy'])->whereUuid('id');
         Route::get('/anuncios', [OperacionController::class, 'anuncios']);
         Route::post('/anuncios', [OperacionController::class, 'guardarAnuncio']);
         Route::put('/anuncios/{id}', [OperacionController::class, 'guardarAnuncio'])->whereUuid('id');

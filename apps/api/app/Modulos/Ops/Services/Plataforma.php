@@ -36,7 +36,7 @@ final class Plataforma
         'ACCESS_FINISHED' => 'Acceso de soporte terminado',
         'HEALTH_RECORDED' => 'Lectura de salud registrada', 'INCIDENT_OPENED' => 'Incidente abierto', 'INCIDENT_EDITED' => 'Incidente editado',
         'INCIDENT_UPDATED' => 'Actualización de incidente', 'INCIDENT_RESOLVED' => 'Incidente resuelto',
-        'ANNOUNCEMENT_SAVED' => 'Anuncio guardado', 'ANNOUNCEMENT_PUBLISHED' => 'Anuncio publicado', 'ANNOUNCEMENT_CANCELLED' => 'Anuncio cancelado',
+        'ANNOUNCEMENT_SAVED' => 'Anuncio guardado', 'ANNOUNCEMENT_PUBLISHED' => 'Anuncio publicado', 'ANNOUNCEMENT_CANCELLED' => 'Anuncio cancelado', 'BLOG_POST_CREATED' => 'Artículo del blog creado', 'BLOG_POST_UPDATED' => 'Artículo del blog editado', 'BLOG_POST_PUBLISHED' => 'Artículo del blog publicado', 'BLOG_POST_UNPUBLISHED' => 'Artículo del blog despublicado', 'BLOG_POST_DELETED' => 'Artículo del blog borrado', 'BLOG_IMAGE_UPLOADED' => 'Imagen del blog subida',
         'BILLING_RUN' => 'Corrida de facturación', 'INVOICE_DRAFT_DELETED' => 'Borrador de comprobante borrado', 'CREDIT_NOTE_ISSUED' => 'Nota de crédito emitida',
         'PAYMENT_ATTEMPTED' => 'Cobro intentado', 'PAYMENTS_RECONCILED' => 'Cobros conciliados con un abono', 'METRICS_FROZEN' => 'Métricas congeladas',
         'ADDON_SAVED' => 'Complemento guardado', 'ADDON_PUBLISHED' => 'Complemento publicado', 'ADDON_RETIRED' => 'Complemento retirado',

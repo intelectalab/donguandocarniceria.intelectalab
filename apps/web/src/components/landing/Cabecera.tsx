@@ -20,13 +20,13 @@ const ENLACES = [
   { href: "/precios", label: "Precios", clave: "precios" },
 ];
 
-/** «Blog» está en el menú, como en el prototipo, pero todavía no deja entrar. */
-function Blog({ movil = false }: { movil?: boolean }) {
+/** «Blog» del menú: lleva a /blog (los artículos se escriben en la consola). */
+function Blog({ movil = false, activo = false, onClick }: { movil?: boolean; activo?: boolean; onClick?: () => void }) {
   return (
-    <span aria-disabled="true" title="Muy pronto"
-      className={`flex cursor-default items-center gap-1.5 rounded-lg font-medium text-ink/45 ${movil ? "px-2 py-2.5 text-[15px]" : "px-3 py-2 text-[15px]"}`}>
-      Blog <span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-primary">Pronto</span>
-    </span>
+    <Link href="/blog" onClick={onClick} aria-current={activo ? "page" : undefined}
+      className={`rounded-lg font-medium transition-colors hover:bg-surface-2 ${movil ? "block px-2 py-2.5 text-[15px]" : "px-3 py-2 text-[15px]"} ${activo ? "text-primary" : "text-ink/85 hover:text-ink"}`}>
+      Blog
+    </Link>
   );
 }
 
@@ -54,7 +54,7 @@ export function Logo() {
  * («Funciones» se despliega con los módulos) e «Ingresar» y «Pruébalo gratis» a la derecha. En celular,
  * un botón abre el mismo menú.
  */
-export function Cabecera({ conSesion, actual, onProbar }: { conSesion: boolean; actual: "inicio" | "precios" | "registro"; onProbar: () => void }) {
+export function Cabecera({ conSesion, actual, onProbar }: { conSesion: boolean; actual: "inicio" | "precios" | "registro" | "blog"; onProbar: () => void }) {
   const [funciones, setFunciones] = useState(false);
   const [movil, setMovil] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
@@ -99,7 +99,7 @@ export function Cabecera({ conSesion, actual, onProbar }: { conSesion: boolean; 
             <Link key={n.href} href={n.href} aria-current={n.clave === actual ? "page" : undefined}
               className={`rounded-lg px-3 py-2 text-[15px] font-medium transition-colors hover:bg-surface-2 ${n.clave === actual ? "text-primary" : "text-ink/85 hover:text-ink"}`}>{n.label}</Link>
           ))}
-          <Blog />
+          <Blog activo={actual === "blog"} />
           <Link href="/#preguntas" className="rounded-lg px-3 py-2 text-[15px] font-medium text-ink/85 transition-colors hover:bg-surface-2 hover:text-ink">Preguntas</Link>
         </nav>
 
@@ -126,7 +126,7 @@ export function Cabecera({ conSesion, actual, onProbar }: { conSesion: boolean; 
           ))}
           <div className="mt-2 border-t border-line pt-2">
             {ENLACES.map((n) => <Link key={n.href} href={n.href} onClick={cerrar} className="block rounded-xl px-2 py-2.5 text-[15px] font-medium hover:bg-surface-2">{n.label}</Link>)}
-            <Blog movil />
+            <Blog movil activo={actual === "blog"} onClick={cerrar} />
             <Link href="/#preguntas" onClick={cerrar} className="block rounded-xl px-2 py-2.5 text-[15px] font-medium hover:bg-surface-2">Preguntas</Link>
             <Link href={ingresar} className="block rounded-xl px-2 py-2.5 text-[15px] font-medium hover:bg-surface-2">{conSesion ? "Ir a mi sistema" : "Ingresar"}</Link>
           </div>

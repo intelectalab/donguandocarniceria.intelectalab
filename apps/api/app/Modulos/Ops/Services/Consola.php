@@ -39,13 +39,13 @@ final class Consola
         'access.request_ro' => 'pedir accesos de soporte de solo lectura', 'access.request_rw' => 'pedir accesos de soporte de lectura y escritura',
         'health.record' => 'registrar lecturas de salud', 'incident.manage' => 'gestionar incidentes', 'announce.manage' => 'gestionar anuncios',
         'billing.manage' => 'facturar, cobrar ni gestionar la mora', 'metrics.freeze' => 'congelar métricas del negocio',
-        'health.recompute' => 'recalcular la salud de las empresas'];
+        'health.recompute' => 'recalcular la salud de las empresas', 'blog.manage' => 'escribir ni publicar artículos del blog'];
 
     /** Qué hace cada rol, en palabras (para la tarjeta de Usuarios de plataforma). Las frases de ACCION son de los avisos «No puedes…», por eso «ni» pasa a «y». */
     public static function capacidades(): array
     {
         return collect(self::ROLES)->map(fn ($nombre, $rol) => ['code' => $rol, 'name' => $nombre, 'puede' => in_array('*', self::PUEDE[$rol] ?? [], true)
-            ? ['Todo: usuarios, parámetros, empresas, planes, cobranza, soporte, salud, incidentes y anuncios']
+            ? ['Todo: usuarios, parámetros, empresas, planes, cobranza, soporte, salud, incidentes, anuncios y blog']
             : array_values(array_map(fn ($a) => str_replace(' ni ', ' y ', self::ACCION[$a]), array_filter(self::PUEDE[$rol] ?? [], fn ($a) => isset(self::ACCION[$a]))))])->values()->all();
     }
 

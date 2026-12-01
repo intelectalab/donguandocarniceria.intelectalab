@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { FUNCIONES } from "./Cabecera";
 import { FormDemo } from "./FormDemo";
+import { UltimosArticulos } from "@/components/blog/Ultimos";
 import { MarcoPublico, useMarco } from "./MarcoPublico";
 import { Aparece } from "./Movimiento";
 import { BotonWhatsApp } from "./WhatsApp";
@@ -246,6 +247,8 @@ function ContenidoLanding() {
       </section>
 
       {/* Preguntas */}
+      <UltimosArticulos />
+
       <section id="preguntas" className="mx-auto max-w-[860px] scroll-mt-24 px-4 py-20 sm:px-6">
         <Encabezado antetitulo="Respuestas claras" titulo="Preguntas frecuentes" texto="Facturación, balanzas, internet, datos y soporte." />
         <div className="mt-10 divide-y divide-line rounded-2xl border border-line bg-surface shadow-card">

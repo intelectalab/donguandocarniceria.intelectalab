@@ -9,6 +9,8 @@ import { CONSOLA_COOKIE, TOKEN_COOKIE } from "@/lib/auth";
 const PUBLICAS = ["/login", "/forgot-password", "/reset-password"];
 // Páginas públicas de GestionCarnica (landing): se ven con o sin sesión; con dos dominios, en el de la página.
 const PAGINAS = ["/", "/precios", "/registro"];
+// El blog de la página y cada artículo (/blog/…): públicos, como las páginas de arriba.
+const PAGINAS_CON_HIJAS = ["/blog"];
 const INICIO = "/inicio";
 // Lo que abre un cliente sin cuenta (el enlace de ubicación de CLI-07, el QR de un lote de ETQ-08 y el seguimiento de DEL-08): con o sin sesión, en el dominio del sistema.
 const ABIERTAS = ["/u", "/l", "/s"];
@@ -25,6 +27,7 @@ const APP_HOST = hostOf(APP_URL);
 const DOS_DOMINIOS = Boolean(SITE_HOST && APP_HOST && SITE_HOST !== APP_HOST);
 
 const coincide = (pathname: string, rutas: string[]) => rutas.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+const esPagina = (pathname: string) => PAGINAS.includes(pathname) || coincide(pathname, PAGINAS_CON_HIJAS);
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -32,7 +35,7 @@ export function proxy(request: NextRequest) {
   const conSesion = Boolean(request.cookies.get(TOKEN_COOKIE)?.value);
 
   // En el dominio público solo vive la página: lo demás se abre en el del sistema.
-  if (DOS_DOMINIOS && host === SITE_HOST && !PAGINAS.includes(pathname)) {
+  if (DOS_DOMINIOS && host === SITE_HOST && !esPagina(pathname)) {
     return NextResponse.redirect(new URL(`${pathname}${search}`, APP_URL));
   }
   // En el dominio del sistema no hay páginas públicas: la raíz lleva al ingreso o al inicio, y las
@@ -40,7 +43,7 @@ export function proxy(request: NextRequest) {
   if (DOS_DOMINIOS && host === APP_HOST && pathname === "/") {
     return NextResponse.redirect(new URL(conSesion ? INICIO : "/login", APP_URL));
   }
-  if (DOS_DOMINIOS && host === APP_HOST && PAGINAS.includes(pathname)) {
+  if (DOS_DOMINIOS && host === APP_HOST && esPagina(pathname)) {
     return NextResponse.redirect(new URL(`${pathname}${search}`, SITE_URL));
   }
   // Consola de Intelectalab: su propia sesión (otra cookie), sin relación con la de las empresas.
@@ -53,7 +56,7 @@ export function proxy(request: NextRequest) {
   }
   if (coincide(pathname, ABIERTAS)) return NextResponse.next();
   // Las páginas públicas, con o sin sesión.
-  if (PAGINAS.includes(pathname)) return NextResponse.next();
+  if (esPagina(pathname)) return NextResponse.next();
 
   const publica = coincide(pathname, PUBLICAS);
   if (!conSesion && !publica) {
