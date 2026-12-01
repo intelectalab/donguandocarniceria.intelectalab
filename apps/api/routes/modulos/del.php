@@ -3,6 +3,8 @@
 use App\Modulos\Del\Http\Controllers\AppController;
 use App\Modulos\Del\Http\Controllers\ControlController;
 use App\Modulos\Del\Http\Controllers\CostoController;
+use App\Modulos\Del\Http\Controllers\DevolucionController;
+use App\Modulos\Del\Http\Controllers\PagoController;
 use App\Modulos\Del\Http\Controllers\PlanController;
 use App\Modulos\Del\Http\Controllers\ProvinciaController;
 use App\Modulos\Del\Http\Controllers\SeguimientoController;
@@ -124,4 +126,16 @@ Route::prefix('del')->group(function () {
     // DEL-22 Mensajes del reparto
     Route::get('/mensajes', [ControlController::class, 'mensajes'])->middleware($leer);
     Route::post('/mensajes/{id}/responder', [ControlController::class, 'responder'])->middleware(['modulo:DEL', 'permiso:del.route.plan|del.tracking.view'])->whereUuid('id');
+
+    // DEL-23 Pagos por validar (RN-DEL-23): el vendedor del pedido o supervisión valida el pago a la cuenta de la empresa.
+    Route::get('/pagos', [PagoController::class, 'index'])->middleware(['modulo:DEL', 'throttle:120,1,delget-pagos']);
+    Route::post('/pagos/pedidos/{id}/validar', [PagoController::class, 'validar'])->middleware(['modulo:DEL', 'throttle:30,1,delpost-pago-validar'])->whereUuid('id');
+    Route::post('/pagos/pedidos/{id}/rechazar', [PagoController::class, 'rechazar'])->middleware(['modulo:DEL', 'throttle:30,1,delpost-pago-rechazar'])->whereUuid('id');
+    Route::post('/pagos/cobros/{id}/revisar', [PagoController::class, 'revisar'])->middleware(['modulo:DEL', 'throttle:30,1,delpost-cobro-revisar'])->whereUuid('id');
+
+    // DEL-24 Devoluciones del reparto (RN-DEL-24): la app registra la entrega con rechazo parcial; coordinación recibe lo devuelto.
+    Route::get('/app/paradas/{id}/lineas', [DevolucionController::class, 'lineas'])->middleware($calle)->whereUuid('id');
+    Route::post('/app/paradas/{id}/entregar-con-rechazo', [DevolucionController::class, 'entregarConRechazo'])->middleware($calle)->whereUuid('id');
+    Route::get('/devoluciones', [DevolucionController::class, 'index'])->middleware(['modulo:DEL', 'throttle:120,1,delget-devoluciones']);
+    Route::post('/devoluciones/{id}/recibir', [DevolucionController::class, 'recibir'])->middleware([...$plan, 'throttle:30,1,delpost-devolucion-recibir'])->whereUuid('id');
 });

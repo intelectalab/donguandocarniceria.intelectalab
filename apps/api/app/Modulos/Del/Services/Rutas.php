@@ -596,6 +596,7 @@ final class Rutas
             if ($noListos->isNotEmpty()) {
                 RuleError::fail('RN-DEL-04', $noListos->implode(', ').($noListos->count() > 1 ? ' aún no están listos' : ' aún no está listo').' (Preparación): sácalo de la ruta o espera la verificación.');
             }
+            Pagos::exigirAntesDeSalir($pedidos->keys()->all()); // RN-DEL-23: pagos a la cuenta de la empresa validados
             if ($odometro !== null && $v && $odometro < (float) $v->odometer_km - 0.5) {
                 RuleError::fail('RN-DEL-13', 'El odómetro de salida ('.number_format($odometro, 1, ',', '.').') es menor que el último del vehículo ('.number_format((float) $v->odometer_km, 1, ',', '.').').');
             }

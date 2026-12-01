@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Banknote, CheckCircle2, MapPin, MessageCircle, Navigation, Phone, Receipt, Truck, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Banknote, CheckCircle2, MapPin, MessageCircle, Navigation, PackageX, Phone, Receipt, Truck, XCircle } from "lucide-react";
 import { Alert, Badge, Button, Field, Input, Modal, Select, StatusBadge, Tabs, Textarea, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fechaHora, soles } from "@/lib/formato";
@@ -11,8 +11,9 @@ import { Firma, Foto } from "@/modulos/del/Captura";
 import { enviar, nuevoId } from "@/modulos/del/cola";
 import { Seccion, Vacio, useDatos, useOpciones } from "@/modulos/del/comunes";
 import { PARADA, R, hora, lista, navegar, type Hoja, type Opciones, type Parada } from "@/modulos/del/tipos";
+import { RechazoParcial } from "@/modulos/del/RechazoParcial";
 
-/** DEL-05 App: parada. Navegar, «Llegué», llamar o escribir, cobro contra entrega, entrega con foto y código o firma, no entregado e incidencias. */
+/** DEL-05 App: parada. Navegar, «Llegué», llamar o escribir, cobro contra entrega, entrega con foto y código o firma, entrega con rechazo parcial, no entregado e incidencias. */
 export default function ParadaApp() {
   return <Suspense><Pantalla /></Suspense>;
 }
@@ -25,7 +26,7 @@ function Pantalla() {
   return <Detalle id={id} ruta={ruta} />;
 }
 
-type Modo = null | "cobro" | "entrega" | "falla" | "incidencia" | "derivar";
+type Modo = null | "cobro" | "entrega" | "rechazo" | "falla" | "incidencia" | "derivar";
 
 function Detalle({ id, ruta }: { id: string; ruta: string }) {
   const router = useRouter();
@@ -103,6 +104,7 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
           <div className="grid grid-cols-2 gap-2">
             {p.pendiente > 0 && <Button className="col-span-2" variant="primary" icon={Banknote} onClick={() => setModo("cobro")}>Cobrar {soles(p.pendiente)}</Button>}
             <Button variant={p.pendiente > 0 ? "secondary" : "primary"} icon={CheckCircle2} disabled={p.pendiente > 0} onClick={() => setModo("entrega")}>Entregado</Button>
+            <Button className="col-span-2" icon={PackageX} onClick={() => setModo("rechazo")}>Entregar con rechazo</Button>
             <Button variant="danger" icon={XCircle} onClick={() => setModo("falla")}>No entregado</Button>
             <Button icon={AlertTriangle} onClick={() => setModo("incidencia")}>Incidencia</Button>
             <Button icon={Truck} onClick={() => setModo("derivar")}>Derivar</Button>
@@ -119,6 +121,7 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
 
       {modo === "cobro" && <Cobro p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => hecho(p.status, s, "Cobro registrado.")} />}
       {modo === "entrega" && <Entrega p={p} onClose={() => setModo(null)} onListo={(s) => hecho("DELIVERED", s, "Entrega registrada.")} />}
+      {modo === "rechazo" && <RechazoParcial p={p} op={op.datos} onClose={() => setModo(null)} onListo={() => { setModo(null); recargar(); }} />}
       {modo === "falla" && <Falla p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => hecho("FAILED", s, "No entregado registrado.")} />}
       {modo === "incidencia" && <Incidencia p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => hecho(p.status, s, "Incidencia enviada a control.")} />}
       {modo === "derivar" && <Derivar p={p} op={op.datos} onClose={() => setModo(null)} onListo={() => hecho("HANDED_OFF", false, "Pedido derivado al motorizado externo.")} />}

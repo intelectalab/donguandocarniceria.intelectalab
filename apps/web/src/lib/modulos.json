@@ -917,6 +917,18 @@
      "SOPORTE_PLATAFORMA",
      "AUDITOR"
     ]
+   },
+   {
+    "code": "DEL-23",
+    "name": "Pagos por validar",
+    "desc": "Transferencias y depósitos a la cuenta de la empresa que el vendedor valida con el número de operación antes de despachar; Yape y Plin cobrados en la entrega por revisar",
+    "roles": null
+   },
+   {
+    "code": "DEL-24",
+    "name": "Devoluciones del reparto",
+    "desc": "Lo que el cliente rechazó en la entrega: se recibe en el local, entra al almacén de devoluciones y, con comprobante, sale la nota de crédito",
+    "roles": null
    }
   ]
  },

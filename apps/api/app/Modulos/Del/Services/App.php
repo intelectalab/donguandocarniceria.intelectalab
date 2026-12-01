@@ -177,6 +177,7 @@ final class App
             }
             $medio = (string) ($d['method'] ?? '');
             $pago = self::registrarCobro($o, $r, $medio, $esperado, $d['reference'] ?? null, $d['card_last4'] ?? null, $u);
+            Pagos::alCobrarEnLaEntrega($pago, $o, $medio, $u); // RN-DEL-23: Yape o Plin de la empresa, por revisar
             Base::evento(['route_id' => $r->id, 'stop_id' => $s->id, 'event_type' => 'COD_COLLECTED', 'amount' => $esperado, 'payment_id' => $pago,
                 'notes' => Base::MEDIOS_COBRO[$medio].(! empty($d['reference']) ? ' · op. '.$d['reference'] : '')] + self::lugar($d), $u);
             DB::table('delivery_stops')->where('id', $s->id)->update(['collected_amount' => round((float) $s->collected_amount + $esperado, 2), 'updated_at' => now()]);

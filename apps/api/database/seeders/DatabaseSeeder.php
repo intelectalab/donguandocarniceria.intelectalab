@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
         \App\Modulos\Equ\Permisos::asegurar(); // permisos de EQU que la spec no trae
         \Illuminate\Support\Facades\DB::statement('UPDATE tenants t SET ruc = (SELECT c.ruc FROM companies c WHERE c.tenant_id = t.id ORDER BY c.created_at, c.id LIMIT 1) WHERE t.ruc IS NULL'); // OPS: RUC de cada empresa
         \Illuminate\Support\Facades\DB::statement(\App\Modulos\Cat\Services\Categorias::ORDEN_INICIAL); // CAT-13: orden y color de las categorías
+        \Illuminate\Support\Facades\DB::statement(\App\Modulos\Del\Services\Pagos::VALIDADOS_INICIALES); // DEL-23: carga inicial validada
         $this->call(AlmDemoSeeder::class);
         $this->call(EquDemoSeeder::class);
         $this->call(CalDemoSeeder::class);
