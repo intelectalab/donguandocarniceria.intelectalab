@@ -7,6 +7,7 @@ use App\Modulos\Crm\Http\Controllers\ConversacionController;
 use App\Modulos\Crm\Http\Controllers\PlantillaController;
 use App\Modulos\Crm\Http\Controllers\PosventaController;
 use App\Modulos\Crm\Http\Controllers\SupervisionController;
+use App\Modulos\Crm\Http\Controllers\FormularioController;
 use Illuminate\Support\Facades\Route;
 
 // CRM · Bandeja omnicanal, leads y control de vendedoras: bandeja, conversación, pedido desde el chat, ficha 360, leads, supervisión, números, equipos, plantillas, costos, tareas y consentimientos.
@@ -87,6 +88,12 @@ Route::prefix('crm')->group(function () {
     Route::get('/leads/{id}', [ClienteController::class, 'lead'])->middleware(['modulo:CRM', $verChats])->whereUuid('id');
     Route::post('/leads', [ClienteController::class, 'crearLead'])->middleware(['modulo:CRM', 'permiso:crm.lead.manage', 'throttle:30,1,crmpost-leads']);
     Route::post('/leads/{id}/estado', [ClienteController::class, 'estadoLead'])->middleware(['modulo:CRM', 'permiso:crm.lead.manage', 'throttle:60,1,crmpost-leads-estado'])->whereUuid('id');
+
+    // CRM-19 Formularios y popups de la web: ve quien ve los leads; crea, pausa y quita quien los gestiona.
+    Route::get('/formularios', [FormularioController::class, 'pantalla'])->middleware(['modulo:CRM', $verChats, 'throttle:60,1,crmget-formularios']);
+    Route::post('/formularios', [FormularioController::class, 'crear'])->middleware(['modulo:CRM', 'permiso:crm.lead.manage', 'throttle:20,1,crmpost-formularios']);
+    Route::put('/formularios/{id}', [FormularioController::class, 'editar'])->middleware(['modulo:CRM', 'permiso:crm.lead.manage', 'throttle:30,1,crmput-formularios-id'])->whereUuid('id');
+    Route::delete('/formularios/{id}', [FormularioController::class, 'quitar'])->middleware(['modulo:CRM', 'permiso:crm.lead.manage', 'throttle:20,1,crmdelete-formularios-id'])->whereUuid('id');
 
     // CRM-06 Supervisión en vivo: la supervisión, la gerencia y la auditoría (RN-CRM-02, 03 y 14). Reasignar o tomar usa la ruta de la conversación.
     $verSupervision = 'permiso:crm.conversation.view_all';

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modulos\Cat\Http\Controllers\CategoriaController;
 use App\Modulos\Cat\Http\Controllers\ComboController;
 use App\Modulos\Cat\Http\Controllers\CorteController;
 use App\Modulos\Cat\Http\Controllers\EtiquetaController;
@@ -87,4 +88,13 @@ Route::prefix('cat')->group(function () {
     Route::get('/historial/resumen', [HistorialController::class, 'resumen'])->middleware('modulo:CAT');
 
     Route::get('/categorias', [ProductoController::class, 'categorias'])->middleware('modulo:CAT');
+
+    // CAT-13 Categorías (RN-CAT-30 y 31): ventas por categoría, crear, editar, ordenar y mover productos.
+    Route::get('/categorias/resumen', [CategoriaController::class, 'lista'])->middleware(['modulo:CAT', 'throttle:120,1,catget-categorias']);
+    Route::get('/categorias/{id}/productos', [CategoriaController::class, 'productos'])->middleware(['modulo:CAT', 'throttle:120,1,catget-categoria-productos'])->whereUuid('id');
+    Route::post('/categorias', [CategoriaController::class, 'crear'])->middleware(['modulo:CAT,C', 'permiso:cat.product.manage', 'throttle:30,1,catpost-categorias']);
+    Route::post('/categorias/plantilla', [CategoriaController::class, 'plantilla'])->middleware(['modulo:CAT,C', 'permiso:cat.product.manage', 'throttle:10,1,catpost-categorias-plantilla']);
+    Route::put('/categorias/{id}', [CategoriaController::class, 'editar'])->middleware(['modulo:CAT,E', 'permiso:cat.product.manage', 'throttle:60,1,catput-categoria'])->whereUuid('id');
+    Route::post('/categorias/{id}/orden', [CategoriaController::class, 'reordenar'])->middleware(['modulo:CAT,E', 'permiso:cat.product.manage', 'throttle:120,1,catpost-categoria-orden'])->whereUuid('id');
+    Route::post('/categorias/{id}/mover', [CategoriaController::class, 'mover'])->middleware(['modulo:CAT,E', 'permiso:cat.product.manage', 'throttle:30,1,catpost-categoria-mover'])->whereUuid('id');
 });

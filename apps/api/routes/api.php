@@ -60,6 +60,11 @@ require __DIR__.'/publica.php';
 // válida no se procesan (RN-INT-04). Responden 200 a todo evento firmado, también a uno repetido (RN-INT-05).
 Route::post('/hooks/{token}', [WebhookController::class, 'recibir'])->middleware('throttle:120,1')->where('token', '[A-Za-z0-9]{16,80}');
 
+// CRM-19 · envíos de los formularios y popups de la web: públicos, sin sesión. La empresa sale del token de la URL.
+// 20 envíos cada 10 minutos por IP (su propia cuenta); el límite por formulario lo lleva el servicio.
+Route::post('/formularios/{token}', [\App\Modulos\Crm\Http\Controllers\FormularioController::class, 'recibir'])
+    ->middleware('throttle:20,10,crm-formularios-ip')->where('token', '[A-Za-z0-9]{32,40}');
+
 // AUD-05 · descarga de una exportación con su enlace firmado (vence a las 24 horas, RN-AUD-05): sin sesión; la firma
 // lleva la exportación, la empresa, quién la pidió y el vencimiento.
 Route::get('/v1/exportaciones/{id}', [AuditoriaController::class, 'descargarExportacion'])->name('aud.exportacion')

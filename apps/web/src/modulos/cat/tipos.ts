@@ -38,7 +38,20 @@ export type ResumenProductos = {
   canal: string;
 };
 
-export type Categoria = { id: string; code: string; name: string; line: string };
+export type Categoria = { id: string; code: string; name: string; line: string; status?: string; color?: string | null };
+
+/** CAT-13: una categoría con sus productos y ventas del periodo. */
+export type CategoriaResumen = {
+  id: string; code: string; name: string; line: string; linea: string; sort_order: number | null; color: string | null;
+  show_pos: boolean; show_web: boolean; status: string; description: string | null;
+  productos: number; ventas: number; kg: number; unidades: number; participacion: number;
+};
+export type ResumenCategorias = {
+  dias: number;
+  categorias: CategoriaResumen[];
+  cifras: { activas: number; inactivas: number; sin_categoria: number; ventas: number; top: { name: string; participacion: number } | null };
+  opciones: { lineas: { value: string; label: string }[]; colores: { value: string; label: string }[] };
+};
 
 export const LINEAS = [
   { value: "CUY", label: "Cuy" },

@@ -1660,6 +1660,12 @@
     "name": "Historial de precios",
     "desc": "Cambios de precio por variante y lista con usuario, fecha y precio anterior (desde la auditoría)",
     "roles": null
+   },
+   {
+    "code": "CAT-13",
+    "name": "Categorías",
+    "desc": "Cómo agrupa la empresa sus productos: orden, color, si se ven en la caja y en la web; ventas y kilos por categoría y mover productos",
+    "roles": null
    }
   ]
  },
@@ -1857,6 +1863,12 @@
     "code": "CRM-18",
     "name": "Consentimientos y avisos",
     "desc": "Historial por cliente de aviso de registro, tratamiento de datos, marketing y bajas; textos de los avisos por número",
+    "roles": null
+   },
+   {
+    "code": "CRM-19",
+    "name": "Formularios y popups de la web",
+    "desc": "Una dirección por popup o formulario de WordPress: cada envío entra como lead con la página y la campaña; el mismo contacto en 24 horas se suma",
     "roles": null
    }
   ]

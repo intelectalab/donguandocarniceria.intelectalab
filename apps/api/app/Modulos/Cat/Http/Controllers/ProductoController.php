@@ -189,7 +189,8 @@ class ProductoController extends Controller
     /** Categorías para el filtro. */
     public function categorias()
     {
-        return response()->json(DB::table('product_categories')->orderBy('name')->get(['id', 'code', 'name', 'line']));
+        // En el orden de la empresa (CAT-13), con su estado para no ofrecer las inactivas al crear.
+        return response()->json(DB::table('product_categories')->orderByRaw('coalesce(sort_order, 99999)')->orderBy('name')->get(['id', 'code', 'name', 'line', 'status', 'color']));
     }
 
     /** El producto existe y está dentro de las marcas del usuario. */

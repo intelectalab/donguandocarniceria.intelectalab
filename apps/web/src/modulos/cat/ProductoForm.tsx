@@ -103,7 +103,7 @@ export function ProductoForm({ producto, copiarDe, categorias, onClose, onGuarda
         </Field>
         <Field label="Categoría" required error={errores.category_id} hint="Define la línea del producto (cuy, aves, café…).">
           <Select value={v.category_id} onChange={(e) => set("category_id")(e.target.value)} placeholder="Elige la categoría"
-            options={categorias.map((c) => ({ value: c.id, label: c.name }))} />
+            options={categorias.filter((c) => c.status !== "INACTIVE" || c.id === v.category_id).map((c) => ({ value: c.id, label: c.name }))} />
         </Field>
         <Field label="Tipo" required error={errores.product_type}>
           <Select value={v.product_type} onChange={(e) => set("product_type")(e.target.value)} options={TIPOS_PRODUCTO} />
