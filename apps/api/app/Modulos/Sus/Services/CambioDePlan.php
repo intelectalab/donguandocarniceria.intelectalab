@@ -40,7 +40,8 @@ final class CambioDePlan
                 $modulos = array_keys(ModulosDelPlan::deseados((object) ['id' => '00000000-0000-0000-0000-000000000000', 'plan_version_id' => $v->id], $v));
 
                 return [
-                    'id' => $v->id, 'plan_code' => $v->plan_code, 'name' => $v->name, 'description' => $v->description, 'price_pen' => $precio,
+                    'id' => $v->id, 'plan_code' => $v->plan_code, 'name' => $v->name, 'version' => $v->version, 'description' => $v->description, 'price_pen' => $precio,
+                    'limites' => Suscripcion::limitesDe($v), 'precio_actual' => $precioActual,
                     'users_max' => $v->users_max, 'brands_max' => $v->brands_max, 'sites_max' => $v->sites_max, 'highlights' => json_decode($v->highlights, true) ?: [],
                     'is_featured' => (bool) $v->is_featured, 'tipo' => $tipo,
                     'modulos' => array_values(array_map(fn ($c) => $catalogo[$c]['name'], array_filter($modulos, fn ($c) => ! $catalogo[$c]['is_core']))),
@@ -139,7 +140,18 @@ final class CambioDePlan
                 $enPlan = $a->kind === 'MODULE' && in_array($deseados[$a->module_code] ?? null, ['CORE', 'PLAN'], true);
                 $faltan = $a->kind === 'MODULE' ? array_values(array_filter($catalogo[$a->module_code]['depends_on'] ?? [], fn ($d) => ! isset($deseados[$d]))) : [];
 
+                $efecto = null;
+                if ($a->kind === 'LIMIT' && $a->limit_key) {
+                    $lim = Suscripcion::limite($a->limit_key);
+                    $efecto = $lim === null ? 'Sin límite' : 'Límite '.$lim.' · usas '.Suscripcion::usado($a->limit_key);
+                } elseif ($a->kind === 'MODULE') {
+                    $efecto = isset($deseados[$a->module_code]) ? ($c ? 'Encendido' : 'Incluido en tu plan') : 'Apagado';
+                }
+
                 return [
+                    'que_hace' => $a->kind === 'MODULE' ? 'Enciende '.($catalogo[$a->module_code]['name'] ?? $a->module_code)
+                        : '+'.$a->unit_qty.' '.(Complementos::LIMITES[$a->limit_key] ?? $a->limit_key).' por unidad',
+                    'efecto_actual' => $efecto,
                     'code' => $a->code, 'name' => $a->name, 'description' => $a->description, 'kind' => $a->kind, 'module_code' => $a->module_code,
                     'limit_key' => $a->limit_key, 'unit_qty' => $a->unit_qty, 'price_pen' => $a->price_pen !== null ? (float) $a->price_pen : null,
                     'publicado' => $a->status === 'PUBLISHED', 'contratado' => $c ? ['quantity' => $c->quantity, 'unit_price' => (float) $c->unit_price, 'desde' => $c->started_at] : null,

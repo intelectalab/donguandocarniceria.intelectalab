@@ -150,4 +150,42 @@ class SusLimitesTest extends TestCase
         // Sin comprobante por pagar no hay pasos que mostrar.
         $this->assertSame([], $m->json('pasos'));
     }
+
+    public function test_mi_suscripcion_comparador_y_complementos_con_los_nueve_limites(): void
+    {
+        [$norte, $token] = $this->empresa();
+        $r = $this->desde(self::DG, $token)->getJson('/api/v1/suscripcion')->assertOk();
+        $this->assertSame('TRIAL', $r->json('status'));
+        $this->assertNotNull($r->json('estado_desde'));
+        $this->assertSame(14, $r->json('dias_prueba'));
+        $this->assertSame([], $r->json('complementos'));
+        $origenes = array_unique(array_column($r->json('modulos'), 'origen'));
+        $this->assertContains('CORE', $origenes);
+        $this->assertContains('PLAN', $origenes, 'Crecimiento trae módulos propios');
+        $this->assertNull($r->json('cambio_programado'));
+
+        $c = $this->desde(self::DG, $token)->getJson('/api/v1/suscripcion/planes')->assertOk();
+        $crec = collect($c->json('planes'))->firstWhere('plan_code', 'CRECIMIENTO');
+        $this->assertSame(1, $crec['version']);
+        $this->assertCount(9, $crec['limites']);
+        $this->assertSame(['valor' => 1500, 'tipo' => 'SOFT'], array_intersect_key(collect($crec['limites'])->firstWhere('clave', 'orders_month'), ['valor' => 1, 'tipo' => 1]));
+
+        $a = $this->desde(self::DG, $token)->getJson('/api/v1/suscripcion/complementos')->assertOk()->json('data');
+        foreach ($a as $x) {
+            $this->assertNotEmpty($x['que_hace']);
+        }
+    }
+
+    public function test_el_piloto_ve_que_planes_le_alcanzarian(): void
+    {
+        $g = $this->desde(self::DG, $this->ingresar(self::DG, 'lccahuana@donguando.pe'));
+        $r = $g->getJson('/api/v1/suscripcion')->assertOk();
+        $this->assertTrue($r->json('sin_suscripcion'));
+        $this->assertCount(9, $r->json('uso'));
+        $planes = collect($r->json('planes_que_alcanzan'));
+        $this->assertSame(['Inicial', 'Crecimiento', 'Multimarca'], $planes->pluck('plan')->all());
+        $inicial = $planes->firstWhere('plan', 'Inicial');
+        $this->assertFalse($inicial['alcanza'], 'Don Guando tiene más de una marca');
+        $this->assertNotEmpty($inicial['se_pasa']);
+    }
 }

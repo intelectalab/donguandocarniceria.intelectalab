@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CreditCard, Printer, RotateCcw, XCircle } from "lucide-react";
-import { Alert, Badge, Button, Checkbox, DataTable, Field, Input, Modal, PageHeader, Select, Tabs, Textarea, confirmAction, toast, type Column, type Tone } from "@/components/ui";
+import { Alert, Badge, Button, Checkbox, Cifra, DataTable, Field, Input, Modal, PageHeader, Select, Tabs, Textarea, confirmAction, toast, type Column, type Tone } from "@/components/ui";
 import { PasarelaPrueba, type TarjetaTokenizada } from "@/components/suscripcion/PasarelaPrueba";
 import { CambiarPlan, Complementos } from "@/components/suscripcion/CambiarPlan";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
@@ -21,6 +21,14 @@ type Resumen = {
   deuda: { total: number; comprobantes: number; vence: string | null; dias: number }; medio_pago: Medio | null;
   historial: { period: string; users: number; brands: number; sites: number; users_limit: number | null; brands_limit: number | null; sites_limit: number | null }[];
   puede: { facturas: boolean; pagar: boolean; cancelar: boolean; cambiar: boolean }; encuesta: Record<string, string>;
+  estado_desde: string | null; periodo: { inicio: string; fin: string }; dias_prueba: number | null;
+  cambio_programado: { plan: string; desde: string } | null;
+  complementos: { name: string; cantidad: number; precio: number; al_mes: number; desde: string }[];
+  modulos: { code: string; name: string; origen: "CORE" | "PLAN" | "ADDON"; origen_nombre: string }[];
+};
+type Piloto = {
+  sin_suscripcion: true; uso: (Uso & { tipo: "HARD" | "SOFT" })[];
+  planes_que_alcanzan: { plan: string; version: number; price_pen: number; alcanza: boolean; se_pasa: { nombre: string; usado: number; limite: number }[] }[];
 };
 type Comprobante = {
   id: string; doc_type: string; doc_type_name: string; number: string; payment_status: string; payment_status_name: string; sunat_status_name: string;
@@ -42,18 +50,18 @@ function Contenido() {
   const sesion = useSesion();
   const router = useRouter();
   const pedida = useSearchParams().get("tab") as Tab | null;
-  const [r, setR] = useState<Resumen | null>(null);
+  const [r, setR] = useState<Resumen | Piloto | null>(null);
   const [error, setError] = useState("");
 
   const cargar = useCallback(() => {
-    api<Resumen>("/v1/suscripcion").then((x) => { setR(x); setError(""); }).catch((e) => setError(mensajeDe(e)));
+    api<Resumen | Piloto>("/v1/suscripcion").then((x) => { setR(x); setError(""); }).catch((e) => setError(mensajeDe(e)));
   }, []);
   useEffect(() => cargar(), [cargar]);
   const cambiar = () => { cargar(); sesion.recargar(); };
 
   if (error) return <Alert tone="bad">{error}</Alert>;
   if (!r) return <p className="text-muted">Cargando…</p>;
-  if (r.sin_suscripcion) return <Alert tone="info" title="Tu empresa opera sin suscripción">No tiene plan, límites ni cobros de GestionCarnica.</Alert>;
+  if (r.sin_suscripcion) return <VistaPiloto p={r as Piloto} />;
 
   const cambia = r.status !== "CANCELLED";
   const tabs = [{ key: "resumen" as Tab, label: "Plan y uso" }, ...(cambia ? [{ key: "planes" as Tab, label: "Cambiar de plan" }, { key: "complementos" as Tab, label: "Complementos" }] : []), ...(r.puede.facturas ? [{ key: "comprobantes" as Tab, label: "Comprobantes", count: r.deuda.comprobantes || undefined }] : []),
@@ -78,6 +86,16 @@ function Contenido() {
 function PlanYUso({ r, onPagar }: { r: Resumen; onPagar: () => void }) {
   return (
     <div className="grid gap-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Cifra titulo="Plan" destacada valor={`${r.plan_name}${r.plan_version ? ` v${r.plan_version}` : ""}`} detalle={r.cuota !== null ? `${soles(r.cuota)} al mes + IGV` : "Precio por definir"} />
+        <Cifra titulo="Estado" valor={r.status_name} detalle={r.estado_desde ? `Desde el ${fecha(r.estado_desde)}` : undefined} />
+        {r.status === "TRIAL"
+          ? <Cifra titulo="Prueba" tono={(r.dias_prueba ?? 99) <= 5 ? "warn" : undefined} valor={r.dias_prueba !== null ? `${r.dias_prueba} día(s)` : "—"} detalle={r.trial_ends_at ? `Termina el ${fecha(r.trial_ends_at)}` : undefined} />
+          : <Cifra titulo="Período" valor={`${fecha(r.periodo.inicio)} – ${fecha(r.periodo.fin)}`} detalle={r.proximo_cobro ? `Próximo cobro el ${fecha(r.proximo_cobro)}` : "Mensual"} />}
+        <Cifra titulo="Deuda vencida" tono={r.deuda.dias > 0 ? "bad" : r.deuda.total > 0 ? "warn" : undefined} valor={soles(r.deuda.total)}
+          detalle={r.deuda.total > 0 ? (r.puede.pagar ? "Pagar en Comprobantes" : `${r.deuda.comprobantes} comprobante(s)`) : "Al día"} />
+      </div>
+      {r.cambio_programado && <Alert tone="info" title={`Cambio de plan programado: pasas a ${r.cambio_programado.plan} el ${fecha(r.cambio_programado.desde)}`}>Hasta entonces sigues con tu plan actual. Puedes deshacerlo en «Cambiar de plan».</Alert>}
       {r.deuda.total > 0 && (
         <Alert tone={r.deuda.dias > 0 ? "bad" : "warn"} title={r.deuda.dias > 0 ? `Tienes un pago vencido hace ${r.deuda.dias} día(s)` : "Tienes un comprobante por pagar"}>
           Debes {soles(r.deuda.total)}{r.deuda.vence ? `; vence el ${fecha(r.deuda.vence)}` : ""}. {r.puede.pagar && <button type="button" onClick={onPagar} className="cursor-pointer font-semibold underline">Pagar ahora</button>}
@@ -120,6 +138,29 @@ function PlanYUso({ r, onPagar }: { r: Resumen; onPagar: () => void }) {
           })}
           <p className="text-[12.5px] text-muted">Pedidos de este mes: {r.pedidos_mes}. Al llegar a un límite que bloquea, la alta se rechaza hasta cambiar de plan o contratar más; los que solo avisan no frenan nada. <Link href="/m/sus/sus-04" className="font-semibold text-accent hover:underline">Ver el detalle del uso</Link>.</p>
         </div>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="grid content-start gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
+          <p className="font-semibold text-ink">Complementos contratados</p>
+          {r.complementos.length === 0 ? <p className="text-[13px] text-muted">No tienes complementos. Se contratan en la pestaña «Complementos».</p> : (
+            <ul className="grid gap-1.5 text-[13px]">
+              {r.complementos.map((c) => (
+                <li key={c.name} className="flex flex-wrap justify-between gap-x-3">
+                  <span className="text-ink">{c.name}{c.cantidad > 1 ? ` × ${c.cantidad}` : ""}</span>
+                  <span className="text-muted">{soles(c.al_mes)} al mes + IGV</span>
+                </li>
+              ))}
+              <li className="flex justify-between border-t border-line pt-1.5 font-semibold"><span>Total complementos</span><span>{soles(r.complementos.reduce((a, c) => a + c.al_mes, 0))} al mes + IGV</span></li>
+            </ul>
+          )}
+        </section>
+        <section className="grid content-start gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
+          <p className="font-semibold text-ink">Módulos <span className="text-[12.5px] font-normal text-muted">({r.modulos.length})</span></p>
+          <div className="flex flex-wrap gap-1.5">
+            {r.modulos.map((m) => <Badge key={m.code} tone={m.origen === "ADDON" ? "info" : m.origen === "PLAN" ? "primary" : "neutral"}>{m.name} · {m.origen_nombre}</Badge>)}
+          </div>
+          <p className="text-[12px] text-muted">Núcleo: viene en todos los planes. Del plan: incluido en tu plan. Complemento: contratado aparte.</p>
+        </section>
       </div>
       {r.historial.length > 0 && (
         <section className="overflow-x-auto rounded-xl border border-line bg-surface shadow-card">
@@ -356,5 +397,35 @@ function Cancelar({ r, onCambio }: { r: Resumen; onCambio: () => void }) {
       {errores.exported && <p className="text-[12.5px] text-bad">{errores.exported}</p>}
       <Button type="submit" variant="ghost" icon={XCircle} loading={enviando} className="justify-self-start text-bad">Cancelar mi suscripción</Button>
     </form>
+  );
+}
+
+/** Piloto (sin suscripción): el uso medido de cada límite y qué planes le alcanzarían si dejara de ser piloto. */
+function VistaPiloto({ p }: { p: Piloto }) {
+  return (
+    <div className="grid gap-5">
+      <PageHeader description="Tu plan de GestionCarnica, lo que usas de él, tus comprobantes y tu medio de pago." />
+      <Alert tone="info" title="Tu empresa opera sin suscripción (piloto)">No tiene plan, límites ni cobros de GestionCarnica. Abajo ves cuánto usa y qué planes le alcanzarían.</Alert>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="grid content-start gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
+          <p className="font-semibold text-ink">Uso medido</p>
+          <ul className="grid gap-1.5 text-[13px]">
+            {p.uso.map((u) => <li key={u.clave} className="flex justify-between gap-3"><span className="text-ink">{u.nombre}</span><span className="tabular-nums text-muted">{u.usado}</span></li>)}
+          </ul>
+        </section>
+        <section className="grid content-start gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
+          <p className="font-semibold text-ink">Si dejara de ser piloto</p>
+          <ul className="grid gap-2 text-[13px]">
+            {p.planes_que_alcanzan.map((x) => (
+              <li key={x.plan} className="grid gap-0.5">
+                <span className="flex flex-wrap items-center gap-2"><b className="text-ink">{x.plan} v{x.version}</b><span className="text-muted">{soles(x.price_pen)} al mes + IGV</span>
+                  {x.alcanza ? <Badge tone="ok">Le alcanza</Badge> : <Badge tone="warn">No le alcanza</Badge>}</span>
+                {!x.alcanza && <span className="text-[12.5px] text-muted">Se pasa en {x.se_pasa.map((e) => `${e.nombre.charAt(0).toLowerCase()}${e.nombre.slice(1)} (${e.usado} de ${e.limite})`).join(", ")}.</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </div>
   );
 }

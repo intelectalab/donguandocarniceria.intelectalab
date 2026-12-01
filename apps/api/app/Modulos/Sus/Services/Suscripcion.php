@@ -127,6 +127,30 @@ final class Suscripcion
         }
     }
 
+    /** Los 9 límites de una versión de plan, con su valor (null = sin límite) y su tipo. */
+    public static function limitesDe(object $v): array
+    {
+        return collect(self::LIMITES)->map(fn ($l, $k) => ['clave' => $k, 'nombre' => $l[1], 'valor' => $v->{$l[0]} !== null ? (int) $v->{$l[0]} : null,
+            'tipo' => self::tipo($k, $v)])->values()->all();
+    }
+
+    /** Piloto: con su uso medido, qué planes publicados le alcanzan y, si no, en qué se pasa (solo los límites que bloquean). */
+    private static function planesQueAlcanzan(array $uso): array
+    {
+        $porClave = collect($uso)->keyBy('clave');
+
+        return DB::table('saas_plan_versions')->where('status', 'PUBLISHED')->orderBy('price_pen')->get()->map(function ($v) use ($porClave) {
+            $pasa = [];
+            foreach (self::LIMITES as $k => [$col, $nombre]) {
+                if ($v->{$col} !== null && self::tipo($k, $v) === 'HARD' && ($porClave[$k]['usado'] ?? 0) > (int) $v->{$col}) {
+                    $pasa[] = ['nombre' => $nombre, 'usado' => $porClave[$k]['usado'], 'limite' => (int) $v->{$col}];
+                }
+            }
+
+            return ['plan' => $v->name, 'version' => $v->version, 'price_pen' => (float) $v->price_pen, 'alcanza' => ! $pasa, 'se_pasa' => $pasa];
+        })->values()->all();
+    }
+
     public static function unidad(string $clave, int|float $n): string
     {
         return (self::UNIDAD[$clave] ?? ['', ''])[abs($n) == 1 ? 0 : 1];
@@ -188,10 +212,15 @@ final class Suscripcion
     {
         $s = self::vigente();
         if (! $s) {
-            return ['sin_suscripcion' => true];
+            // Piloto (RN-SUS-21): sin plan ni cobros; se muestra el uso medido y qué planes le alcanzarían.
+            $uso = self::medir();
+
+            return ['sin_suscripcion' => true, 'uso' => $uso, 'planes_que_alcanzan' => self::planesQueAlcanzan($uso)];
         }
         $v = DB::table('saas_plan_versions')->where('id', $s->plan_version_id)->first();
         $mes = now()->startOfMonth();
+        $catalogo = \App\Modulos\Ops\Services\Planes::modulos();
+        $pendiente = $s->pending_plan_version_id ? DB::table('saas_plan_versions')->where('id', $s->pending_plan_version_id)->first(['name', 'version']) : null;
 
         return [
             'sin_suscripcion' => false,
@@ -207,6 +236,17 @@ final class Suscripcion
             // SUS-04: historial de 12 meses (la foto de uso de cada mes).
             'historial' => DB::table('tenant_usage_snapshots')->orderByDesc('period')->limit(12)->get(['period', 'users', 'brands', 'sites', 'users_limit', 'brands_limit', 'sites_limit']),
             'pedidos_mes' => DB::table('sales_orders')->where('status', '!=', 'DRAFT')->where('created_at', '>=', $mes)->count(),
+            'estado_desde' => $s->status_changed_at,
+            'periodo' => ['inicio' => now('America/Lima')->startOfMonth()->toDateString(), 'fin' => now('America/Lima')->endOfMonth()->toDateString()],
+            'dias_prueba' => $s->status === 'TRIAL' && $s->trial_ends_at
+                ? max(0, (int) now('America/Lima')->startOfDay()->diffInDays(Carbon::parse($s->trial_ends_at)->timezone('America/Lima')->startOfDay(), false)) : null,
+            'cambio_programado' => $pendiente ? ['plan' => $pendiente->name.' v'.$pendiente->version, 'desde' => $s->pending_from] : null,
+            'complementos' => DB::table('subscription_addons as x')->join('saas_addons as a', 'a.code', '=', 'x.addon_code')->where('x.subscription_id', $s->id)
+                ->where('x.status', 'ACTIVE')->orderBy('a.name')->get(['a.name', 'a.kind', 'x.quantity', 'x.unit_price', 'x.started_at'])
+                ->map(fn ($c) => ['name' => $c->name, 'cantidad' => (int) $c->quantity, 'precio' => (float) $c->unit_price, 'al_mes' => round((int) $c->quantity * (float) $c->unit_price, 2),
+                    'desde' => $c->started_at])->values(),
+            'modulos' => collect(ModulosDelPlan::deseados($s))->map(fn ($o, $code) => ['code' => $code, 'name' => $catalogo[$code]['name'] ?? $code, 'origen' => $o,
+                'origen_nombre' => ['CORE' => 'Núcleo', 'PLAN' => 'Del plan', 'ADDON' => 'Complemento'][$o] ?? $o])->sortBy('name')->values(),
             'deuda' => self::deuda(),
             'medio_pago' => self::medio(),
             'puede' => ['facturas' => self::puede($u, 'sus.invoice.view'), 'pagar' => self::puede($u, 'sus.payment_method.manage'), 'cancelar' => self::puede($u, 'sus.subscription.cancel'),
