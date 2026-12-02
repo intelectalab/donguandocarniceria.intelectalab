@@ -27,7 +27,8 @@ export function usePlanes() {
   return { planes, pruebaDias, cargando };
 }
 
-const soles = (n: number) => `S/ ${n.toLocaleString("es-PE", { maximumFractionDigits: 0 })}`;
+// Sin céntimos si el precio es entero (S/ 149); con céntimos si los tiene (S/ 149.90).
+const soles = (n: number) => `S/ ${n.toLocaleString("es-PE", Number.isInteger(n) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** Tarjetas de planes como en la página del prototipo: a quién va, precio, lo que incluye y el botón de prueba. */
 export function Planes({ planes, cargando, pruebaDias, onElegir }: { planes: PlanPublico[]; cargando: boolean; pruebaDias: number; onElegir: (code: string) => void }) {
@@ -35,7 +36,8 @@ export function Planes({ planes, cargando, pruebaDias, onElegir }: { planes: Pla
   if (!planes.length) return <p className="text-center text-[15px] text-muted">Escríbenos para conocer los planes.</p>;
 
   return (
-    <div className="grid items-stretch gap-6 lg:grid-cols-3">
+    // Con 4 planes van en una sola fila en pantallas anchas (y de a 2 en las medianas); si no, de a 3.
+    <div className={`grid items-stretch gap-6 ${planes.length === 4 ? "md:grid-cols-2 xl:grid-cols-4" : "lg:grid-cols-3"}`}>
       {planes.map((p) => (
         <article key={p.code} className={`relative flex flex-col rounded-3xl border bg-surface p-7 ${p.is_featured
           ? "border-primary shadow-[0_24px_60px_rgba(110,20,35,.18)] ring-1 ring-primary"

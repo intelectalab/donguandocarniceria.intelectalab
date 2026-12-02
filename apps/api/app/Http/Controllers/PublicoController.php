@@ -42,7 +42,8 @@ class PublicoController extends Controller
                 'highlights' => json_decode($p->highlights ?? '[]', true) ?: [],
                 'modulos' => $modulos($p),
             ])->values(),
-        ])->header('Cache-Control', 'public, max-age=300');
+        // Sin guardar en el navegador: un plan nuevo o editado en la consola se ve al recargar la página.
+        ])->header('Cache-Control', 'no-cache');
     }
 
     /**
