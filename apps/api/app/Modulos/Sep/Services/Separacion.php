@@ -357,7 +357,7 @@ final class Separacion
         if (! $s->export) {
             $u = ($s->prepared_by ? User::find($s->prepared_by) : null) ?? User::first();
             if ($u) {
-                self::generarPaquete($id, $u, true);
+                self::generarPaquete($id, $u);
                 self::generarActa($id, $u);
             }
         }
@@ -900,7 +900,8 @@ final class Separacion
                 : ('Sistema externo: '.($s->dest_system_name ?: $s->dest_legal_name)));
         $s->effective_from = self::diaSiguiente($s->cutoff_date);
         $s->period_closed = self::periodoCerrado($s->origin_company_id, $s->cutoff_date);
-        $s->export = is_string($s->export) ? (json_decode($s->export, true) ?: null) : $s->export;
+        $s->export = self::paqueteVisible(is_string($s->export) ? (json_decode($s->export, true) ?: null) : $s->export);
+        $s->puede_completar = self::puedeCompletar(DB::table('brand_separations')->where('id', $s->id)->first());
         $s->act = is_string($s->act) ? (json_decode($s->act, true) ?: null) : $s->act;
         $s->transfer_docs = is_string($s->transfer_docs) ? (json_decode($s->transfer_docs, true) ?: []) : ($s->transfer_docs ?? []);
         $s->history = is_string($s->history) ? (json_decode($s->history, true) ?: []) : ($s->history ?? []);
@@ -1711,7 +1712,9 @@ final class Separacion
             ?? abort(response()->json(['message' => 'Ítem no encontrado.', 'code' => 'NOT_FOUND'], 404));
         $s = DB::table('brand_separations')->where('id', $it->separation_id)->first();
 
-        if (in_array($s->status, self::ESTADOS_BLOQUEADOS, true)) {
+        $excluyeFallido = in_array($s->status, ['FAILED', 'EXECUTING'], true) && $it->status === 'FAILED' && ($cambios['status'] ?? null) === 'EXCLUDED'
+            && count(array_diff(array_keys($cambios), ['status', 'exclude_reason'])) === 0;
+        if (in_array($s->status, self::ESTADOS_BLOQUEADOS, true) && ! $excluyeFallido) {
             RuleError::fail('RN-SEP-11', "La separación {$s->number} ya está aprobada o cerrada: su alcance no se modifica.");
         }
 
@@ -2244,13 +2247,59 @@ final class Separacion
             return self::obtener($id);
         }
 
-        // Si todos los ítems están DONE o EXCLUDED, cerrar vigencia o generar paquete.
-        DB::transaction(function () use ($s, $brand, $destCo, $transferDocs, $u) {
-            $sActual = DB::table('brand_separations')->where('id', $s->id)->first();
-            if ($s->dest_type !== 'OTHER_RUC' && empty($sActual->export)) {
-                self::generarPaquete($s->id, $u, true);
-            }
+        DB::table('brand_separations')->where('id', $id)->update(['transfer_docs' => json_encode($transferDocs, JSON_UNESCAPED_UNICODE), 'updated_at' => now()]);
+        // Todos los elementos hechos o excluidos: se completa si ya se puede. Si sale del RUC (otra empresa o sistema), hace
+        // falta el paquete de exportación generado en SEP-10; mientras tanto queda «En ejecución» (como el prototipo).
+        if (self::puedeCompletar(DB::table('brand_separations')->where('id', $id)->first())['ok']) {
+            return self::completar($id, $u);
+        }
 
+        return self::obtener($id);
+    }
+
+    /**
+     * SEP-09: ¿se puede completar? Todos los elementos hechos o excluidos y, si la marca sale del RUC, el paquete de
+     * exportación generado (RN-SEP-09, RN-SEP-10). Devuelve el motivo si no.
+     *
+     * @return array{ok: bool, motivo: ?string}
+     */
+    public static function puedeCompletar(object $s): array
+    {
+        if (! in_array($s->status, ['EXECUTING', 'FAILED'], true)) {
+            return ['ok' => false, 'motivo' => null];
+        }
+        $abiertos = DB::table('brand_separation_items')->where('separation_id', $s->id)->whereNotIn('status', ['DONE', 'EXCLUDED'])->get(['label']);
+        if ($abiertos->isNotEmpty()) {
+            return ['ok' => false, 'motivo' => 'Faltan '.$abiertos->count().' elemento(s) por hacer o excluir: '.$abiertos->take(4)->pluck('label')->implode(', ').'.'];
+        }
+        $exp = is_string($s->export) ? (json_decode($s->export, true) ?: []) : (array) ($s->export ?? []);
+        if ($s->dest_type !== 'OTHER_RUC' && empty($exp['sha256'])) {
+            return ['ok' => false, 'motivo' => 'La marca sale de este RUC: genera el paquete de exportación en «Exportación completa» antes de completar.'];
+        }
+
+        return ['ok' => true, 'motivo' => null];
+    }
+
+    /** SEP-09 «Completar»: cierra la vigencia, activa las series nuevas o marca la marca como separada y genera el acta. */
+    public static function completar(string $id, User $u): array
+    {
+        if (! Access::can($u, 'sep.separation.execute')) {
+            RuleError::fail('RN-PLT-03', 'No tienes permiso para completar una separación de marca.');
+        }
+        $s = DB::table('brand_separations')->where('id', $id)->first()
+            ?? abort(response()->json(['message' => 'Proyecto no encontrado.', 'code' => 'NOT_FOUND'], 404));
+        if ($s->status === 'COMPLETED') {
+            RuleError::fail('RN-SEP-11', "La separación {$s->number} ya está completada: es irreversible.");
+        }
+        $p = self::puedeCompletar($s);
+        if (! $p['ok']) {
+            RuleError::fail('RN-SEP-09', $p['motivo'] ?? 'Se completa una separación en ejecución.');
+        }
+        $brand = DB::table('brands')->where('id', $s->brand_id)->first();
+        $destCo = $s->dest_company_id ? DB::table('companies')->where('id', $s->dest_company_id)->first() : null;
+        $transferDocs = json_decode((string) ($s->transfer_docs ?? '[]'), true) ?: [];
+
+        DB::transaction(function () use ($s, $brand, $destCo, $transferDocs, $u) {
             if (! $s->simulation) {
                 if ($s->dest_type === 'OTHER_RUC' && $destCo) {
                     $seriesDestino = DB::table('brand_separation_items')
@@ -2753,9 +2802,9 @@ final class Separacion
 
     /* ------------------------------------------------------------------ SEP-10 Paquete de exportación */
 
-    public static function generarPaquete(string $id, User $u, bool $autoAprobar = false): array
+    public static function generarPaquete(string $id, User $u): array
     {
-        if (! $autoAprobar && ! Access::can($u, 'sep.export.download') && ! Access::can($u, 'sep.separation.prepare') && ! Access::can($u, 'sep.separation.execute')) {
+        if (! Access::can($u, 'sep.export.download') && ! Access::can($u, 'sep.separation.prepare') && ! Access::can($u, 'sep.separation.execute')) {
             RuleError::fail('RN-PLT-03', 'No tienes permiso para generar el paquete de exportación.');
         }
 
@@ -2920,7 +2969,8 @@ final class Separacion
         $expExistente = DB::table('data_exports')->where('separation_id', $s->id)->first();
         $ahora = now();
         $expira = $ahora->copy()->addHours(72); // 72 horas según SEP-10
-        $aprobado = $autoAprobar || $s->approved_by !== null;
+        // RN-SEP-19: el paquete con datos personales nace por aprobar y lo aprueba otra persona (SEP-10), nunca solo.
+        $aprobado = false;
         $estadoExp = $aprobado ? 'READY' : 'PENDING_APPROVAL';
 
         if ($expExistente) {
@@ -3071,6 +3121,24 @@ final class Separacion
             'export' => json_encode($exp, JSON_UNESCAPED_UNICODE),
             'updated_at' => $ahora,
         ]);
+
+        return $exp;
+    }
+
+    /**
+     * El contenido de los CSV (con datos personales) solo viaja con el paquete aprobado por otra persona, vigente, y a
+     * quien puede descargarlo (RN-SEP-19). Si no, se ven los nombres, filas y huellas, sin los datos.
+     */
+    public static function paqueteVisible(?array $exp): ?array
+    {
+        if (! $exp || empty($exp['files'])) {
+            return $exp;
+        }
+        $u = auth()->user();
+        $vigente = ($exp['status'] ?? null) === 'READY' && ! empty($exp['expires_at']) && now()->lt(\Illuminate\Support\Carbon::parse($exp['expires_at']));
+        if (! $vigente || ! $u || ! Access::can($u, 'sep.export.download')) {
+            $exp['files'] = array_map(fn ($f) => array_diff_key($f, ['csv' => 1]), $exp['files']);
+        }
 
         return $exp;
     }

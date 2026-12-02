@@ -91,7 +91,7 @@ class SeparacionController extends Controller
         $paq = Separacion::generarPaquete($id, $r->user());
 
         return response()->json([
-            'export' => $paq,
+            'export' => Separacion::paqueteVisible($paq),
             'detail' => Separacion::obtener($id),
         ]);
     }
@@ -106,7 +106,7 @@ class SeparacionController extends Controller
         $paq = Separacion::aprobarPaquete($id, $r->user());
 
         return response()->json([
-            'export' => $paq,
+            'export' => Separacion::paqueteVisible($paq),
             'detail' => Separacion::obtener($id),
         ]);
     }
@@ -161,5 +161,11 @@ class SeparacionController extends Controller
     public function agregarVigencia(Request $r)
     {
         return response()->json(Separacion::agregarVigencia($r->all()), 201);
+    }
+
+    /** SEP-09 «Completar». */
+    public function completar(Request $r, string $id)
+    {
+        return response()->json(Separacion::completar($id, $r->user()));
     }
 }

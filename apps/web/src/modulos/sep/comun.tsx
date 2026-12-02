@@ -133,6 +133,8 @@ export type ProyectoSep = {
     pct: number;
   };
   export: ExportacionSep | null;
+  /** SEP-09: si ya se puede completar y, si no, por qué. */
+  puede_completar?: { ok: boolean; motivo: string | null };
   act: ActaSep | null;
   transfer_docs: DocumentoTransferenciaSep[];
   history: { at: string; by?: string; by_name?: string; status: string; note?: string }[];

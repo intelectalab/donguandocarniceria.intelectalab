@@ -25,6 +25,7 @@ Route::prefix('sep')->middleware('modulo:SEP')->group(function () {
 
     // SEP-09 Ejecución y monitoreo
     Route::post('/proyectos/{id}/ejecutar', [SeparacionController::class, 'ejecutar'])->middleware('permiso:sep.separation.execute')->whereUuid('id');
+    Route::post('/proyectos/{id}/completar', [SeparacionController::class, 'completar'])->middleware(['permiso:sep.separation.execute', 'throttle:20,1,sep-completar'])->whereUuid('id');
 
     // SEP-10 Paquete de exportación
     Route::post('/proyectos/{id}/paquete', [SeparacionController::class, 'generarPaquete'])->middleware('permiso:sep.export.download|sep.separation.prepare|sep.separation.execute')->whereUuid('id');

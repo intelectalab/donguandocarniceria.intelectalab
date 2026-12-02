@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, FileText, Package, Play, RefreshCw } from "lucide-react";
+import { ArrowRight, Ban, CheckCircle2, FileText, Package, Play, RefreshCw } from "lucide-react";
 import {
   Alert,
   Badge,
@@ -61,6 +61,40 @@ export default function Sep09EjecucionYMonitoreo() {
       }
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : `No se pudo reintentar «${item.label}».`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function completar() {
+    if (!data) return;
+    if (!(await confirmAction({ title: `¿Completar la separación ${data.separation.number}?`, confirmLabel: "Completar", danger: true,
+      message: "Cierra la vigencia de la marca con esta empresa, activa las series nuevas o la marca como separada y genera el acta. Es irreversible." }))) return;
+    setBusy(true);
+    try {
+      const res = await api.post<DetalleSep>(`/sep/proyectos/${data.separation.id}/completar`, {});
+      setData(res);
+      toast.ok(`Separación ${res.separation.number} completada.`);
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "No se pudo completar la separación.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function excluirItem(item: ItemSep) {
+    if (!data) return;
+    const r = await confirmAction({ title: `¿Excluir «${item.label}»?`, confirmLabel: "Excluir", danger: true,
+      message: "Queda fuera de la separación y no se vuelve a intentar. El motivo queda en el elemento y en el acta.", reason: { min: 3 } });
+    if (!r) return;
+    setBusy(true);
+    try {
+      await api.put(`/sep/items/${item.id}`, { status: "EXCLUDED", exclude_reason: r.reason });
+      setDetalleItem(null);
+      toast.ok(`«${item.label}» excluido.`);
+      cambiarProyecto(data.separation.id);
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : `No se pudo excluir «${item.label}».`);
     } finally {
       setBusy(false);
     }
@@ -126,17 +160,14 @@ export default function Sep09EjecucionYMonitoreo() {
       header: "Acciones",
       render: (item) => (
         item.status === "FAILED" ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={(event) => {
-              event.stopPropagation();
-              void reintentarItem(item);
-            }}
-            disabled={busy}
-          >
-            <RefreshCw size={13} /> Reintentar
-          </Button>
+          <span className="flex flex-wrap gap-1">
+            <Button variant="ghost" size="sm" onClick={(event) => { event.stopPropagation(); void reintentarItem(item); }} disabled={busy}>
+              <RefreshCw size={13} /> Reintentar
+            </Button>
+            <Button variant="ghost" size="sm" className="text-bad" onClick={(event) => { event.stopPropagation(); void excluirItem(item); }} disabled={busy}>
+              <Ban size={13} /> Excluir
+            </Button>
+          </span>
         ) : null
       ),
     },
@@ -156,6 +187,12 @@ export default function Sep09EjecucionYMonitoreo() {
                 <Play size={14} /> {s.status === "FAILED"
                   ? "Continuar y reintentar"
                   : s.simulation ? "Ejecutar simulación" : "Ejecutar separación"}
+              </Button>
+            )}
+            {s && ["EXECUTING", "FAILED"].includes(s.status) && (
+              <Button variant={s.puede_completar?.ok ? "primary" : "secondary"} onClick={completar} disabled={busy || !s.puede_completar?.ok}
+                title={s.puede_completar?.ok ? "Completar la separación" : s.puede_completar?.motivo ?? undefined}>
+                <CheckCircle2 size={14} /> Completar
               </Button>
             )}
             {s && ["DRAFT", "VALIDATED", "APPROVED"].includes(s.status) && (
@@ -213,7 +250,16 @@ export default function Sep09EjecucionYMonitoreo() {
 
       {s?.status === "FAILED" && (
         <Alert tone="bad" title="Algunos ítems fallaron durante la ejecución">
-          Los elementos ya ejecutados se conservan sin duplicarse. Puedes reintentar cada elemento con error o continuar la ejecución de todos los pendientes y fallidos desde el botón superior.
+          Los elementos ya ejecutados se conservan sin duplicarse. Puedes reintentar cada elemento con error, excluirlo con su motivo si ya no corresponde, o continuar la ejecución de todos los pendientes y fallidos desde el botón superior.
+        </Alert>
+      )}
+
+      {s?.status === "EXECUTING" && (
+        <Alert tone={s.puede_completar?.ok ? "ok" : "info"} title={s.puede_completar?.ok ? "Lista para completar" : "En ejecución: todavía no se puede completar"}>
+          {s.puede_completar?.ok ? "Todos los elementos están hechos o excluidos. Completa la separación para cerrar la vigencia y generar el acta." : s.puede_completar?.motivo}
+          {!s.puede_completar?.ok && s.dest_type !== "OTHER_RUC" && (
+            <> <Link href={`/m/sep/sep-10?id=${s.id}`} className="font-semibold underline">Ir a la exportación</Link>. El paquete lo aprueba otra persona antes de poder descargarse.</>
+          )}
         </Alert>
       )}
 
@@ -302,6 +348,12 @@ export default function Sep09EjecucionYMonitoreo() {
               <div className="sm:col-span-2">
                 <dt className="text-[11.5px] font-semibold uppercase text-muted">Motivo de exclusión</dt>
                 <dd className="mt-0.5 text-[13px]">{detalleItem.exclude_reason}</dd>
+              </div>
+            )}
+            {detalleItem.status === "FAILED" && (
+              <div className="flex flex-wrap gap-2 sm:col-span-2">
+                <Button size="sm" onClick={() => { const it = detalleItem; setDetalleItem(null); void reintentarItem(it); }} disabled={busy}><RefreshCw size={13} /> Reintentar</Button>
+                <Button size="sm" variant="ghost" className="text-bad" onClick={() => void excluirItem(detalleItem)} disabled={busy}><Ban size={13} /> Excluir</Button>
               </div>
             )}
           </dl>

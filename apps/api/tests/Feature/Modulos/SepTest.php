@@ -257,12 +257,22 @@ class SepTest extends TestCase
             ->where('status', 'FAILED')
             ->value('id');
         $this->assertNotNull($itemFallidoId);
+
         $reintentoPuntual = $this->desde(self::DG, $tokAdmin)
             ->postJson("/api/v1/sep/proyectos/{$sepId}/ejecutar", ['item_id' => $itemFallidoId])
             ->assertOk();
         $this->assertSame('DONE', DB::table('brand_separation_items')->where('id', $itemFallidoId)->value('status'));
         $this->assertNotSame('COMPLETED', $reintentoPuntual->json('separation.status'));
         $this->assertGreaterThan(0, $reintentoPuntual->json('progress.pending') + $reintentoPuntual->json('progress.failed'));
+
+        // SEP-09: un elemento que falló se puede excluir con motivo para destrabar la ejecución; otro cambio no.
+        $otroFallido = DB::table('brand_separation_items')->where('separation_id', $sepId)->where('status', 'FAILED')->where('id', '<>', $itemFallidoId)->value('id');
+        if ($otroFallido) {
+            $this->desde(self::DG, $tokAdmin)->putJson("/api/v1/sep/items/{$otroFallido}", ['status' => 'EXCLUDED', 'exclude_reason' => ''])->assertStatus(422)->assertJsonPath('code', 'RN-SEP-09');
+            $this->desde(self::DG, $tokAdmin)->putJson("/api/v1/sep/items/{$otroFallido}", ['status' => 'EXCLUDED', 'exclude_reason' => 'El usuario ya no trabaja con la marca'])->assertOk();
+            $this->assertSame('EXCLUDED', DB::table('brand_separation_items')->where('id', $otroFallido)->value('status'));
+        }
+        $this->desde(self::DG, $tokAdmin)->putJson("/api/v1/sep/items/{$itemFallidoId}", ['label' => 'otro', 'status' => 'PENDING'])->assertStatus(422)->assertJsonPath('code', 'RN-SEP-11');
 
         $comp = $this->desde(self::DG, $tokAdmin)->postJson("/api/v1/sep/proyectos/{$sepId}/ejecutar")->assertOk();
         $this->assertSame('COMPLETED', $comp->json('separation.status'));
@@ -400,7 +410,23 @@ class SepTest extends TestCase
             'note' => 'Aprobada la salida de Despensa Don Guando.',
         ])->assertOk();
 
-        $fin = $this->desde(self::DG, $tokAdmin)->postJson("/api/v1/sep/proyectos/{$sepId}/ejecutar")->assertOk();
+        // Ejecutar: los elementos quedan hechos, pero sale del RUC y falta el paquete: queda «En ejecución» (como el prototipo).
+        $ej = $this->desde(self::DG, $tokAdmin)->postJson("/api/v1/sep/proyectos/{$sepId}/ejecutar")->assertOk();
+        $this->assertSame('EXECUTING', $ej->json('separation.status'));
+        $this->assertFalse($ej->json('separation.puede_completar.ok'));
+        $this->assertStringContainsString('paquete de exportación', $ej->json('separation.puede_completar.motivo'));
+        $this->desde(self::DG, $tokAdmin)->postJson("/api/v1/sep/proyectos/{$sepId}/completar")->assertStatus(422)->assertJsonPath('code', 'RN-SEP-09');
+
+        // RN-SEP-19: el paquete nace por aprobar, sin los datos de los CSV; quien lo generó no lo aprueba; otra persona sí.
+        $paq = $this->desde(self::DG, $tokAdmin)->postJson("/api/v1/sep/proyectos/{$sepId}/paquete")->assertOk();
+        $this->assertSame('PENDING_APPROVAL', $paq->json('export.status'));
+        $this->assertArrayNotHasKey('csv', $paq->json('export.files.0'));
+        $this->assertContains($this->desde(self::DG, $tokAdmin)->postJson("/api/v1/sep/proyectos/{$sepId}/paquete/enlace")->status(), [403, 422], 'Sin aprobar no se descarga');
+        $this->desde(self::DG, $tokAdmin)->postJson("/api/v1/sep/proyectos/{$sepId}/paquete/aprobar")->assertStatus(422)->assertJsonPath('code', 'RN-SEP-19');
+        $this->desde(self::DG, $tokGer)->postJson("/api/v1/sep/proyectos/{$sepId}/paquete/aprobar")->assertOk()->assertJsonPath('export.status', 'READY');
+
+        // Completar: ya se puede.
+        $fin = $this->desde(self::DG, $tokAdmin)->postJson("/api/v1/sep/proyectos/{$sepId}/completar")->assertOk();
         $this->assertSame('COMPLETED', $fin->json('separation.status'));
         $this->assertSame('SEPARATED', $fin->json('brand.status'));
         $this->assertCount(6, $fin->json('separation.export.files'));
