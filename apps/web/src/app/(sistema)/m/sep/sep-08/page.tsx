@@ -32,11 +32,17 @@ function accionesPara(tipo: "USER" | "WAREHOUSE", destino: string): OpcionAccion
         { value: "MOVE_SCOPE", label: "Mantener acceso a la marca" },
         { value: "REMOVE_SCOPE", label: "Quitar esta marca de su alcance" },
       ]
-      : [{ value: "REMOVE_SCOPE", label: "Quitar esta marca de su alcance" }];
+      : [
+        { value: "REMOVE_SCOPE", label: "Quitar esta marca de su alcance" },
+        { value: "MOVE_DEST", label: "Mover al destino (queda inactivo aquí)" },
+      ];
   }
   return destino === "OTHER_RUC"
     ? [{ value: "SHARE", label: "Mantener compartido" }]
-    : [{ value: "LEAVE_ORIGIN", label: "Mantener en la empresa de origen" }];
+    : [
+      { value: "LEAVE_ORIGIN", label: "Mantener en la empresa de origen" },
+      { value: "MOVE_DEST", label: "Mover al destino (queda inactivo aquí)" },
+    ];
 }
 
 function nombreRol(rol: string | null) {

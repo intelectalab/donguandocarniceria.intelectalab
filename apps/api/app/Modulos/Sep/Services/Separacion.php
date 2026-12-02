@@ -95,6 +95,7 @@ final class Separacion
         'SHARE' => 'Mantener compartido',
         'LEAVE_ORIGIN' => 'Mantener en la empresa de origen',
         'MOVE_SCOPE' => 'Mantener alcance en la marca',
+        'MOVE_DEST' => 'Mover al destino',
         'REMOVE_SCOPE' => 'Quitar marca de su alcance',
         'DEACTIVATE' => 'Cerrar en la empresa de origen',
         'CLOSE' => 'Cerrar al corte',
@@ -925,6 +926,7 @@ final class Separacion
         $s->effective_from = self::diaSiguiente($s->cutoff_date);
         $s->period_closed = self::periodoCerrado($s->origin_company_id, $s->cutoff_date);
         $s->export = self::paqueteVisible(is_string($s->export) ? (json_decode($s->export, true) ?: null) : $s->export);
+        $s->registro_exportacion = ! empty($s->export['export_id']) ? self::registroExportacion((string) $s->export['export_id']) : null;
         $s->puede_completar = self::puedeCompletar(DB::table('brand_separations')->where('id', $s->id)->first());
         $s->act = is_string($s->act) ? (json_decode($s->act, true) ?: null) : $s->act;
         $s->transfer_docs = is_string($s->transfer_docs) ? (json_decode($s->transfer_docs, true) ?: []) : ($s->transfer_docs ?? []);
@@ -1702,7 +1704,7 @@ final class Separacion
                 'ref_id' => $sc->user_id,
                 'only_brand' => $solo,
                 'label' => $sc->name,
-                'action' => $esRuc ? 'MOVE_SCOPE' : 'REMOVE_SCOPE',
+                'action' => $esRuc ? 'MOVE_SCOPE' : ($solo ? 'MOVE_DEST' : 'REMOVE_SCOPE'),
             ]);
         }
 
@@ -1716,7 +1718,7 @@ final class Separacion
                 'label' => $row['warehouse_name'],
                 'qty' => $row['brand_lots'],
                 'uom' => 'LOTES',
-                'action' => $esRuc ? 'SHARE' : 'LEAVE_ORIGIN',
+                'action' => $esRuc ? 'SHARE' : 'MOVE_DEST',
             ]);
         }
 
@@ -1828,13 +1830,14 @@ final class Separacion
                     RuleError::fail('RN-SEP-03', 'La acción seleccionada no está disponible para este destino.');
                 }
             } elseif ($it->item_type === 'USER') {
-                $accionesValidas = $s->dest_type === 'OTHER_RUC' ? ['MOVE_SCOPE', 'REMOVE_SCOPE'] : ['REMOVE_SCOPE'];
+                // «Mover al destino» es para la marca que sale del RUC: en la misma cuenta el usuario sigue trabajando.
+                $accionesValidas = $s->dest_type === 'OTHER_RUC' ? ['MOVE_SCOPE', 'REMOVE_SCOPE'] : ['REMOVE_SCOPE', 'MOVE_DEST'];
                 if (! in_array($cambios['action'], $accionesValidas, true)) {
                     RuleError::fail('RN-SEP-07', 'La acción de acceso no está disponible para este destino.');
                 }
             } elseif ($it->item_type === 'WAREHOUSE') {
-                $accionValida = $s->dest_type === 'OTHER_RUC' ? 'SHARE' : 'LEAVE_ORIGIN';
-                if ($cambios['action'] !== $accionValida) {
+                $accionesValidas = $s->dest_type === 'OTHER_RUC' ? ['SHARE'] : ['LEAVE_ORIGIN', 'MOVE_DEST'];
+                if (! in_array($cambios['action'], $accionesValidas, true)) {
                     RuleError::fail('RN-SEP-13', 'La decisión del almacén no está disponible para este destino.');
                 }
             }
@@ -2811,10 +2814,30 @@ final class Separacion
                     DB::table('user_scopes')->where('user_id', $it->ref_id)->where('brand_id', $brand->id)->delete();
                     return ['result' => 'Se retiró el acceso del usuario a esta marca'];
                 }
+                // Mover al destino: queda inactivo en el origen, sin sesiones ni celulares, y su cuenta se crea en el destino.
+                if ($it->action === 'MOVE_DEST' && $it->ref_id) {
+                    $usuario = User::find($it->ref_id);
+                    if (! $usuario) {
+                        RuleError::fail('RN-SEP-09', 'El usuario ya no existe.');
+                    }
+                    if ($usuario->status !== 'INACTIVE') {
+                        $quien = auth()->user() instanceof User ? auth()->user() : User::find($s->approved_by ?? $s->prepared_by);
+                        \App\Modulos\Seg\Services\Usuarios::desactivar($usuario, "Pasa al destino de la separación {$s->number}", $quien);
+                    }
+
+                    return ['result' => 'Desactivado en el origen: su cuenta se crea en el destino'];
+                }
 
                 return ['result' => 'Se mantiene el acceso del usuario a esta marca'];
 
             case 'WAREHOUSE':
+                // Mover al destino: el almacén dedicado deja de operar en el origen (no vende ni recibe).
+                if ($it->action === 'MOVE_DEST' && $it->ref_id) {
+                    DB::table('warehouses')->where('id', $it->ref_id)->update(['status' => 'INACTIVE', 'allows_sale' => false, 'updated_at' => now()]);
+
+                    return ['result' => 'El almacén pasa al destino: queda inactivo en la empresa de origen'];
+                }
+
                 return ['result' => $it->action === 'SHARE'
                     ? 'El almacén se mantiene compartido dentro de la misma cuenta empresarial'
                     : 'El almacén dedicado permanece en la empresa de origen'];
@@ -3153,6 +3176,24 @@ final class Separacion
      * El contenido de los CSV (con datos personales) solo viaja con el paquete aprobado por otra persona, vigente, y a
      * quien puede descargarlo (RN-SEP-19). Si no, se ven los nombres, filas y huellas, sin los datos.
      */
+    /** SEP-10 «Registro de la exportación»: lo que guarda AUD del paquete (data_exports), sin el archivo ni su ubicación. */
+    public static function registroExportacion(string $exportId): ?array
+    {
+        $x = DB::table('data_exports')->where('id', $exportId)->first();
+        if (! $x) {
+            return null;
+        }
+
+        return [
+            'number' => $x->number, 'file_name' => $x->file_name, 'sha256' => $x->sha256, 'size_bytes' => (int) $x->size_bytes, 'rows' => (int) $x->rows_count,
+            'contains_personal_data' => (bool) $x->contains_personal_data, 'status' => $x->status, 'watermark' => $x->watermark,
+            'requested_by' => $x->requested_by, 'requested_at' => $x->requested_at, 'approved_by' => $x->approved_by, 'approved_at' => $x->approved_at,
+            'rejected_by' => $x->rejected_by ?? null, 'rejected_at' => $x->rejected_at ?? null, 'reject_reason' => $x->reject_reason ?? null,
+            'link_expires_at' => $x->link_expires_at,
+            'downloads' => array_values(array_map(fn ($d) => ['at' => $d['at'] ?? null, 'by' => $d['by'] ?? null], json_decode((string) ($x->downloads ?? '[]'), true) ?: [])),
+        ];
+    }
+
     public static function paqueteVisible(?array $exp): ?array
     {
         if (! $exp || empty($exp['files'])) {

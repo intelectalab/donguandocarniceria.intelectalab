@@ -350,6 +350,10 @@ class SepTest extends TestCase
             ?? DB::table('product_variants')->value('id');
         $this->terminarPedidosEnPreparacion($brM4);
         $this->cerrarSetiembre($coDg);
+        // Una vendedora que solo atiende M4: al salir la marca de la cuenta, «Mover al destino» la deja inactiva en el origen.
+        $vendedora = DB::table('users')->where('email', 'jsalas@donguando.pe')->value('id');
+        DB::table('user_scopes')->where('user_id', $vendedora)->delete();
+        DB::table('user_scopes')->insert(['tenant_id' => $tenantId, 'user_id' => $vendedora, 'brand_id' => $brM4, 'created_at' => now(), 'updated_at' => now()]);
         TenantContext::set(null);
 
         // Crear separación real de M4 hacia OTHER_TENANT con corte 2026-09-30.
@@ -364,6 +368,9 @@ class SepTest extends TestCase
         ])->assertCreated();
 
         $sepId = $creado->json('separation.id');
+        $itemVendedora = collect($creado->json('items_by_type.USER'))->firstWhere('ref_id', $vendedora);
+        $this->assertNotNull($itemVendedora);
+        $this->assertSame('MOVE_DEST', $itemVendedora['action'], 'Solo tenía esta marca: pasa al destino');
         $this->assertStockItemsHaveCutoffAndAvailability($creado->json('items'), '2026-09-30');
         $clientes = $creado->json('customers');
         $this->assertSame(24, $clientes['months']);
@@ -463,6 +470,26 @@ class SepTest extends TestCase
         $descarga = $this->get($enlace)->assertOk();
         $this->assertSame('application/zip', $descarga->headers->get('content-type'));
         $this->assertCount(1, json_decode(DB::table('data_exports')->where('id', $export['export_id'])->value('downloads'), true));
+
+        // SEP-10: el registro de la exportación con quién la pidió, quién la aprobó, la marca de agua y cada descarga.
+        $reg = $this->desde(self::DG, $tokAdmin)->getJson("/api/v1/sep/proyectos/{$sepId}")->assertOk()->json('separation.registro_exportacion');
+        $this->assertSame($exportRow->number, $reg['number']);
+        $this->assertNotSame($reg['requested_by'], $reg['approved_by'], 'La aprueba otra persona');
+        $this->assertTrue($reg['contains_personal_data']);
+        $this->assertNotEmpty($reg['watermark']);
+        $this->assertCount(1, $reg['downloads']);
+        $this->assertArrayNotHasKey('storage_key', $reg);
+
+        // SEP-08 «Mover al destino»: fuera del RUC, el usuario que solo tenía la marca queda inactivo y el almacén dedicado también.
+        $movidos = DB::table('brand_separation_items')->where('separation_id', $sepId)->where('action', 'MOVE_DEST')->where('status', 'DONE')->get();
+        $this->assertGreaterThanOrEqual(1, $movidos->count());
+        TenantContext::set(TenantContext::find($tenantId));
+        $this->assertSame('Pasa al destino de la separación '.$fin->json('separation.number'), DB::table('users')->where('id', $vendedora)->value('deactivated_reason'));
+        foreach ($movidos as $mv) {
+            $tabla = $mv->item_type === 'USER' ? 'users' : 'warehouses';
+            $this->assertSame('INACTIVE', DB::table($tabla)->where('id', $mv->ref_id)->value('status'), "{$mv->item_type} {$mv->label}");
+        }
+        TenantContext::set(null);
 
         // CA-SEP-02 / RN-SEP-06: una marca con estado SEPARATED rechaza pedidos nuevos con RN-SEP-06.
         $this->desde(self::DG, $tokGer)->postJson('/api/v1/ped/pedidos', [
@@ -711,6 +738,10 @@ class SepTest extends TestCase
 
         $this->desde(self::DG, $tokAdmin)->putJson("/api/v1/sep/items/{$usuario['id']}", [
             'action' => 'MOVE',
+        ])->assertStatus(422)->assertJsonPath('code', 'RN-SEP-07');
+        // En el mismo RUC el usuario sigue trabajando: «Mover al destino» no aplica.
+        $this->desde(self::DG, $tokAdmin)->putJson("/api/v1/sep/items/{$usuario['id']}", [
+            'action' => 'MOVE_DEST',
         ])->assertStatus(422)->assertJsonPath('code', 'RN-SEP-07');
     }
 

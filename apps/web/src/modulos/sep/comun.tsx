@@ -44,6 +44,13 @@ export type ExportacionSep = {
   files: ArchivoExportacionSep[];
 };
 
+export type RegistroExportacionSep = {
+  number: string; file_name: string; sha256: string; size_bytes: number; rows: number; contains_personal_data: boolean; status: string; watermark: string | null;
+  requested_by: string | null; requested_at: string | null; approved_by: string | null; approved_at: string | null;
+  rejected_by: string | null; rejected_at: string | null; reject_reason: string | null; link_expires_at: string | null;
+  downloads: { at: string | null; by: string | null }[];
+};
+
 export type SeccionActaSep = {
   item_type: string;
   title: string;
@@ -134,6 +141,8 @@ export type ProyectoSep = {
     pct: number;
   };
   export: ExportacionSep | null;
+  /** SEP-10: el registro de la exportación (quién la pidió, quién la aprobó, la marca de agua y cada descarga). */
+  registro_exportacion?: RegistroExportacionSep | null;
   /** SEP-09: si ya se puede completar y, si no, por qué. */
   puede_completar?: { ok: boolean; motivo: string | null };
   act: ActaSep | null;

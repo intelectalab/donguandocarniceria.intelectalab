@@ -20,11 +20,50 @@ import {
 import { api, ApiError } from "@/modulos/sep/ui";
 import { ArchivoExportacionSep, BarraProyectoSep, descargarArchivoTexto, DetalleSep, ExportacionSep, useProyectoSep } from "@/modulos/sep/comun";
 import { usePaginaLocal } from "@/lib/paginas";
+import { DetailList } from "@/components/ui";
+import { fechaHora } from "@/lib/formato";
 
 function formatoTamano(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString("es-PE", { maximumFractionDigits: 1 })} KB`;
   return `${(bytes / (1024 * 1024)).toLocaleString("es-PE", { maximumFractionDigits: 1 })} MB`;
+}
+
+/** «Registro de la exportación» (como el prototipo): número, archivo, huella, quién la pidió y aprobó, vigencia, marca de agua y descargas. */
+function RegistroExportacion({ r }: { r: NonNullable<DetalleSep["separation"]["registro_exportacion"]> | null }) {
+  const descargas = usePaginaLocal(r?.downloads.slice().reverse() ?? [], r?.number ?? "", 10);
+  if (!r) return null;
+  const estado = { READY: "Lista para descargar", PENDING_APPROVAL: "Por aprobar", REJECTED: "Rechazada", EXPIRED: "Vencida" }[r.status] ?? r.status;
+  return (
+    <div className="grid content-start gap-4">
+      <Card>
+        <CardHeader title="Registro de la exportación" subtitle="Queda en auditoría con cada descarga" />
+        <CardBody>
+          <DetailList items={[
+            { label: "Número", value: <span className="font-mono">{r.number}</span> },
+            { label: "Estado", value: estado },
+            { label: "Archivo", value: <span className="break-all">{r.file_name}</span> },
+            { label: "Tamaño", value: formatoTamano(r.size_bytes) },
+            { label: "SHA-256", value: <span className="font-mono text-[11.5px] break-all">{r.sha256}</span> },
+            { label: "Datos personales", value: r.contains_personal_data ? "Sí: la aprueba otra persona" : "No" },
+            { label: "Solicitó", value: r.requested_by ? `${r.requested_by} · ${fechaHora(r.requested_at)}` : "—" },
+            { label: r.rejected_by ? "Rechazó" : "Aprobó", value: r.rejected_by ? `${r.rejected_by} · ${fechaHora(r.rejected_at)}${r.reject_reason ? ` · ${r.reject_reason}` : ""}`
+              : r.approved_by ? `${r.approved_by} · ${fechaHora(r.approved_at)}` : "Pendiente" },
+            { label: "Vence", value: r.link_expires_at ? fechaHora(r.link_expires_at) : "—" },
+            { label: "Marca de agua", value: r.watermark ?? "—" },
+          ]} />
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHeader title={`Descargas (${r.downloads.length})`} subtitle="Quién descargó el paquete y cuándo" />
+        <DataTable rowKey={(d) => `${d.at}|${d.by}`} rows={descargas.filas} pagination={descargas.props} empty="Nadie descargó el paquete todavía."
+          columns={[
+            { key: "at", header: "Fecha", render: (d) => (d.at ? fechaHora(d.at) : "—") },
+            { key: "by", header: "Usuario", cardTitle: true, render: (d) => d.by ?? "—" },
+          ]} />
+      </Card>
+    </div>
+  );
 }
 
 export default function Sep10PaqueteExportacion() {
@@ -227,7 +266,7 @@ export default function Sep10PaqueteExportacion() {
 
       {files.some((file) => file.personal_data && file.rows > 0) && (
         <Alert tone={exp?.status === "READY" ? "info" : "warn"} title="Control de datos personales">
-          El paquete incluye datos de clientes y requiere aprobación de otra persona, salvo que ya se haya aprobado junto con la separación. El acceso vence a las 72 horas.
+          El paquete incluye datos de clientes: lo aprueba otra persona, distinta de quien lo generó, antes de poder descargarse. El acceso vence a las 72 horas.
         </Alert>
       )}
       {exp?.status === "READY" && !exp.download_available && (
@@ -242,6 +281,7 @@ export default function Sep10PaqueteExportacion() {
       )}
 
       {exp ? (
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,1fr)]">
         <Card>
           <CardHeader
             title={`Contenido del paquete ${exp.file_name}`}
@@ -256,6 +296,8 @@ export default function Sep10PaqueteExportacion() {
             empty="El paquete aún no contiene archivos."
           />
         </Card>
+        <RegistroExportacion r={s?.registro_exportacion ?? null} />
+        </div>
       ) : (
         <Card>
           <CardBody className="py-10 text-center text-muted">
