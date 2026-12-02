@@ -27,7 +27,7 @@ export default function FichaPunto() {
   const { puede } = useSesion();
   const op = useOpcionesDe<Opciones>("/v1/csg/opciones");
   const [id, setId] = useState<string | null>(null);
-  useAlAbrir((p) => setId(p.get("id")));
+  useAlAbrir((p) => setId(p.get("id") ?? ""));
   const r = useDatos<Ficha>(id ? `/v1/csg/puntos/${id}` : null);
   const [tab, setTab] = useState<"stock" | "visitas" | "equipos" | "contratos">("stock");
   const [editar, setEditar] = useState(false);

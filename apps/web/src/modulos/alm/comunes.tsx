@@ -192,12 +192,17 @@ export function useParametrosIniciales(): URLSearchParams | null {
 }
 const sinCambios = () => () => {};
 
-/** Aplica una vez los parámetros de la URL al estado de la pantalla (filtros, formulario prellenado). */
+/**
+ * Aplica los parámetros de la URL al estado de la pantalla (filtros, formulario prellenado). Al llegar desde otra
+ * pantalla sin recargar, el primer render puede ver todavía la dirección anterior: cuando la dirección cambia, se
+ * vuelven a aplicar (si no, la pantalla se queda con la dirección vieja, sin el ?id= que trae el enlace).
+ */
 export function useAlAbrir(aplicar: (p: URLSearchParams) => void) {
   const p = useParametrosIniciales();
-  const [hecho, setHecho] = useState(false);
-  if (p && !hecho) {
-    setHecho(true);
+  const [aplicado, setAplicado] = useState<string | null>(null);
+  const clave = p ? p.toString() : null;
+  if (p && clave !== aplicado) {
+    setAplicado(clave);
     aplicar(p);
   }
 }
