@@ -8,7 +8,7 @@ import { Alert, Badge, Button, Cifra, DataTable, DetailList, Field, Input, Modal
 import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora, numero, porcentaje } from "@/lib/formato";
 import { BarrasApiladas } from "@/modulos/int/graficos";
-import { Entorno, TONO_ESTADO, type Alcance, type Clave } from "@/modulos/api/comun";
+import { ConsolaApi, Entorno, TONO_ESTADO, type Alcance, type Clave, type OperacionDoc } from "@/modulos/api/comun";
 
 type Llamada = { at: string; method: string; path: string; status: number; ms: number; ip: string; code: string | null; replayed: boolean; request_id: string };
 type Uso = { dias: { dia: string; ok: number; err_4xx: number; rechazadas: number; err_5xx: number }[]; totales: { llamadas: number; rechazadas: number; err_4xx: number; err_5xx: number; dias_con_uso: number; pedidos: number }; ultimas: Llamada[] };
@@ -83,6 +83,8 @@ function DetalleClave() {
             </section>
           </div>
           <UsoDeLaClave u={k.uso} />
+          {k.status === "ACTIVE" ? <ProbarClave id={k.id} />
+            : <Alert tone="info">Esta clave ya no funciona: una llamada con ella responde 401. Prueba la API con otra clave en <Link href="/m/api/api-08" className="font-semibold underline">Documentación</Link>.</Alert>}
         </>
       )}
       {editar && k && <Editar k={k} onClose={() => setEditar(false)} onListo={(r) => { setK(r); setEditar(false); toast.ok("Clave actualizada"); }} />}
@@ -128,6 +130,28 @@ function UsoDeLaClave({ u }: { u: Uso }) {
           search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar ruta, estado, código o IP…" }} />
       </section>
     </>
+  );
+}
+
+type ClaveConsola = { id: string; name: string; prefix: string; environment: string; status: string; estado: string };
+
+/** «Probar esta clave»: la consola de la documentación con esta clave elegida; cada llamada queda en su uso y en su bitácora. */
+function ProbarClave({ id }: { id: string }) {
+  const [doc, setDoc] = useState<{ operaciones: OperacionDoc[]; claves: ClaveConsola[] } | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api<{ operaciones: OperacionDoc[]; claves: ClaveConsola[] }>("/v1/api/documentacion").then(setDoc).catch((e) => setError(mensajeDe(e)));
+  }, []);
+  const clave = doc?.claves.filter((c) => c.id === id) ?? [];
+  return (
+    <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
+      <div>
+        <h3 className="text-[14px] font-semibold text-ink">Probar esta clave</h3>
+        <p className="text-[12.5px] text-muted">Llama a la API pública con esta clave, como lo haría el sistema conectado. Cada llamada cuenta en su uso y en el límite del día, y una escritura en producción crea datos reales.</p>
+      </div>
+      {error ? <Alert tone="bad">{error}</Alert> : !doc ? <p className="text-[13px] text-muted">Cargando…</p>
+        : clave.length ? <ConsolaApi claves={clave} operaciones={doc.operaciones} /> : <p className="text-[13px] text-muted">La clave no está disponible para probar.</p>}
+    </section>
   );
 }
 

@@ -68,6 +68,27 @@ final class Uso
         return $p !== null && (int) $p > 0 ? (int) $p : null;
     }
 
+    /**
+     * API-10 «Plan»: de dónde sale el límite del día. Con suscripción, del plan (SUS: llamadas de API por día) más los
+     * complementos contratados; sin ella, del parámetro de la empresa api_calls_per_day.
+     */
+    public static function plan(?int $limite): array
+    {
+        $s = \App\Modulos\Sus\Services\Suscripcion::vigente();
+        $porMinuto = (int) (Params::get('api_rate_limit_per_minute') ?? 120);
+        if ($s) {
+            $v = DB::table('saas_plan_versions as v')->leftJoin('saas_plans as p', 'p.code', '=', 'v.plan_code')->where('v.id', $s->plan_version_id)
+                ->first(['v.plan_code', 'p.name', 'v.'.\App\Modulos\Sus\Services\Suscripcion::LIMITES['api_calls_day'][0].' as del_plan']);
+            $delPlan = $v && $v->del_plan !== null ? (int) $v->del_plan : null;
+
+            return ['nombre' => $v->name ?? $s->plan_code, 'codigo' => $v->plan_code ?? $s->plan_code, 'fuente' => $delPlan !== null ? 'PLAN' : 'SIN_LIMITE',
+                'del_plan' => $delPlan, 'complementos' => $delPlan !== null && $limite !== null ? max(0, $limite - $delPlan) : 0, 'limite' => $limite, 'por_minuto' => $porMinuto];
+        }
+
+        return ['nombre' => 'Piloto (sin suscripción)', 'codigo' => null, 'fuente' => $limite !== null ? 'PARAMETRO' : 'SIN_LIMITE', 'del_plan' => null,
+            'complementos' => 0, 'limite' => $limite, 'por_minuto' => $porMinuto];
+    }
+
     /** Lo que muestran Claves (API-01) y su detalle (API-03): llamadas de hoy contra el límite y rechazadas en 30 días. */
     public static function resumen(): array
     {
@@ -130,6 +151,24 @@ final class Uso
         arsort($rutas);
         $tot = collect($dias);
         $limite = self::limiteDiario('LIVE');
+        // Detalle por día y clave (como el prototipo), con la operación más usada de cada fila.
+        $detalle = (clone $q)->orderByDesc('u.day')->orderByDesc('u.calls')->limit(1000)
+            ->get(['u.day', 'u.key_id', 'k.name', 'k.prefix', 'u.environment', 'u.calls', 'u.ok_2xx', 'u.err_4xx', 'u.err_5xx', 'u.rejected_limit', 'u.by_route'])
+            ->map(function ($x) {
+                $br = json_decode((string) $x->by_route, true) ?: [];
+                arsort($br);
+
+                return ['dia' => (string) $x->day, 'key_id' => $x->key_id, 'name' => $x->name, 'prefix' => $x->prefix, 'environment' => $x->environment,
+                    'llamadas' => (int) $x->calls, 'ok' => (int) $x->ok_2xx, 'err_4xx' => (int) $x->err_4xx, 'err_5xx' => (int) $x->err_5xx,
+                    'rechazadas' => (int) $x->rejected_limit, 'ruta' => array_key_first($br)];
+            })->all();
+        // Producción frente al límite: llamadas aceptadas por día en producción, de todas las claves.
+        $vivas = DB::table('api_usage_daily')->where('environment', 'LIVE')->whereBetween('day', [$desde, $hasta])->groupBy('day')
+            ->selectRaw('day, sum(calls - rejected_limit) AS n')->pluck('n', 'day');
+        $produccion = [];
+        for ($d = Carbon::parse($desde); $d->lte(Carbon::parse($hasta)); $d->addDay()) {
+            $produccion[] = ['dia' => $d->toDateString(), 'aceptadas' => (int) ($vivas[$d->toDateString()] ?? 0)];
+        }
         $t = trim((string) ($f['buscar'] ?? ''));
         $claves = $porClave->map(fn ($x) => ['id' => $x->key_id, 'name' => $x->name, 'prefix' => $x->prefix, 'llamadas' => (int) $x->calls, 'err_4xx' => (int) $x->e4,
             'err_5xx' => (int) $x->e5, 'rechazadas' => (int) $x->rj, 'rechazadas_pct' => (int) $x->calls ? round((int) $x->rj / (int) $x->calls * 100, 2) : null, 'ultimo' => $x->ultimo])
@@ -141,7 +180,7 @@ final class Uso
             'cifras' => ['llamadas' => $tot->sum('llamadas'), 'hoy' => self::delDia($entorno, $hoy), 'err_4xx' => $tot->sum('err_4xx'), 'err_5xx' => $tot->sum('err_5xx'),
                 'rechazadas' => $tot->sum('rechazadas'), 'rechazadas_pct' => $tot->sum('llamadas') ? round($tot->sum('rechazadas') / $tot->sum('llamadas') * 100, 2) : null,
                 'pico' => $tot->max('llamadas') ?? 0],
-            'dias' => $dias, 'claves' => $claves,
+            'dias' => $dias, 'claves' => $claves, 'detalle' => $detalle, 'produccion' => $produccion, 'plan' => self::plan($limite),
             'rutas' => collect($rutas)->take(12)->map(fn ($n, $r) => ['ruta' => $r, 'llamadas' => $n])->values()->all(),
             'opciones' => ['claves' => DB::table('api_keys')->where('environment', $entorno)->orderBy('name')->get(['id', 'name', 'prefix'])
                 ->map(fn ($k) => ['value' => $k->id, 'label' => "{$k->name} ({$k->prefix}…)"])->all()],

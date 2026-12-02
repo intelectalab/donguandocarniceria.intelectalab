@@ -31,6 +31,11 @@ abstract class TestCase extends BaseTestCase
         if (! self::$preparada) {
             // Con más de 300 tablas, políticas RLS y disparadores, borrarlas todas en una sola sentencia supera max_locks_per_transaction (64) en Postgres por defecto.
             $db = \Illuminate\Support\Facades\DB::connection('pgsql_owner');
+            // Seguro: las pruebas borran y vuelven a crear todo; nunca en otra base que no sea la de pruebas.
+            if ($db->getDatabaseName() !== 'aycha_test' || \Illuminate\Support\Facades\DB::connection()->getDatabaseName() !== 'aycha_test') {
+                throw new \RuntimeException('Las pruebas solo corren sobre aycha_test y esta conexión apunta a «'.$db->getDatabaseName()
+                    .'». No se borró nada. Corre «php artisan test» sin --env.');
+            }
             $db->statement('DROP SCHEMA IF EXISTS audit CASCADE');
             foreach (array_chunk($db->select("SELECT tablename FROM pg_tables WHERE schemaname = 'public'"), 40) as $lote) {
                 $tablas = implode(', ', array_map(fn ($t) => '"'.$t->tablename.'"', $lote));

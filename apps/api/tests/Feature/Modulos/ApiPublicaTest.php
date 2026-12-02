@@ -137,6 +137,10 @@ class ApiPublicaTest extends TestCase
         $this->assertSame([6, 3, 50.0], [$p->json('cifras.llamadas'), $p->json('cifras.rechazadas'), (float) $p->json('cifras.rechazadas_pct')]);
         $this->assertSame('GET /stock', $p->json('rutas.0.ruta'));
         $this->assertSame(1, count($p->json('claves')));
+        // Detalle por día y clave, producción frente al límite y de dónde sale el límite (sin suscripción: el parámetro).
+        $this->assertSame([1, 6, 3, 'GET /stock'], [count($p->json('detalle')), $p->json('detalle.0.llamadas'), $p->json('detalle.0.rechazadas'), $p->json('detalle.0.ruta')]);
+        $this->assertSame(3, collect($p->json('produccion'))->last()['aceptadas'], 'Las rechazadas por límite no cuentan');
+        $this->assertSame(['PARAMETRO', 3, 0], [$p->json('plan.fuente'), $p->json('plan.limite'), $p->json('plan.complementos')]);
         $this->como(self::AUDITOR)->getJson('/api/v1/api/uso?desde=2026-01-01&hasta=2026-11-25')->assertStatus(422);
         $this->enEmpresa(function () use ($id) {
             try {
