@@ -43,6 +43,17 @@ final class Mensajes
             ->orderByRaw('brand_id is null')->orderBy('code')->get();
     }
 
+    /**
+     * El enlace de pago que la empresa configuró en Caja para la marca (cuenta de pasarela activa con su enlace), o null.
+     * Lo usan los mensajes al cliente (resumen del pedido en la bandeja) para no escribir datos de pago a mano (RN-CAJ-01).
+     */
+    public static function enlacePago(?string $marca): ?string
+    {
+        $c = self::cuentas('MP', $marca)->first(fn ($x) => filled($x->payment_link_base));
+
+        return $c ? (string) $c->payment_link_base : null;
+    }
+
     /** $d: order_id o (customer_id, amount, brand_id), method, cash_account_id (opcional). */
     public static function armar(array $d, User $u): array
     {

@@ -236,8 +236,9 @@ class Plantillas
                 'direccion' => (string) ($dir ?? ($o->fulfillment === 'PICKUP' ? 'Recojo en tienda' : '')),
                 'fecha' => $o->delivery_date ? Carbon::parse($o->delivery_date)->format('d/m/Y') : '',
                 'franja' => $o->slot_from ? substr($o->slot_from, 0, 5).' a '.substr((string) $o->slot_to, 0, 5) : '',
-                // El enlace de pago lo genera Caja (CAJ) cuando esté; mientras tanto, el Yape oficial de la empresa (RN-CRM-22).
-                'enlace_pago' => 'Yape '.$v['yape'],
+                // El enlace de pago configurado en Caja para la marca (CAJ-05); sin él, el Yape oficial de la empresa (RN-CRM-22).
+                'enlace_pago' => ($enlace = \App\Modulos\Caj\Services\Mensajes::enlacePago($o->brand_id))
+                    ? $enlace.($v['yape'] !== '' ? ' o Yape '.$v['yape'] : '') : 'Yape '.$v['yape'],
                 'peso_real' => $o->est_kg ? rtrim(rtrim(number_format((float) $o->est_kg, 2, '.', ''), '0'), '.').' kg' : '',
             ];
         }

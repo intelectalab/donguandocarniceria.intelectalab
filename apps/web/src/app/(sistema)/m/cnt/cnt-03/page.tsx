@@ -10,8 +10,9 @@ import { FichaAsiento, type FilaAsiento } from "@/modulos/cnt/Asiento";
 import { ASIENTO, CifraLink, FiltroSelect, SelectorMes, mesActual, nombreMes, opciones, qs, texto, useAlAbrir, useDatos, useOpcionesCnt, type Num } from "@/modulos/cnt/comunes";
 
 type Cifras = { approved: number; pending: number; drafts: number; amount: Num };
-type SinAsiento = { period: string; count: number; data: { id: string; date: string; total: Num; label: string; kind: string }[] };
-const TIPO_DOC: Record<string, string> = { SALE: "Venta", PURCHASE: "Compra", EXPENSE: "Gasto", COLLECTION: "Cobro", SUPPLIER_PAYMENT: "Pago a proveedor", NTI: "NTI de la granja" };
+type SinAsiento = { period: string; count: number; data: { id: string; date: string; total: Num | null; label: string; kind: string }[] };
+const TIPO_DOC: Record<string, string> = { SALE: "Venta", PURCHASE: "Compra", EXPENSE: "Gasto", COLLECTION: "Cobro", SUPPLIER_PAYMENT: "Pago a proveedor", NTI: "NTI de la granja",
+  COGS: "Costo de ventas del día", CONSUMPTION: "Consumo de producción", PRODUCTION: "Producción terminada", INV_ADJUSTMENT: "Merma o ajuste de inventario" };
 
 /** CNT-03 Asientos: lista y detalle con origen, estado, número, período, quién preparó y quién aprobó. */
 export default function Asientos() {
@@ -40,7 +41,7 @@ export default function Asientos() {
   ];
   return (
     <div className="space-y-5">
-      <PageHeader description={`Los asientos de ${nombreMes(mes)}: los automáticos que generan ventas, compras, gastos, cobros, pagos y planilla, y los manuales.`}
+      <PageHeader description={`Los asientos de ${nombreMes(mes)}: los automáticos que generan ventas, compras, gastos, cobros, pagos, planilla, costo de ventas, producción y ajustes de inventario, y los manuales.`}
         actions={<SelectorMes value={mes} onChange={setMes} />} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <CifraLink destacada titulo="Aprobados" valor={c.datos ? numero(c.datos.approved) : undefined} detalle={c.datos ? soles(c.datos.amount) : undefined} icono={CheckCircle2} onClick={() => setEstado("APPROVED")} />
@@ -68,7 +69,7 @@ export default function Asientos() {
           { key: "label", header: "Documento", cardTitle: true, render: (d) => texto(d.label) },
           { key: "kind", header: "Tipo", render: (d) => TIPO_DOC[d.kind] ?? d.kind },
           { key: "date", header: "Fecha", render: (d) => fecha(d.date) },
-          { key: "total", header: "Total", align: "right", render: (d) => soles(d.total) },
+          { key: "total", header: "Total", align: "right", render: (d) => (d.total == null ? "Al costo" : soles(d.total)) },
         ]} />
       </Modal>}
     </div>

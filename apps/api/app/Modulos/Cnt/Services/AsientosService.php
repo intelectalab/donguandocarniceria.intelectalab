@@ -9,6 +9,7 @@ use App\Support\Events;
 use App\Support\Params;
 use App\Support\RuleError;
 use Carbon\CarbonImmutable;
+use Ramsey\Uuid\Uuid;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -103,6 +104,37 @@ final class AsientosService
         }
 
         return ['CASH_REGISTER' => '1011', 'PETTY_CASH' => '1012', 'DRIVER_CASH' => '1013', 'BANK' => '104101', 'WALLET' => '104103', 'GATEWAY' => '1031', 'CARD_ACQUIRER' => '1032'][$c->account_type] ?? null;
+    }
+
+    /** Nombre del tipo de comprobante en SQL, para las listas (sin códigos internos en pantalla). */
+    private const NOMBRE_DOC = "CASE doc_type WHEN 'INVOICE' THEN 'Factura' WHEN 'RECEIPT' THEN 'Boleta' WHEN 'CREDIT_NOTE' THEN 'Nota de crédito' WHEN 'DEBIT_NOTE' THEN 'Nota de débito'
+        WHEN 'FEE_RECEIPT' THEN 'Recibo por honorarios' WHEN 'INTERNAL_TRANSFER' THEN 'NTI' WHEN 'INTERNAL_NOTE' THEN 'Nota interna' WHEN 'PURCHASE_SETTLEMENT' THEN 'Liquidación de compra' ELSE 'Comprobante' END";
+
+    /** Espacio de nombres del id determinista del costo de ventas de un día (empresa, fecha, marca y local). */
+    private const NS_COSTO = '8b0f6a52-4c1e-5d37-9a2b-6e4f1c7d3a90';
+
+    /** id del costo de ventas del día → [fecha, marca, local, empresa] (lo llena idCostoDelDia antes de generar). */
+    private static array $costos = [];
+
+    /** El costo de ventas de un día no es un documento: su id es un uuid determinista de la empresa, la fecha, la marca y el local. */
+    public static function idCostoDelDia(string $empresa, string $fecha, ?string $marca, ?string $local): string
+    {
+        $id = (string) Uuid::uuid5(self::NS_COSTO, "{$empresa}|{$fecha}|{$marca}|{$local}");
+        self::$costos[$id] = [$fecha, $marca, $local, $empresa];
+
+        return $id;
+    }
+
+    /** Comprobantes de venta válidos (factura y boleta) que mueven el costo de ventas. */
+    private static function ventasDelCosto(string $empresa, string $desde, string $hasta): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('sales_documents as d')->where('d.company_id', $empresa)->whereBetween('d.issue_date', [$desde, $hasta])->whereIn('d.doc_type', ['INVOICE', 'RECEIPT'])
+            ->where('d.status', '<>', 'VOIDED')->where(fn ($q) => $q->whereNull('d.sunat_status')->orWhereNotIn('d.sunat_status', ['REJECTED', 'VOIDED']));
+    }
+
+    private static function nombreVariante(?string $variantId): string
+    {
+        return (string) ($variantId ? DB::table('product_variants')->where('id', $variantId)->value('name') : null) ?: 'Producto';
     }
 
     private static function cuentaDeExistencia(?string $variantId): string
@@ -321,6 +353,104 @@ final class AsientosService
                 return ['source' => 'PAYROLL', 'subtype' => '*', 'date' => $fin, 'company_id' => $p->company_id, 'label' => 'Planilla de '.Periodos::nombre($p->period),
                     'amounts' => ['ESSALUD' => (float) $p->essalud_total, 'PENSION' => (float) $p->pension_total, 'CTS' => (float) $p->cts_total, 'VAC' => (float) $p->vac_total, 'NET' => (float) $p->net_total],
                     'details' => $det];
+            case 'COGS':
+                // Costo de ventas diario por marca y local (inventario permanente): una salida por cuenta de existencias.
+                $k = self::$costos[$id] ?? null;
+                if (! $k && ($e = DB::table('journal_entries')->where('source_kind', 'COGS')->where('source_id', $id)->orderByDesc('created_at')->first(['entry_date', 'brand_id', 'establishment_id', 'company_id']))) {
+                    $k = [substr((string) $e->entry_date, 0, 10), $e->brand_id, $e->establishment_id, $e->company_id];
+                }
+                if (! $k) {
+                    return null;
+                }
+                [$fecha, $marca, $local, $empresa] = $k;
+                if ($fecha >= self::hoy()) {
+                    return ['skip' => 'El costo de ventas del día se asienta al día siguiente', 'date' => $fecha, 'not_yet' => true];
+                }
+                $docs = self::ventasDelCosto($empresa, $fecha, $fecha)->where('d.brand_id', $marca)->where('d.establishment_id', $local)->get(['d.id', 'd.cost']);
+                $porCuenta = [];
+                $lineas = DB::table('sales_document_lines')->whereIn('sales_document_id', $docs->pluck('id'))->whereNotNull('variant_id')->get(['sales_document_id', 'variant_id', 'qty', 'unit_cost', 'cost'])->groupBy('sales_document_id');
+                foreach ($docs as $d) {
+                    $suma = 0;
+                    foreach ($lineas[$d->id] ?? [] as $l) {
+                        $c = self::r((float) $l->cost ?: (float) $l->qty * (float) $l->unit_cost);
+                        if ($c > 0) {
+                            $cta = self::cuentaDeExistencia($l->variant_id);
+                            $porCuenta[$cta] = ($porCuenta[$cta] ?? 0) + $c;
+                            $suma += $c;
+                        }
+                    }
+                    if (! $suma && (float) $d->cost > 0) {
+                        $porCuenta['2111'] = ($porCuenta['2111'] ?? 0) + (float) $d->cost;
+                    }
+                }
+                $det = [];
+                foreach ($porCuenta as $cta => $monto) {
+                    $det[] = ['account' => (string) $cta, 'amount' => self::r($monto), 'brand' => $marca, 'site' => $local, 'desc' => 'Salida de '.mb_strtolower((string) (self::cuenta((string) $cta)->name ?? $cta))];
+                }
+                $tot = self::r(array_sum(array_column($det, 'amount')));
+                if ($tot <= 0) {
+                    return ['skip' => $docs->isEmpty() ? 'Sin ventas ese día' : 'Costo cero', 'date' => $fecha];
+                }
+
+                return ['source' => 'COGS', 'subtype' => '*', 'date' => $fecha, 'company_id' => $empresa,
+                    'label' => 'Costo de ventas del '.CarbonImmutable::parse($fecha)->format('d/m/Y').' · '.(DB::table('brands')->where('id', $marca)->value('name') ?? 'Sin marca')
+                        .' · '.(DB::table('establishments')->where('id', $local)->value('name') ?? 'Sin local').' ('.$docs->count().($docs->count() === 1 ? ' comprobante)' : ' comprobantes)'),
+                    'brand' => $marca, 'site' => $local, 'cc' => null, 'amounts' => ['COST' => $tot], 'details' => $det];
+            case 'CONSUMPTION':
+            case 'PRODUCTION':
+                // Al cerrar la orden: consumos (existencias → productos en proceso) y producción terminada (proceso → existencias).
+                $o = DB::table('production_orders')->where('id', $id)->first();
+                if (! $o) {
+                    return null;
+                }
+                if ($o->status !== 'CLOSED') {
+                    return ['skip' => 'Orden no cerrada', 'date' => $o->close_date ?: self::hoy(), 'not_yet' => true];
+                }
+                $fecha = substr((string) $o->close_date, 0, 10);
+                $consumos = DB::table('production_order_consumptions')->where('order_id', $id)->where('total_cost', '>', 0)->get(['variant_id', 'total_cost']);
+                $tot = self::r($consumos->sum(fn ($c) => (float) $c->total_cost));
+                if ($tot <= 0) {
+                    return ['skip' => 'Sin consumos valorizados', 'date' => $fecha];
+                }
+                if ($tipo === 'CONSUMPTION') {
+                    $det = $consumos->map(fn ($c) => ['account' => self::cuentaDeExistencia($c->variant_id), 'amount' => self::r($c->total_cost), 'desc' => self::nombreVariante($c->variant_id)])->all();
+                } else {
+                    $salidas = DB::table('production_order_outputs')->where('order_id', $id)->where('allocated_cost', '>', 0)->get(['variant_id', 'allocated_cost']);
+                    $suma = (float) $salidas->sum(fn ($x) => (float) $x->allocated_cost) ?: 1;
+                    $det = $salidas->isEmpty() ? [['account' => '2111', 'amount' => $tot, 'desc' => $o->number]]
+                        : $salidas->map(fn ($x) => ['account' => self::cuentaDeExistencia($x->variant_id), 'amount' => self::r($tot * (float) $x->allocated_cost / $suma), 'desc' => self::nombreVariante($x->variant_id)])->all();
+                }
+                self::ajustar($det, $tot);
+
+                return ['source' => $tipo, 'subtype' => '*', 'date' => $fecha, 'company_id' => $o->company_id,
+                    'label' => ($tipo === 'CONSUMPTION' ? 'Consumos de la orden ' : 'Producción terminada de la orden ').$o->number,
+                    'brand' => $o->brand_id, 'site' => $o->establishment_id, 'amounts' => ['COST' => $tot], 'details' => $det];
+            case 'INV_ADJUSTMENT':
+                // Mermas, faltantes y sobrantes de almacén al costo del movimiento.
+                $m = DB::table('stock_movements')->where('id', $id)->first();
+                if (! $m) {
+                    return null;
+                }
+                $fecha = CarbonImmutable::parse($m->moved_at)->setTimezone('America/Lima')->toDateString();
+                $monto = self::r(abs((float) $m->total_cost));
+                if (! $monto || ! in_array($m->movement_type, ['WASTE', 'ADJUSTMENT'], true)) {
+                    return ['skip' => 'Sin valor', 'date' => $fecha];
+                }
+                if (DB::table('stock_movements')->where('reversal_of', $id)->exists()) {
+                    return ['skip' => 'Movimiento reversado en almacén', 'date' => $fecha];
+                }
+                $w = DB::table('warehouses')->where('id', $m->warehouse_id)->first(['name', 'establishment_id']);
+                $local = $w->establishment_id ?? null;
+                $marca = DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('v.id', $m->variant_id)->value(DB::raw('coalesce(v.brand_id, p.brand_id)'));
+                $sub = $m->movement_type === 'WASTE' ? 'WASTE' : ((float) $m->qty > 0 ? 'ADJUSTMENT_IN' : 'ADJUSTMENT_OUT');
+                // Centro de costo del almacén del local (o el de producción si no tiene).
+                $cc = $local ? DB::table('cost_centers')->where('establishment_id', $local)->where('status', 'ACTIVE')->whereIn('area', ['WAREHOUSE', 'PRODUCTION'])
+                    ->orderByRaw("CASE WHEN area = 'WAREHOUSE' THEN 0 ELSE 1 END")->value('id') : null;
+
+                return ['source' => 'INV_ADJUSTMENT', 'subtype' => $sub, 'date' => $fecha, 'company_id' => $local ? DB::table('establishments')->where('id', $local)->value('company_id') : null,
+                    'label' => ['WASTE' => 'Merma', 'ADJUSTMENT_OUT' => 'Faltante', 'ADJUSTMENT_IN' => 'Sobrante'][$sub].' · '.self::nombreVariante($m->variant_id).' · '.($w->name ?? 'Almacén'),
+                    'brand' => $marca, 'site' => $local, 'cc' => $cc, 'amounts' => ['COST' => $monto],
+                    'details' => [['account' => self::cuentaDeExistencia($m->variant_id), 'amount' => $monto, 'brand' => $marca]]];
         }
         RuleError::fail('RN-CNT-09', "Origen desconocido: {$tipo}.");
     }
@@ -624,7 +754,9 @@ final class AsientosService
                 'notes' => 'No hay regla vigente para '.$f['source'].' · '.$f['subtype'].'.', 'ref_label' => $f['label'],
                 'amount' => $f['amounts']['TOTAL'] ?? ($f['amounts']['COST'] ?? null)])];
         }
-        $vivos = DB::table('journal_entries')->where('source_kind', $tipo)->where('source_id', $id)->whereIn('status', self::ESTADOS_VIVOS)
+        $vivos = DB::table('journal_entries')->where('source_kind', $tipo)->whereIn('status', self::ESTADOS_VIVOS)
+            // El costo de ventas de un día se reconoce por fecha, marca y local (los de la migración traen otro id).
+            ->when($tipo === 'COGS', fn ($q) => $q->where('entry_date', $f['date'])->where('brand_id', $f['brand'])->where('establishment_id', $f['site']), fn ($q) => $q->where('source_id', $id))
             ->where(fn ($q) => $regla ? $q->where('rule_id', $regla->id) : $q->whereNull('rule_id'))->when($opc['replace'] ?? null, fn ($q, $r) => $q->where('id', '<>', $r))->first();
         if ($vivos) {
             if (! empty($opc['regenerate'])) {
@@ -668,6 +800,21 @@ final class AsientosService
         Events::emit('journal_entry.created', 'journal_entries', $eid, ['source_kind' => $tipo, 'source_id' => $id, 'auto' => $auto, 'blocked' => $bloqueado]);
 
         return ['entry' => DB::table('journal_entries')->find($eid)];
+    }
+
+    /**
+     * Para PRO y ALM: genera el asiento sin frenar la operación. Si no se puede (p. ej. el período está cerrado), la operación sigue
+     * y el documento queda para «Generar pendientes» de CNT-03.
+     */
+    public static function alRegistrarSinFrenar(string $tipo, string $id, ?User $quien): ?array
+    {
+        try {
+            return DB::transaction(fn () => self::alRegistrar($tipo, $id, $quien));
+        } catch (RuleError $e) {
+            report($e);
+
+            return null;
+        }
     }
 
     /** Lo llaman COM, GRJ y los demás al registrar un documento: si CNT está encendido, genera su asiento (sin romper el registro). */
@@ -864,7 +1011,7 @@ final class AsientosService
         });
     }
 
-    /** Genera los asientos que faltan de ventas, cobros, compras, pagos y gastos del período (CNT-03 «Generar pendientes»). */
+    /** Genera los asientos que faltan de ventas, cobros, compras, pagos, gastos, costo de ventas, producción y ajustes del período (CNT-03 «Generar pendientes»). */
     public static function generarPendientes(string $periodo, string $companyId, ?User $quien, int $tope = 500): array
     {
         $res = ['created' => 0, 'inbox' => 0, 'skipped' => 0, 'errors' => []];
@@ -888,10 +1035,10 @@ final class AsientosService
         $bandeja = fn (array $tipos) => DB::table('accountant_inbox_items')->select('source_id')->whereIn('source_type', $tipos)->whereIn('status', BandejaService::ABIERTOS);
         $ventas = DB::table('sales_documents')->where('company_id', $companyId)->whereBetween('issue_date', [$periodo, $fin])->where('status', '<>', 'VOIDED')
             ->whereNotIn('sunat_status', ['REJECTED', 'VOIDED'])->whereNotIn('id', $con('SALE'))->whereNotIn('id', $bandeja(['SALE']))
-            ->get(['id', 'issue_date as date', 'total', DB::raw("doc_type || ' ' || series || '-' || number AS label")])->map(fn ($x) => (array) $x + ['kind' => 'SALE']);
+            ->get(['id', 'issue_date as date', 'total', DB::raw(self::NOMBRE_DOC." || ' ' || series || '-' || number AS label")])->map(fn ($x) => (array) $x + ['kind' => 'SALE']);
         $compras = DB::table('purchase_documents')->where('company_id', $companyId)->whereBetween('accounting_date', [$periodo, $fin])->where('status', '<>', 'VOIDED')
             ->where('match_status', '<>', 'OBSERVED')->whereNotIn('id', $con('PURCHASE'))->whereNotIn('id', $bandeja(['PURCHASE', 'PURCHASE_DOCUMENT']))
-            ->get(['id', 'accounting_date as date', 'total', DB::raw("doc_type || ' ' || series || '-' || number AS label")])->map(fn ($x) => (array) $x + ['kind' => 'PURCHASE']);
+            ->get(['id', 'accounting_date as date', 'total', DB::raw(self::NOMBRE_DOC." || ' ' || series || '-' || number AS label")])->map(fn ($x) => (array) $x + ['kind' => 'PURCHASE']);
         $gastos = DB::table('expenses')->where('company_id', $companyId)->whereBetween('issue_date', [$periodo, $fin])->whereIn('status', ['APPROVED', 'PAID'])
             ->whereNotIn('id', $con('EXPENSE'))->whereNotIn('id', $bandeja(['EXPENSE']))
             ->get(['id', 'issue_date as date', 'amount_pen as total', DB::raw("'Gasto ' || number AS label")])->map(fn ($x) => (array) $x + ['kind' => 'EXPENSE']);
@@ -903,7 +1050,46 @@ final class AsientosService
             ->whereRaw("(paid_at AT TIME ZONE 'America/Lima')::date BETWEEN ? AND ?", [$periodo, $fin])->whereNotIn('id', $con('COLLECTION'))
             ->get(['id', DB::raw("(paid_at AT TIME ZONE 'America/Lima')::date AS date"), 'amount as total', DB::raw("'Cobro ' || number AS label")])->map(fn ($x) => (array) $x + ['kind' => 'COLLECTION']);
 
-        return collect($ventas)->merge($compras)->merge($gastos)->merge($pagos)->merge($cobros)->map(fn ($x) => (object) $x)->sortBy('date')->values();
+        // Inventario y producción (CNT-03): órdenes cerradas, mermas y ajustes, y el costo de ventas de los días ya cerrados.
+        $ordenes = DB::table('production_orders')->where('company_id', $companyId)->where('status', 'CLOSED')->whereBetween('close_date', [$periodo, $fin])
+            ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('production_order_consumptions as c')->whereColumn('c.order_id', 'production_orders.id')->where('c.total_cost', '>', 0))
+            ->get(['id', 'close_date as date', 'total_cost as total', 'number']);
+        $produccion = collect();
+        foreach (['CONSUMPTION' => 'Consumos de la orden ', 'PRODUCTION' => 'Producción de la orden '] as $tipo => $txt) {
+            $hechos = $con($tipo)->pluck('source_id')->merge($bandeja([$tipo])->pluck('source_id'))->flip();
+            $produccion = $produccion->merge($ordenes->reject(fn ($o) => isset($hechos[$o->id]))->map(fn ($o) => ['id' => $o->id, 'date' => $o->date, 'total' => $o->total, 'label' => $txt.$o->number, 'kind' => $tipo]));
+        }
+        $ajustes = DB::table('stock_movements as m')->join('warehouses as w', 'w.id', '=', 'm.warehouse_id')->whereIn('w.establishment_id', $locales)
+            ->whereIn('m.movement_type', ['WASTE', 'ADJUSTMENT'])->where('m.total_cost', '<>', 0)
+            ->whereRaw("(m.moved_at AT TIME ZONE 'America/Lima')::date BETWEEN ? AND ?", [$periodo, $fin])
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('stock_movements as r')->whereColumn('r.reversal_of', 'm.id'))
+            ->whereNotIn('m.id', $con('INV_ADJUSTMENT'))->whereNotIn('m.id', $bandeja(['INV_ADJUSTMENT']))
+            ->get(['m.id', DB::raw("(m.moved_at AT TIME ZONE 'America/Lima')::date AS date"), DB::raw('abs(m.total_cost) AS total'),
+                DB::raw("CASE WHEN m.movement_type = 'WASTE' THEN 'Merma' ELSE 'Ajuste' END || ' en ' || w.name AS label")])->map(fn ($x) => (array) $x + ['kind' => 'INV_ADJUSTMENT']);
+        $ayer = CarbonImmutable::parse(self::hoy())->subDay()->toDateString();
+        $costos = collect();
+        if ($periodo <= $ayer) {
+            $hechos = $bandeja(['COGS'])->pluck('source_id')->flip();
+            $asentados = DB::table('journal_entries')->where('company_id', $companyId)->where('source_kind', 'COGS')->whereIn('status', self::ESTADOS_VIVOS)
+                ->whereBetween('entry_date', [$periodo, $fin])->get(['entry_date', 'brand_id', 'establishment_id'])
+                ->mapWithKeys(fn ($e) => [substr((string) $e->entry_date, 0, 10)."|{$e->brand_id}|{$e->establishment_id}" => true]);
+            $dias = self::ventasDelCosto($companyId, $periodo, min($fin, $ayer))->groupBy('d.issue_date', 'd.brand_id', 'd.establishment_id')
+                ->get(['d.issue_date', 'd.brand_id', 'd.establishment_id', DB::raw('count(*) AS n'), DB::raw('sum(d.total) AS total')]);
+            $marcas = DB::table('brands')->pluck('name', 'id');
+            $nombresLocal = DB::table('establishments')->pluck('name', 'id');
+            foreach ($dias as $g) {
+                $fecha = substr((string) $g->issue_date, 0, 10);
+                $id = self::idCostoDelDia($companyId, $fecha, $g->brand_id, $g->establishment_id);
+                if (! isset($hechos[$id]) && ! isset($asentados["{$fecha}|{$g->brand_id}|{$g->establishment_id}"])) {
+                    $costos->push(['id' => $id, 'date' => $fecha, 'total' => null, 'kind' => 'COGS',
+                        'label' => 'Costo de ventas del '.CarbonImmutable::parse($fecha)->format('d/m/Y').' · '.($marcas[$g->brand_id] ?? 'Sin marca').' · '.($nombresLocal[$g->establishment_id] ?? 'Sin local')
+                            .' ('.$g->n.($g->n == 1 ? ' comprobante)' : ' comprobantes)')]);
+                }
+            }
+        }
+
+        return collect($ventas)->merge($compras)->merge($gastos)->merge($pagos)->merge($cobros)->merge($produccion)->merge($ajustes)->merge($costos)
+            ->map(fn ($x) => (object) $x)->sortBy('date')->values();
     }
 
     public static function ver(string $id): object

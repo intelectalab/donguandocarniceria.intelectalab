@@ -548,6 +548,9 @@ final class ProduccionService
                 .' · rendimiento '.Comun::n($r['actual_yield_pct']).' %', $quien);
             DB::table('production_orders')->where('id', $id)->update($cambios);
             // RN-PRO-17: CNT arma el asiento con esto; ALM ya recibió los lotes al registrarlos.
+            // CNT-03: consumos y producción terminada, sin frenar el cierre si contabilidad no puede asentarlos ahora.
+            \App\Modulos\Cnt\Services\AsientosService::alRegistrarSinFrenar('CONSUMPTION', $id, $quien);
+            \App\Modulos\Cnt\Services\AsientosService::alRegistrarSinFrenar('PRODUCTION', $id, $quien);
             Events::emit('production_order.closed', 'production_orders', $id, ['number' => $o->number, 'order_type' => $o->order_type, 'close_date' => $fecha,
                 'total_cost' => $r['total_cost'], 'cost_per_kg' => $r['cost_per_kg'], 'lots' => $lotes, 'cost_center_id' => DB::table('production_lines')->where('id', $o->line_id)->value('cost_center_id')]);
 

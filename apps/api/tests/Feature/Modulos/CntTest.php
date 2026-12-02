@@ -50,14 +50,14 @@ class CntTest extends TestCase
     }
 
     /** Copia una factura de octubre como F001-1250 de S/ 1 180,00. */
-    private function factura1250(): string
+    private function factura1250(array $extra = []): string
     {
         $this->usuario();
         $f = (array) DB::table('sales_documents')->where('series', 'F001')->where('issue_date', '>=', '2026-10-01')->orderBy('number')->first();
         $id = (string) Str::uuid();
         $cols = collect(DB::select("select column_name from information_schema.columns where table_name = 'sales_documents' and table_schema = 'public' and is_generated = 'NEVER'"))->pluck('column_name')->all();
         $f = array_intersect_key($f, array_flip($cols));
-                DB::table('sales_documents')->insert(array_merge($f, ['id' => $id, 'number' => 1250, 'full_number' => 'F001-00001250', 'xml_hash' => hash('sha256', $id), 'order_id' => null, 'subtotal' => 1000, 'igv' => 180, 'total' => 1180, 'issue_date' => '2026-10-09']));
+                DB::table('sales_documents')->insert(array_merge($f, ['id' => $id, 'number' => 1250, 'full_number' => 'F001-00001250', 'xml_hash' => hash('sha256', $id), 'order_id' => null, 'subtotal' => 1000, 'igv' => 180, 'total' => 1180, 'issue_date' => '2026-10-09'], $extra));
 
         return $id;
     }
@@ -256,6 +256,84 @@ class CntTest extends TestCase
         $this->assertSame($e, $rv['reversal_of']);
         $this->como(self::PRACTICANTE)->postJson('/api/v1/cnt/asientos/generar', ['period' => '2026-10-01'])->assertOk()->assertJsonStructure(['created', 'inbox', 'skipped', 'errors']);
         $this->como(self::CONTADORA)->getJson('/api/v1/cnt/tablero?month=2026-10')->assertOk()->assertJsonStructure(['kpis' => ['docs_without_entry', 'pending_approval', 'sire_diffs', 'close_days', 'invalid_receipts_pct', 'inbox_overdue']]);
+    }
+
+    /** Debe y haber de un asiento por cuenta. */
+    private function lineasDe(string $entryId): array
+    {
+        $r = [];
+        foreach (DB::table('journal_lines')->where('entry_id', $entryId)->get(['account_code', 'debit', 'credit']) as $l) {
+            $r[$l->account_code] = [round(($r[$l->account_code][0] ?? 0) + (float) $l->debit, 2), round(($r[$l->account_code][1] ?? 0) + (float) $l->credit, 2)];
+        }
+
+        return $r;
+    }
+
+    private function sinAsientosDe(string $tipo, string $id): void
+    {
+        DB::table('journal_entries')->where('source_kind', $tipo)->where('source_id', $id)->where('status', '<>', 'APPROVED')->update(['status' => 'VOIDED', 'void_reason' => 'Prueba']);
+    }
+
+    public function test_cnt_03_asientos_de_inventario_y_produccion(): void
+    {
+        $u = $this->usuario();
+
+        // Orden cerrada: consumos (2311 contra existencias) y producción terminada (existencias contra 2311), por el mismo costo.
+        $o = DB::table('production_orders as o')->where('o.status', 'CLOSED')->where('o.close_date', '>=', '2026-10-01')
+            ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('production_order_consumptions as c')->whereColumn('c.order_id', 'o.id')->where('c.total_cost', '>', 0))
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('journal_entries as e')->whereColumn('e.source_id', 'o.id')->where('e.status', 'APPROVED'))->value('o.id');
+        $this->sinAsientosDe('CONSUMPTION', $o);
+        $this->sinAsientosDe('PRODUCTION', $o);
+        $pend = AsientosService::sinAsiento('2026-10-01', DB::table('production_orders')->where('id', $o)->value('company_id'));
+        $this->assertEqualsCanonicalizing(['CONSUMPTION', 'PRODUCTION'], $pend->where('id', $o)->pluck('kind')->all());
+        $costo = round((float) DB::table('production_order_consumptions')->where('order_id', $o)->where('total_cost', '>', 0)->sum('total_cost'), 2);
+        $c = AsientosService::generar('CONSUMPTION', $o, $u)['entry'];
+        $p = AsientosService::generar('PRODUCTION', $o, $u)['entry'];
+        $this->assertSame([$costo, 0.0], $this->lineasDe($c->id)['2311']);
+        $this->assertSame([0.0, $costo], $this->lineasDe($p->id)['2311']);
+        foreach ([$c, $p] as $e) {
+            $this->assertSame((float) DB::table('journal_lines')->where('entry_id', $e->id)->sum('debit'), (float) DB::table('journal_lines')->where('entry_id', $e->id)->sum('credit'));
+        }
+
+        // Costo de ventas de un día ya cerrado: 692 contra existencias, con un id que no se duplica.
+        // (En la demo todos los días ya tienen su costo aprobado: se usa una factura de una marca que ese día no vendió en el local.)
+        $this->usuario();
+        $f = DB::table('sales_documents')->where('series', 'F001')->where('issue_date', '>=', '2026-10-01')->orderBy('number')->first();
+        // Un día de octubre, marca y local sin ventas (ni costo asentado).
+        $libre = DB::selectOne("SELECT d::date AS dia, b.id AS marca, e.id AS local FROM generate_series('2026-10-01'::date, '2026-10-09'::date, '1 day') d
+            CROSS JOIN brands b JOIN establishments e ON e.company_id = b.company_id WHERE b.company_id = ?
+            AND NOT EXISTS (SELECT 1 FROM sales_documents s WHERE s.issue_date = d::date AND s.brand_id = b.id AND s.establishment_id = e.id) ORDER BY 1 DESC LIMIT 1", [$f->company_id]);
+        $marca = $libre->marca;
+        $dia = $libre->dia;
+        $doc = $this->factura1250(['brand_id' => $marca, 'establishment_id' => $libre->local, 'issue_date' => $dia, 'sunat_status' => 'PENDING', 'send_attempts' => 0]);  // aún sin enviar: admite su línea
+        $f = DB::table('sales_documents')->where('id', $doc)->first();
+        $linea = (array) DB::table('sales_document_lines')->whereNotNull('variant_id')->first();
+        DB::table('sales_document_lines')->insert(array_merge($linea, ['id' => (string) Str::uuid(), 'sales_document_id' => $doc, 'line_no' => 1, 'qty' => 2, 'unit_cost' => 12.5, 'cost' => 25]));
+        $g = (object) ['company_id' => $f->company_id, 'brand_id' => $marca, 'establishment_id' => $f->establishment_id];
+        $id = AsientosService::idCostoDelDia($g->company_id, $dia, $g->brand_id, $g->establishment_id);
+        $this->assertTrue(AsientosService::sinAsiento('2026-10-01', $g->company_id)->contains(fn ($x) => $x->kind === 'COGS' && $x->id === $id));
+        $res = AsientosService::generarPendientes('2026-10-01', $g->company_id, $u);
+        $this->assertSame([], $res['errors']);
+        $cv = DB::table('journal_entries')->where('source_kind', 'COGS')->where('source_id', $id)->whereIn('status', AsientosService::ESTADOS_VIVOS)->first();
+        $this->assertNotNull($cv);
+        $this->assertSame([25.0, 0.0], $this->lineasDe($cv->id)['692']);
+        $this->assertFalse(AsientosService::sinAsiento('2026-10-01', $g->company_id)->contains(fn ($x) => $x->id === $id));
+        $this->assertTrue(AsientosService::generar('COGS', $id, $u)['existing']);  // se reconoce por el id aunque no se haya armado en esta corrida
+        // El día de hoy todavía no se asienta.
+        $this->assertArrayHasKey('skip', AsientosService::generar('COGS', AsientosService::idCostoDelDia($g->company_id, '2026-10-10', $g->brand_id, $g->establishment_id), $u));
+
+        // Una merma en almacén genera su asiento (6593 contra existencias) y al reversarla el asiento se anula.
+        $b = DB::table('stock_balances as b')->join('warehouses as w', 'w.id', '=', 'b.warehouse_id')->join('lots as l', 'l.id', '=', 'b.lot_id')
+            ->where('l.qc_status', 'RELEASED')->whereRaw('b.qty - b.reserved_qty > 2')->where('w.status', 'ACTIVE')->whereNotNull('w.establishment_id')
+            ->select('b.warehouse_id', 'b.variant_id', 'b.lot_id')->first();
+        $mv = \App\Modulos\Alm\Services\InventarioService::mover(['type' => 'WASTE', 'warehouse_id' => $b->warehouse_id, 'variant_id' => $b->variant_id, 'lot_id' => $b->lot_id,
+            'qty' => 1, 'reason' => 'Prueba de merma'], $u);
+        $m = DB::table('journal_entries')->where('source_kind', 'INV_ADJUSTMENT')->where('source_id', $mv['moves'][0]['movement_id'])->first();
+        $this->assertNotNull($m);
+        $this->assertSame('WASTE', $m->source_subtype);
+        $this->assertSame([round(abs((float) $mv['moves'][0]['total_cost']), 2), 0.0], $this->lineasDe($m->id)['6593']);
+        \App\Modulos\Alm\Services\InventarioService::reversar($mv['moves'][0]['movement_id'], 'Error de digitación', $u);
+        $this->assertSame('VOIDED', DB::table('journal_entries')->where('id', $m->id)->value('status'));
     }
 
     public function test_las_pantallas_responden_y_compras_no_entra(): void

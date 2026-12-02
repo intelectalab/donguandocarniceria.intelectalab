@@ -114,12 +114,18 @@ final class InventarioService
                 RuleError::fail('RN-ALM-01', 'Ese movimiento ya fue reversado.');
             }
 
-            return self::mover([
+            $r = self::mover([
                 'type' => 'REVERSAL', 'warehouse_id' => $o->warehouse_id, 'variant_id' => $o->variant_id, 'lot_id' => $o->lot_id,
                 'qty' => -1 * (float) $o->qty, 'weight_kg' => $o->weight_kg !== null ? abs((float) $o->weight_kg) : null,
                 'unit_cost' => $o->unit_cost, 'source_type' => $o->source_type, 'source_id' => $o->source_id,
                 'reason' => 'Reverso: '.trim($motivo), 'reversal_of' => $o->id, 'allow_unreleased' => true,
             ], $quien);
+            if (in_array($o->movement_type, ['WASTE', 'ADJUSTMENT'], true)) {
+                // CNT-03: el asiento de la merma o el ajuste se anula (o se reversa si ya estaba aprobado).
+                \App\Modulos\Cnt\Services\AsientosService::alAnular('INV_ADJUSTMENT', $o->id, $quien, 'Movimiento de almacén reversado: '.trim($motivo));
+            }
+
+            return $r;
         });
     }
 
@@ -310,6 +316,9 @@ final class InventarioService
         ])->id);
 
         $mv = DB::table('stock_movements')->where('id', $id)->first();
+        if (in_array($tipo, ['WASTE', 'ADJUSTMENT'], true)) {
+            \App\Modulos\Cnt\Services\AsientosService::alRegistrarSinFrenar('INV_ADJUSTMENT', $id, $quien);  // CNT-03
+        }
         Events::emit('stock.moved', 'stock_movements', $id, [
             'type' => $tipo, 'variant_id' => $v->id, 'warehouse_id' => $w->id, 'lot_id' => $lote?->id, 'qty' => S::t($mv->qty), 'total_cost' => S::t($mv->total_cost, 2),
         ]);

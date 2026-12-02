@@ -130,6 +130,20 @@ class CrmPedidosLeadsTest extends TestCase
         $this->assertStringContainsString('Yape', $ultimo['body']);
         $this->assertStringNotContainsString('{{', $ultimo['body']);
         $this->assertTrue($r->json('conversacion.pedidos_chat.0.resumen_enviado'));
+
+        // CAJ-05: con el enlace de pago configurado en Caja para la marca, el mensaje lo usa (y sigue el Yape oficial).
+        $enlace = 'https://mpago.la/donguando-prueba';
+        $this->enEmpresa(function () use ($oid, $enlace) {
+            $marca = DB::table('sales_orders')->where('id', $oid)->value('brand_id');
+            $existe = DB::table('cash_accounts')->where('account_type', 'GATEWAY')->where('status', 'ACTIVE')->where(fn ($w) => $w->whereNull('brand_id')->orWhere('brand_id', $marca))->value('id');
+            $existe
+                ? DB::table('cash_accounts')->where('id', $existe)->update(['payment_link_base' => $enlace])
+                : $this->markTestSkipped('No hay cuenta de pasarela en la demo');
+        });
+        $this->como(self::A)->postJson("/api/v1/crm/conversaciones/{$cv}/resumen", ['order_id' => $oid])->assertCreated();
+        $body = collect($this->como(self::A)->getJson("/api/v1/crm/conversaciones/{$cv}")->json('mensajes'))->last()['body'];
+        $this->assertStringContainsString($enlace, $body);
+        $this->assertStringContainsString('Yape', $body);
     }
 
     public function test_ficha_360_por_persona_con_pedidos_chats_consentimientos_y_recompra(): void

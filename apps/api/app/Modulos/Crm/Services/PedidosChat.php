@@ -134,7 +134,7 @@ class PedidosChat
         }
         $v = Plantillas::variables($cv, $o);
         $texto = "Pedido {$v['pedido']} de {$v['marca']}:\n{$v['productos']}\nTotal estimado {$v['total']}".($v['direccion'] ? " · {$v['direccion']}" : '')
-            .($v['fecha'] ? " · {$v['fecha']} {$v['franja']}" : '')."\nPaga con el Yape oficial de la empresa: {$v['yape']}. El monto final se ajusta al peso real.";
+            .($v['fecha'] ? " · {$v['fecha']} {$v['franja']}" : '')."\nPaga en el enlace de pago de la empresa: {$v['enlace_pago']}. El monto final se ajusta al peso real.";
 
         return ['mensaje' => Mensajes::responder($conversacion, $texto, $u), 'conversacion' => Conversaciones::ver($conversacion, $u)];
     }
