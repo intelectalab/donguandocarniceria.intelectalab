@@ -67,6 +67,9 @@ require __DIR__.'/publica.php';
 // válida no se procesan (RN-INT-04). Responden 200 a todo evento firmado, también a uno repetido (RN-INT-05).
 Route::post('/hooks/{token}', [WebhookController::class, 'recibir'])->middleware('throttle:120,1')->where('token', '[A-Za-z0-9]{16,80}');
 Route::get('/hooks/{token}', [WebhookController::class, 'verificar'])->middleware('throttle:20,1,hooks-verificar')->where('token', '[A-Za-z0-9]{16,80}');
+// TEL · avisos de Twilio (formulario firmado con X-Twilio-Signature); responden TwiML.
+Route::post('/hooks/{token}/twilio/{evento}', [WebhookController::class, 'twilio'])->middleware('throttle:240,1,hooks-twilio')
+    ->where('token', '[A-Za-z0-9]{16,80}')->where('evento', 'voz|contesto|estado|saliente|aviso|grabacion');
 
 // CRM-19 · envíos de los formularios y popups de la web: públicos, sin sesión. La empresa sale del token de la URL.
 // 20 envíos cada 10 minutos por IP (su propia cuenta); el límite por formulario lo lleva el servicio.
@@ -82,6 +85,9 @@ Route::get('/v1/exportaciones/{id}', [AuditoriaController::class, 'descargarExpo
 // archivo, la empresa y el vencimiento. Se firma la ruta relativa para que valga detrás del proxy.
 Route::get('/v1/archivos/{id}', [AvisoArchivoController::class, 'descargar'])->name('int.archivo')
     ->middleware(['signed:relative', 'throttle:60,1'])->whereUuid('id');
+// TEL · audio de una grabación guardada en Twilio, con su enlace firmado y temporal (la escucha ya quedó en la bitácora).
+Route::get('/v1/tel/audio/{id}', [\App\Modulos\Tel\Http\Controllers\GrabacionController::class, 'audio'])->name('tel.audio')
+    ->middleware(['signed:relative', 'throttle:30,1,tel-audio'])->whereUuid('id');
 
 // OPS · Consola de Intelectalab: sin empresa (no pasa por «tenant» ni por Sanctum). Usuarios de plataforma con
 // su propio ingreso, segundo factor obligatorio y sesión «gcc_…» (middleware «consola»). Ver docs/cambios.

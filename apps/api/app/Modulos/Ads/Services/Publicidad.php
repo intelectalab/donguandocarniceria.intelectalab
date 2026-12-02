@@ -3,7 +3,9 @@
 namespace App\Modulos\Ads\Services;
 
 use App\Models\User;
+use App\Modulos\Ads\Services\Proveedores\Anuncios;
 use App\Modulos\Gas\Services\Base as GasBase;
+use App\Modulos\Int\Services\Conectores;
 use App\Modulos\Plt\Services\Periodos;
 use App\Support\Access;
 use App\Support\Events;
@@ -626,6 +628,12 @@ final class Publicidad
     {
         $acc = DB::table('ad_accounts')->where('id', $accountId)->first() ?? RuleError::fail('RN-ADS-01', 'Cuenta publicitaria no encontrada.');
         $tc = $tcForzado !== null ? $tcForzado : self::tcVenta($fecha, $acc->currency);
+        $sinCargar = [];
+
+        // Con la API de la plataforma conectada en Integraciones, el gasto es el real; si no, el simulado de la demo.
+        if ($filas === null && ($conector = Anuncios::conectorDe($acc))) {
+            [$filas, $sinCargar] = self::filasDeLaPlataforma($conector, $acc, $fecha);
+        }
 
         if ($filas === null) {
             $filas = [];
@@ -696,7 +704,63 @@ final class Publicidad
             }
         }
 
-        return ['leidas' => count($filas), 'actualizadas' => $actualizadas, 'exchange_rate' => $tc];
+        return ['leidas' => count($filas), 'actualizadas' => $actualizadas, 'exchange_rate' => $tc, 'sin_cargar' => $sinCargar];
+    }
+
+    /**
+     * El gasto del día que da la plataforma, llevado a los anuncios cargados en ADS por su identificador en la plataforma.
+     * Los anuncios que la plataforma reporta y no están cargados se devuelven aparte (la corrida queda parcial).
+     */
+    private static function filasDeLaPlataforma(object $conector, object $acc, string $fecha): array
+    {
+        $ads = DB::table('ad_ads as a')->join('ad_campaigns as c', 'c.id', '=', 'a.campaign_id')->where('c.account_id', $acc->id)
+            ->get(['a.id', 'a.external_id', 'a.campaign_id'])->keyBy(fn ($a) => trim((string) $a->external_id));
+        $filas = [];
+        $sinCargar = [];
+        foreach (Anuncios::gasto($conector, $acc, $fecha) as $x) {
+            $ad = $ads[$x['ad']] ?? null;
+            if (! $ad) {
+                if ((float) $x['spend'] > 0) {
+                    $sinCargar[] = $x['ad'];
+                }
+
+                continue;
+            }
+            $k = $ad->id;
+            $filas[$k] ??= ['campaign_id' => $ad->campaign_id, 'ad_id' => $ad->id, 'spend' => 0.0, 'impressions' => 0, 'clicks' => 0, 'platform_leads' => 0.0, 'platform_conversions' => 0.0];
+            $filas[$k]['spend'] += max(0.0, (float) $x['spend']);
+            $filas[$k]['impressions'] += (int) $x['impressions'];
+            $filas[$k]['clicks'] += (int) $x['clicks'];
+            $filas[$k]['platform_leads'] += (float) $x['leads'];
+            $filas[$k]['platform_conversions'] += (float) $x['conversions'];
+        }
+
+        return [array_values($filas), array_values(array_unique($sinCargar))];
+    }
+
+    /**
+     * Corrida «Gasto de anuncios» de un conector (INT-08): reimporta la ventana de días de cada cuenta activa de su
+     * plataforma. Las cuentas que no usan este conector no se tocan.
+     */
+    public static function corridaDelConector(object $c): array
+    {
+        $plataforma = Anuncios::PLATAFORMAS[$c->provider][0] ?? throw new \RuntimeException('El conector no es de una plataforma de anuncios.');
+        $dias = max(1, (int) (Params::get('ads_import_lookback_days') ?? 3));
+        $ayer = Carbon::parse(self::hoy())->subDay()->toDateString();
+        $desde = Carbon::parse(self::hoy())->subDays($dias)->toDateString();
+        $ok = 0;
+        $mal = 0;
+        $det = [];
+        foreach (DB::table('ad_accounts')->where('platform', $plataforma)->where('status', 'ACTIVE')->orderBy('name')->get() as $a) {
+            if (($c2 = Anuncios::conectorDe($a)) && $c2->id !== $c->id) {
+                continue;
+            }
+            $r = self::importarRango($a->id, $desde, $ayer);
+            $r->status === 'OK' ? $ok++ : $mal++;
+            $det[] = "{$a->name}: ".($r->status === 'OK' ? "{$r->rows_upserted} fila(s)" : self::ESTADOS_CORRIDA[$r->status].' · '.mb_substr((string) $r->error, 0, 80));
+        }
+
+        return ['ok' => $ok, 'fallidos' => $mal, 'detalle' => $det ? implode(' | ', $det) : 'Ninguna cuenta activa de esta plataforma.'];
     }
 
     /** Reimporta un rango de fechas para una cuenta activa y registra la corrida en ad_import_runs (RN-ADS-01, RN-ADS-02). */
@@ -736,21 +800,44 @@ final class Publicidad
 
         $leidas = 0;
         $actualizadas = 0;
-        for ($d = Carbon::parse($desde); $d->lte(Carbon::parse($hasta)); $d->addDay()) {
-            $r = self::importarDia($acc->id, $d->toDateString(), null, $runId);
-            $leidas += $r['leidas'];
-            $actualizadas += $r['actualizadas'];
+        $sinCargar = [];
+        $error = null;
+        $conector = Anuncios::conectorDe($acc);
+        try {
+            for ($d = Carbon::parse($desde); $d->lte(Carbon::parse($hasta)); $d->addDay()) {
+                $r = self::importarDia($acc->id, $d->toDateString(), null, $runId);
+                $leidas += $r['leidas'];
+                $actualizadas += $r['actualizadas'];
+                $sinCargar = array_merge($sinCargar, $r['sin_cargar']);
+            }
+        } catch (\Throwable $e) {
+            // La plataforma no respondió o rechazó la consulta: la corrida queda fallida (o parcial si ya trajo días) y se avisa en el conector.
+            if ($e instanceof \App\Support\RuleError) {
+                throw $e;
+            }
+            $error = mb_substr($e->getMessage(), 0, 250);
+        }
+        if ($conector) {
+            Conectores::reportar($conector->id, $error === null, $error);
+        }
+        $sinCargar = array_values(array_unique($sinCargar));
+        $estado = $error !== null ? ($actualizadas > 0 ? 'PARTIAL' : 'FAILED') : ($sinCargar ? 'PARTIAL' : 'OK');
+        if ($error === null && $sinCargar) {
+            $error = mb_substr(count($sinCargar).' anuncio(s) con gasto en la plataforma no están cargados en Campañas y anuncios: '.implode(', ', array_slice($sinCargar, 0, 5)).(count($sinCargar) > 5 ? '…' : ''), 0, 250);
         }
 
         $fin = now();
         DB::table('ad_import_runs')->where('id', $runId)->update([
-            'status' => 'OK',
+            'status' => $estado,
             'rows_read' => $leidas,
             'rows_upserted' => $actualizadas,
+            'error' => $error,
             'finished_at' => $fin,
             'updated_at' => $fin,
         ]);
-        DB::table('ad_accounts')->where('id', $acc->id)->update(['last_import_at' => $fin, 'updated_at' => $fin]);
+        if ($estado !== 'FAILED') {
+            DB::table('ad_accounts')->where('id', $acc->id)->update(['last_import_at' => $fin, 'updated_at' => $fin]);
+        }
         Events::emit('ad_spend.imported', 'ad_import_runs', $runId, ['account_id' => $acc->id, 'from' => $desde, 'to' => $hasta, 'rows' => $actualizadas]);
 
         return DB::table('ad_import_runs')->where('id', $runId)->first();

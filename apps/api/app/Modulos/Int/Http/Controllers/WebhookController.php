@@ -26,6 +26,28 @@ class WebhookController extends Controller
         return response()->json($cuerpo, $http);
     }
 
+    /**
+     * Avisos de Twilio (formulario firmado): /api/hooks/{token}/twilio/{evento}. Responde TwiML. La firma se calcula
+     * sobre la URL pública (la de APP_URL, que es la que se le dio a Twilio) con su query tal como llegó.
+     */
+    public function twilio(Request $request, string $token, string $evento)
+    {
+        $inicio = defined('LARAVEL_START') ? LARAVEL_START : microtime(true);
+        if (strlen((string) $request->getContent()) > Webhooks::MAX_CUERPO) {
+            return response('', 413);
+        }
+        $params = array_filter($request->request->all(), fn ($v, $k) => is_string($k) && is_scalar($v) && strlen((string) $k) <= 60, ARRAY_FILTER_USE_BOTH);
+        $query = array_filter($request->query->all(), fn ($v, $k) => is_string($k) && is_scalar($v) && strlen((string) $k) <= 30, ARRAY_FILTER_USE_BOTH);
+        if (count($params) > 100 || count($query) > 10) {
+            return response('', 413);
+        }
+        $qs = (string) $request->server('QUERY_STRING');
+        $url = rtrim((string) config('app.url'), '/').'/api/hooks/'.$token.'/twilio/'.$evento.($qs !== '' ? '?'.$qs : '');
+        [$http, $cuerpo, $tipo] = Webhooks::recibirFormulario('TWILIO', $token, $evento, $url, $params, $query, $request->headers->all(), $request->ip(), $inicio);
+
+        return response($cuerpo, $http)->header('Content-Type', $tipo.'; charset=utf-8')->header('X-Content-Type-Options', 'nosniff');
+    }
+
     /** GET de la misma URL: la verificación que pide Meta al registrar el webhook. PHP cambia «hub.mode» por «hub_mode». */
     public function verificar(Request $request, string $token)
     {

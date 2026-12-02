@@ -103,6 +103,92 @@ final class Webhooks
     }
 
     /**
+     * Proveedores que mandan sus avisos como formulario y esperan una respuesta propia (Twilio: TwiML). Cada módulo
+     * registra: proveedor => ['firma' => fn (string $url, array $params, ?string $firma, object $c): bool,
+     * 'procesar' => fn (string $evento, array $params, array $query, object $c): array{0: string, 1: string},
+     * 'vacio' => respuesta cuando no se procesa, 'tipo' => Content-Type de la respuesta].
+     *
+     * @var array<string, array{firma: callable, procesar: callable, vacio: string, tipo: string}>
+     */
+    public static array $formularios = [];
+
+    /**
+     * Aviso por formulario (/api/hooks/{token}/{proveedor}/{evento}): misma empresa por token, firma, bitácora y
+     * módulo encendido que recibir(), pero se procesa en el acto porque el proveedor espera la respuesta (qué hacer con
+     * la llamada). Devuelve [código HTTP, cuerpo, Content-Type].
+     */
+    public static function recibirFormulario(string $proveedor, string $token, string $evento, string $url, array $params, array $query, array $cabeceras, ?string $ip, float $inicio): array
+    {
+        $def = self::$formularios[$proveedor] ?? null;
+        if (! $def) {
+            return [404, '', 'text/plain'];
+        }
+        $vacio = [$def['vacio'], $def['tipo']];
+        $empresa = DB::selectOne('SELECT int_webhook_tenant(?) AS t', [$token])?->t;
+        if (! $empresa) {
+            return [404, ...$vacio];
+        }
+        TenantContext::set(TenantContext::find($empresa));
+        $ep = DB::table('webhook_endpoints')->where(fn ($w) => $w->where('token', $token)
+            ->orWhere(fn ($x) => $x->where('previous_token', $token)->where('previous_token_valid_until', '>', now())))->first();
+        if (! $ep || $ep->status !== 'ACTIVE') {
+            return [404, ...$vacio];
+        }
+        $c = Conectores::fila($ep->connector_id);
+        if ($c->provider !== $proveedor) {
+            return [404, ...$vacio];
+        }
+        $crudo = json_encode(['evento' => $evento, 'query' => $query, 'params' => $params], JSON_UNESCAPED_UNICODE);
+        $firma = self::firmaRecibida($cabeceras);
+        $base = ['endpoint_id' => $ep->id, 'connector_id' => $c->id, 'owner_module' => $ep->owner_module,
+            'event_key' => mb_substr($evento.':'.hash('sha256', (string) $crudo), 0, 80), 'headers' => json_encode(self::cabecerasGuardadas($cabeceras, $ip), JSON_UNESCAPED_UNICODE),
+            'body' => $crudo, 'signature' => $firma, 'received_at' => now(), 'duplicates' => 0, 'attempts' => 0, 'created_at' => now(), 'updated_at' => now()];
+        $ms = fn () => max(1, (int) round((microtime(true) - $inicio) * 1000));
+
+        // RN-INT-04: firma del proveedor (Twilio firma la URL y los parámetros con el Auth Token de la cuenta).
+        if (! ($def['firma'])($url, $params, $firma, $c)) {
+            DB::table('webhook_events')->insert($base + ['status' => 'REJECTED', 'http_status' => 401, 'ack_ms' => $ms(), 'signature_ok' => false,
+                'last_error' => 'Firma ausente o inválida: no se procesa.']);
+            self::avisarRechazo($ep, $ip);
+
+            return [401, ...$vacio];
+        }
+        // RN-INT-05: un aviso repetido no se procesa dos veces; la respuesta se vuelve a armar (no cambia nada).
+        if (self::repetido($ep->id, $base['event_key'])) {
+            try {
+                return [200, ($def['procesar'])($evento, $params, $query, $c)[1], $def['tipo']];
+            } catch (\Throwable) {
+                return [200, ...$vacio];
+            }
+        }
+        $apagado = ! Conectores::moduloEncendido($ep->owner_module);
+        if ($apagado || $c->status === 'DISABLED') {
+            DB::table('webhook_events')->insert($base + ['status' => 'IGNORED', 'http_status' => 200, 'ack_ms' => $ms(), 'signature_ok' => true,
+                'last_error' => $apagado ? 'El módulo '.self::nombreModulo($ep->owner_module).' está apagado: se guarda y no se procesa.' : 'El conector está desactivado: se guarda y no se procesa.']);
+
+            return [200, ...$vacio];
+        }
+        try {
+            $id = DB::table('webhook_events')->insertGetId($base + ['status' => 'RECEIVED', 'http_status' => 200, 'ack_ms' => $ms(), 'signature_ok' => true], 'id');
+        } catch (UniqueConstraintViolationException) {
+            return [200, ...$vacio];
+        }
+        DB::table('webhook_endpoints')->where('id', $ep->id)->update(['received_count' => DB::raw('received_count + 1'), 'last_received_at' => now(), 'updated_at' => now()]);
+        try {
+            [$resultado, $respuesta] = ($def['procesar'])($evento, $params, $query, $c);
+            DB::table('webhook_events')->where('id', $id)->update(['status' => 'PROCESSED', 'attempts' => 1, 'processed_at' => now(),
+                'result' => mb_substr((string) $resultado, 0, 255), 'updated_at' => now()]);
+
+            return [200, $respuesta, $def['tipo']];
+        } catch (\Throwable $e) {
+            DB::table('webhook_events')->where('id', $id)->update(['status' => 'FAILED', 'attempts' => 1, 'failed_at' => now(),
+                'last_error' => mb_substr($e->getMessage() ?: 'Error al procesar', 0, 255), 'updated_at' => now()]);
+
+            return [200, ...$vacio];
+        }
+    }
+
+    /**
      * Verificación de la URL que hace Meta al registrar el webhook (GET con hub.mode=subscribe, hub.verify_token y
      * hub.challenge): si la frase coincide con la credencial «verify_token» del conector, se devuelve el challenge.
      * Igual que el POST, un token de URL desconocido o desactivado responde 404 y no deja ver nada de la empresa.
@@ -394,6 +480,10 @@ final class Webhooks
             $secreto = Crypt::decryptString(substr($ep->secret_enc, 7));
         } catch (\Throwable) {
             return false;
+        }
+        // TikTok: «t=<segundos>,s=<hex>» con HMAC-SHA256 de «t.cuerpo»; se acepta hasta una hora de diferencia.
+        if (preg_match('/^t=(\d{9,12}),s=([0-9a-f]{64})$/', trim($firma), $m)) {
+            return abs(time() - (int) $m[1]) <= 3600 && hash_equals(hash_hmac('sha256', $m[1].'.'.$crudo, $secreto), $m[2]);
         }
         $s256 = hash_hmac('sha256', $crudo, $secreto, true);
         $s1 = hash_hmac('sha1', $crudo, $secreto, true);

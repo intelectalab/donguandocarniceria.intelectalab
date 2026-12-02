@@ -6,15 +6,19 @@ use App\Models\User;
 use App\Modulos\Aud\Services\Retencion;
 use App\Modulos\Crm\Services\Control;
 use App\Modulos\Int\Services\Archivos;
+use App\Modulos\Int\Services\Conectores;
 use App\Modulos\Int\Services\Simulador;
 use App\Modulos\Seg\Services\Bitacora;
+use App\Modulos\Tel\Services\Proveedores\Twilio;
 use App\Support\Access;
 use App\Support\Events;
 use App\Support\Paginas;
 use App\Support\Params;
 use App\Support\RuleError;
+use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 
 /**
  * TEL-10 Grabación y transcripción y TEL-12 Escuchas y retención (RN-TEL-09, 10 y 11; Ley 29733).
@@ -236,9 +240,46 @@ class Grabaciones
             } catch (\Throwable) {
                 $enlace = null;
             }
+        } elseif (self::twilio() && preg_match('/^RE[0-9a-f]{32}$/', (string) $r->provider_recording_id)) {
+            // El audio se queda en Twilio: enlace firmado de pocos minutos que lo trae a través del servidor.
+            $minutos = max(1, (int) (Params::get('int_file_link_minutes') ?? 10));
+            $enlace = URL::temporarySignedRoute('tel.audio', now()->addMinutes($minutos),
+                ['id' => $r->id, 'e' => TenantContext::id(), 'd' => $accion === 'DOWNLOAD' ? 1 : 0], absolute: false);
         }
 
         return ['url' => $enlace, 'prueba' => $enlace === null, 'duracion' => (int) $r->duration_seconds];
+    }
+
+    /** El conector de Twilio de Telefonía, listo para usar (o null). */
+    private static function twilio(): ?object
+    {
+        $s = DB::table('tel_settings')->first();
+        $c = $s?->connector_id ? DB::table('integration_connectors')->where('id', $s->connector_id)->where('adapter', 'TwilioAdapter')->first() : null;
+
+        return $c && ! Twilio::dePrueba($c) && Twilio::listo($c) ? $c : null;
+    }
+
+    /**
+     * El audio de una grabación guardada en Twilio, por el enlace firmado y temporal que dio acceder() (ya quedó en la
+     * bitácora de escuchas). Sin sesión: la firma lleva la grabación, la empresa y el vencimiento.
+     */
+    public static function audio(string $id, string $empresa, bool $descargar)
+    {
+        TenantContext::set(TenantContext::find($empresa));
+        $r = DB::table('tel_recordings')->where('id', $id)->where('status', 'AVAILABLE')->first();
+        $c = self::twilio();
+        if (! $r || ! $c || ! preg_match('/^RE[0-9a-f]{32}$/', (string) $r->provider_recording_id)) {
+            abort(404);
+        }
+        try {
+            $audio = Twilio::audio($c, $r->provider_recording_id);
+        } catch (\Throwable $e) {
+            Conectores::reportar($c->id, false, mb_substr($e->getMessage(), 0, 200));
+            abort(502, 'Twilio no entregó el audio de la grabación.');
+        }
+
+        return response($audio->body(), 200, ['Content-Type' => 'audio/mpeg', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store',
+            'Content-Disposition' => ($descargar ? 'attachment' : 'inline').'; filename="grabacion-'.substr($r->id, 0, 8).'.mp3"']);
     }
 
     /** Transcribe con el proveedor (en prueba, un texto de muestra) y pasa el texto por las reglas de control. */
@@ -317,7 +358,7 @@ class Grabaciones
     public static function purgar(string $quien, bool $siempre = true): ?array
     {
         $hoy = self::hoy();
-        $vencidas = DB::table('tel_recordings')->where('status', 'AVAILABLE')->where('legal_hold', false)->where('retention_until', '<', $hoy)->get(['id', 'file_id']);
+        $vencidas = DB::table('tel_recordings')->where('status', 'AVAILABLE')->where('legal_hold', false)->where('retention_until', '<', $hoy)->get(['id', 'file_id', 'provider_recording_id']);
         if ($vencidas->isEmpty() && ! $siempre) {
             return null;
         }
@@ -336,6 +377,17 @@ class Grabaciones
                 'purged_rows' => $vencidas->count(), 'status' => 'COMPLETED', 'started_at' => $inicio, 'finished_at' => now(), 'run_by' => mb_substr($quien, 0, 120), 'created_at' => now()], 'id');
         });
         Events::emit('recording.purge_run', 'audit_purge_runs', $id, ['purged' => $vencidas->count(), 'by' => $quien]);
+        // El audio guardado en Twilio también se borra allá (Ley 29733). Si Twilio falla, se avisa en el conector.
+        $twilio = self::twilio();
+        foreach ($twilio ? $vencidas : [] as $g) {
+            if (preg_match('/^RE[0-9a-f]{32}$/', (string) $g->provider_recording_id)) {
+                try {
+                    Twilio::borrarGrabacion($twilio, $g->provider_recording_id);
+                } catch (\Throwable $e) {
+                    Conectores::reportar($twilio->id, false, 'No se pudo borrar una grabación vencida en Twilio: '.mb_substr($e->getMessage(), 0, 150));
+                }
+            }
+        }
 
         return ['id' => $id, 'purgadas' => $vencidas->count()];
     }

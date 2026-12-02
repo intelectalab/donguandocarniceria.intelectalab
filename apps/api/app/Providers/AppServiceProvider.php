@@ -25,6 +25,20 @@ class AppServiceProvider extends ServiceProvider
         // CRM instala en INT el procesador de los webhooks de WhatsApp y lo que pasa cuando el proveedor acepta un mensaje.
         \App\Modulos\Int\Services\Webhooks::$procesadores['WHATSAPP_CLOUD'] = [\App\Modulos\Crm\Services\Recepcion::class, 'webhookWhatsApp'];
         \App\Modulos\Int\Services\Webhooks::$procesadores['META_MESSAGING'] = [\App\Modulos\Crm\Services\Recepcion::class, 'webhookMeta'];
+        \App\Modulos\Int\Services\Webhooks::$procesadores['TIKTOK'] = [\App\Modulos\Crm\Services\Recepcion::class, 'webhookTikTok'];
+        // TEL · Twilio: avisos por formulario firmados con el Auth Token; se responde TwiML.
+        \App\Modulos\Int\Services\Webhooks::$procesadores['TWILIO'] = [\App\Modulos\Tel\Services\Voz::class, 'reprocesar'];
+        \App\Modulos\Int\Services\Webhooks::$formularios['TWILIO'] = [
+            'firma' => function (string $url, array $params, ?string $firma, object $c): bool {
+                $token = \App\Modulos\Int\Services\Credenciales::secreto($c->id, 'auth_token');
+
+                return $firma !== null && $token !== null && \App\Modulos\Tel\Services\Proveedores\Twilio::firmaValida($url, $params, $firma, $token);
+            },
+            'procesar' => [\App\Modulos\Tel\Services\Voz::class, 'atender'],
+            'vacio' => '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<Response><Hangup/></Response>', 'tipo' => 'text/xml',
+        ];
+        // ADS · gasto diario desde las APIs de Meta, Google y TikTok (INT-08).
+        \App\Modulos\Int\Services\Corridas::$procesos['ADS_SPEND_IMPORT'] = [\App\Modulos\Ads\Services\Publicidad::class, 'corridaDelConector'];
         \App\Modulos\Int\Services\Salientes::$alEnviar['CRM'] = [\App\Modulos\Crm\Services\Mensajes::class, 'aceptado'];
         // WEB instala en INT los procesadores de WooCommerce y Mercado Pago y las corridas de catálogo y stock.
         \App\Modulos\Web\Services\Procesadores::instalar();

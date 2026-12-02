@@ -68,7 +68,7 @@ class IntTest extends TestCase
     public function test_probar_conexion_falso_real_y_paso_a_error_con_aviso(): void
     {
         // En producción, sin adaptador real instalado: lo dice y no lo cuenta como falla (RN-INT-01).
-        $real = $this->conector(fn ($c) => $c['environment'] === 'PRODUCTION' && $c['status'] === 'ACTIVE');
+        $real = $this->conector(fn ($c) => $c['environment'] === 'PRODUCTION' && $c['status'] === 'ACTIVE' && $c['kind'] === 'EINVOICE');   // el OSE sigue sin adaptador
         $p = $this->como(self::ADMIN)->postJson("/api/v1/int/conectores/{$real['id']}/probar")->assertOk();
         $this->assertNull($p->json('resultado.ok'));
         $this->assertStringContainsString('todavía no está instalado', $p->json('resultado.mensaje'));

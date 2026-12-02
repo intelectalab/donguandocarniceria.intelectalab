@@ -26,6 +26,12 @@ class GrabacionController extends Controller
         return response()->json(Grabaciones::ver($id, $request->user()));
     }
 
+    /** Audio de una grabación de Twilio por su enlace firmado (sin sesión). */
+    public function audio(Request $request, string $id)
+    {
+        return Grabaciones::audio($id, (string) $request->query('e'), $request->query('d') === '1');
+    }
+
     public function acceder(Request $request, string $id)
     {
         $d = $request->validate(['accion' => ['required', Rule::in(array_keys(Grabaciones::ACCIONES))], 'motivo' => ['nullable', 'string', 'max:255']], [], ['motivo' => 'motivo']);

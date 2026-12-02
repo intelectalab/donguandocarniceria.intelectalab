@@ -304,6 +304,51 @@ class Recepcion
         return "CRM: {$recibidos} mensaje(s) recibido(s), {$estados} estado(s).";
     }
 
+    /**
+     * Webhook de mensajes directos de TikTok (TikTok Business Messaging). El aviso trae el evento y su contenido (a veces
+     * como texto JSON): la cuenta de empresa, la conversación, el mensaje y quién lo mandó. Se responde a la
+     * conversación, así que la conversación es el «cliente» en la red. Los mensajes que manda la propia cuenta se saltan.
+     */
+    public static function webhookTikTok(array $cuerpo, object $conector, object $evento): string
+    {
+        $evento = (string) ($cuerpo['event'] ?? '');
+        $c = $cuerpo['content'] ?? $cuerpo;
+        $c = is_string($c) ? (json_decode($c, true) ?: []) : (array) $c;
+        if (! in_array($evento, ['im_receive_msg', 'direct_message', 'message', 'im_receive_message'], true) && ! isset($c['conversation_id'])) {
+            return 'TikTok: aviso «'.mb_substr($evento ?: 'sin evento', 0, 40).'» sin mensaje: no hace nada.';
+        }
+        $m = isset($c['message']) && is_array($c['message']) ? $c['message'] + $c : $c;
+        $cuenta = (string) ($c['business_id'] ?? $cuerpo['user_openid'] ?? '');
+        $conversacion = (string) ($m['conversation_id'] ?? '');
+        if (! preg_match('/^[A-Za-z0-9_.:\-]{3,128}$/', $conversacion)) {
+            throw new \RuntimeException('El aviso de TikTok no trae una conversación válida.');
+        }
+        $de = (string) ($m['from_user']['id'] ?? $m['sender']['id'] ?? $m['from'] ?? '');
+        $rol = strtoupper((string) ($m['from_user']['role'] ?? $m['sender']['role'] ?? ''));
+        if (($cuenta !== '' && $de === $cuenta) || $rol === 'BUSINESS') {
+            return 'TikTok: mensaje de la propia cuenta: no se registra.';
+        }
+        $ch = ($cuenta !== '' ? DB::table('messaging_channels')->where('connector_id', $conector->id)->where('kind', 'TIKTOK')->where('external_id', $cuenta)->first() : null)
+            ?? DB::table('messaging_channels')->where('connector_id', $conector->id)->where('kind', 'TIKTOK')->first();
+        if (! $ch) {
+            throw new \RuntimeException("El conector {$conector->code} no atiende ninguna cuenta de TikTok en CRM: enlázala en Números y cuentas.");
+        }
+        $tipos = ['text' => 'TEXT', 'image' => 'IMAGE', 'video' => 'VIDEO', 'audio' => 'AUDIO', 'sticker' => 'STICKER', 'emoji' => 'TEXT'];
+        $tipo = $tipos[strtolower((string) ($m['type'] ?? $m['message_type'] ?? 'text'))] ?? 'DOCUMENT';
+        $texto = $m['text']['body'] ?? (is_string($m['text'] ?? null) ? $m['text'] : null);
+        $url = $m['image']['url'] ?? $m['video']['url'] ?? $m['media']['url'] ?? null;
+        $ts = (int) ($m['timestamp'] ?? $m['create_time'] ?? $cuerpo['create_time'] ?? 0);
+        $cuando = $ts > 0 ? ($ts > 9999999999 ? Carbon::createFromTimestampMs($ts) : Carbon::createFromTimestamp($ts)) : now();
+        $mid = $m['message_id'] ?? null;
+        $r = self::recibir([
+            'channel_id' => $ch->id, 'from' => $conversacion, 'text' => $texto, 'type' => $tipo, 'at' => $cuando,
+            'external_id' => $mid ? mb_substr((string) $mid, 0, 255) : null,
+            'media' => is_string($url) && str_starts_with($url, 'https://') ? ['url' => $url] : null,
+        ]);
+
+        return ! empty($r['duplicate']) ? 'TikTok: mensaje repetido.' : 'CRM: 1 mensaje recibido de TikTok.';
+    }
+
     /** Un código de anuncio en el texto: «DG-A12», «M2-B3» o el código de un anuncio cargado. */
     public static function codigoEnTexto(?string $texto): ?string
     {

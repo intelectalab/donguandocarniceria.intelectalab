@@ -46,6 +46,9 @@ final class Adaptadores
         'SunatFxAdapter' => \App\Modulos\Int\Services\Proveedores\SunatFx::class,
         'SmtpAdapter' => \App\Modulos\Int\Services\Proveedores\Smtp::class,
         'GoogleMapsAdapter' => \App\Modulos\Int\Services\Proveedores\GoogleMaps::class,
+        'TwilioAdapter' => \App\Modulos\Tel\Services\Proveedores\Twilio::class,
+        'TikTokMessagingAdapter' => \App\Modulos\Crm\Services\Proveedores\TikTokMensajes::class,
+        'AdsApiAdapter' => \App\Modulos\Ads\Services\Proveedores\Anuncios::class,
     ];
 
     /** Credenciales que pide cada adaptador real (nombre en Credenciales => para qué sirve). La ficha marca cuáles faltan. */
@@ -56,11 +59,19 @@ final class Adaptadores
         'WooCommerceRestAdapter' => ['consumer_key' => 'Consumer Key de la API REST', 'consumer_secret' => 'Consumer Secret de la API REST'],
         'SmtpAdapter' => ['password' => 'Clave del usuario SMTP'],
         'GoogleMapsAdapter' => ['api_key' => 'Clave de API de Google Cloud con la Geocoding API activa'],
+        'TwilioAdapter' => ['auth_token' => 'Auth Token de la cuenta de Twilio (con él también se comprueba la firma de los avisos)'],
+        'TikTokMessagingAdapter' => ['access_token' => 'Access Token de TikTok for Business con permiso de mensajes directos'],
+        // Un mismo adaptador de anuncios, con lo que pide cada plataforma (adaptador:proveedor).
+        'AdsApiAdapter:META_ADS' => ['access_token' => 'Token de un usuario del sistema del Business Manager con ads_read'],
+        'AdsApiAdapter:GOOGLE_ADS' => ['developer_token' => 'Developer token del Centro de API de Google Ads', 'client_id' => 'Client ID del cliente OAuth de Google Cloud',
+            'client_secret' => 'Client secret del cliente OAuth', 'refresh_token' => 'Refresh token de quien autorizó el acceso a las cuentas'],
+        'AdsApiAdapter:TIKTOK_ADS' => ['access_token' => 'Access Token de TikTok API for Business con permiso de reportes'],
     ];
 
     /**
      * Configuración no secreta que se edita en la ficha del conector (INT-02), por adaptador:
-     * clave => [etiqueta, tipo (text, host, int, email, url, select:a|b, version), ayuda].
+     * clave => [etiqueta, tipo (text, host, int, email, url, select:a|b, version, version_google, sid_twilio, voz, id_cliente), ayuda].
+     * Si el adaptador sirve a varios proveedores, la clave «adaptador:proveedor» manda sobre la del adaptador.
      */
     public const CAMPOS = [
         'WhatsAppCloudAdapter' => ['graph_version' => ['Versión de la Graph API', 'version', 'Por ejemplo v23.0. Vacío usa la del sistema.']],
@@ -73,13 +84,36 @@ final class Adaptadores
             'from_address' => ['Correo remitente', 'email', 'Con el dominio verificado (SPF, DKIM y DMARC).'],
             'from_name' => ['Nombre del remitente', 'text', 'Lo que ve el cliente en su bandeja.'],
         ],
+        'TwilioAdapter' => [
+            'account_sid' => ['Account SID', 'sid_twilio', 'Empieza con AC; está en el inicio de la consola de Twilio.'],
+            'voice' => ['Voz de los avisos', 'voz', 'Por ejemplo Polly.Mia-Neural (español). Vacío usa la del sistema.'],
+        ],
+        'TikTokMessagingAdapter' => ['api_version' => ['Versión de la API', 'version', 'Por ejemplo v1.3. Vacío usa la del sistema.']],
+        'AdsApiAdapter:META_ADS' => ['graph_version' => ['Versión de la Graph API', 'version', 'Por ejemplo v23.0. Vacío usa la del sistema.']],
+        'AdsApiAdapter:GOOGLE_ADS' => [
+            'api_version' => ['Versión de la API de Google Ads', 'version_google', 'Por ejemplo v22. Vacío usa la del sistema.'],
+            'login_customer_id' => ['ID de la cuenta administradora (MCC)', 'id_cliente', '10 dígitos. Solo si entras a las cuentas por una MCC.'],
+        ],
+        'AdsApiAdapter:TIKTOK_ADS' => ['api_version' => ['Versión de la API', 'version', 'Por ejemplo v1.3. Vacío usa la del sistema.']],
     ];
+
+    /** Campos editables del conector (por adaptador y, si aplica, por proveedor). */
+    public static function campos(object $c): array
+    {
+        return self::CAMPOS[$c->adapter.':'.$c->provider] ?? self::CAMPOS[$c->adapter] ?? [];
+    }
+
+    /** Credenciales que pide el conector (por adaptador y, si aplica, por proveedor). */
+    public static function credenciales(object $c): array
+    {
+        return self::CREDENCIALES[$c->adapter.':'.$c->provider] ?? self::CREDENCIALES[$c->adapter] ?? [];
+    }
 
     /** Lo que la ficha muestra para dejar listo el conector: campos editables y credenciales (cargadas o no). */
     public static function requisitos(object $c, array $cargadas): array
     {
-        $campos = collect(self::CAMPOS[$c->adapter] ?? [])->map(fn ($d, $k) => ['key' => $k, 'label' => $d[0], 'type' => $d[1], 'hint' => $d[2]])->values()->all();
-        $creds = collect(self::CREDENCIALES[$c->adapter] ?? [])->map(fn ($l, $k) => ['name' => $k, 'label' => $l,
+        $campos = collect(self::campos($c))->map(fn ($d, $k) => ['key' => $k, 'label' => $d[0], 'type' => $d[1], 'hint' => $d[2]])->values()->all();
+        $creds = collect(self::credenciales($c))->map(fn ($l, $k) => ['name' => $k, 'label' => $l,
             'cargada' => in_array($k, $cargadas, true) || ($k === 'access_token' && in_array('system_user_token', $cargadas, true))])->values()->all();
 
         return ['instalado' => isset(self::INSTALADOS[$c->adapter]), 'campos' => $campos, 'credenciales' => $creds];
@@ -88,7 +122,7 @@ final class Adaptadores
     /** Valida y normaliza la configuración editable del adaptador. Devuelve [clave => valor] (null = quitar). */
     public static function validarConfig(object $c, array $valores): array
     {
-        $campos = self::CAMPOS[$c->adapter] ?? [];
+        $campos = self::campos($c);
         $limpio = [];
         foreach ($valores as $k => $v) {
             if (! isset($campos[$k])) {
@@ -107,13 +141,21 @@ final class Adaptadores
                 $tipo === 'email' => is_string($v) && filter_var($v, FILTER_VALIDATE_EMAIL),
                 $tipo === 'url' => is_string($v) && str_starts_with($v, 'https://') && filter_var($v, FILTER_VALIDATE_URL),
                 $tipo === 'version' => is_string($v) && preg_match('/^v\d{1,2}\.\d$/', $v),
+                $tipo === 'version_google' => is_string($v) && preg_match('/^v\d{2}$/', $v),
+                $tipo === 'sid_twilio' => is_string($v) && preg_match('/^AC[0-9a-f]{32}$/', $v),
+                $tipo === 'voz' => is_string($v) && preg_match('/^[A-Za-z0-9.\-]{3,60}$/', $v),
+                $tipo === 'id_cliente' => is_string($v) && preg_match('/^\d{3}-?\d{3}-?\d{4}$/', $v),
                 str_starts_with($tipo, 'select:') => in_array($v, explode('|', substr($tipo, 7)), true),
                 default => is_string($v) && mb_strlen($v) <= 120 && ! preg_match('/[\x00-\x1F<>]/', $v),
             };
             if (! $ok) {
                 RuleError::fail('RN-INT-02', "Revisa «{$etiqueta}».");
             }
-            $limpio[$k] = $tipo === 'int' ? (int) $v : $v;
+            $limpio[$k] = match ($tipo) {
+                'int' => (int) $v,
+                'id_cliente' => str_replace('-', '', $v),
+                default => $v,
+            };
         }
 
         return $limpio;

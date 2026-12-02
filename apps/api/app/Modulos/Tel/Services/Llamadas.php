@@ -3,7 +3,9 @@
 namespace App\Modulos\Tel\Services;
 
 use App\Models\User;
+use App\Modulos\Int\Services\Conectores;
 use App\Modulos\Int\Services\Simulador;
+use App\Modulos\Tel\Services\Proveedores\Twilio;
 use App\Support\Access;
 use App\Support\Events;
 use App\Support\Paginas;
@@ -21,8 +23,8 @@ use Illuminate\Support\Facades\DB;
  * cierra sola si el mismo número vuelve a llamar y lo atienden. Fuera del horario del menú pasa lo que el menú diga.
  *
  * El «Llamar» sale con el número de la marca del cliente o del pedido: el cliente nunca ve el celular de la vendedora.
- * Todo pasa por el proveedor de telefonía (RN-TEL-03): mientras no esté contratado, en el entorno de prueba se usa el
- * adaptador falso y el simulador; en producción, sin proveedor no se cursan llamadas.
+ * Todo pasa por el proveedor de telefonía (RN-TEL-03): con Twilio conectado, las llamadas son reales (Voz atiende sus
+ * avisos); sin él, en el entorno de prueba se usa el adaptador falso y el simulador; en producción no se cursan llamadas.
  */
 class Llamadas
 {
@@ -34,7 +36,7 @@ class Llamadas
 
     public const FINALES = ['COMPLETED', 'MISSED', 'VOICEMAIL', 'FAILED', 'BUSY', 'NO_ANSWER'];
 
-    private static function ajustes(): object
+    public static function ajustes(): object
     {
         $s = DB::table('tel_settings')->first();
         if (! $s || $s->stage !== 'LIVE') {
@@ -44,14 +46,35 @@ class Llamadas
         return $s;
     }
 
-    /** Con el proveedor real sin instalar, solo el adaptador de prueba (y fuera de producción) cursa llamadas. */
-    private static function proveedorListo(object $s): void
+    /**
+     * ¿Con qué se cursan las llamadas? Devuelve el conector de Twilio listo (llamadas reales) o null (adaptador de prueba
+     * con el simulador, solo fuera de producción). Si no hay ninguno de los dos, lo dice.
+     */
+    public static function proveedorListo(object $s): ?object
     {
-        $prueba = $s->provider === 'FAKE' || ($s->connector_id && DB::table('integration_connectors')->where('id', $s->connector_id)
-            ->where(fn ($w) => $w->where('environment', 'SANDBOX')->orWhere('adapter', 'FAKE'))->exists());
-        if (! $prueba || ! Simulador::disponible()) {
-            RuleError::fail('RN-TEL-03', 'El proveedor de telefonía todavía no está conectado: falta contratarlo e instalar su adaptador.');
+        $c = $s->connector_id ? DB::table('integration_connectors')->where('id', $s->connector_id)->first() : null;
+        $prueba = $s->provider === 'FAKE' || ($c && Twilio::dePrueba($c));
+        if ($prueba) {
+            if (! Simulador::disponible()) {
+                RuleError::fail('RN-TEL-03', 'Telefonía está con el adaptador de prueba, que no cursa llamadas en producción: elige el conector de Twilio en Ajustes.');
+            }
+
+            return null;
         }
+        if ($s->provider !== 'TWILIO' || ! $c || $c->adapter !== 'TwilioAdapter') {
+            RuleError::fail('RN-TEL-03', 'Elige en Ajustes de Telefonía el proveedor Twilio y su conector de Integraciones.');
+        }
+        if ($c->status === 'DISABLED') {
+            RuleError::fail('RN-TEL-03', "El conector {$c->name} está desactivado: actívalo en Integraciones.");
+        }
+        if (! Twilio::listo($c)) {
+            RuleError::fail('RN-TEL-03', 'Twilio todavía no está conectado: carga el Account SID («Editar») y la credencial auth_token en la ficha del conector.');
+        }
+        if (! Voz::base($c)) {
+            RuleError::fail('RN-TEL-03', 'El conector de Twilio no tiene su URL de webhooks activa (Integraciones › Webhooks).');
+        }
+
+        return $c;
     }
 
     private static function tarifas(object $s): array
@@ -116,38 +139,11 @@ class Llamadas
     public static function entrante(array $d): array
     {
         $s = self::ajustes();
-        $desde = Central::e164($d['from']);
-        if (! preg_match('/^\+\d{8,15}$/', $desde)) {
-            RuleError::fail('RN-TEL-08', 'El número de quien llama no es válido.');
-        }
-        $cuando = isset($d['cuando']) ? Carbon::parse($d['cuando']) : now();
-        $num = ! empty($d['number_id']) ? DB::table('tel_numbers')->where('id', $d['number_id'])->where('status', 'ACTIVE')->first()
-            : DB::table('tel_numbers')->where('status', 'ACTIVE')->orderByRaw('brand_id IS NOT NULL')->orderBy('created_at')->first();
-        if (! $num) {
-            RuleError::fail('RN-TEL-03', 'No hay números de la central activos (Números y desvíos).');
-        }
-        $menu = $num->menu_id ? DB::table('tel_menus')->where('id', $num->menu_id)->first() : null;
-        $opcion = null;
-        if ($menu && ! empty($d['option'])) {
-            $opcion = collect(json_decode((string) $menu->options, true) ?: [])->firstWhere('digit', (int) $d['option']);
-        }
-        $quien = self::quien($desde);
-        $marca = $opcion['brand_id'] ?? $num->brand_id ?? ($quien['lead']->brand_id ?? null)
-            ?? DB::table('brands')->where('status', 'ACTIVE')->orderBy('name')->value('id');
-        $grupo = $opcion['ring_group_id'] ?? $num->ring_group_id ?? DB::table('tel_ring_groups')->where('brand_id', $marca)->value('id');
-        $suenan = ! empty($opcion['direct_user_id']) ? [$opcion['direct_user_id']] : self::quienesSuenan($grupo);
+        ['desde' => $desde, 'cuando' => $cuando, 'num' => $num, 'opcion' => $opcion, 'quien' => $quien, 'marca' => $marca, 'grupo' => $grupo,
+            'suenan' => $suenan, 'fuera' => $fuera, 'accion' => $accion] = self::ruta($d);
         $resultado = $d['resultado'];
-        // Fuera de horario: lo que diga el menú (RN-TEL-07).
-        $fuera = ! self::enHorario($menu, $cuando);
-        if ($fuera) {
-            $accion = $menu->after_hours_action ?? 'CALLBACK_TASK';
-            if ($accion === 'FORWARD') {
-                $sup = DB::table('users as x')->join('user_roles as ur', 'ur.user_id', '=', 'x.id')->join('roles as r', 'r.id', '=', 'ur.role_id')
-                    ->where('r.code', 'SUPERVISORA_VENTAS')->where('x.status', 'ACTIVE')->orderBy('x.name')->value('x.id');
-                $suenan = $sup ? [$sup] : [];
-            } else {
-                $resultado = $accion === 'VOICEMAIL' ? 'VOICEMAIL' : 'MISSED';
-            }
+        if ($fuera && $accion !== 'FORWARD') {
+            $resultado = $accion === 'VOICEMAIL' ? 'VOICEMAIL' : 'MISSED';
         }
         $atiende = $resultado === 'COMPLETED' ? ($d['user_id'] ?? ($suenan[0] ?? null)) : ($suenan[0] ?? null);
         $timbre = (int) (DB::table('tel_ring_groups')->where('id', $grupo)->value('ring_timeout_s') ?? $s->ring_timeout_s ?? 25);
@@ -155,17 +151,8 @@ class Llamadas
         $segundos = $resultado === 'COMPLETED' ? (int) ($d['segundos'] ?? 120) : 0;
         $aviso = (bool) $s->recording_enabled && $resultado === 'COMPLETED';
 
-        return DB::transaction(function () use ($s, $desde, $cuando, $num, $opcion, $quien, $marca, $resultado, $atiende, $espera, $segundos, $aviso, $fuera, $d) {
-            $lead = $quien['lead'] ?? null;
-            $nuevoLead = false;
-            if (empty($quien['customer']) && ! $lead) {
-                // RN-TEL-08: un número desconocido es un lead con origen teléfono (RN-CRM-10).
-                $id = DB::table('leads')->insertGetId(['brand_id' => $marca, 'channel_id' => null, 'full_name' => 'Llamada de '.$desde, 'phone' => $desde, 'source' => 'PHONE',
-                    'status' => 'NEW', 'first_contact_at' => $cuando, 'notes' => 'Lead creado al sonar una llamada.', 'created_at' => now(), 'updated_at' => now()], 'id');
-                $lead = (object) ['id' => $id, 'full_name' => 'Llamada de '.$desde, 'brand_id' => $marca];
-                $nuevoLead = true;
-                Events::emit('lead.created', 'leads', $id, ['source' => 'PHONE', 'by' => 'TEL']);
-            }
+        return DB::transaction(function () use ($s, $desde, $cuando, $num, $quien, $marca, $resultado, $atiende, $espera, $segundos, $aviso, $fuera, $d) {
+            [$lead, $nuevoLead] = self::leadDe($quien, $marca, $desde, $cuando);
             $atendida = $resultado === 'COMPLETED';
             $id = DB::table('tel_calls')->insertGetId([
                 'provider_call_id' => 'FAKE-'.bin2hex(random_bytes(8)), 'preview' => false, 'number_id' => $num->id, 'direction' => 'INBOUND', 'from_e164' => $desde, 'to_e164' => $num->e164,
@@ -189,20 +176,128 @@ class Llamadas
         });
     }
 
+    /**
+     * A dónde va una llamada entrante: el número de la central (por su id o por el número marcado), la opción del menú,
+     * quién llama, la marca, el grupo que suena y si está fuera de horario (con lo que el menú diga que se haga).
+     */
+    public static function ruta(array $d): array
+    {
+        $desde = Central::e164($d['from']);
+        if (! preg_match('/^\+\d{8,15}$/', $desde)) {
+            RuleError::fail('RN-TEL-08', 'El número de quien llama no es válido.');
+        }
+        $cuando = isset($d['cuando']) ? Carbon::parse($d['cuando']) : now();
+        $num = ! empty($d['number_id']) ? DB::table('tel_numbers')->where('id', $d['number_id'])->where('status', 'ACTIVE')->first()
+            : (! empty($d['to']) ? DB::table('tel_numbers')->where('e164', Central::e164($d['to']))->where('status', 'ACTIVE')->first() : null);
+        $num ??= empty($d['number_id']) ? DB::table('tel_numbers')->where('status', 'ACTIVE')->orderByRaw('brand_id IS NOT NULL')->orderBy('created_at')->first() : null;
+        if (! $num) {
+            RuleError::fail('RN-TEL-03', 'No hay números de la central activos (Números y desvíos).');
+        }
+        $menu = $num->menu_id ? DB::table('tel_menus')->where('id', $num->menu_id)->first() : null;
+        $opcion = null;
+        if ($menu && ! empty($d['option'])) {
+            $opcion = collect(json_decode((string) $menu->options, true) ?: [])->firstWhere('digit', (int) $d['option']);
+        }
+        $quien = self::quien($desde);
+        $marca = $opcion['brand_id'] ?? $num->brand_id ?? ($quien['lead']->brand_id ?? null)
+            ?? DB::table('brands')->where('status', 'ACTIVE')->orderBy('name')->value('id');
+        $grupo = $opcion['ring_group_id'] ?? $num->ring_group_id ?? DB::table('tel_ring_groups')->where('brand_id', $marca)->value('id');
+        $suenan = ! empty($opcion['direct_user_id']) ? [$opcion['direct_user_id']] : self::quienesSuenan($grupo);
+        // Fuera de horario: lo que diga el menú (RN-TEL-07).
+        $fuera = ! self::enHorario($menu, $cuando);
+        $accion = $fuera ? ($menu->after_hours_action ?? 'CALLBACK_TASK') : null;
+        if ($accion === 'FORWARD') {
+            $sup = DB::table('users as x')->join('user_roles as ur', 'ur.user_id', '=', 'x.id')->join('roles as r', 'r.id', '=', 'ur.role_id')
+                ->where('r.code', 'SUPERVISORA_VENTAS')->where('x.status', 'ACTIVE')->orderBy('x.name')->value('x.id');
+            $suenan = $sup ? [$sup] : [];
+        }
+
+        return compact('desde', 'cuando', 'num', 'menu', 'opcion', 'quien', 'marca', 'grupo', 'suenan', 'fuera', 'accion');
+    }
+
+    /** RN-TEL-08: el lead de quien llama; un número desconocido es un lead nuevo con origen teléfono (RN-CRM-10). */
+    public static function leadDe(array $quien, ?string $marca, string $desde, Carbon $cuando): array
+    {
+        $lead = $quien['lead'] ?? null;
+        if (! empty($quien['customer']) || $lead) {
+            return [$lead, false];
+        }
+        $id = DB::table('leads')->insertGetId(['brand_id' => $marca, 'channel_id' => null, 'full_name' => 'Llamada de '.$desde, 'phone' => $desde, 'source' => 'PHONE',
+            'status' => 'NEW', 'first_contact_at' => $cuando, 'notes' => 'Lead creado al sonar una llamada.', 'created_at' => now(), 'updated_at' => now()], 'id');
+        Events::emit('lead.created', 'leads', $id, ['source' => 'PHONE', 'by' => 'TEL']);
+
+        return [(object) ['id' => $id, 'full_name' => 'Llamada de '.$desde, 'brand_id' => $marca], true];
+    }
+
+    /**
+     * Cierre de una llamada real (lo avisa Twilio): estado final, tiempos, costo y lo que sigue — tareas de devolver
+     * que se cierran (atendida) o se abren (perdida). La grabación llega aparte, en su propio aviso.
+     */
+    public static function cerrar(object $c, string $estado, int $segundos, bool $fuera = false): void
+    {
+        if (in_array($c->status, self::FINALES, true)) {
+            return;
+        }
+        $s = DB::table('tel_settings')->first();
+        $inicio = Carbon::parse($c->started_at);
+        $atendida = $estado === 'COMPLETED';
+        $segundos = $atendida ? max(1, $segundos) : 0;
+        $contesto = $c->answered_at ? Carbon::parse($c->answered_at) : null;
+        $espera = max(0, (int) $inicio->diffInSeconds($atendida && $contesto ? $contesto : now(), true));
+        $destino = $c->direction === 'INBOUND' ? $c->from_e164 : $c->to_e164;
+        DB::transaction(function () use ($c, $s, $estado, $atendida, $segundos, $espera, $inicio, $destino, $fuera) {
+            DB::table('tel_calls')->where('id', $c->id)->update(['status' => $estado, 'answered_at' => $atendida ? ($c->answered_at ?? $inicio->copy()->addSeconds($espera)) : null,
+                'ended_at' => now(), 'wait_seconds' => $espera, 'duration_seconds' => $segundos,
+                'cost_usd' => self::costo($s, $c->direction, $destino, $segundos, $atendida && (bool) $c->notice_played), 'updated_at' => now()]);
+            if ($atendida) {
+                if ($c->direction === 'INBOUND') {
+                    self::cerrarDevoluciones($c->from_e164, $c->id);
+                } elseif ($c->customer_id || $c->lead_id) {
+                    DB::table('crm_tasks')->where('task_type', 'CALLBACK')->where('status', 'OPEN')
+                        ->where(fn ($w) => $w->when($c->customer_id, fn ($x) => $x->where('customer_id', $c->customer_id))->when(! $c->customer_id && $c->lead_id, fn ($x) => $x->where('lead_id', $c->lead_id)))
+                        ->update(['status' => 'DONE', 'done_at' => now(), 'done_by' => $c->user_id, 'result' => 'Llamada devuelta: el cliente contestó.', 'updated_at' => now()]);
+                }
+                Events::emit('call.completed', 'tel_calls', $c->id, ['user' => $c->user_id, 'customer' => $c->customer_id]);
+            } elseif ($c->direction === 'INBOUND' && in_array($estado, self::PERDIDAS, true)) {
+                self::tareaDeDevolver($c->id, $s, $inicio, $c->brand_id, $c->customer_id, $c->lead_id, $c->user_id, $c->from_e164, $fuera);
+                Events::emit('call.missed', 'tel_calls', $c->id, ['from' => $c->from_e164]);
+            }
+        });
+    }
+
+    /** Las vendedoras que suenan, con su celular (de su ficha de empleado) en formato internacional. */
+    public static function celulares(array $usuarios): array
+    {
+        if (! $usuarios) {
+            return [];
+        }
+        $filas = DB::table('users as x')->join('employees as e', 'e.id', '=', 'x.employee_id')->whereIn('x.id', $usuarios)->where('x.status', 'ACTIVE')
+            ->whereNotNull('e.phone')->pluck('e.phone', 'x.id');
+        $out = [];
+        foreach ($usuarios as $id) {
+            $n = Central::e164($filas[$id] ?? null);
+            if (preg_match('/^\+\d{8,15}$/', $n)) {
+                $out[$id] = $n;
+            }
+        }
+
+        return $out;
+    }
+
     /** RN-TEL-04: con grabación y aviso, la grabación queda guardada hasta su retención; sin aviso, no. */
-    private static function grabar(string $llamada, object $s, Carbon $cuando, int $segundos, bool $aviso): void
+    public static function grabar(string $llamada, object $s, Carbon $cuando, int $segundos, bool $aviso, ?string $ref = null): void
     {
         if (! $s->recording_enabled || ! $aviso || $segundos <= 0) {
             return;
         }
         $dias = (int) (Params::get('tel_retention_days') ?? $s->retention_days ?? 180);
-        DB::table('tel_recordings')->insert(['call_id' => $llamada, 'file_id' => null, 'duration_seconds' => $segundos, 'provider_recording_id' => 'FAKE-RE-'.bin2hex(random_bytes(6)),
+        DB::table('tel_recordings')->insert(['call_id' => $llamada, 'file_id' => null, 'duration_seconds' => $segundos, 'provider_recording_id' => $ref ?? 'FAKE-RE-'.bin2hex(random_bytes(6)),
             'retention_until' => $cuando->copy()->setTimezone('America/Lima')->startOfDay()->addDays($dias)->toDateString(), 'legal_hold' => false, 'status' => 'AVAILABLE',
             'preview' => false, 'created_at' => now(), 'updated_at' => now()]);
     }
 
     /** RN-TEL-07: una tarea de devolver por llamada perdida, que vence a los minutos del parámetro. */
-    private static function tareaDeDevolver(string $llamada, object $s, Carbon $cuando, string $marca, ?string $cliente, ?string $lead, ?string $quien, string $numero, bool $fuera): array
+    public static function tareaDeDevolver(string $llamada, object $s, Carbon $cuando, string $marca, ?string $cliente, ?string $lead, ?string $quien, string $numero, bool $fuera): array
     {
         $min = (int) (Params::get('tel_callback_due_minutes') ?? $s->callback_due_minutes ?? 30);
         $vence = $cuando->copy()->addMinutes($min);
@@ -219,7 +314,7 @@ class Llamadas
     }
 
     /** RN-TEL-07: si el número vuelve a llamar y lo atienden, sus tareas de devolver se cierran solas. */
-    private static function cerrarDevoluciones(string $numero, string $llamada): int
+    public static function cerrarDevoluciones(string $numero, string $llamada): int
     {
         $ids = DB::table('crm_tasks as t')->join('tel_calls as c', 'c.id', '=', 't.call_id')->where('t.task_type', 'CALLBACK')->where('t.status', 'OPEN')
             ->where('c.from_e164', $numero)->where('c.id', '<>', $llamada)->pluck('t.id')->all();
@@ -267,7 +362,7 @@ class Llamadas
         }
         \App\Modulos\Sus\Services\Suscripcion::exigirLimite('tel_minutes', 1); // RN-SUS-06: minutos de telefonía del mes del plan
         $s = self::ajustes();
-        self::proveedorListo($s);
+        $twilio = self::proveedorListo($s);
         $dest = self::destino($ref, $u);
         if ($dest['solo_registrados'] && ! $dest['registrado']) {
             RuleError::fail('RN-TEL-05', 'Solo se llama a clientes o leads registrados.');
@@ -286,9 +381,26 @@ class Llamadas
             'lead_id' => $dest['lead']['id'] ?? null, 'order_id' => $dest['pedido']['id'] ?? null, 'user_id' => $u->id, 'status' => 'RINGING', 'notice_played' => false,
             'started_at' => now(), 'wait_seconds' => 0, 'duration_seconds' => 0, 'cost_usd' => 0, 'created_at' => now(), 'updated_at' => now(),
         ], 'id');
+        if ($twilio) {
+            // Twilio llama primero al celular de la vendedora y, cuando contesta, marca al cliente con el número de la marca.
+            $agente = self::celulares([$u->id])[$u->id] ?? null;
+            if (! $agente) {
+                DB::table('tel_calls')->where('id', $id)->update(['status' => 'FAILED', 'ended_at' => now(), 'updated_at' => now()]);
+                RuleError::fail('RN-TEL-05', 'Tu ficha de empleado no tiene celular: Twilio te llama primero ahí y luego conecta al cliente.');
+            }
+            try {
+                $sid = Twilio::llamar($twilio, $agente, $dest['sale_con']['e164'], Voz::url($twilio, 'saliente', $id), Voz::url($twilio, 'estado', $id), (int) ($s->ring_timeout_s ?? 25));
+                DB::table('tel_calls')->where('id', $id)->update(['provider_call_id' => $sid, 'updated_at' => now()]);
+                Conectores::reportar($twilio->id, true);
+            } catch (\Throwable $e) {
+                DB::table('tel_calls')->where('id', $id)->update(['status' => 'FAILED', 'ended_at' => now(), 'updated_at' => now()]);
+                Conectores::reportar($twilio->id, false, mb_substr($e->getMessage(), 0, 200));
+                RuleError::fail('RN-TEL-03', 'Twilio no pudo iniciar la llamada: '.mb_substr($e->getMessage(), 0, 160));
+            }
+        }
         Events::emit('call.started', 'tel_calls', $id, ['by' => $u->id, 'to' => $dest['celular']]);
 
-        return self::ver($id, $u) + ['simulador' => Simulador::disponible()];
+        return self::ver($id, $u) + ['simulador' => ! $twilio && Simulador::disponible()];
     }
 
     /** Cómo terminó una llamada saliente (lo avisa el proveedor; en prueba, el simulador). */
