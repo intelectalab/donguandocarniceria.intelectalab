@@ -30,6 +30,9 @@ BRANCH="${BRANCH:-main}"
 PM2_NAME="${PM2_NAME:-aycha-web}"
 QUEUE_SERVICE="${QUEUE_SERVICE:-aycha-queue}"
 SITE_URL="${DEPLOY_URL:-https://gestioncarnica.intelectalab.com}"
+# Adónde pide la web (en el servidor) el blog y la página pública del lote. Tiene que ser la dirección del sitio:
+# nginx solo atiende la API con su nombre, y http://127.0.0.1 cae en otro sitio y devuelve 404.
+WEB_API_URL="${WEB_API_URL:-$SITE_URL}"
 PHP_BIN="${PHP_BIN:-/usr/bin/php8.4}"
 NEXT_PREV="/var/tmp/aycha-next-anterior"
 # Último commit desplegado de punta a punta (dentro de .git: nunca se sube).
@@ -163,16 +166,20 @@ if cambio '^apps/web/'; then
   rm -rf "$NEXT_PREV"
   [ -d .next ] && cp -a .next "$NEXT_PREV"
   echo "Compilando (tarda unos minutos)…"
-  if ! API_URL=http://127.0.0.1 npm run build; then
+  if ! API_URL="$WEB_API_URL" npm run build; then
     if [ -d "$NEXT_PREV" ]; then rm -rf .next && mv "$NEXT_PREV" .next; fi
     falla "El build de la web falló. Se dejó el anterior y la web sigue con la versión vieja (la API ya está en ${NEW:0:7}). Al corregirlo, vuelve a correr este script."
   fi
-  pm2 restart "$PM2_NAME" --update-env > /dev/null
+  API_URL="$WEB_API_URL" pm2 restart "$PM2_NAME" --update-env > /dev/null
   rm -rf "$NEXT_PREV"
   cd "$APP_DIR"
   echo "Web compilada y reiniciada."
 else
   echo "Sin cambios en la web."
+  if ! pm2 env "$(pm2 id "$PM2_NAME" | tr -dc 0-9)" 2>/dev/null | grep -qx "API_URL: $WEB_API_URL"; then
+    API_URL="$WEB_API_URL" pm2 restart "$PM2_NAME" --update-env > /dev/null
+    echo "Web reiniciada con API_URL=$WEB_API_URL."
+  fi
 fi
 
 paso "7. Comprobando"
