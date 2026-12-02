@@ -67,4 +67,15 @@ class AccesoConsolaController extends Controller
     {
         return $request->attributes->get('consola_usuario');
     }
+
+    /** OPS-03 «Lo que hizo el soporte» en una empresa. */
+    public function bitacora(Request $request)
+    {
+        $f = $request->validate([
+            'tenant' => ['required', 'uuid'], 'kind' => ['nullable', 'in:'.implode(',', Accesos::ACCIONES_SOPORTE)], 'search' => ['nullable', 'string', 'max:80'],
+            'sort' => ['nullable', 'string', 'max:30'], 'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        return response()->json(Accesos::bitacoraConsola($f['tenant'], $f));
+    }
 }

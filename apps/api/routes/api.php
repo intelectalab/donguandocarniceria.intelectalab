@@ -141,6 +141,7 @@ Route::prefix('v1/consola')->group(function () {
         // OPS-05 y OPS-06 Accesos de soporte: pedir (según el rol y el nivel), cancelar, terminar y entrar (solo la persona del acceso)
         Route::get('/accesos', [AccesoConsolaController::class, 'index']);
         Route::get('/accesos/opciones', [AccesoConsolaController::class, 'opciones']);
+        Route::get('/accesos/bitacora', [AccesoConsolaController::class, 'bitacora']);
         Route::get('/accesos/{id}', [AccesoConsolaController::class, 'show'])->whereUuid('id');
         Route::post('/accesos', [AccesoConsolaController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/accesos/{id}/cancelar', [AccesoConsolaController::class, 'cancelar'])->whereUuid('id');
@@ -157,6 +158,7 @@ Route::prefix('v1/consola')->group(function () {
         Route::put('/incidentes/{id}', [OperacionController::class, 'editarIncidente'])->whereUuid('id');
         Route::post('/incidentes/{id}/actualizaciones', [OperacionController::class, 'actualizarIncidente'])->whereUuid('id');
         Route::post('/incidentes/{id}/resolver', [OperacionController::class, 'resolverIncidente'])->whereUuid('id');
+        Route::post('/incidentes/{id}/avisar', [OperacionController::class, 'avisarIncidente'])->middleware('throttle:10,1,consola-incidente-avisar')->whereUuid('id');
         Route::put('/incidentes/{id}/postmortem', [OperacionController::class, 'postmortem'])->whereUuid('id');
         Route::post('/tickets/{ticket}/incidente', [OperacionController::class, 'vincularTicket'])->whereUuid('ticket');
         // Blog de la página (escribir y publicar: PLATFORM_ADMIN; lo valida el servicio)

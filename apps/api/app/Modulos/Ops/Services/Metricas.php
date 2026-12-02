@@ -3,6 +3,7 @@
 namespace App\Modulos\Ops\Services;
 
 use App\Support\RuleError;
+use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -31,7 +32,50 @@ final class Metricas
         }
 
         return ['meses' => $meses, 'corridas' => DB::table('platform_metric_runs')->orderByDesc('created_at')->limit(24)
-            ->get(['period', 'run_no', 'reason', 'created_by_name', 'created_at'])];
+            ->get(['period', 'run_no', 'reason', 'created_by_name', 'created_at', 'data'])
+            ->map(function ($r) {
+                $d = json_decode((string) $r->data, true) ?: [];
+
+                // Los valores de cada indicador congelado (KPI-OPS-01 a 15), como el prototipo.
+                return ['period' => $r->period, 'run_no' => $r->run_no, 'reason' => $r->reason, 'created_by_name' => $r->created_by_name, 'created_at' => $r->created_at,
+                    'valores' => collect(self::INDICADORES)->map(fn ($n, $k) => ['codigo' => $n[0], 'nombre' => $n[1], 'valor' => is_numeric($d[$k] ?? null) ? (float) $d[$k] : null])->values()->all()];
+            }),
+            'volumen' => self::volumen()];
+    }
+
+    /** Clave del cálculo => [código del indicador, nombre]. Los que son listas (uso por plan, primera respuesta) van en sus tablas. */
+    private const INDICADORES = [
+        'mrr' => ['KPI-OPS-01', 'MRR'], 'clientes_activos' => ['KPI-OPS-02', 'Clientes activos'], 'churn_clientes' => ['KPI-OPS-03', 'Churn de clientes (%)'],
+        'churn_mrr' => ['KPI-OPS-04', 'Churn de MRR (%)'], 'retencion_neta' => ['KPI-OPS-05', 'Retención neta (%)'], 'ingreso_promedio' => ['KPI-OPS-06', 'Ingreso promedio por cliente'],
+        'conversion_prueba' => ['KPI-OPS-07', 'Prueba a pago (%)'], 'tiempo_de_alta' => ['KPI-OPS-09', 'Tiempo de alta (días)'],
+        'tickets_por_cliente' => ['KPI-OPS-10', 'Tickets por cliente'], 'disponibilidad' => ['KPI-OPS-12', 'Disponibilidad (%)'], 'mrr_en_mora' => ['KPI-OPS-13', 'MRR en mora (%)'],
+        'resolucion_horas' => ['KPI-OPS-14', 'Resolución (horas)'], 'horas_acceso_soporte' => ['KPI-OPS-15', 'Horas de acceso de soporte'],
+    ];
+
+    /**
+     * OPS-10 «Volumen de la plataforma (mes en curso)»: pedidos procesados, mensajes enviados y usuarios activos por
+     * empresa. Cada empresa se lee dentro de su contexto (RLS).
+     */
+    public static function volumen(): array
+    {
+        $usuarios = collect(DB::select('SELECT tenant_id, users_active FROM platform_tenant_usage()'))->pluck('users_active', 'tenant_id');
+        $mes = now('America/Lima')->startOfMonth()->utc();
+        $previo = TenantContext::tenant();
+        $filas = [];
+        try {
+            foreach (DB::table('tenants')->orderBy('short')->get(['id', 'short']) as $t) {
+                TenantContext::set(TenantContext::find($t->id));
+                $filas[] = ['tenant_id' => $t->id, 'empresa' => $t->short,
+                    'pedidos' => DB::table('sales_orders')->where('status', '!=', 'DRAFT')->where('created_at', '>=', $mes)->count(),
+                    'mensajes' => DB::table('messages')->where('direction', 'OUT')->where('sent_at', '>=', $mes)->count(),
+                    'usuarios' => (int) ($usuarios[$t->id] ?? 0)];
+            }
+        } finally {
+            $previo ? TenantContext::set($previo) : TenantContext::platform();
+        }
+        usort($filas, fn ($a, $b) => $b['pedidos'] <=> $a['pedidos']);
+
+        return $filas;
     }
 
     /** RN-OPS-17: congela un mes cerrado (otra corrida si ya tenía). */

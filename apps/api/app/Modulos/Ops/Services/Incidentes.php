@@ -99,7 +99,7 @@ final class Incidentes
         }
         $id = DB::table('platform_incidents')->insertGetId([
             'title' => trim($d['title']), 'severity' => $d['severity'], 'component_code' => $d['component_code'] ?? null, 'affects_all' => (bool) $d['affects_all'],
-            'started_at' => $inicio, 'created_by' => $quien['id'], 'created_by_name' => $quien['full_name'], 'created_at' => now(), 'updated_at' => now(),
+            'public_message' => isset($d['public_message']) ? trim($d['public_message']) : null, 'started_at' => $inicio, 'created_by' => $quien['id'], 'created_by_name' => $quien['full_name'], 'created_at' => now(), 'updated_at' => now(),
         ], 'id');
         self::afectadas($id, (bool) $d['affects_all'], $d['tenants'] ?? []);
         DB::table('platform_incident_updates')->insert(['incident_id' => $id, 'status' => 'INVESTIGATING', 'message' => trim($d['message'] ?? '') ?: 'Se abrió el incidente.',
@@ -147,6 +147,37 @@ final class Incidentes
         }
         Consola::bitacora('INCIDENT_UPDATED', $quien, ['entity' => 'platform_incidents', 'entity_id' => $id, 'reason' => "{$i->number} · ".self::ESTADOS[$d['status']],
             'detail' => ['publico' => (bool) ($d['public'] ?? false)]]);
+
+        return self::ver($id);
+    }
+
+    /**
+     * OPS-08 «Avisar a los clientes afectados» (RN-OPS-08): publica el anuncio con el mensaje público y avisa en la
+     * campana a la administración de cada empresa afectada, de cualquier severidad. Una sola vez por incidente.
+     */
+    public static function avisar(string $id, array $quien): array
+    {
+        Consola::exigir($quien, 'incident.manage');
+        $i = self::fila($id);
+        if ($i->status === 'RESOLVED') {
+            RuleError::fail('RN-OPS-08', 'El incidente ya está resuelto.');
+        }
+        if ($i->customers_notified_at) {
+            RuleError::fail('RN-OPS-08', 'Ya se avisó a los clientes afectados: para contarles más, agrega una actualización pública.');
+        }
+        $mensaje = trim((string) ($i->public_message ?? '')) ?: $i->title;
+        self::publicar($i, $quien, $mensaje);
+        if (! in_array($i->severity, ['SEV1', 'SEV2'], true)) {
+            // publicar() ya avisa en SEV1 y SEV2; aquí se avisa también al resto.
+            $ids = $i->affects_all ? DB::table('tenants')->where('status', 'ACTIVE')->pluck('id')->all()
+                : DB::table('platform_incident_tenants')->where('incident_id', $i->id)->pluck('tenant_id')->all();
+            foreach ($ids as $t) {
+                self::avisarEmpresa($t, "Incidente en GestionCarnica: {$i->title}", $mensaje);
+            }
+        }
+        $minutos = (int) Carbon::parse($i->started_at)->diffInMinutes(now(), true);
+        Consola::bitacora('INCIDENT_NOTIFIED', $quien, ['entity' => 'platform_incidents', 'entity_id' => $id, 'reason' => "{$i->number}: aviso a los clientes afectados",
+            'detail' => ['minutos' => $minutos]]);
 
         return self::ver($id);
     }

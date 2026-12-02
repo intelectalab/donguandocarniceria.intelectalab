@@ -4,12 +4,13 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CalendarClock, HeartPulse, Headset, KeyRound, Layers, Loader2, Power, RefreshCw, TrendingUp } from "lucide-react";
-import { Alert, Badge, Button, Cifra, DataTable, DetailList, PageHeader, StatusBadge, Tabs, toast } from "@/components/ui";
+import { Alert, Badge, Button, Cifra, DataTable, DetailList, FiltroSelect, PageHeader, StatusBadge, Tabs, toast } from "@/components/ui";
+import { usePagina, usePaginaLocal } from "@/lib/paginas";
 import { PedirAcceso } from "@/components/consola/PedirAcceso";
 import { ESTADOS_ACCESO, type Acceso } from "@/components/soporte/AccesosEmpresa";
 import { EstadoTicket, PrioridadTicket, type TicketFila } from "@/components/soporte/tickets";
 import { AccionesSuscripcion } from "@/components/consola/AccionesSuscripcion";
-import { BarraUso, ESTADOS_SUSCRIPCION, TONO_SALUD, type Empresa, type Salud } from "@/components/consola/empresas";
+import { BarraUso, ESTADOS_SUSCRIPCION, TONO_SALUD, type Empresa, type Salud, type Uso } from "@/components/consola/empresas";
 import { useUsuarioConsola } from "@/components/consola/sesion";
 import { mensajeDe } from "@/lib/api";
 import { apiConsola } from "@/lib/consola";
@@ -25,12 +26,15 @@ type Ficha = Empresa & {
   modulos_encendidos: { module_code: string; name: string; phase: number; sus_source: string | null }[];
   acciones_consola: { action: string; action_name: string; actor_name: string; reason: string | null; occurred_at: string }[];
   salud_evolucion: { day: string; score: number; level: Salud["level"] }[]; salud_cortes: [number, number];
+  limites: (Uso & { tipo?: string; complementos?: number })[]; volumen: { pedidos_mes: number; mensajes_mes: number };
 };
+type AccionSoporte = { id: string; kind: string; actor_name: string; method: string | null; path: string | null; status_code: number | null; detail: string | null; ip: string | null; at: string; ticket_number: string | null };
+const ACCIONES_SOPORTE: Record<string, string> = { SESSION_STARTED: "Entró a la empresa", READ: "Consultó", WRITE: "Modificó", EXPORT: "Exportó", DENIED: "Intento rechazado", SESSION_ENDED: "Salió" };
 
 type ComprobanteFila = { id: string; number: string | null; doc_type_name: string; period_start: string | null; period_end: string | null; total: number; saldo: number;
   due_date: string | null; status: string; payment_status_name: string; vencido: boolean; sunat_status_name: string };
 type IncidenteFila = { id: string; number: string; title: string; severity_name: string; started_at: string; status_name: string };
-type Pestana = "resumen" | "salud" | "comprobantes" | "tickets" | "incidentes" | "accesos";
+type Pestana = "suscripcion" | "uso" | "salud" | "comprobantes" | "tickets" | "incidentes" | "accesos" | "acciones";
 const BARRA: Record<Salud["level"], string> = { HEALTHY: "bg-ok", AT_RISK: "bg-warn", CRITICAL: "bg-bad" };
 const colorParte = (n: number) => (n < 40 ? "bg-bad" : n < 70 ? "bg-warn" : "bg-ok");
 const diasDeMora = (v: string | null) => (v ? Math.max(0, Math.floor((Date.now() - new Date(v).getTime()) / 86400000)) : 0);
@@ -57,13 +61,61 @@ function Tarjeta({ titulo, children, extra }: { titulo: string; children: ReactN
 }
 
 /** OPS-03 Ficha de la empresa: suscripción e historial, uso por límite, módulos y acciones de la consola sobre ella. */
+/** «Acciones de la consola»: lo que la consola hizo sobre la empresa, con buscador. */
+function AccionesConsola({ filas }: { filas: Ficha["acciones_consola"] }) {
+  const [buscar, setBuscar] = useState("");
+  const vis = filas.filter((a) => buscar.trim().length < 2 || `${a.action_name} ${a.actor_name} ${a.reason ?? ""}`.toLowerCase().includes(buscar.trim().toLowerCase()));
+  const pag = usePaginaLocal(vis, buscar, 15);
+  return (
+    <DataTable rowKey={(a) => `${a.occurred_at}|${a.action}`} rows={pag.filas} pagination={pag.props} empty={buscar ? "Nada con esa búsqueda." : "La consola no ha hecho cambios sobre esta empresa."}
+      search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar acción, persona o motivo…" }}
+      columns={[
+        { key: "occurred_at", header: "Fecha y hora", render: (a) => fechaHora(a.occurred_at) },
+        { key: "actor_name", header: "Usuario", render: (a) => a.actor_name },
+        { key: "action_name", header: "Acción", cardTitle: true, render: (a) => <span className="font-semibold text-ink">{a.action_name}</span> },
+        { key: "reason", header: "Motivo", render: (a) => a.reason ?? <span className="text-muted">—</span> },
+      ]} />
+  );
+}
+
+/** «Lo que hizo el soporte (bitácora del cliente)»: cada entrada, consulta, cambio y exportación en esta empresa. */
+function BitacoraSoporte({ tenant }: { tenant: string }) {
+  const [f, setF] = useState({ kind: "", search: "" });
+  const pag = usePagina(JSON.stringify(f), 15);
+  const [datos, setDatos] = useState<{ data: AccionSoporte[]; current_page: number; last_page: number; per_page: number; total: number } | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const q = new URLSearchParams({ tenant, ...(f.kind ? { kind: f.kind } : {}), ...(f.search ? { search: f.search } : {}) });
+    const t = setTimeout(() => apiConsola<typeof datos>(`/accesos/bitacora?${q}&${pag.qs}`).then((r) => { setDatos(r); setError(""); }).catch((e) => setError(mensajeDe(e))), f.search ? 300 : 0);
+    return () => clearTimeout(t);
+  }, [tenant, f, pag.qs]);
+  return (
+    <section className="grid gap-2">
+      <h2 className="font-display text-[15px] font-bold text-ink">Lo que hizo el soporte (bitácora del cliente)</h2>
+      <DataTable rowKey={(e) => e.id} rows={datos?.data ?? []} loading={!datos && !error} error={error} pagination={pag.props(datos)}
+        empty={f.kind || f.search ? "Nada con estos filtros." : "El soporte no hizo nada en esta empresa todavía."}
+        search={{ value: f.search, onChange: (v) => setF({ ...f, search: v }), placeholder: "Buscar soporte o lo que consultó…" }}
+        toolbar={<FiltroSelect etiqueta="Acción" todos="todas" ancho={190} value={f.kind} onChange={(v) => setF({ ...f, kind: v })}
+          options={Object.entries(ACCIONES_SOPORTE).map(([value, label]) => ({ value, label }))} />}
+        columns={[
+          { key: "at", header: "Fecha y hora", render: (e) => fechaHora(e.at) },
+          { key: "actor_name", header: "Soporte", cardTitle: true, render: (e) => e.actor_name },
+          { key: "kind", header: "Acción", render: (e) => <Badge tone={e.kind === "DENIED" ? "bad" : e.kind === "WRITE" || e.kind === "EXPORT" ? "warn" : "neutral"}>{ACCIONES_SOPORTE[e.kind] ?? e.kind}</Badge> },
+          { key: "que", header: "Qué", render: (e) => <span className="font-mono text-[12px] break-all">{e.path ? `${e.method} ${e.path}` : e.detail ?? "—"}</span> },
+          { key: "ip", header: "IP", hideOnMobile: true, render: (e) => <span className="font-mono text-[12px]">{e.ip ?? "—"}</span> },
+          { key: "ticket", header: "Acceso", hideOnMobile: true, render: (e) => e.ticket_number ?? "—" },
+        ]} />
+    </section>
+  );
+}
+
 function FichaEmpresa() {
   const id = useSearchParams().get("id");
   const yo = useUsuarioConsola();
   const [f, setF] = useState<Ficha | null>(null);
   const [error, setError] = useState("");
   const router = useRouter();
-  const [tab, setTab] = useState<Pestana>("resumen");
+  const [tab, setTab] = useState<Pestana>("suscripcion");
   const [pedir, setPedir] = useState(false);
   const cargar = () => { if (id) apiConsola<Ficha>(`/empresas/${id}`).then(setF).catch((e) => setError(mensajeDe(e))); };
 
@@ -105,9 +157,20 @@ function FichaEmpresa() {
         </button>
       </div>
 
+      {s && ["READ_ONLY", "SUSPENDED"].includes(s.status) && (
+        <Alert tone="warn" title="Lo que ve el cliente">
+          <span className="grid gap-1 text-center">
+            <strong>{s.status === "READ_ONLY" ? "Tu cuenta está en modo solo lectura" : "Tu cuenta está suspendida"}</strong>
+            <span>{f.name}: {s.historial.find((e) => e.event === "STATUS_CHANGED" && e.to_status === s.status)?.reason ?? "(sin motivo)"}</span>
+            <span className="text-[12.5px] text-muted">soporte@gestioncarnica.com · +51 1 640 2200</span>
+          </span>
+        </Alert>
+      )}
+
       <Tabs value={tab} onChange={setTab} tabs={[
-        { key: "resumen", label: "Resumen" }, { key: "salud", label: "Salud" }, { key: "comprobantes", label: "Comprobantes del SaaS" }, { key: "tickets", label: "Tickets" },
-        { key: "incidentes", label: "Incidentes" }, { key: "accesos", label: "Accesos de soporte" },
+        { key: "suscripcion", label: "Suscripción" }, { key: "uso", label: "Uso" }, { key: "salud", label: "Salud" }, { key: "comprobantes", label: "Comprobantes del SaaS" },
+        { key: "tickets", label: "Tickets", count: f.tickets_abiertos || undefined }, { key: "incidentes", label: "Incidentes" }, { key: "accesos", label: "Accesos de soporte" },
+        { key: "acciones", label: "Acciones de la consola" },
       ]} />
 
       {tab === "salud" && f.salud && (
@@ -184,19 +247,25 @@ function FichaEmpresa() {
         )}</Lista>
       )}
       {tab === "accesos" && (
+        <div className="grid gap-5">
         <Lista<Acceso> ruta={`/accesos?tenant=${f.id}&per_page=100`}>{(filas, err) => (
           <DataTable rows={filas ?? []} loading={!filas && !err} error={err} empty="La consola no ha pedido accesos a esta empresa." onRowClick={(a) => router.push(`/consola/accesos?acceso=${a.id}`)} columns={[
             { key: "reason", header: "Motivo", cardTitle: true, render: (a) => <div><p className="text-ink">{a.reason}</p><p className="text-[12px] text-muted">{a.platform_user_name}{a.ticket_number ? ` · ${a.ticket_number}` : ""}</p></div> },
             { key: "level_name", header: "Nivel" },
+            { key: "modules", header: "Módulos", hideOnMobile: true, render: (a) => (a.modules.length ? a.modules.join(", ") : "Todos") },
+            { key: "can_export", header: "Exportar", hideOnMobile: true, render: (a) => (a.can_export ? "Sí" : "No") },
             { key: "status", header: "Estado", render: (a) => <StatusBadge status={a.status} labels={ESTADOS_ACCESO} /> },
             { key: "expires_at", header: "Vence", hideOnMobile: true, render: (a) => (a.expires_at ? fechaHora(a.expires_at) : "—") },
             { key: "created_at", header: "Pedido", hideOnMobile: true, render: (a) => fechaHora(a.created_at) },
           ]} />
         )}</Lista>
+        <BitacoraSoporte tenant={f.id} />
+        </div>
       )}
+      {tab === "acciones" && <AccionesConsola filas={f.acciones_consola} />}
       {pedir && <PedirAcceso empresa={f.id} onClose={() => setPedir(false)} onPedido={() => { setPedir(false); cargar(); setTab("accesos"); }} />}
 
-      {tab === "resumen" && <>
+      {tab === "suscripcion" && <>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Tarjeta titulo="Datos de la empresa">
@@ -229,16 +298,23 @@ function FichaEmpresa() {
           )}
         </Tarjeta></div>
       </div>
+      </>}
 
-      <Tarjeta titulo="Uso de los límites del plan">
-        <div className="grid gap-4 sm:grid-cols-3">
-          {f.uso.map((u) => (
+      {tab === "uso" && <>
+      <Tarjeta titulo="Uso por límite del plan">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {(f.limites?.length ? f.limites : f.uso).map((u) => (
             <div key={u.clave} className="grid gap-1.5">
-              <p className="text-[12.5px] text-muted">{u.nombre} activos</p>
+              <p className="text-[12.5px] text-muted">{u.nombre}{"tipo" in u && u.tipo === "SOFT" ? " · solo avisa" : ""}</p>
               <BarraUso uso={u} />
             </div>
           ))}
         </div>
+        {f.volumen && (
+          <p className="mt-4 text-[12.5px] text-muted">
+            Volumen del mes: {f.volumen.pedidos_mes.toLocaleString("es-PE")} pedidos procesados · {f.volumen.mensajes_mes.toLocaleString("es-PE")} mensajes enviados · medido en vivo
+          </p>
+        )}
       </Tarjeta>
 
       <Tarjeta titulo="Módulos encendidos" extra={<span className="text-[12.5px] text-muted">{f.modulos_encendidos.length}</span>}>
@@ -251,7 +327,9 @@ function FichaEmpresa() {
           ))}
         </div>
       </Tarjeta>
+      </>}
 
+      {tab === "suscripcion" && <>
       <div className="grid gap-5 lg:grid-cols-2">
         <Tarjeta titulo="Historial de la suscripción">
           {s?.historial.length ? (
@@ -267,19 +345,6 @@ function FichaEmpresa() {
           ) : <p className="text-[13.5px] text-muted">Sin movimientos.</p>}
         </Tarjeta>
 
-        <Tarjeta titulo="Acciones de la consola sobre la empresa">
-          {f.acciones_consola.length ? (
-            <ol className="grid gap-3">
-              {f.acciones_consola.map((a, i) => (
-                <li key={i} className="border-l-2 border-line pl-3">
-                  <p className="text-[13.5px] font-semibold text-ink">{a.action_name}</p>
-                  {a.reason && <p className="text-[13px] text-muted">{a.reason}</p>}
-                  <p className="text-[12px] text-muted">{fechaHora(a.occurred_at)} · {a.actor_name}</p>
-                </li>
-              ))}
-            </ol>
-          ) : <p className="text-[13.5px] text-muted">La consola no ha hecho cambios sobre esta empresa.</p>}
-        </Tarjeta>
       </div>
       </>}
     </div>

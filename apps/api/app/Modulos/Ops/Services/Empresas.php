@@ -109,9 +109,31 @@ final class Empresas
             ] : null,
             'modulos_encendidos' => collect(DB::select('SELECT module_code, phase, sus_source FROM platform_tenant_modules() WHERE tenant_id = ? AND enabled ORDER BY phase, module_code', [$id]))
                 ->map(fn ($m) => (array) $m + ['name' => $nombresModulo[$m->module_code] ?? $m->module_code])->values(),
+            // Uso por límite del plan (los 9 de SUS) y el volumen del mes, leídos dentro de la empresa (RLS).
+            ...self::usoDeLaEmpresa($id),
             'acciones_consola' => DB::table('platform_audit_log')->where('target_tenant_id', $id)->orderByDesc('occurred_at')->limit(50)
                 ->get(['action', 'actor_name', 'reason', 'occurred_at'])->map(fn ($a) => (array) $a + ['action_name' => Plataforma::ACCIONES[$a->action] ?? $a->action]),
         ];
+    }
+
+    /** OPS-03 «Uso»: los límites del plan con su uso y el volumen del mes (pedidos procesados y mensajes enviados). */
+    public static function usoDeLaEmpresa(string $tenant): array
+    {
+        $previo = TenantContext::tenant();
+        TenantContext::set(TenantContext::find($tenant));
+        try {
+            $mes = now('America/Lima')->startOfMonth()->utc();
+
+            return [
+                'limites' => \App\Modulos\Sus\Services\Suscripcion::medir(),
+                'volumen' => [
+                    'pedidos_mes' => (int) \App\Modulos\Sus\Services\Suscripcion::usado('orders_month'),
+                    'mensajes_mes' => DB::table('messages')->where('direction', 'OUT')->where('sent_at', '>=', $mes)->count(),
+                ],
+            ];
+        } finally {
+            $previo ? TenantContext::set($previo) : TenantContext::platform();
+        }
     }
 
     /** Opciones del formulario de alta: planes activos con sus límites y módulos, rubros y días de prueba. */

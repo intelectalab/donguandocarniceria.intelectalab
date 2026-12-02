@@ -107,7 +107,7 @@ function FormIncidente({ lista, actual, onClose, onListo }: { lista: Lista; actu
   const [empresas, setEmpresas] = useState<{ id: string; short: string }[]>([]);
   const [f, setF] = useState({
     title: actual?.title ?? "", severity: actual?.severity ?? "SEV3", component_code: actual?.component_code ?? "", affects_all: actual?.affects_all ?? true,
-    tenants: actual?.empresas.map((e) => e.id) ?? [] as string[], message: "",
+    tenants: actual?.empresas.map((e) => e.id) ?? [] as string[], message: "", public_message: "",
   });
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [guardando, setGuardando] = useState(false);
@@ -154,6 +154,9 @@ function FormIncidente({ lista, actual, onClose, onListo }: { lista: Lista; actu
             </div>
           </Field>
         )}
+        {!actual && <Field label="Mensaje público" required error={errores.public_message} hint="Lo que leen las empresas afectadas al avisarles. Al menos 10 caracteres.">
+          <Textarea rows={3} maxLength={2000} value={f.public_message} onChange={(e) => setF({ ...f, public_message: e.target.value })} />
+        </Field>}
         {!actual && <Field label="Primera nota (interna)"><Textarea rows={2} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} /></Field>}
       </form>
     </Modal>
@@ -202,6 +205,13 @@ function DetalleIncidente({ id, lista, onClose, onCambio }: { id: string; lista:
       {!i ? <p className="text-muted">Cargando…</p> : (
         <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
           <div className="grid content-start gap-5">
+            {abierto && puede && (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-3.5">
+                <Button variant="primary" icon={Megaphone} loading={enviando} disabled={Boolean(i.customers_notified_at)}
+                  onClick={() => enviar("avisar", {}, "Aviso publicado a las empresas afectadas")}>Avisar a los clientes afectados</Button>
+                <span className="text-[12.5px] text-muted">{i.customers_notified_at ? `Avisados el ${fechaHora(i.customers_notified_at)}.` : "Publica el anuncio con el mensaje público y les avisa en la campana."}</span>
+              </div>
+            )}
             {abierto && puede && (
               <form className="grid gap-3 rounded-xl border border-line p-3.5" onSubmit={async (e) => {
                 e.preventDefault();
@@ -262,7 +272,7 @@ function DetalleIncidente({ id, lista, onClose, onCambio }: { id: string; lista:
               <div><dt className="text-muted">Afecta a</dt><dd className="text-ink">{i.affects_all ? "Todas las empresas" : i.empresas.map((e) => e.short).join(", ") || "Ninguna elegida"}</dd></div>
               <div><dt className="text-muted">Abierto por</dt><dd className="text-ink">{i.created_by_name}</dd></div>
             </dl>
-            {i.public_message && <Alert tone="info" title="Último mensaje público">{i.public_message}</Alert>}
+            {i.public_message && <Alert tone="info" title="Mensaje público">{i.public_message}</Alert>}
             <div className="grid gap-1">
               <p className="font-semibold text-ink">Tickets vinculados ({i.tickets.length})</p>
               {i.tickets.length === 0 ? <p className="text-muted">Se vinculan desde la bandeja de tickets.</p>

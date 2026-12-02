@@ -871,8 +871,11 @@ class OpsTest extends TestCase
         $gerente = $this->ingresar(self::DG, 'rquispe@donguando.pe');
         $dg = $this->dg();
 
+        // El mensaje público es obligatorio al abrir el incidente (como el prototipo).
+        $this->consola($ing)->postJson('/api/v1/consola/incidentes', ['title' => 'Boletas sin respuesta del OSE', 'severity' => 'SEV1', 'component_code' => 'OSE',
+            'affects_all' => false, 'tenants' => [$dg]])->assertStatus(422)->assertJsonValidationErrors('public_message');
         $i = $this->consola($ing)->postJson('/api/v1/consola/incidentes', ['title' => 'Boletas sin respuesta del OSE', 'severity' => 'SEV1', 'component_code' => 'OSE',
-            'affects_all' => false, 'tenants' => [$dg]])->assertCreated()->json();
+            'affects_all' => false, 'tenants' => [$dg], 'public_message' => 'Las boletas tardan en enviarse a la SUNAT.'])->assertCreated()->json();
         $this->assertSame(['INC-', 'PENDIENTE'], [substr($i['number'], 0, 4), $i['aviso']['estado']]);
 
         // A los 10 minutos se publica el mensaje: a tiempo (30 min), anuncio y aviso solo a la empresa afectada.
@@ -912,7 +915,7 @@ class OpsTest extends TestCase
 
         // Un SEV2 abierto sin aviso pasado el plazo cuenta como fuera de plazo.
         $this->consola($ing)->postJson('/api/v1/consola/incidentes', ['title' => 'Pagos lentos', 'severity' => 'SEV2', 'component_code' => 'PAYMENTS',
-            'affects_all' => true, 'started_at' => now()->subMinutes(31)->toIso8601String()])->assertCreated();
+            'affects_all' => true, 'started_at' => now()->subMinutes(31)->toIso8601String(), 'public_message' => 'Los pagos con tarjeta tardan más de lo normal.'])->assertCreated();
         $c = $this->consola($ing)->getJson('/api/v1/consola/incidentes')->json('cifras');
         $this->assertSame([1, 1], [$c['abiertos'], $c['fuera_de_plazo']]);
         unset($norte);
@@ -1640,5 +1643,41 @@ class OpsTest extends TestCase
         $this->assertDatabaseHas('platform_audit_log', ['action' => 'ONB_REMINDER_SENT', 'target_tenant_id' => $dg['tenant_id']]);
         $campana = $this->desde(self::DG, $this->ingresar(self::DG, 'rquispe@donguando.pe'))->getJson('/api/v1/me/notifications')->json('data');
         $this->assertContains('Tienes pasos pendientes en tu alta', array_column($campana, 'title'));
+    }
+
+    public function test_avisar_a_los_afectados_ficha_con_uso_y_metricas_con_volumen(): void
+    {
+        [$admin] = $this->admin();
+        [, $ing] = $this->cuenta($admin, 'iris.ingenieria@intelectalab.com', 'ENGINEER');
+        [, $lectura] = $this->cuenta($admin, 'eva.lectura@intelectalab.com', 'READ_ONLY');
+        $dg = $this->dg();
+        $gerente = $this->ingresar(self::DG, 'rquispe@donguando.pe');
+
+        // OPS-08 «Avisar a los clientes afectados»: también en SEV3; una sola vez; solo quien maneja incidentes.
+        $i = $this->consola($ing)->postJson('/api/v1/consola/incidentes', ['title' => 'Catálogo lento', 'severity' => 'SEV3', 'component_code' => 'OSE',
+            'affects_all' => false, 'tenants' => [$dg], 'public_message' => 'El catálogo carga lento; los pedidos se registran bien.'])->assertCreated()->json();
+        $this->consola($lectura)->postJson("/api/v1/consola/incidentes/{$i['id']}/avisar")->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');
+        $this->consola($ing)->postJson("/api/v1/consola/incidentes/{$i['id']}/avisar")->assertOk();
+        $avisos = $this->desde(self::DG, $gerente)->getJson('/api/v1/me/notifications')->json('data');
+        $this->assertContains('Incidente en GestionCarnica: Catálogo lento', array_column($avisos, 'title'));
+        $this->assertSame('El catálogo carga lento; los pedidos se registran bien.', $this->desde(self::DG, $gerente)->getJson('/api/v1/anuncios')->json('data.0.body'));
+        $this->assertDatabaseHas('platform_audit_log', ['action' => 'INCIDENT_NOTIFIED', 'entity_id' => $i['id']]);
+        $this->consola($ing)->postJson("/api/v1/consola/incidentes/{$i['id']}/avisar")->assertStatus(422)->assertJsonPath('code', 'RN-OPS-08');
+
+        // OPS-03: los 9 límites del plan y el volumen del mes; lo que hizo el soporte en esa empresa.
+        $f = $this->consola($lectura)->getJson("/api/v1/consola/empresas/{$dg}")->assertOk();
+        $this->assertCount(9, $f->json('limites'));
+        $this->assertIsInt($f->json('volumen.pedidos_mes'));
+        $this->assertIsInt($f->json('volumen.mensajes_mes'));
+        $this->consola($lectura)->getJson('/api/v1/consola/accesos/bitacora')->assertStatus(422)->assertJsonValidationErrors('tenant');
+        $this->assertSame(0, $this->consola($lectura)->getJson("/api/v1/consola/accesos/bitacora?tenant={$dg}")->assertOk()->json('total'));
+
+        // OPS-10: volumen por empresa del mes y los valores de cada indicador congelado.
+        $t = $this->consola($admin)->getJson('/api/v1/consola/metricas')->assertOk();
+        $this->assertNotNull(collect($t->json('volumen'))->firstWhere('tenant_id', $dg));
+        $this->consola($admin)->postJson('/api/v1/consola/metricas/congelar', ['period' => now()->subMonth()->format('Y-m'), 'reason' => 'Recalcular para revisar los valores'])->assertCreated();
+        $c = $this->consola($admin)->getJson('/api/v1/consola/metricas')->json('corridas.0');
+        $this->assertSame('KPI-OPS-01', $c['valores'][0]['codigo']);
+        $this->assertArrayNotHasKey('data', $c);
     }
 }

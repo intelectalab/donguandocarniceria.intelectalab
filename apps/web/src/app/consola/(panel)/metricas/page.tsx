@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Clock, Gauge, Headset, Lock, Rocket, Timer, TrendingUp } from "lucide-react";
-import { Alert, Badge, Button, Cifra, PageHeader, Select, confirmAction, toast } from "@/components/ui";
+import { Alert, Badge, Button, Cifra, DataTable, FiltroSelect, PageHeader, Select, confirmAction, toast } from "@/components/ui";
+import { usePaginaLocal } from "@/lib/paginas";
 import { useUsuarioConsola } from "@/components/consola/sesion";
 import { mensajeDe } from "@/lib/api";
 import { apiConsola } from "@/lib/consola";
@@ -17,7 +18,63 @@ type Mes = {
   tickets?: number; facturado?: number; cobrado?: number; clientes_inicio?: number; mrr_inicio?: number;
   mrr_nuevo?: number; mrr_expansion?: number; mrr_contraccion?: number; mrr_cancelado?: number;
 };
-type Datos = { meses: Mes[]; corridas: { period: string; run_no: number; reason: string | null; created_by_name: string; created_at: string }[] };
+type Corrida = { period: string; run_no: number; reason: string | null; created_by_name: string; created_at: string; valores: { codigo: string; nombre: string; valor: number | null }[] };
+type Volumen = { tenant_id: string; empresa: string; pedidos: number; mensajes: number; usuarios: number };
+type Datos = { meses: Mes[]; corridas: Corrida[]; volumen: Volumen[] };
+
+/** «Volumen de la plataforma (mes en curso)»: pedidos procesados, mensajes enviados y usuarios activos por empresa. */
+function VolumenPorEmpresa({ filas }: { filas: Volumen[] }) {
+  const [buscar, setBuscar] = useState("");
+  const vis = filas.filter((v) => buscar.trim().length < 2 || v.empresa.toLowerCase().includes(buscar.trim().toLowerCase()));
+  const pag = usePaginaLocal(vis, buscar, 10);
+  const total = (k: "pedidos" | "mensajes" | "usuarios") => filas.reduce((a, v) => a + v[k], 0);
+  return (
+    <section className="grid gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-[14px] font-semibold text-ink">Volumen de la plataforma (mes en curso)</h2>
+        <span className="text-[12.5px] text-muted">Total: {total("pedidos").toLocaleString("es-PE")} pedidos · {total("mensajes").toLocaleString("es-PE")} mensajes · {total("usuarios").toLocaleString("es-PE")} usuarios activos</span>
+      </div>
+      <DataTable rowKey={(v) => v.tenant_id} rows={pag.filas} pagination={pag.props} empty="Sin empresas."
+        search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar empresa…" }}
+        columns={[
+          { key: "empresa", header: "Empresa", cardTitle: true, render: (v) => <span className="font-semibold text-ink">{v.empresa}</span> },
+          { key: "pedidos", header: "Pedidos procesados", align: "right", render: (v) => v.pedidos.toLocaleString("es-PE") },
+          { key: "mensajes", header: "Mensajes enviados", align: "right", render: (v) => v.mensajes.toLocaleString("es-PE") },
+          { key: "usuarios", header: "Usuarios activos", align: "right", render: (v) => v.usuarios.toLocaleString("es-PE") },
+        ]} />
+    </section>
+  );
+}
+
+/** «Métricas congeladas»: cada corrida (solo inserción) con el valor de cada indicador, como el prototipo. */
+function MetricasCongeladas({ corridas }: { corridas: Corrida[] }) {
+  const [sel, setSel] = useState(corridas[0] ? `${corridas[0].period}|${corridas[0].run_no}` : "");
+  const [buscar, setBuscar] = useState("");
+  const c = corridas.find((x) => `${x.period}|${x.run_no}` === sel) ?? corridas[0];
+  const valores = (c?.valores ?? []).filter((v) => buscar.trim().length < 2 || `${v.codigo} ${v.nombre}`.toLowerCase().includes(buscar.trim().toLowerCase()));
+  return (
+    <section className="grid gap-2">
+      <h2 className="text-[14px] font-semibold text-ink">Métricas congeladas (solo inserción)</h2>
+      {!c ? <p className="text-[13px] text-muted">Todavía no se congela ningún mes. El día 1 a las 3:00 se congela solo el mes que cerró.</p> : (
+        <>
+          <p className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+            <Badge tone="info"><Lock size={12} aria-hidden="true" /> {nombreMes(c.period)} · corrida {c.run_no}</Badge>
+            {c.created_by_name} · {fechaHora(c.created_at)}{c.reason ? ` · «${c.reason}»` : ""}
+          </p>
+          <DataTable rowKey={(v) => v.codigo} rows={valores} empty="Sin indicadores con esa búsqueda."
+            search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar indicador…" }}
+            toolbar={<FiltroSelect etiqueta="Corrida" ancho={230} value={sel} onChange={(v) => setSel(v || sel)}
+              options={corridas.map((x) => ({ value: `${x.period}|${x.run_no}`, label: `${nombreMes(x.period)} · corrida ${x.run_no}` }))} />}
+            columns={[
+              { key: "codigo", header: "Indicador", render: (v) => <span className="font-mono text-[12px]">{v.codigo}</span> },
+              { key: "nombre", header: "Nombre", cardTitle: true, render: (v) => v.nombre },
+              { key: "valor", header: "Valor", align: "right", render: (v) => (v.valor === null ? "—" : v.valor.toLocaleString("es-PE", { maximumFractionDigits: 2 })) },
+            ]} />
+        </>
+      )}
+    </section>
+  );
+}
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const nombreMes = (p: string) => `${MESES[Number(p.slice(5, 7)) - 1]} ${p.slice(0, 4)}`;
@@ -180,20 +237,9 @@ export default function Metricas() {
         </>
       )}
 
-      <section className="grid gap-2 rounded-xl border border-line bg-surface p-4 shadow-card text-[13px]">
-        <p className="font-semibold text-ink">Métricas congeladas</p>
-        {datos.corridas.length === 0 ? <p className="text-muted">Todavía no se congela ningún mes. El día 1 a las 3:00 se congela solo el mes que cerró.</p> : (
-          <ul className="grid gap-1.5">
-            {datos.corridas.map((c) => (
-              <li key={`${c.period}-${c.run_no}`} className="flex flex-wrap items-center gap-2 border-b border-line pb-1.5 last:border-0">
-                <Badge tone="info"><Lock size={12} aria-hidden="true" /> {nombreMes(c.period)} · corrida {c.run_no}</Badge>
-                <span className="text-muted">{c.created_by_name} · {fechaHora(c.created_at)}</span>
-                {c.reason && <span className="text-ink">«{c.reason}»</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <VolumenPorEmpresa filas={datos.volumen ?? []} />
+
+      <MetricasCongeladas key={datos.corridas.map((c) => `${c.period}${c.run_no}`).join()} corridas={datos.corridas} />
 
       <section className="overflow-x-auto rounded-xl border border-line bg-surface shadow-card">
         <table className="w-full min-w-[640px] text-left text-[13px]">

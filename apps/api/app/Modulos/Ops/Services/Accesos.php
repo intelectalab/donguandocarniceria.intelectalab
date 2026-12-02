@@ -209,6 +209,12 @@ final class Accesos
         ];
     }
 
+    /** OPS-03 «Lo que hizo el soporte» de una empresa, desde la consola (se lee dentro de esa empresa). */
+    public static function bitacoraConsola(string $tenant, array $f): array
+    {
+        return self::enEmpresa($tenant, fn () => self::bitacoraDeLaEmpresa($f));
+    }
+
     /** OPS-14 «Lo que hizo el soporte»: cada entrada, consulta, cambio, exportación e intento rechazado (solo inserción). */
     public static function bitacoraDeLaEmpresa(array $f): array
     {

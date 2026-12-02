@@ -59,8 +59,14 @@ class OperacionController extends Controller
     public function crearIncidente(Request $request)
     {
         return response()->json(Incidentes::crear($this->quien($request), $this->datosIncidente($request) + $request->validate([
-            'started_at' => ['nullable', 'date'], 'message' => ['nullable', 'string', 'max:2000'],
-        ])), 201);
+            'started_at' => ['nullable', 'date'], 'public_message' => ['required', 'string', 'min:10', 'max:2000'], 'message' => ['nullable', 'string', 'max:2000'],
+        ], [], ['public_message' => 'mensaje público'])), 201);
+    }
+
+    /** OPS-08 «Avisar a los clientes afectados»: anuncio y aviso a sus administradores con el mensaje público. */
+    public function avisarIncidente(Request $request, string $id)
+    {
+        return response()->json(Incidentes::avisar($id, $this->quien($request)));
     }
 
     public function editarIncidente(Request $request, string $id)
