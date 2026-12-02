@@ -27,7 +27,7 @@ class CobroController extends Controller
 
         return response()->json(Facturacion::lista($f) + [
             'corridas' => Facturacion::corridas(), 'series' => Facturacion::series(),
-            'emisor' => Facturacion::emisor(), 'tipos' => Facturacion::TIPOS, 'pagos' => Facturacion::PAGO, 'cifras' => Facturacion::cifras(),
+            'emisor' => Facturacion::emisor(), 'emisor_nombre' => \App\Modulos\Ops\Services\Consola::param('sus_issuer_name', '') ?: 'Intelectalab', 'tipos' => Facturacion::TIPOS, 'pagos' => Facturacion::PAGO, 'cifras' => Facturacion::cifras(),
             'igv' => (float) \App\Modulos\Ops\Services\Consola::param('sus_igv_rate', 0.18),
             'empresas' => \Illuminate\Support\Facades\DB::table('tenants as t')->whereExists(fn ($w) => $w->from('saas_invoices as x')->whereColumn('x.tenant_id', 't.id'))
                 ->orderBy('t.short')->get(['t.id', 't.short']),
@@ -159,5 +159,15 @@ class CobroController extends Controller
     private function quien(Request $request): array
     {
         return $request->attributes->get('consola_usuario');
+    }
+
+    public function cobro(string $id)
+    {
+        return response()->json(Pagos::ver($id));
+    }
+
+    public function reenviarAviso(Request $request, string $id)
+    {
+        return response()->json(Pagos::reenviarAviso($id, $request->attributes->get('consola_usuario')));
     }
 }

@@ -1038,6 +1038,18 @@ class OpsTest extends TestCase
         // RN-SUS-13: el aviso repetido no tiene efecto; uno sin firma válida tampoco.
         $cobros = $this->consola($admin)->getJson('/api/v1/consola/cobros?status=APPROVED')->assertOk()->json('data');
         $this->assertSame(2, $cobros[0]['attempt_no'], 'El aprobado fue el segundo intento de ese comprobante');
+
+        // SUS-13: detalle del intento y «Reenviar el mismo aviso» (no cobra dos veces); conciliación con comisión estimada.
+        $dc = $this->consola($admin)->getJson("/api/v1/consola/cobros/{$cobros[0]['id']}")->assertOk();
+        $this->assertSame(['Carnes del Norte', 'Pasarela de prueba', true, true], [$dc->json('empresa'), $dc->json('pasarela'), $dc->json('por_webhook'), $dc->json('puede_reenviar')]);
+        $this->assertNotEmpty($dc->json('avisos'));
+        $pagosAntes = DB::table('saas_payments')->count();
+        $re = $this->consola($admin)->postJson("/api/v1/consola/cobros/{$cobros[0]['id']}/reenviar-aviso")->assertOk();
+        $this->assertSame('Aviso repetido: sin efecto', $re->json('resultado'));
+        $this->assertSame([$pagosAntes, 'APPROVED'], [DB::table('saas_payments')->count(), $re->json('estado')]);
+        $dia = $this->consola($admin)->getJson('/api/v1/consola/cobros')->json('por_dia.0');
+        $this->assertEquals([round($dia['bruto'] * 0.0399, 2), false], [$dia['comision'], $dia['conciliado']]);
+        $this->assertSame(\Illuminate\Support\Carbon::parse($dia['dia'])->addDays(2)->toDateString(), $dia['fecha_abono']);
         $evento = json_encode($cobros[0]['raw_event']);
         $this->postJson('/api/v1/publico/pasarela/fake', json_decode($evento, true), ['X-Firma' => str_repeat('0', 64)])
             ->assertStatus(401)->assertJsonPath('result', 'Firma inválida: sin efecto');
@@ -1049,7 +1061,8 @@ class OpsTest extends TestCase
 
         // Cifras de la cabecera (sin depender del filtro) y los cobros por conciliar agrupados por día.
         $l = $this->consola($admin)->getJson('/api/v1/consola/cobros?status=DECLINED')->assertOk();
-        $this->assertSame([1, 1, 1, 1], [$l->json('cifras.aprobados'), $l->json('cifras.rechazados'), $l->json('cifras.por_conciliar'), $l->json('cifras.avisos_repetidos')]);
+        // Dos avisos repetidos: el reenviado desde la consola y el de la prueba de firma.
+        $this->assertSame([1, 1, 1, 2], [$l->json('cifras.aprobados'), $l->json('cifras.rechazados'), $l->json('cifras.por_conciliar'), $l->json('cifras.avisos_repetidos')]);
         $this->assertEquals($cobros[0]['amount'], $l->json('cifras.por_conciliar_monto'));
         $this->assertSame([$cobros[0]['id']], $l->json('por_dia.0.ids'));
 
@@ -1057,7 +1070,9 @@ class OpsTest extends TestCase
         $abono = $this->consola($admin)->postJson('/api/v1/consola/cobros/conciliar', ['payments' => [$cobros[0]['id']], 'reference' => 'ABONO-001',
             'settled_on' => today()->toDateString(), 'amount' => round($cobros[0]['amount'] - 10, 2)])->assertCreated();
         $this->assertEquals(10, $abono->json('fee'));
-        $this->assertSame([0, []], [$this->consola($admin)->getJson('/api/v1/consola/cobros')->json('cifras.por_conciliar'), $this->consola($admin)->getJson('/api/v1/consola/cobros')->json('por_dia')]);
+        $tras = $this->consola($admin)->getJson('/api/v1/consola/cobros')->assertOk();
+        // El día queda en la tabla como «Conciliado», sin cobros por conciliar (como el prototipo).
+        $this->assertSame([0, true, []], [$tras->json('cifras.por_conciliar'), $tras->json('por_dia.0.conciliado'), $tras->json('por_dia.0.ids')]);
         $this->consola($admin)->postJson('/api/v1/consola/cobros/conciliar', ['payments' => [$cobros[0]['id']], 'reference' => 'ABONO-002',
             'settled_on' => today()->toDateString(), 'amount' => 1])->assertStatus(422)->assertJsonPath('code', 'RN-SUS-13');
 

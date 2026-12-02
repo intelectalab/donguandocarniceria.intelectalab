@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CreditCard, FileClock, FileMinus, FilePlus2, Play, Receipt, Send, Trash2, Wallet } from "lucide-react";
+import { AlertTriangle, CreditCard, FileClock, FileMinus, FilePlus2, Play, Receipt, Send, Trash2, Wallet, Printer, FileCode } from "lucide-react";
 import { Alert, Badge, Button, Cifra, confirmAction, DataTable, Field, FiltroFecha, FiltroSelect, Input, Modal, PageHeader, Tabs, toast, useVista, VistaToggle, type Column, type Tone } from "@/components/ui";
 import { useUsuarioConsola } from "@/components/consola/sesion";
 import { erroresDe, mensajeDe } from "@/lib/api";
 import { usePagina } from "@/lib/paginas";
 import { apiConsola } from "@/lib/consola";
+import { imprimirComprobante, xmlComprobante } from "@/lib/comprobanteSaas";
 import { fecha, fechaHora, soles } from "@/lib/formato";
 
 type Comprobante = {
@@ -23,7 +24,7 @@ type Detalle = Comprobante & {
 type Corrida = { id: string; period: string; run_no: number; drafts: number; issued: number; charged: number; total: number; notes: string[]; created_by_name: string; created_at: string };
 type Serie = { code: string; doc_type_name: string; applies_to: string | null; next_number: number; ultimo: string | null; active: boolean };
 type Cifras = { borradores: number; por_cobrar: number; por_cobrar_monto: number; vencidos: number; vencido_monto: number; emitido_mes: number };
-type Datos = { data: Comprobante[]; current_page: number; last_page: number; per_page: number; total: number; corridas: Corrida[]; series: Serie[]; emisor: string | null;
+type Datos = { data: Comprobante[]; current_page: number; last_page: number; per_page: number; total: number; corridas: Corrida[]; series: Serie[]; emisor: string | null; emisor_nombre?: string;
   tipos: Record<string, string>; cifras: Cifras; igv: number; empresas: { id: string; short: string }[] };
 type Previa = { period: string; total: number; notes: string[]; emisor: string | null;
   data: { tenant_short: string; doc_type_name: string; plan: string; period_start: string; period_end: string; lineas: string[]; subtotal: number; igv: number; total: number }[] };
@@ -105,9 +106,15 @@ export default function Facturacion() {
           <Cifra titulo="Borradores" valor={String(k.borradores)} tono={k.borradores ? "warn" : undefined} icono={FileClock} detalle={k.borradores ? "Falta emitirlos" : "Ninguno pendiente"} />
         </div>
       )}
+      {puede && (
+        <section className="grid gap-2">
+          <h2 className="text-[15px] font-semibold text-ink">Corrida del mes</h2>
+          <VistaPrevia key={recarga} corriendo={corriendo} onCorrer={corrida} />
+        </section>
+      )}
       <Tabs value={tab} onChange={setTab} tabs={[
         { key: "comprobantes", label: "Comprobantes" },
-        { key: "corridas", label: "Corridas" }, { key: "series", label: "Series" },
+        { key: "corridas", label: "Corridas hechas" }, { key: "series", label: "Series" },
       ]} />
       {tab === "comprobantes" && (
         <>
@@ -128,8 +135,7 @@ export default function Facturacion() {
       )}
       {tab === "corridas" && (
         <div className="grid gap-2">
-          {puede && <VistaPrevia key={recarga} corriendo={corriendo} onCorrer={corrida} />}
-          <p className="mt-2 text-[13px] font-semibold text-ink">Corridas hechas</p>
+          <p className="text-[13px] font-semibold text-ink">Corridas hechas</p>
           {(datos?.corridas ?? []).length === 0 && <p className="text-[13px] text-muted">Todavía no hay corridas.</p>}
           {(datos?.corridas ?? []).map((r) => (
             <div key={r.id} className="grid gap-1 rounded-xl border border-line bg-surface p-3.5 text-[13px]">
@@ -168,7 +174,8 @@ export default function Facturacion() {
           )}
         </div>
       )}
-      {abierto && <DetalleComprobante key={abierto} id={abierto} puede={puede} emisor={Boolean(datos?.emisor)} onClose={() => setAbierto(null)} onCambio={cargar} />}
+      {abierto && <DetalleComprobante key={abierto} id={abierto} puede={puede} emisor={Boolean(datos?.emisor)} emisorRuc={datos?.emisor ?? null} emisorNombre={datos?.emisor_nombre ?? "Intelectalab"}
+        onClose={() => setAbierto(null)} onCambio={cargar} />}
     </div>
   );
 }
@@ -214,8 +221,11 @@ function VistaPrevia({ corriendo, onCorrer }: { corriendo: boolean; onCorrer: (p
   );
 }
 
-function DetalleComprobante({ id, puede, emisor, onClose, onCambio }: { id: string; puede: boolean; emisor: boolean; onClose: () => void; onCambio: () => void }) {
+function DetalleComprobante({ id, puede, emisor, emisorRuc, emisorNombre, onClose, onCambio }: {
+  id: string; puede: boolean; emisor: boolean; emisorRuc: string | null; emisorNombre: string; onClose: () => void; onCambio: () => void;
+}) {
   const [c, setC] = useState<Detalle | null>(null);
+  const [xml, setXml] = useState<string | null>(null);
   const [nota, setNota] = useState<{ amount: string; reason: string } | null>(null);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [enviando, setEnviando] = useState(false);
@@ -260,6 +270,16 @@ function DetalleComprobante({ id, puede, emisor, onClose, onCambio }: { id: stri
             <tbody>{c.lineas.map((l, i) => <tr key={i} className="border-t border-line"><td className="py-1.5 pr-2">{l.description}</td><td className="text-right">{soles(l.subtotal)}</td><td className="text-right">{soles(l.igv)}</td><td className="text-right">{soles(l.total)}</td></tr>)}</tbody>
             <tfoot><tr className="border-t border-line font-semibold"><td className="py-1.5">Total</td><td className="text-right">{soles(c.subtotal)}</td><td className="text-right">{soles(c.igv)}</td><td className="text-right">{soles(c.total)}</td></tr></tfoot>
           </table>
+          <div className="flex flex-wrap gap-2">
+            <Button icon={Printer} onClick={() => imprimirComprobante(c, { ruc: emisorRuc, nombre: emisorNombre })}>Descargar PDF</Button>
+            <Button icon={FileCode} onClick={() => setXml(xmlComprobante(c, emisorRuc))}>Ver XML</Button>
+          </div>
+          {xml && (
+            <div className="grid gap-1.5">
+              <p className="text-[12.5px] text-muted">Vista previa del XML (UBL 2.1) con los datos del comprobante. El XML firmado lo genera el OSE cuando se envíe; este no lleva firma.</p>
+              <pre className="max-h-[320px] overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-[11.5px] text-ink">{xml}</pre>
+            </div>
+          )}
           {c.doc_type !== "CREDIT_NOTE" && c.status === "ISSUED" && (
             <div className="flex flex-wrap gap-2"><Badge>Cobrado {soles(c.pagado)}</Badge><Badge>Notas de crédito {soles(c.acreditado)}</Badge><Badge tone={c.saldo > 0 ? "warn" : "ok"}>Saldo {soles(c.saldo)}</Badge></div>
           )}

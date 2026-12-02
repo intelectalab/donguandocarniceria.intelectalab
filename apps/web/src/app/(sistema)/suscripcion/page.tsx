@@ -11,6 +11,7 @@ import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { usePagina, type Pagina } from "@/lib/paginas";
 import { fecha, fechaHora, soles } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
+import { imprimirComprobante } from "@/lib/comprobanteSaas";
 
 type Uso = { clave: string; nombre: string; usado: number; limite: number | null; tipo?: "HARD" | "SOFT"; complementos?: number; avisos?: number[] };
 type Medio = { brand: string; last4: string; exp_month: number; exp_year: number; auto_pay: boolean; billing_email: string | null; gateway_name?: string; cliente_pasarela?: string | null; token?: string };
@@ -325,24 +326,9 @@ function DetalleComprobante({ id, puedePagar, tieneTarjeta, onClose, onPagado }:
   );
 }
 
-/** Representación impresa del comprobante en una ventana aparte (Imprimir → Guardar como PDF). */
+/** Representación impresa del comprobante (Imprimir → Guardar como PDF), la misma que usa la consola. */
 function imprimir(c: Comprobante) {
-  const esc = (t: string | null | undefined) => (t ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
-  const filas = c.lineas.map((l) => `<tr><td>${esc(l.description)}</td><td class="n">${soles(l.subtotal)}</td><td class="n">${soles(l.igv)}</td><td class="n">${soles(l.total)}</td></tr>`).join("");
-  const w = window.open("", "_blank", "width=800,height=900");
-  if (!w) return toast.error("El navegador bloqueó la ventana: permite las ventanas emergentes.");
-  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(c.number)}</title><style>
-    body{font-family:Arial,sans-serif;color:#222;margin:32px;font-size:13px} h1{font-size:18px;margin:0} .caja{border:1px solid #333;padding:10px 14px;text-align:center;float:right}
-    table{width:100%;border-collapse:collapse;margin-top:18px} th,td{border-bottom:1px solid #ccc;padding:6px;text-align:left} .n{text-align:right} .t td{font-weight:bold;border:0}
-    .muted{color:#666} @media print{button{display:none}}</style></head><body>
-    <div class="caja"><b>RUC ${esc(c.emisor?.ruc)}</b><br>${esc(c.doc_type_name).toUpperCase()} ELECTRÓNICA<br><b>${esc(c.number)}</b></div>
-    <h1>${esc(c.emisor?.nombre)}</h1><p class="muted">GestionCarnica · Intelectalab</p><br style="clear:both">
-    <p><b>Cliente:</b> ${esc(c.customer_name)}<br><b>${esc(c.customer_doc_type)}:</b> ${esc(c.customer_doc_number)}<br>${c.customer_address ? `<b>Dirección:</b> ${esc(c.customer_address)}<br>` : ""}
-    <b>Emisión:</b> ${fecha(c.issue_date)}${c.due_date ? ` · <b>Vence:</b> ${fecha(c.due_date)}` : ""}${c.original ? `<br><b>Modifica a:</b> ${esc(c.original)} · ${esc(c.reason)}` : ""}</p>
-    <table><thead><tr><th>Descripción</th><th class="n">Valor</th><th class="n">IGV</th><th class="n">Importe</th></tr></thead><tbody>${filas}</tbody>
-    <tfoot><tr class="t"><td class="n" colspan="3">Total</td><td class="n">${soles(c.total)}</td></tr></tfoot></table>
-    <p class="muted">Representación impresa. Estado ante SUNAT: ${esc(c.sunat_status_name)}.</p><button onclick="print()">Imprimir</button></body></html>`);
-  w.document.close();
+  imprimirComprobante(c, { ruc: c.emisor?.ruc, nombre: c.emisor?.nombre });
 }
 
 function MedioDePago({ medio, datos, onCambio }: { medio: Medio | null; datos: DatosComprobante; onCambio: () => void }) {

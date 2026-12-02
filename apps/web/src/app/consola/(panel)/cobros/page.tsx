@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Landmark, Repeat, Scale, XCircle } from "lucide-react";
+import { CheckCircle2, Landmark, Repeat, Scale, XCircle, RefreshCw } from "lucide-react";
 import { Badge, Button, Cifra, DataTable, Field, FiltroSelect, Input, Modal, PageHeader, Tabs, toast, type Column, type Tone } from "@/components/ui";
 import { useUsuarioConsola } from "@/components/consola/sesion";
 import { erroresDe, mensajeDe } from "@/lib/api";
@@ -15,7 +15,13 @@ type Cobro = {
   attempt_no: number;
 };
 type Cifras = { aprobados: number; aprobado: number; rechazados: number; por_conciliar: number; por_conciliar_monto: number; avisos_repetidos: number };
-type Dia = { dia: string; cobros: number; bruto: number; ids: string[] };
+type Dia = { dia: string; cobros: number; bruto: number; comision: number; comision_pct: number; abono_esperado: number; fecha_abono: string; conciliado: boolean; ids: string[] };
+type DetalleCobro = {
+  id: string; empresa: string; ruc: string | null; comprobante: string; total_comprobante: number; pasarela: string; gateway: string; referencia: string; monto: number;
+  estado: string; estado_nombre: string; origen: string; motivo: string | null; tarjeta: string | null; creado: string; confirmado: string | null; por_webhook: boolean;
+  conciliado: { abono: string; fecha: string } | null; avisos: { id: number; event_id: string; type: string; signature_ok: boolean; result: string; received_at: string }[];
+  puede_reenviar: boolean; resultado?: string;
+};
 type Evento = { id: number; gateway: string; event_id: string; type: string; signature_ok: boolean; payload: unknown; result: string; received_at: string };
 type Abono = { id: string; gateway: string; reference: string; settled_on: string; gross: number; amount: number; fee: number; created_by_name: string };
 type Datos = Pagina<Cobro> & { cifras: Cifras; por_dia: Dia[]; empresas: { id: string; short: string }[] };
@@ -34,6 +40,22 @@ export default function Cobros() {
   const [marcados, setMarcados] = useState<string[]>([]);
   const [conciliar, setConciliar] = useState<Seleccion | null>(null);
   const [crudo, setCrudo] = useState<unknown>(null);
+  const [detalle, setDetalle] = useState<DetalleCobro | null>(null);
+  const [reenviando, setReenviando] = useState(false);
+  const abrirCobro = (id: string) => apiConsola<DetalleCobro>(`/cobros/${id}`).then(setDetalle).catch((e) => toast.error(mensajeDe(e)));
+  async function reenviar(d: DetalleCobro) {
+    setReenviando(true);
+    try {
+      const r = await apiConsola<DetalleCobro>(`/cobros/${d.id}/reenviar-aviso`, { method: "POST" });
+      setDetalle(r);
+      toast.info(r.resultado?.startsWith("Aviso repetido") ? "El cobro ya estaba registrado: el aviso repetido no tuvo efecto." : r.resultado ?? "Aviso procesado");
+      cargar();
+    } catch (e) {
+      toast.error(mensajeDe(e));
+    } finally {
+      setReenviando(false);
+    }
+  }
   const [eventos, setEventos] = useState<Pagina<Evento> | null>(null);
   const [abonos, setAbonos] = useState<Pagina<Abono> | null>(null);
   const pag = usePagina(JSON.stringify(f));
@@ -94,20 +116,24 @@ export default function Cobros() {
                 options={[{ value: "0", label: "Aprobados sin conciliar" }, { value: "1", label: "Conciliados" }]} />
             </>}
             {...pag.orden} columns={columnas} rows={datos?.data ?? []} loading={!datos && !error} error={error} onRetry={cargar} empty="No hay cobros con estos filtros." pagination={pag.props(datos)}
+            onRowClick={(c) => abrirCobro(c.id)}
             selection={puede ? { selected: marcados, onChange: setMarcados, canSelect: (c) => c.status === "APPROVED" && !c.settlement_reference,
               actions: <Button size="sm" variant="primary" icon={Landmark} onClick={() => setConciliar({ ids: elegidos.map((c) => c.id), bruto: elegidos.reduce((s, c) => s + c.amount, 0) })}>Conciliar con un abono</Button> } : undefined} />
           {(datos?.por_dia.length ?? 0) > 0 && (
             <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
               <div>
                 <h2 className="text-[14.5px] font-semibold text-ink">Conciliación con el abono de la pasarela</h2>
-                <p className="text-[13px] text-muted">Los cobros aprobados que todavía no se concilian, por el día en que se cobraron. La pasarela suele abonarlos juntos; la comisión se ve al registrar el abono.</p>
+                <p className="text-[13px] text-muted">Los cobros aprobados por el día en que se cobraron. La pasarela suele abonarlos juntos {datos?.por_dia[0] ? `unos días después` : ""}: la comisión y el abono son estimados; los reales quedan al registrar el abono.</p>
               </div>
               <DataTable rows={datos?.por_dia ?? []} rowKey={(d) => d.dia} empty="" columns={[
                 { key: "dia", header: "Cobrado el", cardTitle: true, render: (d) => fecha(d.dia) },
                 { key: "cobros", header: "Cobros", align: "right", render: (d) => d.cobros },
                 { key: "bruto", header: "Bruto", align: "right", render: (d) => soles(d.bruto) },
-                { key: "estado", header: "Estado", render: () => <Badge tone="warn">Pendiente</Badge> },
-                ...(puede ? [{ key: "accion", header: "", align: "right" as const, render: (d: Dia) => (
+                { key: "comision", header: `Comisión ${String(datos?.por_dia[0]?.comision_pct ?? 3.99).replace(".", ",")} %`, align: "right", hideOnMobile: true, render: (d) => soles(d.comision) },
+                { key: "abono_esperado", header: "Abono esperado", align: "right", render: (d) => soles(d.abono_esperado) },
+                { key: "fecha_abono", header: "Fecha de abono", hideOnMobile: true, render: (d) => fecha(d.fecha_abono) },
+                { key: "estado", header: "Estado", render: (d) => d.conciliado ? <Badge tone="ok">Conciliado</Badge> : <Badge tone="warn">Pendiente</Badge> },
+                ...(puede ? [{ key: "accion", header: "", align: "right" as const, render: (d: Dia) => (d.conciliado ? null :
                   <Button size="sm" icon={Landmark} onClick={() => setConciliar({ ids: d.ids, bruto: d.bruto })}>Conciliar abono</Button>
                 ) }] : []),
               ]} />
@@ -135,6 +161,45 @@ export default function Cobros() {
       {crudo !== null && (
         <Modal open onClose={() => setCrudo(null)} title="Aviso de la pasarela" placement="center">
           <pre className="max-h-[60vh] overflow-auto rounded-lg bg-surface-2 p-3 text-[12px] text-ink">{JSON.stringify(crudo, null, 2)}</pre>
+        </Modal>
+      )}
+      {detalle && (
+        <Modal open onClose={() => setDetalle(null)} size="lg" title={`Cobro de ${detalle.comprobante}`}
+          description={<Badge tone={TONO[detalle.estado]} dot>{detalle.estado_nombre}</Badge>}>
+          <div className="grid gap-4 text-[13.5px]">
+            <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+              <div><dt className="text-muted">Empresa</dt><dd className="text-ink">{detalle.empresa}{detalle.ruc ? ` · RUC ${detalle.ruc}` : ""}</dd></div>
+              <div><dt className="text-muted">Comprobante</dt><dd className="font-mono text-ink">{detalle.comprobante} · {soles(detalle.total_comprobante)}</dd></div>
+              <div><dt className="text-muted">Pasarela</dt><dd className="text-ink">{detalle.pasarela}</dd></div>
+              <div><dt className="text-muted">Referencia</dt><dd className="font-mono text-[12.5px] text-ink">{detalle.referencia}</dd></div>
+              <div><dt className="text-muted">Monto</dt><dd className="text-ink">{soles(detalle.monto)}</dd></div>
+              <div><dt className="text-muted">Origen</dt><dd className="text-ink">{detalle.origen}</dd></div>
+              <div><dt className="text-muted">Tarjeta</dt><dd className="text-ink">{detalle.tarjeta ?? "—"}</dd></div>
+              <div><dt className="text-muted">Pedido a la pasarela</dt><dd className="text-ink">{fechaHora(detalle.creado)}</dd></div>
+              <div><dt className="text-muted">Confirmado por aviso (webhook)</dt><dd className="text-ink">{detalle.por_webhook && detalle.confirmado ? fechaHora(detalle.confirmado) : "Todavía no"}</dd></div>
+              <div><dt className="text-muted">Conciliado</dt><dd className="text-ink">{detalle.conciliado ? `${detalle.conciliado.abono} · ${fecha(detalle.conciliado.fecha)}` : "—"}</dd></div>
+              {detalle.motivo && <div className="sm:col-span-2"><dt className="text-muted">Motivo</dt><dd className="text-bad">{detalle.motivo}</dd></div>}
+            </dl>
+            <div className="grid gap-1.5">
+              <p className="font-semibold text-ink">Avisos de la pasarela</p>
+              {detalle.avisos.length === 0 ? <p className="text-[12.5px] text-muted">Todavía no llegó ningún aviso de este cobro.</p> : (
+                <ul className="grid gap-1 text-[12.5px]">
+                  {detalle.avisos.map((a) => (
+                    <li key={a.id} className="flex flex-wrap items-center gap-2">
+                      <Badge tone={a.signature_ok ? "ok" : "bad"}>{a.signature_ok ? "Firma válida" : "Firma inválida"}</Badge>
+                      <span className="text-ink">{a.result}</span><span className="text-muted">· {fechaHora(a.received_at)} · {a.event_id}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {puede && detalle.puede_reenviar && (
+              <div className="grid gap-1.5">
+                <Button icon={RefreshCw} loading={reenviando} className="justify-self-start" onClick={() => reenviar(detalle)}>Reenviar el mismo aviso</Button>
+                <p className="text-[12px] text-muted">Prueba que un aviso repetido de la pasarela no vuelve a cobrar ni cambia nada.</p>
+              </div>
+            )}
+          </div>
         </Modal>
       )}
     </div>

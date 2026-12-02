@@ -174,18 +174,74 @@ final class Pagos
             'por_conciliar' => (int) $r->por_conciliar, 'por_conciliar_monto' => round((float) $r->por_conciliar_monto, 2), 'avisos_repetidos' => $repetidos];
     }
 
+    /** Comisión de la pasarela para estimar el abono (la real queda al conciliar) y días hasta el abono (como el prototipo). */
+    public const COMISION_PCT = 3.99;
+
+    public const DIAS_ABONO = 2;
+
     /**
-     * Cobros aprobados sin conciliar agrupados por el día en que se confirmaron (hora de Lima), como la tarjeta de
-     * conciliación del prototipo. La comisión real se conoce recién con el abono, así que aquí no se estima.
+     * Cobros aprobados agrupados por el día en que se confirmaron (hora de Lima), como la tarjeta de conciliación del
+     * prototipo: bruto, comisión estimada, abono esperado y su fecha, y si ya se concilió. Los ids son los que faltan.
      */
     private static function porConciliarPorDia(): array
     {
-        return array_map(fn ($d) => ['dia' => $d->dia, 'cobros' => (int) $d->cobros, 'bruto' => round((float) $d->bruto, 2), 'ids' => json_decode($d->ids, true)],
-            DB::select(<<<'SQL'
-                SELECT (coalesce(confirmed_at, created_at) AT TIME ZONE 'America/Lima')::date AS dia, count(*) AS cobros, sum(amount) AS bruto, json_agg(id ORDER BY created_at) AS ids
-                FROM saas_payments WHERE status = 'APPROVED' AND settlement_id IS NULL
+        $pct = (float) Consola::param('sus_gateway_fee_pct', self::COMISION_PCT);
+        $dias = (int) Consola::param('sus_settlement_days', self::DIAS_ABONO);
+
+        return array_map(function ($d) use ($pct, $dias) {
+            $bruto = round((float) $d->bruto, 2);
+            $comision = round($bruto * $pct / 100, 2);
+
+            return ['dia' => $d->dia, 'cobros' => (int) $d->cobros, 'bruto' => $bruto, 'comision' => $comision, 'comision_pct' => $pct,
+                'abono_esperado' => round($bruto - $comision, 2), 'fecha_abono' => \Illuminate\Support\Carbon::parse($d->dia)->addDays($dias)->toDateString(),
+                'conciliado' => (int) $d->pendientes === 0, 'ids' => json_decode($d->ids, true) ?: []];
+        }, DB::select(<<<'SQL'
+                SELECT (coalesce(confirmed_at, created_at) AT TIME ZONE 'America/Lima')::date AS dia, count(*) AS cobros, sum(amount) AS bruto,
+                       count(*) FILTER (WHERE settlement_id IS NULL) AS pendientes,
+                       coalesce(json_agg(id ORDER BY created_at) FILTER (WHERE settlement_id IS NULL), '[]') AS ids
+                FROM saas_payments WHERE status = 'APPROVED'
                 GROUP BY 1 ORDER BY 1 DESC LIMIT 31
                 SQL));
+    }
+
+    /** SUS-13: detalle de un intento de cobro con la empresa, el comprobante, la pasarela y los avisos que llegaron de él. */
+    public static function ver(string $id): array
+    {
+        $p = DB::table('saas_payments as p')->join('tenants as t', 't.id', '=', 'p.tenant_id')->join('saas_invoices as f', 'f.id', '=', 'p.invoice_id')
+            ->leftJoin('saas_payment_methods as m', 'm.id', '=', 'p.payment_method_id')->leftJoin('saas_settlements as s', 's.id', '=', 'p.settlement_id')
+            ->where('p.id', $id)->first(['p.*', 't.short as tenant_short', 't.ruc', 'f.number as invoice_number', 'f.total as invoice_total', 'm.brand', 'm.last4',
+                's.reference as settlement_reference', 's.settled_on'])
+            ?? abort(response()->json(['message' => 'No encontrado.', 'code' => 'NOT_FOUND'], 404));
+        $avisos = DB::table('saas_gateway_events')->where('gateway', $p->gateway)->whereRaw("payload->'data'->>'charge' = ?", [$p->gateway_ref])
+            ->orderBy('received_at')->get(['id', 'event_id', 'type', 'signature_ok', 'result', 'received_at']);
+
+        return [
+            'id' => $p->id, 'empresa' => $p->tenant_short, 'ruc' => $p->ruc, 'comprobante' => $p->invoice_number, 'total_comprobante' => (float) $p->invoice_total,
+            'pasarela' => ['FAKE' => 'Pasarela de prueba', 'MERCADOPAGO' => 'Mercado Pago'][$p->gateway] ?? $p->gateway, 'gateway' => $p->gateway,
+            'referencia' => $p->gateway_ref, 'monto' => (float) $p->amount, 'estado' => $p->status, 'estado_nombre' => self::ESTADOS[$p->status],
+            'origen' => self::ORIGENES[$p->origin] ?? $p->origin, 'motivo' => $p->error, 'tarjeta' => $p->brand ? "{$p->brand} ···· {$p->last4}" : null,
+            'creado' => $p->created_at, 'confirmado' => $p->confirmed_at, 'por_webhook' => (bool) $p->raw_event,
+            'conciliado' => $p->settlement_reference ? ['abono' => $p->settlement_reference, 'fecha' => $p->settled_on] : null,
+            'avisos' => $avisos, 'puede_reenviar' => $p->gateway === 'FAKE' && (bool) $p->raw_event,
+        ];
+    }
+
+    /**
+     * SUS-13 «Reenviar el mismo aviso» (pasarela de prueba): vuelve a procesar el aviso ya recibido, firmado igual. Debe
+     * quedar «Aviso repetido: sin efecto» y no cobrar dos veces (RN-SUS-13).
+     */
+    public static function reenviarAviso(string $id, array $quien): array
+    {
+        Consola::exigir($quien, 'billing.manage');
+        $p = DB::table('saas_payments')->where('id', $id)->first() ?? abort(response()->json(['message' => 'No encontrado.', 'code' => 'NOT_FOUND'], 404));
+        if ($p->gateway !== 'FAKE' || ! $p->raw_event) {
+            RuleError::fail('RN-SUS-13', 'Solo se reenvía el aviso de un cobro confirmado con la pasarela de prueba.');
+        }
+        $cuerpo = json_encode(json_decode($p->raw_event, true));
+        $resultado = self::recibirEvento('FAKE', $cuerpo, Pasarelas\PasarelaFake::firmar($cuerpo));
+        Consola::bitacora('GATEWAY_EVENT_RESENT', $quien, ['entity' => 'saas_payments', 'entity_id' => $id, 'reason' => $resultado]);
+
+        return ['resultado' => $resultado] + self::ver($id);
     }
 
     public static function eventos(): array
