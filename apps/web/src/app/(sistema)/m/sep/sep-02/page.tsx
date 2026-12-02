@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import {
   Alert,
@@ -19,7 +19,10 @@ import {
   toast,
 } from "@/modulos/sep/ui";
 import { api, ApiError } from "@/modulos/sep/ui";
-import { ProyectoSep, guardarIdSepActivo } from "@/modulos/sep/comun";
+import { PasosSep, ProyectoSep, guardarIdSepActivo } from "@/modulos/sep/comun";
+
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"];
+const ESTADOS_BLOQUEADOS = ["APPROVED", "EXECUTING", "COMPLETED", "FAILED", "CANCELLED"];
 
 type MarcaDestinoSep = {
   id: string;
@@ -63,6 +66,7 @@ type OpcionesSeparacionSep = {
   brands: MarcaDestinoSep[];
   companies: EmpresaDestinoSep[];
   dest_types: Record<string, string>;
+  cortes: { fechas: string[]; periodos: Record<string, Record<string, string>> };
 };
 
 type FormularioSeparacionSep = {
@@ -100,8 +104,14 @@ function fechaSiguiente(fecha: string): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-export default function Sep02NuevaSeparacion() {
+export default function Sep02() {
+  return <Suspense><Sep02NuevaSeparacion /></Suspense>;
+}
+
+function Sep02NuevaSeparacion() {
   const router = useRouter();
+  const editarId = useSearchParams().get("id");
+  const [editando, setEditando] = useState<ProyectoSep | null>(null);
   const [opciones, setOpciones] = useState<OpcionesSeparacionSep | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -134,7 +144,9 @@ export default function Sep02NuevaSeparacion() {
     dest_system_name: form.dest_type === "OTHER_SYSTEM" ? form.dest_system_name : null,
     dest_ruc: form.dest_type === "OTHER_RUC" ? null : form.dest_ruc,
     cutoff_date: form.cutoff_date,
+    separation_id: editarId,
   }), [
+    editarId,
     form.brand_id,
     form.cutoff_date,
     form.dest_company_id,
@@ -153,13 +165,14 @@ export default function Sep02NuevaSeparacion() {
       .then((res) => {
         if (!vigente) return;
         setOpciones(res);
+        if (editarId) return;
         const marca = res.brands.find((brand) => brand.status !== "SEPARATED") ?? res.brands[0];
         const empresaDestino = res.companies.find((company) => company.id !== marca?.company_id);
         setForm((actual) => ({
           ...actual,
           brand_id: actual.brand_id || marca?.id || "",
           dest_company_id: actual.dest_company_id || empresaDestino?.id || "",
-          cutoff_date: actual.cutoff_date || fechaCorteAnterior(),
+          cutoff_date: actual.cutoff_date || res.cortes?.fechas.find((f) => f <= fechaCorteAnterior()) || fechaCorteAnterior(),
         }));
       })
       .catch((error) => {
@@ -171,7 +184,29 @@ export default function Sep02NuevaSeparacion() {
     return () => {
       vigente = false;
     };
-  }, []);
+  }, [editarId]);
+
+  // Editar (SEP-02 con ?id=): trae la separación y llena el formulario. La marca y la simulación no cambian.
+  useEffect(() => {
+    if (!editarId) return;
+    let vigente = true;
+    api.get<{ separation: ProyectoSep }>(`/sep/proyectos/${editarId}`).then((res) => {
+      if (!vigente) return;
+      const s = res.separation;
+      setEditando(s);
+      setForm({
+        brand_id: s.brand_id, dest_type: s.dest_type, dest_company_id: s.dest_company_id ?? "", new_company_ruc: "", new_company_name: "",
+        dest_tenant_name: s.dest_tenant_name ?? "", dest_system_name: s.dest_system_name ?? "", dest_legal_name: s.dest_legal_name ?? "", dest_ruc: s.dest_ruc ?? "",
+        cutoff_date: s.cutoff_date, receivables_policy: s.receivables_policy, simulation: s.simulation, notes: s.notes ?? "",
+      });
+    }).catch((error) => {
+      if (vigente) toast.error(error instanceof ApiError ? error.message : "No se pudo cargar la separación.");
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [editarId]);
+  const bloqueada = Boolean(editando && ESTADOS_BLOQUEADOS.includes(editando.status));
 
   useEffect(() => {
     if (!previewPayload.brand_id || !previewPayload.cutoff_date) return;
@@ -213,6 +248,16 @@ export default function Sep02NuevaSeparacion() {
       ? form.dest_tenant_name || "Indica la empresa en la plataforma"
       : form.dest_system_name || "Indica el sistema externo";
   const corteValido = esFinDeMes(form.cutoff_date);
+  // Fines de mes con el estado del período de la empresa de origen (RN-SEP-01).
+  const empresaOrigen = editando?.origin_company_id ?? marca?.company_id ?? "";
+  const opcionesCorte = (opciones?.cortes?.fechas ?? []).map((f) => {
+    const [y, m, d] = f.split("-");
+    const estado = opciones?.cortes.periodos[empresaOrigen]?.[`${y}-${m}`];
+    return { value: f, label: `${d}/${m}/${y} · ${MESES[Number(m) - 1]} ${y} (${estado === "CLOSED" ? "cerrado" : estado === "CLOSING" ? "en cierre" : estado ? "abierto" : "sin período"})` };
+  });
+  if (form.cutoff_date && !opcionesCorte.some((o) => o.value === form.cutoff_date)) {
+    opcionesCorte.push({ value: form.cutoff_date, label: `${form.cutoff_date.split("-").reverse().join("/")} (fecha actual)` });
+  }
   const destinoValido = form.dest_type === "OTHER_RUC"
     ? Boolean(
       (form.dest_company_id && form.dest_company_id !== marca?.company_id)
@@ -252,6 +297,28 @@ export default function Sep02NuevaSeparacion() {
     }));
   }
 
+  async function guardarCambios() {
+    if (!editando) return;
+    setSaving(true);
+    try {
+      const res = await api.put<{ separation: ProyectoSep }>(`/sep/proyectos/${editando.id}`, {
+        dest_type: form.dest_type,
+        dest_company_id: form.dest_type === "OTHER_RUC" ? form.dest_company_id || null : null,
+        dest_tenant_name: form.dest_type === "OTHER_TENANT" ? form.dest_tenant_name || null : null,
+        dest_system_name: form.dest_type === "OTHER_SYSTEM" ? form.dest_system_name || null : null,
+        dest_legal_name: form.dest_type === "OTHER_RUC" ? null : form.dest_legal_name || null,
+        dest_ruc: form.dest_type === "OTHER_RUC" ? null : form.dest_ruc || null,
+        cutoff_date: form.cutoff_date, receivables_policy: form.receivables_policy, notes: form.notes || null,
+      });
+      toast.ok(`Cambios guardados en ${res.separation.number}: vuelve a validar.`);
+      router.push(`/m/sep/sep-03?id=${res.separation.id}`);
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : "No se pudieron guardar los cambios.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function crearProyecto() {
     setSaving(true);
     try {
@@ -279,7 +346,8 @@ export default function Sep02NuevaSeparacion() {
   return (
     <div className="space-y-4">
       <PageHeader
-        description="Elige la marca, el destino y la fecha de corte. La separación conserva el historial y prepara las decisiones para validar antes de ejecutar."
+        description={editando ? `Destino y corte de ${editando.number}. Al guardar, la separación vuelve a borrador y se validan otra vez sus elementos.`
+          : "Elige la marca, el destino y la fecha de corte. La separación conserva el historial y prepara las decisiones para validar antes de ejecutar."}
         actions={
           <Link
             href="/m/sep/sep-01"
@@ -290,25 +358,31 @@ export default function Sep02NuevaSeparacion() {
         }
       />
 
+      {editando && <PasosSep id={editando.id} actual="sep-02" />}
+      {bloqueada && editando && (
+        <Alert tone="warn" title="Ya no se edita">
+          {editando.number} está {editando.status_name.toLowerCase()}: su destino, su alcance y su fecha de corte ya no cambian.
+        </Alert>
+      )}
       <Alert tone="info" title="Fecha de corte">
         Debe ser el último día de un mes. Para aprobar una separación real, el período contable correspondiente también debe estar cerrado.
       </Alert>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
         <Card>
-          <CardHeader title="Datos de la nueva separación" subtitle="Completa el destino y las condiciones del corte" />
+          <CardHeader title={editando ? `Destino y corte · ${editando.number}` : "Datos de la nueva separación"} subtitle="Completa el destino y las condiciones del corte" />
           <CardBody className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Marca">
-                <Select value={form.brand_id} disabled={loading} onChange={(event) => cambiarMarca(event.target.value)}>
+                <Select value={form.brand_id} disabled={loading || Boolean(editando)} onChange={(event) => cambiarMarca(event.target.value)}>
                   <option value="">Selecciona una marca</option>
-                  {(opciones?.brands ?? []).filter((item) => item.status !== "SEPARATED").map((item) => (
+                  {(opciones?.brands ?? []).filter((item) => item.status !== "SEPARATED" || item.id === form.brand_id).map((item) => (
                     <option key={item.id} value={item.id}>{item.name} · {item.company_name}</option>
                   ))}
                 </Select>
               </Field>
               <Field label="Destino">
-                <Select value={form.dest_type} onChange={(event) => cambiarDestino(event.target.value)}>
+                <Select value={form.dest_type} disabled={bloqueada} onChange={(event) => cambiarDestino(event.target.value)}>
                   {Object.entries(opciones?.dest_types ?? {}).map(([value, label]) => (
                     <option key={value} value={value}>{label}</option>
                   ))}
@@ -320,6 +394,7 @@ export default function Sep02NuevaSeparacion() {
                   <Field label="Empresa destino existente">
                     <Select
                       value={form.dest_company_id}
+                    disabled={bloqueada}
                       onChange={(event) => setForm({
                         ...form,
                         dest_company_id: event.target.value,
@@ -335,7 +410,7 @@ export default function Sep02NuevaSeparacion() {
                       ))}
                     </Select>
                   </Field>
-                  <Field label="O crea la empresa destino · RUC">
+                  {!editando && <Field label="O crea la empresa destino · RUC">
                     <Input
                       inputMode="numeric"
                       maxLength={11}
@@ -347,8 +422,8 @@ export default function Sep02NuevaSeparacion() {
                       })}
                       placeholder="RUC de 11 dígitos"
                     />
-                  </Field>
-                  <Field label="Razón social de la nueva empresa">
+                  </Field>}
+                  {!editando && <Field label="Razón social de la nueva empresa">
                     <Input
                       maxLength={80}
                       value={form.new_company_name}
@@ -359,16 +434,17 @@ export default function Sep02NuevaSeparacion() {
                       })}
                       placeholder="Razón social"
                     />
-                  </Field>
-                  <p className="sm:col-span-2 -mt-2 text-[12px] text-muted">
+                  </Field>}
+                  {!editando && <p className="sm:col-span-2 -mt-2 text-[12px] text-muted">
                     Al completar estos datos se registrará la empresa en preparación y se usará como destino.
-                  </p>
+                  </p>}
                 </>
               )}
               {form.dest_type === "OTHER_TENANT" && (
                 <Field label="Empresa en la plataforma">
                   <Input
                     value={form.dest_tenant_name}
+                    disabled={bloqueada}
                     onChange={(event) => setForm({ ...form, dest_tenant_name: event.target.value })}
                     placeholder="Nombre de la empresa receptora"
                   />
@@ -378,6 +454,7 @@ export default function Sep02NuevaSeparacion() {
                 <Field label="Sistema externo">
                   <Input
                     value={form.dest_system_name}
+                    disabled={bloqueada}
                     onChange={(event) => setForm({ ...form, dest_system_name: event.target.value })}
                     placeholder="Nombre del sistema externo"
                   />
@@ -388,6 +465,7 @@ export default function Sep02NuevaSeparacion() {
                   <Field label="Razón social receptora">
                     <Input
                       value={form.dest_legal_name}
+                    disabled={bloqueada}
                       onChange={(event) => setForm({ ...form, dest_legal_name: event.target.value })}
                       placeholder="Razón social del destino"
                     />
@@ -395,6 +473,7 @@ export default function Sep02NuevaSeparacion() {
                   <Field label="RUC receptor (opcional)">
                     <Input
                       value={form.dest_ruc}
+                    disabled={bloqueada}
                       onChange={(event) => setForm({ ...form, dest_ruc: event.target.value })}
                       placeholder="RUC de 11 dígitos"
                     />
@@ -403,15 +482,14 @@ export default function Sep02NuevaSeparacion() {
               )}
 
               <Field label="Fecha de corte (último día del mes)">
-                <Input
-                  type="date"
-                  value={form.cutoff_date}
-                  onChange={(event) => setForm({ ...form, cutoff_date: event.target.value })}
-                />
+                <Select value={form.cutoff_date} disabled={bloqueada} onChange={(event) => setForm({ ...form, cutoff_date: event.target.value })}>
+                  {opcionesCorte.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </Select>
               </Field>
               <Field label="Cuentas por cobrar anteriores al corte">
                 <Select
                   value={form.receivables_policy}
+                  disabled={bloqueada}
                   onChange={(event) => setForm({ ...form, receivables_policy: event.target.value as FormularioSeparacionSep["receivables_policy"] })}
                 >
                   <option value="KEEP_ORIGIN">Cobrar en la empresa origen</option>
@@ -421,12 +499,15 @@ export default function Sep02NuevaSeparacion() {
             </div>
             <Checkbox
               checked={form.simulation}
+              disabled={Boolean(editando)}
               onChange={(checked) => setForm({ ...form, simulation: checked })}
-              label="Simulación: revisar el alcance sin modificar datos operativos"
+              label={editando ? "Simulación (se decide al crear la separación)" : "Simulación: revisar el alcance sin modificar datos operativos"}
             />
             <Field label="Notas">
               <Textarea
                 rows={3}
+                maxLength={1000}
+                disabled={bloqueada}
                 value={form.notes}
                 onChange={(event) => setForm({ ...form, notes: event.target.value })}
                 placeholder="Motivo o información relevante para la separación"
@@ -442,13 +523,19 @@ export default function Sep02NuevaSeparacion() {
               <p className="text-[13px] text-bad">Desactiva la simulación para registrar una empresa destino.</p>
             )}
             <div className="flex justify-end">
-              <Button
-                variant="primary"
-                onClick={crearProyecto}
-                disabled={loading || saving || !form.brand_id || !destinoValido || !corteValido}
-              >
-                <CheckCircle2 size={14} /> {saving ? "Creando…" : "Crear separación"}
-              </Button>
+              {editando ? (
+                <Button variant="primary" onClick={guardarCambios} disabled={saving || bloqueada || !destinoValido || !corteValido}>
+                  <CheckCircle2 size={14} /> {saving ? "Guardando…" : "Guardar cambios"}
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  onClick={crearProyecto}
+                  disabled={loading || saving || !form.brand_id || !destinoValido || !corteValido}
+                >
+                  <CheckCircle2 size={14} /> {saving ? "Creando…" : "Crear separación"}
+                </Button>
+              )}
             </div>
           </CardBody>
         </Card>

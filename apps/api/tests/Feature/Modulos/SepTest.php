@@ -713,4 +713,26 @@ class SepTest extends TestCase
             'action' => 'MOVE',
         ])->assertStatus(422)->assertJsonPath('code', 'RN-SEP-07');
     }
+
+    public function test_editar_destino_y_corte_y_fechas_de_corte(): void
+    {
+        $tok = $this->ingresar(self::DG, 'lccahuana@donguando.pe');
+        $l = $this->desde(self::DG, $tok)->getJson('/api/v1/sep/proyectos')->assertOk();
+        // SEP-02: 14 fines de mes, el más reciente primero, y el estado del período por empresa.
+        $fechas = $l->json('cortes.fechas');
+        $this->assertCount(14, $fechas);
+        $this->assertTrue($fechas[0] > $fechas[13]);
+        $this->assertSame(\Illuminate\Support\Carbon::parse($fechas[0])->endOfMonth()->toDateString(), $fechas[0]);
+
+        $sep = collect($l->json('separations'))->firstWhere('status', 'DRAFT');
+        $this->assertNotNull($sep);
+        $ruta = "/api/v1/sep/proyectos/{$sep['id']}";
+        // Se validan los datos; la fecha de corte es fin de mes; la simulación no cambia al editar.
+        $this->desde(self::DG, $tok)->putJson($ruta, ['dest_type' => 'OTRO'])->assertStatus(422)->assertJsonValidationErrors('dest_type');
+        $this->desde(self::DG, $tok)->putJson($ruta, ['cutoff_date' => '2026-08-30'])->assertStatus(422)->assertJsonPath('code', 'RN-SEP-01');
+        $r = $this->desde(self::DG, $tok)->putJson($ruta, ['notes' => 'Revisado con contabilidad', 'simulation' => ! $sep['simulation']])->assertOk();
+        $this->assertSame(['Revisado con contabilidad', (bool) $sep['simulation']], [$r->json('separation.notes'), (bool) $r->json('separation.simulation')]);
+        // Sin permiso de preparar, no edita.
+        $this->desde(self::DG, $this->ingresar(self::DG, 'jsalas@donguando.pe'))->putJson($ruta, ['notes' => 'x'])->assertForbidden();
+    }
 }

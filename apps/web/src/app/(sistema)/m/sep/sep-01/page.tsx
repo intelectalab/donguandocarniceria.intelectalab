@@ -360,7 +360,7 @@ export default function Sep01Proyectos() {
                 Abrir asistente <ArrowRight size={14} />
               </Link>
               <Link
-                href={`/m/sep/sep-12?brand=${detalle.brand_id}`}
+                href={`/m/sep/sep-12?brand_id=${detalle.brand_id}`}
                 onClick={() => guardarIdSepActivo(detalle.id)}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] font-medium hover:bg-surface-alt"
               >

@@ -1,8 +1,9 @@
 ﻿"use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { Badge, Select } from "@/modulos/sep/ui";
 import { api } from "@/modulos/sep/ui";
 
@@ -371,6 +372,38 @@ export function BadgeItemSep({ status }: { status: string }) {
   return <Badge tone={cfg.tone}>{cfg.label}</Badge>;
 }
 
+/** Los diez pasos del asistente de separación (como el prototipo). */
+export const PASOS_SEP: [string, string][] = [
+  ["sep-02", "Destino y corte"], ["sep-03", "Validaciones"], ["sep-04", "Catálogo y series"], ["sep-05", "Stock"], ["sep-06", "Clientes y pedidos"],
+  ["sep-07", "Canales"], ["sep-08", "Usuarios y locales"], ["sep-09", "Aprobación"], ["sep-10", "Exportación"], ["sep-11", "Acta"],
+];
+
+/** Barra de pasos del asistente: los anteriores hechos, el actual resaltado; cada paso abre su pantalla con la misma separación. */
+export function PasosSep({ id, actual }: { id: string; actual: string }) {
+  const i = PASOS_SEP.findIndex(([c]) => c === actual);
+  return (
+    <nav aria-label="Pasos de la separación">
+      <ol className="flex flex-wrap gap-1.5">
+        {PASOS_SEP.map(([c, nombre], n) => {
+          const estado = n < i ? "hecho" : n === i ? "actual" : "pendiente";
+          return (
+            <li key={c}>
+              <Link href={`/m/sep/${c}?id=${id}`} aria-current={estado === "actual" ? "step" : undefined}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12.5px] font-medium transition-colors ${estado === "actual"
+                  ? "border-primary bg-primary text-primary-ink" : estado === "hecho" ? "border-primary/30 bg-primary-soft text-primary hover:bg-primary/15" : "border-line bg-surface text-muted hover:text-ink"}`}>
+                <span className={`grid size-5 place-items-center rounded-full text-[11px] font-bold ${estado === "actual" ? "bg-white/25" : estado === "hecho" ? "bg-primary text-primary-ink" : "bg-surface-2"}`}>
+                  {estado === "hecho" ? <Check size={11} strokeWidth={3} aria-hidden="true" /> : n + 1}
+                </span>
+                {nombre}
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
 export function BarraProyectoSep({
   data,
   onSelect,
@@ -378,9 +411,13 @@ export function BarraProyectoSep({
   data: DetalleSep | null;
   onSelect: (id: string) => void;
 }) {
+  const ruta = usePathname();
   if (!data) return null;
   const s = data.separation;
+  const actual = ruta.split("/").pop() ?? "";
   return (
+    <div className="grid gap-3">
+    {PASOS_SEP.some(([c]) => c === actual) && <PasosSep id={s.id} actual={actual} />}
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-card">
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/m/sep/sep-01" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline">
@@ -414,6 +451,7 @@ export function BarraProyectoSep({
           ))}
         </Select>
       </div>
+    </div>
     </div>
   );
 }

@@ -33,7 +33,20 @@ class SeparacionController extends Controller
 
     public function update(Request $r, string $id)
     {
-        return response()->json(Separacion::actualizar($id, $r->all(), $r->user()));
+        // SEP-02 editar: solo destino, corte, política de cuentas por cobrar y notas. La marca y la simulación no cambian.
+        $d = $r->validate([
+            'dest_type' => ['sometimes', 'in:'.implode(',', array_keys(Separacion::DESTINOS))],
+            'dest_company_id' => ['nullable', 'uuid'],
+            'dest_tenant_name' => ['nullable', 'string', 'max:200'],
+            'dest_system_name' => ['nullable', 'string', 'max:200'],
+            'dest_legal_name' => ['nullable', 'string', 'max:200'],
+            'dest_ruc' => ['nullable', 'string', 'size:11'],
+            'cutoff_date' => ['sometimes', 'date_format:Y-m-d'],
+            'receivables_policy' => ['sometimes', 'in:KEEP_ORIGIN,ASSIGN'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ], [], ['dest_type' => 'destino', 'cutoff_date' => 'fecha de corte', 'dest_ruc' => 'RUC del destino', 'notes' => 'notas']);
+
+        return response()->json(Separacion::actualizar($id, $d, $r->user()));
     }
 
     public function cancelar(Request $r, string $id)

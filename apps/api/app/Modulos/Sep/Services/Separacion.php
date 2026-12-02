@@ -126,6 +126,27 @@ final class Separacion
         return substr($fecha, 0, 7).'-01';
     }
 
+    /**
+     * SEP-02: los últimos días de mes elegibles como corte (de 12 meses atrás al mes siguiente, el más reciente primero)
+     * y el estado del período contable de cada empresa en esos meses (RN-SEP-01: debe estar cerrado para aprobar).
+     *
+     * @return array{fechas: string[], periodos: array<string, array<string, string>>}
+     */
+    public static function cortes(): array
+    {
+        $inicio = CarbonImmutable::now('America/Lima')->startOfMonth()->subMonths(12);
+        $fechas = [];
+        for ($i = 0; $i < 14; $i++) {
+            $fechas[] = $inicio->addMonths($i)->endOfMonth()->toDateString();
+        }
+        $periodos = [];
+        foreach (DB::table('accounting_periods')->whereBetween('period', [$inicio->toDateString(), $inicio->addMonths(13)->toDateString()])->get(['company_id', 'period', 'status']) as $p) {
+            $periodos[$p->company_id][substr((string) $p->period, 0, 7)] = $p->status;
+        }
+
+        return ['fechas' => array_reverse($fechas), 'periodos' => $periodos];
+    }
+
     public static function periodoCerrado(string $companyId, string $fecha): bool
     {
         return DB::table('accounting_periods')
@@ -442,6 +463,7 @@ final class Separacion
             'dest_types' => self::DESTINOS,
             'statuses' => self::ESTADOS,
             'kpis' => self::kpis(),
+            'cortes' => self::cortes(),
         ]);
     }
 
@@ -500,6 +522,8 @@ final class Separacion
             ->where('brand_id', $brand->id)
             ->where('simulation', false)
             ->whereIn('status', self::ESTADOS_VIVOS)
+            // Al editar (SEP-02), la propia separación no cuenta como «otra viva».
+            ->when(isset($d['separation_id']) && \Illuminate\Support\Str::isUuid((string) $d['separation_id']), fn ($q) => $q->where('id', '!=', $d['separation_id']))
             ->value('number');
 
         $openOrders = DB::table('sales_orders')
@@ -1158,7 +1182,7 @@ final class Separacion
         DB::transaction(function () use ($s, $dest, $corte, $pol, $d, $rebuild, $u) {
             DB::table('brand_separations')->where('id', $s->id)->update(array_merge($dest, [
                 'cutoff_date' => $corte,
-                'simulation' => array_key_exists('simulation', $d) ? (bool) $d['simulation'] : (bool) $s->simulation,
+                'simulation' => (bool) $s->simulation,
                 'receivables_policy' => $pol,
                 'notes' => array_key_exists('notes', $d) ? trim((string) $d['notes']) : $s->notes,
                 'status' => 'DRAFT',
