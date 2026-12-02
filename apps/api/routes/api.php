@@ -42,6 +42,7 @@ Route::prefix('v1/publico')->group(function () {
     // ONB-01: registro de una empresa desde la página (código al correo y alta en prueba al verificarlo).
     Route::post('/registro', [RegistroController::class, 'registrar'])->middleware('throttle:5,1');
     Route::post('/registro/verificar', [RegistroController::class, 'verificar'])->middleware('throttle:10,1');
+    Route::get('/ruc/{ruc}', [RegistroController::class, 'consultarRuc'])->middleware('throttle:20,1,publico-ruc')->where('ruc', '[0-9]{11}');
     // CLI-07: el cliente abre su enlace de ubicación (de un solo uso) y marca su pin. La empresa sale del enlace.
     Route::get('/ubicacion/{token}', [EnlaceController::class, 'publico'])->middleware('throttle:30,1')->where('token', '[A-Za-z0-9]{32}');
     Route::post('/ubicacion/{token}', [EnlaceController::class, 'completar'])->middleware('throttle:10,1')->where('token', '[A-Za-z0-9]{32}');
@@ -126,6 +127,8 @@ Route::prefix('v1/consola')->group(function () {
         Route::post('/catalogos/importar', [PlataformaController::class, 'importarCatalogo'])->middleware('throttle:10,1');
         // ONB-16 Registros y altas, y pedidos de demo de la página
         Route::get('/registros', [RegistroController::class, 'lista']);
+        Route::get('/registros/altas', [RegistroController::class, 'altas']);
+        Route::post('/registros/altas/{tenant}/recordar', [RegistroController::class, 'recordar'])->middleware('throttle:20,1,consola-onb-recordar')->whereUuid('tenant');
         Route::post('/registros/{id}/rechazar', [RegistroController::class, 'rechazar'])->whereUuid('id');
         Route::get('/demos', [RegistroController::class, 'demos']);
         Route::post('/demos/{id}/atender', [RegistroController::class, 'atenderDemo'])->whereUuid('id');

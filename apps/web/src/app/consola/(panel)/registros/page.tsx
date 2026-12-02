@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, CheckCircle2, Clock, MessageSquare, RotateCcw, XCircle } from "lucide-react";
+import { BellRing, CalendarClock, CheckCircle2, Clock, ListChecks, MessageSquare, RotateCcw, Timer, XCircle } from "lucide-react";
 import { Badge, Button, Cifra, confirmAction, DataTable, FiltroSelect, PageHeader, StatusBadge, Tabs, toast, type Column } from "@/components/ui";
 import { useUsuarioConsola } from "@/components/consola/sesion";
 import { mensajeDe } from "@/lib/api";
@@ -13,8 +13,15 @@ import { fechaHora } from "@/lib/formato";
 type RegistroFila = {
   id: string; ruc: string; legal_name: string; trade_name: string; business_type_name: string; plan_name: string | null; contact_name: string; email: string;
   phone: string | null; status: string; status_name: string; code_attempts: number; tenant_id: string | null; tenant_short: string | null;
-  rejected_reason: string | null; source: string | null; created_at: string; updated_at: string;
+  rejected_reason: string | null; source: string | null; origen: string; how_found: string | null; sunat_status: string | null; sunat_condition: string | null;
+  created_at: string; updated_at: string;
 };
+type Alta = {
+  run_id: string; tenant_id: string; tenant_short: string; business_type_name: string | null; plan_code: string; plan_name: string; pct: number; done: number; req: number;
+  days: number; kpi_dias: number | null; pendientes: string[]; status: string; status_name: string; started_at: string; completed_at: string | null;
+};
+const ESTADOS_ALTA: Record<string, [string, "info" | "ok" | "neutral"]> = { IN_PROGRESS: ["En proceso", "info"], COMPLETED: ["Completada", "ok"], ABANDONED: ["Abandonada", "neutral"] };
+const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 type Demo = {
   id: string; name: string; phone: string; email: string | null; business_type: string; interests: string[]; plan_code: string | null; source: string | null;
   created_at: string; attended_at: string | null; attended_by_name: string | null; attended_note: string | null;
@@ -24,7 +31,6 @@ const ESTADOS: Record<string, [string, "warn" | "ok" | "neutral" | "bad"]> = {
   PENDING: ["Por verificar", "warn"], PROVISIONED: ["Empresa creada", "ok"], EXPIRED: ["Vencido", "neutral"], REJECTED: ["Rechazado", "bad"],
 };
 const RUBROS: Record<string, string> = { CARNICERIA: "Carnicería", DISTRIBUIDORA: "Distribuidora", AVICOLA: "Avícola", GRANJA: "Granja", PLANTA: "Planta", OTRO: "Otro" };
-const origenDe = (s: string | null) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "Directo");
 
 /** Barras horizontales simples (como los gráficos del prototipo): etiqueta, barra y cantidad. */
 function Barras({ items }: { items: { label: string; value: number }[] }) {
@@ -48,29 +54,40 @@ const INTERESES: Record<string, string> = { PEDIDOS: "Pedidos", MOSTRADOR: "Most
 /** Registros desde la página pública (quién se registró con su RUC y en qué quedó) y pedidos de demo para atender. */
 export default function RegistrosYDemos() {
   const yo = useUsuarioConsola();
-  const [tab, setTab] = useState<"registros" | "demos">("registros");
+  const [tab, setTab] = useState<"altas" | "registros" | "demos">("altas");
   const [registros, setRegistros] = useState<RegistroFila[] | null>(null);
+  const [altas, setAltas] = useState<{ data: Alta[]; cifras: { en_curso: number; mediana_dias: number | null } } | null>(null);
+  const [fa, setFa] = useState({ status: "", search: "" });
+  const [buscar, setBuscar] = useState("");
   const [demos, setDemos] = useState<Demo[] | null>(null);
   const [error, setError] = useState("");
   const [f, setF] = useState({ status: "", rubro: "", origen: "" });
 
-  const cargar = () => Promise.all([apiConsola<{ data: RegistroFila[] }>("/registros"), apiConsola<{ data: Demo[] }>("/demos")])
-    .then(([r, d]) => { setRegistros(r.data); setDemos(d.data); setError(""); }).catch((e) => setError(mensajeDe(e)));
+  const cargar = () => Promise.all([apiConsola<{ data: RegistroFila[] }>("/registros"), apiConsola<{ data: Demo[] }>("/demos"),
+    apiConsola<{ data: Alta[]; cifras: { en_curso: number; mediana_dias: number | null } }>("/registros/altas")])
+    .then(([r, d, a]) => { setRegistros(r.data); setDemos(d.data); setAltas(a); setError(""); }).catch((e) => setError(mensajeDe(e)));
   useEffect(() => { cargar(); }, []);
   const porAtender = useMemo(() => (demos ?? []).filter((d) => !d.attended_at).length, [demos]);
   const porVerificar = useMemo(() => (registros ?? []).filter((r) => r.status === "PENDING").length, [registros]);
   const filtrados = useMemo(() => (registros ?? []).filter((r) => (!f.status || r.status === f.status) && (!f.rubro || r.business_type_name === f.rubro)
-    && (!f.origen || origenDe(r.source) === f.origen)), [registros, f]);
+    && (!f.origen || r.origen === f.origen)
+    && (!buscar || sinTildes(`${r.ruc} ${r.legal_name} ${r.trade_name} ${r.contact_name} ${r.email}`).includes(sinTildes(buscar)))), [registros, f, buscar]);
+  const altasFiltradas = useMemo(() => (altas?.data ?? []).filter((a) => (!fa.status || a.status === fa.status)
+    && (!fa.search || sinTildes(`${a.tenant_short} ${a.plan_name} ${a.pendientes.join(" ")}`).includes(sinTildes(fa.search)))), [altas, fa]);
+  const ordA = useOrdenLocal(altasFiltradas, {
+    tenant_short: (a) => a.tenant_short, plan_name: (a) => a.plan_name, pct: (a) => a.pct, days: (a) => a.days, status: (a) => a.status_name,
+  });
+  const pagAltas = usePaginaLocal(ordA.filas, `${JSON.stringify(fa)}|${ordA.orden.sort}`);
   const ordR = useOrdenLocal(filtrados, {
     trade_name: (r) => r.trade_name, contact_name: (r) => r.contact_name, plan_name: (r) => r.plan_name, status: (r) => r.status_name,
-    source: (r) => origenDe(r.source), rejected_reason: (r) => r.rejected_reason, created_at: (r) => r.created_at,
+    source: (r) => r.origen, rejected_reason: (r) => r.rejected_reason, created_at: (r) => r.created_at,
   });
-  const pagRegistros = usePaginaLocal(ordR.filas, `${JSON.stringify(f)}|${ordR.orden.sort}`);
+  const pagRegistros = usePaginaLocal(ordR.filas, `${JSON.stringify(f)}|${buscar}|${ordR.orden.sort}`);
   const cuenta = (st: string) => (registros ?? []).filter((r) => r.status === st).length;
   const agrupar = (clave: (r: RegistroFila) => string) => Object.entries((registros ?? []).reduce<Record<string, number>>((a, r) => { const k = clave(r); a[k] = (a[k] ?? 0) + 1; return a; }, {}))
     .map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
   const porRubro = agrupar((r) => r.business_type_name || "Sin rubro");
-  const porOrigen = agrupar((r) => origenDe(r.source));
+  const porOrigen = agrupar((r) => r.origen);
   const ordD = useOrdenLocal(demos ?? [], {
     name: (d) => d.name, business_type: (d) => RUBROS[d.business_type] ?? d.business_type, created_at: (d) => d.created_at, status: (d) => (d.attended_at ? 1 : 0),
   });
@@ -88,6 +105,38 @@ export default function RegistrosYDemos() {
       toast.error(mensajeDe(e));
     }
   }
+
+  async function recordar(a: Alta) {
+    const c = await confirmAction({ title: `¿Recordar los pasos pendientes a ${a.tenant_short}?`, confirmLabel: "Enviar recordatorio",
+      message: `Le llega un aviso en la campana a la administración y a la gerencia de la empresa con lo que le falta: ${a.pendientes.join(", ")}.` });
+    if (!c) return;
+    try {
+      const r = await apiConsola<{ avisados: number }>(`/registros/altas/${a.tenant_id}/recordar`, { method: "POST" });
+      toast.ok(`Recordatorio enviado a ${r.avisados} ${r.avisados === 1 ? "persona" : "personas"} de ${a.tenant_short}`);
+    } catch (e) {
+      toast.error(mensajeDe(e));
+    }
+  }
+
+  const colAltas: Column<Alta>[] = [
+    { key: "tenant_short", sortable: true, header: "Empresa", cardTitle: true, render: (a) => (
+      <div><Link href={`/consola/empresas/ficha?id=${a.tenant_id}`} className="font-semibold text-ink hover:underline">{a.tenant_short}</Link>
+        <p className="text-[12.5px] text-muted">{a.business_type_name ?? "Sin rubro"}</p></div>
+    ) },
+    { key: "plan_name", sortable: true, header: "Plan", hideOnMobile: true, render: (a) => a.plan_name },
+    { key: "pct", sortable: true, header: "Avance", render: (a) => (
+      <div className="grid min-w-[120px] gap-1">
+        <span className="h-2 overflow-hidden rounded-full bg-surface-2"><span className={`block h-full rounded-full ${a.pct >= 100 ? "bg-ok" : "bg-primary"}`} style={{ width: `${Math.min(100, a.pct)}%` }} /></span>
+        <span className="text-[12px] text-muted">{Math.round(a.pct)} % · {a.done}/{a.req} obligatorios</span>
+      </div>
+    ) },
+    { key: "days", sortable: true, header: "Días", align: "right", render: (a) => <span className="tabular-nums">{a.days}</span> },
+    { key: "pendientes", header: "Pendientes", hideOnMobile: true, render: (a) => a.pendientes.length
+      ? <span className="text-[12.5px]">{a.pendientes.slice(0, 3).join(", ")}{a.pendientes.length > 3 ? ` y ${a.pendientes.length - 3} más` : ""}</span> : <span className="text-muted">—</span> },
+    { key: "status", sortable: true, header: "Estado", render: (a) => <StatusBadge status={a.status} labels={ESTADOS_ALTA} /> },
+    ...(yo.puede["ticket.manage"] ? [{ key: "acciones", header: "", align: "right" as const, render: (a: Alta) => a.status === "IN_PROGRESS" && a.pendientes.length
+      ? <Button size="sm" variant="ghost" icon={BellRing} onClick={() => recordar(a)}>Recordar pasos</Button> : null }] : []),
+  ];
 
   async function atender(d: Demo, atendido: boolean) {
     let nota: string | undefined;
@@ -117,7 +166,9 @@ export default function RegistrosYDemos() {
         {r.status === "PENDING" && r.code_attempts > 0 && <span className="text-[12px] text-muted">{r.code_attempts} {r.code_attempts === 1 ? "intento fallido" : "intentos fallidos"}</span>}
       </div>
     ) },
-    { key: "source", sortable: true, header: "Origen", hideOnMobile: true, render: (r) => origenDe(r.source) },
+    { key: "source", sortable: true, header: "Origen", hideOnMobile: true, render: (r) => (
+      <div><p>{r.origen}</p>{r.sunat_status && <p className="text-[12px] text-muted">SUNAT: {r.sunat_status} · {r.sunat_condition}</p>}</div>
+    ) },
     { key: "rejected_reason", sortable: true, header: "Motivo", hideOnMobile: true, render: (r) => r.rejected_reason ?? <span className="text-muted">—</span> },
     { key: "created_at", sortable: true, header: "Registro", hideOnMobile: true, render: (r) => fechaHora(r.created_at) },
     ...(yo.puede["tenant.create"] ? [{ key: "acciones", header: "", align: "right" as const, render: (r: RegistroFila) => r.status === "PENDING"
@@ -141,13 +192,16 @@ export default function RegistrosYDemos() {
 
   return (
     <div className="grid gap-5">
-      <PageHeader description="Las empresas que se registraron desde la página pública con su RUC (y en qué quedó cada registro), y los pedidos de demo que dejaron los visitantes para coordinar por WhatsApp." />
+      <PageHeader description="Registros desde la página por estado, rubro y origen; altas en curso con su avance y días transcurridos; y los pedidos de demo para coordinar por WhatsApp." />
       {registros && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Cifra titulo="Por verificar" valor={String(cuenta("PENDING"))} tono={cuenta("PENDING") ? "warn" : undefined} icono={Clock} />
           <Cifra titulo="Empresas creadas" valor={String(cuenta("PROVISIONED"))} tono="ok" icono={CheckCircle2} destacada />
           <Cifra titulo="Rechazados" valor={String(cuenta("REJECTED"))} tono={cuenta("REJECTED") ? "bad" : undefined} icono={XCircle} />
           <Cifra titulo="Vencidos" valor={String(cuenta("EXPIRED"))} icono={CalendarClock} />
+          <Cifra titulo="Altas en curso" valor={String(altas?.cifras.en_curso ?? 0)} icono={ListChecks} />
+          <Cifra titulo="Tiempo de alta" valor={altas?.cifras.mediana_dias == null ? "—" : `${altas.cifras.mediana_dias} ${altas.cifras.mediana_dias === 1 ? "día" : "días"}`}
+            detalle="Mediana hasta el primer comprobante aceptado" icono={Timer} />
           <Cifra titulo="Demos por atender" valor={String(porAtender)} tono={porAtender ? "warn" : undefined} icono={MessageSquare} />
         </div>
       )}
@@ -158,12 +212,19 @@ export default function RegistrosYDemos() {
         </div>
       )}
       <Tabs value={tab} onChange={setTab} tabs={[
+        { key: "altas", label: "Altas", count: altas?.cifras.en_curso },
         { key: "registros", label: "Registros", count: porVerificar },
         { key: "demos", label: "Pedidos de demo", count: porAtender },
       ]} />
-      {tab === "registros" ? (
+      {tab === "altas" ? (
+        <DataTable search={{ value: fa.search, onChange: (x) => setFa({ ...fa, search: x }), placeholder: "Buscar empresa, plan o paso pendiente…" }}
+          toolbar={<FiltroSelect etiqueta="Estado" ancho={170} value={fa.status} onChange={(x) => setFa({ ...fa, status: x })}
+            options={Object.entries(ESTADOS_ALTA).map(([value, [label]]) => ({ value, label }))} />}
+          {...ordA.orden} columns={colAltas} rows={pagAltas.filas} pagination={pagAltas.props} loading={!altas && !error} error={error} onRetry={cargar}
+          empty={fa.status || fa.search ? "Ninguna alta con esos filtros." : "Todavía ninguna empresa empezó su lista de pasos."} />
+      ) : tab === "registros" ? (
         <>
-          <DataTable toolbar={<>
+          <DataTable search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar RUC, empresa, contacto o correo…" }} toolbar={<>
               <FiltroSelect etiqueta="Estado" ancho={170} value={f.status} onChange={(v) => setF({ ...f, status: v })}
                 options={Object.entries(ESTADOS).map(([value, [label]]) => ({ value, label }))} />
               <FiltroSelect etiqueta="Rubro" ancho={170} value={f.rubro} onChange={(v) => setF({ ...f, rubro: v })}
@@ -172,7 +233,7 @@ export default function RegistrosYDemos() {
                 options={porOrigen.map((x) => ({ value: x.label, label: x.label }))} />
             </>}
             {...ordR.orden} columns={colRegistros} rows={pagRegistros.filas} pagination={pagRegistros.props} loading={!registros && !error} error={error} onRetry={cargar}
-            empty={f.status || f.rubro || f.origen ? "Ningún registro con esos filtros." : "Aún nadie se registró desde la página."} />
+            empty={f.status || f.rubro || f.origen || buscar ? "Ningún registro con esos filtros." : "Aún nadie se registró desde la página."} />
         </>
       ) : (
         <DataTable {...ordD.orden} columns={colDemos} rows={pagDemos.filas} pagination={pagDemos.props} loading={!demos && !error} error={error} onRetry={cargar} empty="Aún no hay pedidos de demo." />

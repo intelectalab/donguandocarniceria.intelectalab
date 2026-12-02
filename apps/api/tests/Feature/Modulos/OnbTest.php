@@ -3,6 +3,7 @@
 namespace Tests\Feature\Modulos;
 
 use App\Modulos\Onb\Services\Registro;
+use App\Modulos\Plt\Services\Ruc;
 use App\Support\TenantContext;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Carbon;
@@ -101,5 +102,37 @@ class OnbTest extends TestCase
         $this->travel(49)->hours();
         $this->publico()->postJson('/api/v1/publico/registro/verificar', ['email' => 'rosa.medina@carnesdelnorte.pe', 'codigo' => $codigo])
             ->assertStatus(422)->assertJsonFragment(['El código venció. Vuelve a registrarte para recibir uno nuevo.']);
+    }
+
+    public function test_ruc_en_sunat_rechaza_no_habido_y_de_baja_y_guarda_como_nos_conocio(): void
+    {
+        $vienesa = Ruc::conVerificador('2061234501');
+        $noHabido = Ruc::conVerificador('2048899105');
+        $baja = Ruc::conVerificador('2052200306');
+
+        // Consulta del padrón: los conocidos traen sus datos; un RUC desconocido no inventa nada.
+        $r = $this->publico()->getJson("/api/v1/publico/ruc/{$vienesa}")->assertOk();
+        $this->assertSame([true, 'CHARCUTERÍA LA VIENESA SAC', 'ACTIVO', 'HABIDO', true],
+            [$r->json('encontrado'), $r->json('legal_name'), $r->json('status'), $r->json('condition'), $r->json('puede_registrarse')]);
+        $this->assertSame([false, true, null], [$this->publico()->getJson('/api/v1/publico/ruc/20100047218')->json('encontrado'),
+            $this->publico()->getJson('/api/v1/publico/ruc/20100047218')->json('puede_registrarse'), $this->publico()->getJson('/api/v1/publico/ruc/20100047218')->json('legal_name')]);
+        $n = $this->publico()->getJson("/api/v1/publico/ruc/{$noHabido}")->assertOk();
+        $this->assertFalse($n->json('puede_registrarse'));
+        $this->assertStringContainsString('NO HABIDO', $n->json('motivo'));
+        $this->publico()->getJson('/api/v1/publico/ruc/20100047219')->assertStatus(422)->assertJsonPath('code', 'RN-ONB-01');
+        $this->publico()->getJson('/api/v1/publico/ruc/123')->assertNotFound();
+
+        // RN-ONB-01: NO HABIDO o de baja no se registran, aunque se salten la consulta.
+        $this->publico()->postJson('/api/v1/publico/registro', $this->datos(['ruc' => $noHabido]))->assertStatus(422)->assertJsonValidationErrors('ruc');
+        $this->publico()->postJson('/api/v1/publico/registro', $this->datos(['ruc' => $baja]))->assertStatus(422)->assertJsonValidationErrors('ruc');
+        $this->publico()->postJson('/api/v1/publico/registro', $this->datos(['ruc' => $vienesa, 'how_found' => 'radio']))->assertStatus(422)->assertJsonValidationErrors('how_found');
+
+        // Se guarda cómo nos conoció y lo que respondió SUNAT.
+        $this->publico()->postJson('/api/v1/publico/registro', $this->datos(['ruc' => $vienesa, 'how_found' => 'tiktok']))->assertCreated();
+        $this->assertDatabaseHas('tenant_signups', ['ruc' => $vienesa, 'how_found' => 'tiktok', 'sunat_status' => 'ACTIVO', 'sunat_condition' => 'HABIDO']);
+        // El origen sale de lo elegido o, si no, del utm_source del enlace.
+        $this->assertSame('tiktok', Registro::origen((object) ['how_found' => 'tiktok', 'source' => '?utm_source=google']));
+        $this->assertSame('meta', Registro::origen((object) ['how_found' => null, 'source' => '?utm_source=instagram&utm_medium=cpc']));
+        $this->assertSame('directo', Registro::origen((object) ['how_found' => null, 'source' => null]));
     }
 }

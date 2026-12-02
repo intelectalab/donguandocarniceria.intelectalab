@@ -4,6 +4,8 @@ namespace App\Modulos\Onb\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modulos\Onb\Services\Registro;
+use App\Modulos\Plt\Services\Padron;
+use Illuminate\Support\Facades\DB;
 use App\Modulos\Ops\Services\Empresas;
 use App\Modulos\Plt\Http\Controllers\EmpresaController as EmpresaPlt;
 use Illuminate\Http\Request;
@@ -33,6 +35,7 @@ class RegistroController extends Controller
             'phone' => ['required', 'string', 'regex:/^\+?\d{9,15}$/'],
             'password' => ['required', 'string', 'max:200', 'confirmed'],
             'source' => ['nullable', 'string', 'max:200'],
+            'how_found' => ['nullable', Rule::in(array_keys(Registro::ORIGENES))],
             'terms' => ['accepted'],
         ], [
             'terms.accepted' => 'Acepta los términos y la política de privacidad para crear tu cuenta.',
@@ -40,10 +43,27 @@ class RegistroController extends Controller
         ], [
             'legal_name' => 'razón social', 'trade_name' => 'nombre comercial', 'business_type' => 'rubro', 'tax_regime' => 'régimen tributario',
             'fiscal_address' => 'domicilio fiscal', 'plan_code' => 'plan', 'contact_name' => 'tu nombre', 'email' => 'correo', 'phone' => 'celular',
+            'how_found' => 'cómo nos conociste',
         ]);
         $r = Registro::registrar($d, $request->ip(), $request->userAgent());
 
         return response()->json($r + ['message' => 'Te enviamos un código a tu correo.'], 201);
+    }
+
+    /** ONB-01: consulta del RUC en el padrón de SUNAT (razón social, estado, condición y domicilio fiscal). */
+    public function consultarRuc(string $ruc)
+    {
+        $r = Padron::consultar($ruc);
+        if (! $r['ok']) {
+            return response()->json(['message' => $r['error'], 'code' => 'RN-ONB-01', 'errors' => ['ruc' => [$r['error']]]], 422);
+        }
+        // Un RUC que ya es cliente no muestra sus datos: solo que ya tiene cuenta.
+        if (DB::selectOne('SELECT platform_ruc_in_use(?) AS si', [$r['ruc']])->si) {
+            return response()->json(['ok' => true, 'encontrado' => false, 'ruc' => $r['ruc'], 'puede_registrarse' => false,
+                'motivo' => 'Ese RUC ya tiene una cuenta en GestionCarnica. Si trabajas en esa empresa, pide tu acceso a su administrador.']);
+        }
+
+        return response()->json($r);
     }
 
     public function verificar(Request $request)
@@ -58,6 +78,16 @@ class RegistroController extends Controller
     public function lista()
     {
         return response()->json(['data' => Registro::lista()]);
+    }
+
+    public function altas()
+    {
+        return response()->json(Registro::altas());
+    }
+
+    public function recordar(Request $request, string $tenant)
+    {
+        return response()->json(Registro::recordarPasos($tenant, $request->attributes->get('consola_usuario')));
     }
 
     public function rechazar(Request $request, string $id)

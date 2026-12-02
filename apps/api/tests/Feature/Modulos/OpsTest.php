@@ -1617,4 +1617,28 @@ class OpsTest extends TestCase
         $this->assertSame(['READ'], array_values(array_unique(array_column($soloLecturas, 'kind'))));
         $this->desde(self::DG, $this->ingresar(self::DG, 'jsalas@donguando.pe'))->getJson('/api/v1/soporte/accesos/bitacora')->assertForbidden();
     }
+
+    public function test_altas_en_curso_con_avance_y_recordar_pasos(): void
+    {
+        [$admin] = $this->admin();
+        [, $lectura] = $this->cuenta($admin, 'eva.lectura@intelectalab.com', 'READ_ONLY');
+        // La lista de pasos de Don Guando (se crea al abrirla).
+        $this->desde(self::DG, $this->ingresar(self::DG, 'lccahuana@donguando.pe'))->getJson('/api/v1/onb/pasos')->assertOk();
+
+        $a = $this->consola($lectura)->getJson('/api/v1/consola/registros/altas')->assertOk();
+        $dg = collect($a->json('data'))->firstWhere('tenant_short', 'Don Guando');
+        $this->assertNotNull($dg, 'Cada corrida se lee dentro de su empresa');
+        $this->assertSame('IN_PROGRESS', $dg['status']);
+        $this->assertGreaterThan(0, $dg['req']);
+        $this->assertNotEmpty($dg['pendientes']);
+        $this->assertGreaterThanOrEqual(1, $a->json('cifras.en_curso'));
+
+        // Recordar pasos: soporte o administración; avisa a la administración de la empresa y queda en la bitácora.
+        $this->consola($lectura)->postJson("/api/v1/consola/registros/altas/{$dg['tenant_id']}/recordar")->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');
+        $r = $this->consola($admin)->postJson("/api/v1/consola/registros/altas/{$dg['tenant_id']}/recordar")->assertOk();
+        $this->assertGreaterThanOrEqual(1, $r->json('avisados'));
+        $this->assertDatabaseHas('platform_audit_log', ['action' => 'ONB_REMINDER_SENT', 'target_tenant_id' => $dg['tenant_id']]);
+        $campana = $this->desde(self::DG, $this->ingresar(self::DG, 'rquispe@donguando.pe'))->getJson('/api/v1/me/notifications')->json('data');
+        $this->assertContains('Tienes pasos pendientes en tu alta', array_column($campana, 'title'));
+    }
 }

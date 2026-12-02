@@ -5,6 +5,7 @@ namespace App\Modulos\Onb\Services;
 use App\Models\User;
 use App\Modulos\Ops\Services\Consola;
 use App\Modulos\Ops\Services\Empresas;
+use App\Modulos\Plt\Services\Padron;
 use App\Modulos\Plt\Services\Ruc;
 use App\Support\PasswordPolicy;
 use App\Support\RuleError;
@@ -34,6 +35,11 @@ final class Registro
 
     public const ESTADOS = ['PENDING' => 'Por verificar', 'PROVISIONED' => 'Empresa creada', 'EXPIRED' => 'Vencido', 'REJECTED' => 'Rechazado'];
 
+    /** ONB-01 «¿Cómo nos conociste?» (también el origen de los registros en ONB-16). */
+    public const ORIGENES = ['google' => 'Google', 'meta' => 'Facebook e Instagram', 'tiktok' => 'TikTok', 'referido' => 'Referido', 'directo' => 'Directo / web'];
+
+    public const ESTADOS_ALTA = ['IN_PROGRESS' => 'En proceso', 'COMPLETED' => 'Completada', 'ABANDONED' => 'Abandonada'];
+
     /** Solo para las pruebas y para revisar en local: el último código enviado. */
     public static ?string $ultimoCodigo = null;
 
@@ -47,6 +53,11 @@ final class Registro
         if (DB::selectOne('SELECT platform_ruc_in_use(?) AS si', [$ruc])->si) {
             throw ValidationException::withMessages(['ruc' => ['Ese RUC ya tiene una cuenta en GestionCarnica. Si trabajas en esa empresa, pide tu acceso a su administrador o escríbenos por WhatsApp.']]);
         }
+        // RN-ONB-01: se consulta en el padrón de SUNAT; un contribuyente de baja o NO HABIDO no se registra.
+        $sunat = Padron::consultar($ruc);
+        if (! ($sunat['puede_registrarse'] ?? false)) {
+            throw ValidationException::withMessages(['ruc' => [$sunat['motivo'] ?? $sunat['error'] ?? 'Ese RUC no se puede registrar.']]);
+        }
         $plan = DB::table('saas_plans')->where('code', $d['plan_code'])->where('status', 'ACTIVE')->first();
         if (! $plan) {
             throw ValidationException::withMessages(['plan_code' => ['Elige uno de los planes.']]);
@@ -58,7 +69,7 @@ final class Registro
         }
         self::vencerViejos();
 
-        return DB::transaction(function () use ($d, $ruc, $plan, $email, $ip, $agente) {
+        return DB::transaction(function () use ($d, $ruc, $plan, $email, $ip, $agente, $sunat) {
             $vivo = DB::table('tenant_signups')->where('ruc', $ruc)->where('status', 'PENDING')->lockForUpdate()->first();
             if ($vivo && $vivo->email !== $email) {
                 throw ValidationException::withMessages(['ruc' => ['Ya hay un registro en curso para ese RUC con otro correo. Revisa ese correo o escríbenos por WhatsApp.']]);
@@ -70,6 +81,7 @@ final class Registro
                 'phone' => $d['phone'] ?? null, 'password_hash' => Hash::make($d['password']), 'code_hash' => Hash::make($codigo),
                 'code_expires_at' => now()->addHours((int) Consola::param('onb_signup_code_hours', 48)), 'code_attempts' => 0,
                 'source' => isset($d['source']) ? mb_substr($d['source'], 0, 200) : null, 'ip' => $ip ? mb_substr($ip, 0, 45) : null,
+                'how_found' => $d['how_found'] ?? null, 'sunat_status' => $sunat['status'] ?? null, 'sunat_condition' => $sunat['condition'] ?? null,
                 'user_agent' => $agente ? mb_substr($agente, 0, 200) : null, 'updated_at' => now(),
             ];
             // Mismo RUC y mismo correo: se actualiza el registro y se manda un código nuevo (lo pidió otra vez).
@@ -159,9 +171,93 @@ final class Registro
             ->orderByRaw("s.status = 'PENDING' DESC")->orderByDesc('s.created_at')
             ->get(['s.id', 's.ruc', 's.legal_name', 's.trade_name', 's.business_type', 's.plan_code', 'p.name as plan_name', 's.contact_name', 's.email',
                 's.phone', 's.status', 's.code_attempts', 's.verified_at', 's.tenant_id', 't.short as tenant_short', 's.rejected_reason', 's.source',
-                's.created_at', 's.updated_at'])
-            ->map(fn ($r) => array_merge((array) $r, ['status_name' => self::ESTADOS[$r->status], 'business_type_name' => Empresas::RUBROS[$r->business_type] ?? $r->business_type]))
+                's.how_found', 's.sunat_status', 's.sunat_condition', 's.created_at', 's.updated_at'])
+            ->map(fn ($r) => array_merge((array) $r, ['status_name' => self::ESTADOS[$r->status], 'business_type_name' => Empresas::RUBROS[$r->business_type] ?? $r->business_type,
+                'origen' => self::ORIGENES[self::origen($r)]]))
             ->all();
+    }
+
+    /** De dónde llegó: lo que eligió en «¿Cómo nos conociste?» o, si no, el utm_source del enlace; si no, directo. */
+    public static function origen(object $r): string
+    {
+        if ($r->how_found && isset(self::ORIGENES[$r->how_found])) {
+            return $r->how_found;
+        }
+        parse_str(ltrim((string) $r->source, '?'), $q);
+        $utm = mb_strtolower((string) ($q['utm_source'] ?? ''));
+
+        return match (true) {
+            str_contains($utm, 'google') => 'google',
+            str_contains($utm, 'facebook'), str_contains($utm, 'instagram'), str_contains($utm, 'meta') => 'meta',
+            str_contains($utm, 'tiktok') => 'tiktok',
+            str_contains($utm, 'referido'), str_contains($utm, 'referral') => 'referido',
+            default => 'directo',
+        };
+    }
+
+    /**
+     * ONB-16 «Altas»: la lista de pasos de cada empresa con su avance, días, pasos pendientes y estado, y la mediana del
+     * tiempo de alta (del inicio al primer comprobante aceptado). Cada corrida se lee dentro de su empresa (RLS).
+     */
+    public static function altas(): array
+    {
+        $planes = DB::table('saas_plans')->pluck('name', 'code');
+        $filas = [];
+        foreach (DB::table('tenants')->orderBy('short')->get(['id', 'short', 'business_type']) as $t) {
+            TenantContext::set(TenantContext::find($t->id));
+            try {
+                $run = DB::table('onboarding_runs')->orderByRaw("status = 'IN_PROGRESS' DESC")->orderByDesc('started_at')->first();
+                if (! $run) {
+                    continue;
+                }
+                $pasos = Asistente::pasosDe($run->id);
+                $a = Asistente::avance($run, $pasos);
+                $pendientes = array_values(array_map(fn ($p) => $p['name'], array_filter($pasos, fn ($p) => $p['status'] === 'PENDING')));
+                $filas[] = [
+                    'run_id' => $run->id, 'tenant_id' => $t->id, 'tenant_short' => $t->short,
+                    'business_type_name' => Empresas::RUBROS[$t->business_type] ?? null, 'plan_code' => $run->plan_code, 'plan_name' => $planes[$run->plan_code] ?? $run->plan_code,
+                    'pct' => $a['pct'], 'done' => $a['done'], 'req' => $a['req'], 'days' => $a['days'], 'kpi_dias' => $a['kpi_onb_02_days'],
+                    'pendientes' => $pendientes, 'status' => $run->status, 'status_name' => self::ESTADOS_ALTA[$run->status] ?? $run->status,
+                    'started_at' => $run->started_at, 'completed_at' => $run->completed_at,
+                ];
+            } finally {
+                TenantContext::platform();
+            }
+        }
+        $dias = collect($filas)->pluck('kpi_dias')->filter(fn ($d) => $d !== null)->sort()->values();
+
+        return ['data' => $filas, 'cifras' => [
+            'en_curso' => count(array_filter($filas, fn ($f) => $f['status'] === 'IN_PROGRESS')),
+            'mediana_dias' => $dias->isEmpty() ? null : $dias[intdiv($dias->count() - 1, 2)],
+        ]];
+    }
+
+    /** ONB-16 «Recordar pasos»: aviso en la campana a la administración de la empresa con lo que le falta. */
+    public static function recordarPasos(string $tenant, array $quien): array
+    {
+        Consola::exigir($quien, 'ticket.manage');
+        $t = DB::table('tenants')->where('id', $tenant)->first(['id', 'short']) ?? abort(response()->json(['message' => 'No encontrado.', 'code' => 'NOT_FOUND'], 404));
+        TenantContext::set(TenantContext::find($t->id));
+        try {
+            $run = DB::table('onboarding_runs')->where('status', 'IN_PROGRESS')->first();
+            if (! $run) {
+                RuleError::fail('RN-ONB-03', 'La empresa no tiene un alta en curso.');
+            }
+            $pendientes = array_values(array_map(fn ($p) => $p['name'], array_filter(Asistente::pasosDe($run->id), fn ($p) => $p['status'] === 'PENDING')));
+            if (! $pendientes) {
+                RuleError::fail('RN-ONB-03', 'La empresa no tiene pasos pendientes.');
+            }
+            $ids = DB::table('user_roles')->join('roles', 'roles.id', '=', 'user_roles.role_id')->join('users', 'users.id', '=', 'user_roles.user_id')
+                ->where('users.status', 'ACTIVE')->whereIn('roles.code', ['ADMIN_SISTEMA', 'GERENTE'])->distinct()->pluck('users.id');
+            $texto = mb_substr('Te faltan: '.implode(', ', $pendientes).'.', 0, 240);
+            DB::table('notifications')->insert($ids->map(fn ($u) => ['user_id' => $u, 'module' => 'ONB', 'tone' => 'info', 'at' => now(),
+                'title' => 'Tienes pasos pendientes en tu alta', 'body' => $texto, 'ref' => json_encode(['href' => '/m/onb/onb-02'])])->all());
+        } finally {
+            TenantContext::platform();
+        }
+        Consola::bitacora('ONB_REMINDER_SENT', $quien, ['tenant' => $t->id, 'entity' => 'onboarding_runs', 'entity_id' => $run->id, 'detail' => ['pendientes' => count($pendientes)]]);
+
+        return ['avisados' => $ids->count(), 'pendientes' => $pendientes];
     }
 
     public static function rechazar(string $id, string $motivo, array $quien): void
