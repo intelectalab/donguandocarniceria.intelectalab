@@ -38,6 +38,7 @@ final class Archivos
         'sales_orders' => ['Pedido', 'number'], 'payments' => ['Cobro', 'number'], 'sales_documents' => ['Comprobante', 'full_number'],
         'employees' => ['Trabajador', 'full_name'], 'suppliers' => ['Proveedor', 'trade_name'],
         'integration_runs' => ['Corrida', 'job'], 'brand_separations' => ['Separación de marca', null], 'data_imports' => ['Importación', null],
+        'support_tickets' => ['Ticket de soporte', 'number'],
     ];
 
     public const ADJUNTABLES = ['sales_orders', 'payments', 'sales_documents', 'employees', 'suppliers'];
@@ -63,7 +64,8 @@ final class Archivos
         return max(1, (int) (Params::get('int_file_max_mb') ?? 20));
     }
 
-    public static function subir(UploadedFile $archivo, ?string $registro, ?string $registroId, string $clasificacion, User $quien): array
+    /** $autorizado: el módulo dueño ya revisó que puede adjuntar a ese registro (por ejemplo, un ticket de soporte suyo). */
+    public static function subir(UploadedFile $archivo, ?string $registro, ?string $registroId, string $clasificacion, User $quien, bool $autorizado = false): array
     {
         $nombre = mb_substr(trim(str_replace(['/', '\\', "\0"], '-', $archivo->getClientOriginalName())), 0, 255) ?: 'archivo';
         $ext = strtoupper(pathinfo($nombre, PATHINFO_EXTENSION));
@@ -85,7 +87,8 @@ final class Archivos
             RuleError::fail('RN-INT-16', 'El contenido del archivo no corresponde a un .'.strtolower($ext).'. Revisa que no esté dañado ni renombrado.');
         }
         if ($registro !== null) {
-            if (! in_array($registro, self::ADJUNTABLES, true) || ! $registroId || ! DB::table($registro)->where('id', $registroId)->exists()) {
+            if ((! $autorizado && ! in_array($registro, self::ADJUNTABLES, true)) || ! isset(self::REGISTROS[$registro]) || ! $registroId
+                || ! DB::table($registro)->where('id', $registroId)->exists()) {
                 RuleError::fail('RN-INT-16', 'El registro al que quieres adjuntar no existe.');
             }
         }

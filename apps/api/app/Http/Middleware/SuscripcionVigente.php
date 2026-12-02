@@ -29,7 +29,7 @@ class SuscripcionVigente
             return response()->json([
                 'message' => $estado === 'CANCELLED'
                     ? 'La suscripción de tu empresa está cancelada: puedes consultar y exportar tus datos, pero no registrar nada nuevo.'
-                    : 'Tu empresa está en solo lectura por un pago pendiente: puedes consultar y exportar, pero no registrar nada nuevo.',
+                    : 'Tu empresa está en solo lectura: puedes consultar y exportar, pero no registrar nada nuevo. El motivo está en el aviso de tu suscripción.',
                 'code' => 'RN-SUS-07',
             ], 402);
         }

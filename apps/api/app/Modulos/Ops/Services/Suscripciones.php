@@ -2,6 +2,7 @@
 
 namespace App\Modulos\Ops\Services;
 
+use App\Support\Paginas;
 use App\Support\RuleError;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,12 @@ final class Suscripciones
     ];
 
     /** Qué ve la empresa en cada estado (para la confirmación de la consola). */
+    /** OPS-04: tipo de motivo del cambio de estado (queda en el evento y en la bitácora). */
+    public const CATEGORIAS_MOTIVO = ['PAYMENT' => 'Pago / mora', 'PROHIBITED_USE' => 'Uso prohibido', 'CUSTOMER_REQUEST' => 'Pedido del cliente', 'OTHER' => 'Otro'];
+
+    /** Roles de la empresa que reciben el aviso del cambio de estado. */
+    private const ROLES_AVISO = ['ADMIN_SISTEMA', 'GERENTE'];
+
     public const EFECTO = [
         'TRIAL' => 'Opera normal mientras dura la prueba.',
         'ACTIVE' => 'Opera normal.',
@@ -135,15 +142,23 @@ final class Suscripciones
             'historial' => DB::table('subscription_events')->where('subscription_id', $id)->orderByDesc('occurred_at')
                 ->get(['event', 'from_status', 'to_status', 'reason', 'actor_name', 'actor_type', 'occurred_at', 'detail']),
             'efectos' => self::EFECTO,
+            // OPS-04: días de mora (desde el vencimiento del comprobante impago más antiguo) y a cuántos se avisará.
+            'dias_mora' => ($v = DB::table('saas_invoices')->where('tenant_id', $s->tenant_id)->where('status', 'ISSUED')->where('doc_type', '!=', 'CREDIT_NOTE')
+                ->where('payment_status', 'UNPAID')->min('due_date')) ? max(0, (int) Carbon::parse($v)->diffInDays(now('America/Lima')->startOfDay(), false)) : 0,
+            'admins_a_avisar' => self::enEmpresa($s->tenant_id, fn () => self::adminsDeLaEmpresa()->count()),
+            'categorias_motivo' => self::CATEGORIAS_MOTIVO,
         ];
     }
 
     /** Cambio de estado con motivo (SUS-11 y OPS-04). */
-    public static function cambiarEstado(string $id, string $nuevo, string $motivo, array $quien): array
+    public static function cambiarEstado(string $id, string $nuevo, string $motivo, array $quien, ?string $categoria = null): array
     {
         Consola::exigir($quien, 'tenant.status');
+        if ($categoria !== null && ! isset(self::CATEGORIAS_MOTIVO[$categoria])) {
+            RuleError::fail('RN-OPS-07', 'Tipo de motivo no válido.');
+        }
 
-        return DB::transaction(function () use ($id, $nuevo, $motivo, $quien) {
+        $r = DB::transaction(function () use ($id, $nuevo, $motivo, $quien, $categoria) {
             $s = DB::table('subscriptions')->where('id', $id)->lockForUpdate()->first();
             if (! $s) {
                 abort(response()->json(['message' => 'No encontrado.', 'code' => 'NOT_FOUND'], 404));
@@ -157,12 +172,77 @@ final class Suscripciones
             ]);
             // El acceso de la empresa: solo la suspensión lo corta del todo.
             DB::select('SELECT platform_set_tenant_status(?, ?, ?)', [$s->tenant_id, $nuevo === 'SUSPENDED' ? 'SUSPENDED' : 'ACTIVE', $quien['id']]);
-            self::evento($s, 'STATUS_CHANGED', $motivo, $quien, ['from' => $s->status, 'to' => $nuevo]);
+            self::evento($s, 'STATUS_CHANGED', $motivo, $quien, ['from' => $s->status, 'to' => $nuevo, 'category' => $categoria]);
             Consola::bitacora($nuevo === 'SUSPENDED' ? 'TENANT_SUSPENDED' : ($s->status === 'SUSPENDED' ? 'TENANT_REACTIVATED' : 'SUBSCRIPTION_STATUS'), $quien,
-                ['tenant' => $s->tenant_id, 'entity' => 'subscriptions', 'entity_id' => $id, 'reason' => $motivo, 'detail' => ['from' => $s->status, 'to' => $nuevo]]);
+                ['tenant' => $s->tenant_id, 'entity' => 'subscriptions', 'entity_id' => $id, 'reason' => $motivo,
+                    'detail' => ['from' => $s->status, 'to' => $nuevo, 'category' => $categoria]]);
 
-            return self::detalle($id);
+            return ['tenant' => $s->tenant_id, 'from' => $s->status];
         });
+        // RN-OPS-07: aviso en la campana a quienes administran la empresa, con el motivo y lo que cambia para ellos.
+        if (in_array($nuevo, ['READ_ONLY', 'SUSPENDED', 'CANCELLED'], true) || ($nuevo === 'ACTIVE' && in_array($r['from'], ['READ_ONLY', 'SUSPENDED'], true))) {
+            $titulo = ['READ_ONLY' => 'Tu cuenta GestionCarnica está en solo lectura', 'SUSPENDED' => 'Tu cuenta GestionCarnica fue suspendida',
+                'ACTIVE' => 'Tu cuenta GestionCarnica fue reactivada', 'CANCELLED' => 'Tu suscripción a GestionCarnica fue cancelada'][$nuevo];
+            self::enEmpresa($r['tenant'], function () use ($titulo, $motivo, $nuevo) {
+                $filas = self::adminsDeLaEmpresa()->map(fn ($u) => ['user_id' => $u, 'module' => 'SUS', 'tone' => $nuevo === 'ACTIVE' ? 'ok' : 'bad', 'at' => now(),
+                    'title' => $titulo, 'body' => mb_substr(rtrim($motivo, '. ').'. '.self::EFECTO[$nuevo], 0, 240), 'ref' => json_encode(['href' => '/suscripcion'])])->all();
+                if ($filas) {
+                    DB::table('notifications')->insert($filas);
+                }
+            });
+        }
+
+        return self::detalle($id);
+    }
+
+    /**
+     * OPS-04 «Cambios de estado de todas las empresas»: quién cambió qué, cuándo y por qué, con buscador y filtros.
+     */
+    public static function cambiosDeEstado(array $f): array
+    {
+        $q = DB::table('subscription_events as e')->join('tenants as t', 't.id', '=', 'e.tenant_id')->where('e.event', 'STATUS_CHANGED')
+            ->select('e.id', 'e.tenant_id', 't.short as tenant_short', 'e.from_status', 'e.to_status', 'e.reason', 'e.actor_type', 'e.actor_name', 'e.detail', 'e.occurred_at');
+        foreach (['tenant' => 'e.tenant_id', 'to_status' => 'e.to_status'] as $k => $col) {
+            if (! empty($f[$k])) {
+                $q->where($col, $f[$k]);
+            }
+        }
+        if (! empty($f['category'])) {
+            $q->whereRaw("e.detail->>'category' = ?", [$f['category']]);
+        }
+        if (! empty($f['search'])) {
+            $texto = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower(trim($f['search']))).'%';
+            $q->where(fn ($w) => $w->whereRaw('lower(t.short) LIKE ?', [$texto])->orWhereRaw('lower(e.reason) LIKE ?', [$texto])->orWhereRaw('lower(e.actor_name) LIKE ?', [$texto]));
+        }
+        Paginas::ordenar($q, ['occurred_at' => 'e.occurred_at', 'tenant_short' => 't.short', 'to_status' => 'e.to_status', 'actor_name' => 'e.actor_name'], 'e.id', $f + ['sort' => $f['sort'] ?? '-occurred_at']);
+
+        return Paginas::de($q, function ($e) {
+            $d = json_decode((string) $e->detail, true) ?: [];
+
+            return ['id' => $e->id, 'tenant_id' => $e->tenant_id, 'tenant_short' => $e->tenant_short, 'from_status' => $e->from_status, 'to_status' => $e->to_status,
+                'from_name' => $e->from_status ? (Empresas::ESTADOS[$e->from_status] ?? $e->from_status) : null, 'to_name' => Empresas::ESTADOS[$e->to_status] ?? $e->to_status,
+                'reason' => $e->reason, 'category' => $d['category'] ?? null, 'category_name' => isset($d['category']) ? (self::CATEGORIAS_MOTIVO[$d['category']] ?? null) : null,
+                'actor_name' => $e->actor_name ?: ($e->actor_type === 'SYSTEM' ? 'Sistema' : $e->actor_type), 'occurred_at' => $e->occurred_at];
+        }, $f) + ['empresas' => DB::table('tenants')->orderBy('short')->get(['id', 'short']), 'estados' => Empresas::ESTADOS, 'categorias' => self::CATEGORIAS_MOTIVO];
+    }
+
+    /** Usuarios activos de la empresa (contexto ya puesto) con rol de administración o gerencia. */
+    private static function adminsDeLaEmpresa(): \Illuminate\Support\Collection
+    {
+        return DB::table('user_roles')->join('roles', 'roles.id', '=', 'user_roles.role_id')->join('users', 'users.id', '=', 'user_roles.user_id')
+            ->where('users.status', 'ACTIVE')->whereIn('roles.code', self::ROLES_AVISO)->where(fn ($w) => $w->whereNull('users.user_type')->orWhere('users.user_type', '!=', Accesos::TIPO_USUARIO))
+            ->distinct()->pluck('users.id');
+    }
+
+    private static function enEmpresa(string $tenant, \Closure $fn): mixed
+    {
+        $previo = \App\Support\TenantContext::tenant();
+        \App\Support\TenantContext::set(\App\Support\TenantContext::find($tenant));
+        try {
+            return $fn();
+        } finally {
+            $previo ? \App\Support\TenantContext::set($previo) : \App\Support\TenantContext::platform();
+        }
     }
 
     /** RN-SUS-15: más días de prueba, sin pasar el tope en total. */

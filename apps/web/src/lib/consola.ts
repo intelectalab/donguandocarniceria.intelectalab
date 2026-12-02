@@ -56,3 +56,25 @@ export async function apiConsola<T = unknown>(path: string, { body, headers, ...
   }
   return data as T;
 }
+
+/** Descarga un archivo de la API de la consola con su sesión (el adjunto de un ticket…). */
+export async function apiConsolaDescargar(path: string, respaldo = "archivo"): Promise<void> {
+  const token = getTokenConsola();
+  const res = await fetch(`/api/v1/consola${path}`, {
+    headers: { Accept: "application/json, application/octet-stream", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new ApiError(data.message ?? "No se pudo descargar el archivo.", res.status, data.code, data.errors);
+  }
+  const disposicion = res.headers.get("Content-Disposition") ?? "";
+  const nombre = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposicion)?.[1];
+  const url = URL.createObjectURL(await res.blob());
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombre ? decodeURIComponent(nombre) : respaldo;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

@@ -106,9 +106,22 @@ class PlanController extends Controller
         $d = $request->validate([
             'status' => ['required', Rule::in(array_keys(Suscripciones::TRANSICIONES))],
             'reason' => self::MOTIVO,
-        ], [], ['status' => 'estado', 'reason' => 'motivo']);
+            'category' => ['nullable', Rule::in(array_keys(Suscripciones::CATEGORIAS_MOTIVO))],
+        ], [], ['status' => 'estado', 'reason' => 'motivo', 'category' => 'tipo de motivo']);
 
-        return response()->json(Suscripciones::cambiarEstado($id, $d['status'], trim($d['reason']), $this->quien($request)));
+        return response()->json(Suscripciones::cambiarEstado($id, $d['status'], trim($d['reason']), $this->quien($request), $d['category'] ?? null));
+    }
+
+    /** OPS-04: cambios de estado de todas las empresas. */
+    public function cambiosEstado(Request $request)
+    {
+        $f = $request->validate([
+            'tenant' => ['nullable', 'uuid'], 'to_status' => ['nullable', Rule::in(array_keys(Suscripciones::TRANSICIONES))],
+            'category' => ['nullable', Rule::in(array_keys(Suscripciones::CATEGORIAS_MOTIVO))], 'search' => ['nullable', 'string', 'max:80'],
+            'sort' => ['nullable', 'string', 'max:30'], 'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        return response()->json(Suscripciones::cambiosDeEstado($f));
     }
 
     public function extender(Request $request, string $id)

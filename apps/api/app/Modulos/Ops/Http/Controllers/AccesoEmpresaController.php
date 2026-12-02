@@ -10,9 +10,25 @@ use Illuminate\Http\Request;
 /** OPS-14 Accesos de soporte: la empresa aprueba o rechaza los pedidos del soporte, revoca los vigentes y ve lo que hizo. */
 class AccesoEmpresaController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return response()->json(Accesos::deLaEmpresa(request()->user()));
+        $f = $request->validate([
+            'grupo' => ['nullable', 'in:PENDING,ACTIVE,HISTORIAL'], 'search' => ['nullable', 'string', 'max:80'],
+            'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        return response()->json(Accesos::deLaEmpresa($request->user(), $f));
+    }
+
+    /** OPS-14 «Lo que hizo el soporte» (ops.support_access.view_log). */
+    public function bitacora(Request $request)
+    {
+        $f = $request->validate([
+            'kind' => ['nullable', 'in:'.implode(',', Accesos::ACCIONES_SOPORTE)], 'search' => ['nullable', 'string', 'max:80'], 'sort' => ['nullable', 'string', 'max:30'],
+            'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        return response()->json(Accesos::bitacoraDeLaEmpresa($f));
     }
 
     public function show(Request $request, string $id)

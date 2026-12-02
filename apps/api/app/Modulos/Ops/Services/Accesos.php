@@ -172,15 +172,58 @@ final class Accesos
 
     /* ------------------------------------------------------------------ OPS-14 la empresa */
 
-    public static function deLaEmpresa(User $u): array
+    /** Lo que el soporte hizo dentro de la empresa (no el trámite del acceso). */
+    public const ACCIONES_SOPORTE = ['SESSION_STARTED', 'READ', 'WRITE', 'EXPORT', 'DENIED', 'SESSION_ENDED'];
+
+    /**
+     * OPS-14: los accesos de un grupo (PENDING por aprobar, ACTIVE vigentes, HISTORIAL el resto), con buscador, y las
+     * cifras de la empresa: por aprobar, vigentes, horas de soporte del mes y acciones del soporte.
+     */
+    public static function deLaEmpresa(User $u, array $f = []): array
     {
         $q = DB::table('support_accesses as a')->leftJoin('support_tickets as k', 'k.id', '=', 'a.ticket_id')
-            ->select('a.*', 'k.number as ticket_number', 'k.subject as ticket_subject')
-            ->orderByRaw("CASE a.status WHEN 'PENDING' THEN 0 WHEN 'ACTIVE' THEN 1 ELSE 2 END")->orderByDesc('a.created_at')->orderBy('a.id');
+            ->select('a.*', 'k.number as ticket_number', 'k.subject as ticket_subject');
+        match ($f['grupo'] ?? null) {
+            'PENDING', 'ACTIVE' => $q->where('a.status', $f['grupo']),
+            'HISTORIAL' => $q->whereNotIn('a.status', ['PENDING', 'ACTIVE']),
+            default => null,
+        };
+        if (! empty($f['search'])) {
+            $texto = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower(trim($f['search']))).'%';
+            $q->where(fn ($w) => $w->whereRaw('lower(a.platform_user_name) LIKE ?', [$texto])->orWhereRaw('lower(a.reason) LIKE ?', [$texto])
+                ->orWhereRaw('lower(k.number) LIKE ?', [$texto]));
+        }
+        $q->orderByRaw("CASE a.status WHEN 'PENDING' THEN 0 WHEN 'ACTIVE' THEN 1 ELSE 2 END")->orderByDesc('a.created_at')->orderBy('a.id');
+        $c = DB::table('support_accesses')->selectRaw("count(*) FILTER (WHERE status = 'PENDING') AS pendientes, count(*) FILTER (WHERE status = 'ACTIVE') AS vigentes,
+            min(expires_at) FILTER (WHERE status = 'ACTIVE') AS proximo")->first();
+        $mes = now('America/Lima')->startOfMonth();
+        // Horas de soporte del mes: desde el primer uso hasta que terminó (o vence, o ahora), dentro del mes.
+        $horas = (float) DB::table('support_accesses')->whereNotNull('first_used_at')->selectRaw(<<<'SQL'
+            coalesce(sum(greatest(0, extract(epoch FROM least(coalesce(ended_at, now()), coalesce(expires_at, now()), now()) - greatest(first_used_at, ?)) / 3600)), 0) AS h
+            SQL, [$mes])->value('h');
 
-        return Paginas::de($q, fn ($a) => self::presentar($a)) + [
+        return Paginas::de($q, fn ($a) => self::presentar($a), $f) + [
             'horas_por_defecto' => self::porDefecto(), 'max_horas' => self::maximo(),
+            'cifras' => ['por_aprobar' => (int) $c->pendientes, 'vigentes' => (int) $c->vigentes, 'proximo_vence' => $c->proximo, 'horas_mes' => round($horas, 1),
+                'acciones' => DB::table('support_access_events')->whereIn('kind', self::ACCIONES_SOPORTE)->count()],
         ];
+    }
+
+    /** OPS-14 «Lo que hizo el soporte»: cada entrada, consulta, cambio, exportación e intento rechazado (solo inserción). */
+    public static function bitacoraDeLaEmpresa(array $f): array
+    {
+        $q = DB::table('support_access_events as e')->join('support_accesses as a', 'a.id', '=', 'e.access_id')->leftJoin('support_tickets as k', 'k.id', '=', 'a.ticket_id')
+            ->whereIn('e.kind', self::ACCIONES_SOPORTE)->select('e.id', 'e.kind', 'e.actor_name', 'e.method', 'e.path', 'e.status_code', 'e.detail', 'e.ip', 'e.at', 'e.access_id', 'k.number as ticket_number');
+        if (! empty($f['kind'])) {
+            $q->where('e.kind', $f['kind']);
+        }
+        if (! empty($f['search'])) {
+            $texto = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower(trim($f['search']))).'%';
+            $q->where(fn ($w) => $w->whereRaw('lower(e.actor_name) LIKE ?', [$texto])->orWhereRaw('lower(e.path) LIKE ?', [$texto])->orWhereRaw('lower(e.detail) LIKE ?', [$texto]));
+        }
+        Paginas::ordenar($q, ['at' => 'e.at', 'actor_name' => 'e.actor_name', 'kind' => 'e.kind'], 'e.id', $f + ['sort' => $f['sort'] ?? '-at']);
+
+        return Paginas::de($q, fn ($e) => (array) $e, $f);
     }
 
     /** Lo que hizo el soporte con el acceso (ops.support_access.view_log). */

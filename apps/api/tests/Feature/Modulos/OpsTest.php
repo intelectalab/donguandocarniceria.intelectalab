@@ -19,6 +19,7 @@ use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -1497,5 +1498,123 @@ class OpsTest extends TestCase
         });
         $this->desde(self::DG, $empresa)->postJson('/api/v1/seg/usuarios', $nuevo)->assertCreated();
         $this->desde(self::DG, $empresa)->postJson("/api/v1/seg/usuarios/{$baja}/reactivar")->assertStatus(422)->assertJsonPath('code', 'RN-SUS-06');
+    }
+
+    /* ---------------------------------------------------------------- OPS-04, OPS-14 y OPS-15 como el prototipo */
+
+    public function test_cambio_de_estado_con_tipo_de_motivo_avisa_y_queda_en_el_historial(): void
+    {
+        [$admin, $sub, $norte] = $this->empresaActiva();
+        $ruta = "/api/v1/consola/suscripciones/{$sub}/estado";
+        $this->consola($admin)->postJson($ruta, ['status' => 'SUSPENDED', 'reason' => 'Uso prohibido', 'category' => 'NADA'])
+            ->assertStatus(422)->assertJsonValidationErrors('category');
+
+        // Vista previa: a cuántos se avisa, días de mora y los tipos de motivo.
+        $d = $this->consola($admin)->getJson("/api/v1/consola/suscripciones/{$sub}")->assertOk();
+        $this->assertSame([1, 0], [$d->json('admins_a_avisar'), $d->json('dias_mora')]);
+        $this->assertSame('Uso prohibido', $d->json('categorias_motivo.PROHIBITED_USE'));
+
+        $this->consola($admin)->postJson($ruta, ['status' => 'SUSPENDED', 'reason' => 'Envío masivo de mensajes no autorizados', 'category' => 'PROHIBITED_USE'])->assertOk();
+        $this->travel(1)->minutes();
+        $this->assertDatabaseHas('platform_audit_log', ['action' => 'TENANT_SUSPENDED', 'entity_id' => $sub]);
+        $this->consola($admin)->postJson($ruta, ['status' => 'ACTIVE', 'reason' => 'El cliente regularizó el uso', 'category' => 'CUSTOMER_REQUEST'])->assertOk();
+        $this->travel(1)->minutes();
+        $this->consola($admin)->postJson($ruta, ['status' => 'PAST_DUE', 'reason' => 'Comprobante vencido', 'category' => 'PAYMENT'])->assertOk();
+        $this->travel(1)->minutes();
+        $this->consola($admin)->postJson($ruta, ['status' => 'READ_ONLY', 'reason' => 'Pago pendiente de dos meses', 'category' => 'PAYMENT'])->assertOk();
+
+        // Quien administra la empresa recibió el aviso con el motivo, y la franja de su suscripción lo muestra.
+        $norteTok = $this->ingresar(self::DG, 'rosa.medina@carnesdelnorte.pe', 'Norte#Carnes2026');
+        $avisos = collect($this->desde(self::DG, $norteTok)->getJson('/api/v1/me/notifications')->assertOk()->json('data'));
+        $titulos = $avisos->pluck('title')->all();
+        $this->assertContains('Tu cuenta GestionCarnica fue suspendida', $titulos);
+        $this->assertContains('Tu cuenta GestionCarnica fue reactivada', $titulos);
+        $this->assertContains('Tu cuenta GestionCarnica está en solo lectura', $titulos);
+        $this->assertSame(1, $avisos->where('title', 'Tu cuenta GestionCarnica fue reactivada')->count(), 'Contratar desde la prueba no avisa «reactivada»');
+        $this->assertStringContainsString('Envío masivo de mensajes no autorizados', $avisos->firstWhere('title', 'Tu cuenta GestionCarnica fue suspendida')['body']);
+        $this->assertSame('Pago pendiente de dos meses', $this->desde(self::DG, $norteTok)->getJson('/api/v1/me')->assertOk()->json('suscripcion.motivo'));
+
+        // Historial de todas las empresas: lo más reciente primero, con filtros y buscador.
+        $h = $this->consola($admin)->getJson("/api/v1/consola/suscripciones/cambios-estado?tenant={$norte}")->assertOk();
+        $this->assertSame(5, $h->json('total'));
+        $this->assertSame(['READ_ONLY', 'Pago / mora', 'Ana Ríos Paredes'], [$h->json('data.0.to_status'), $h->json('data.0.category_name'), $h->json('data.0.actor_name')]);
+        $this->assertSame(1, $this->consola($admin)->getJson("/api/v1/consola/suscripciones/cambios-estado?tenant={$norte}&category=PROHIBITED_USE")->json('total'));
+        $this->assertSame(1, $this->consola($admin)->getJson('/api/v1/consola/suscripciones/cambios-estado?search=masivo')->json('total'));
+        $this->assertSame(2, $this->consola($admin)->getJson("/api/v1/consola/suscripciones/cambios-estado?tenant={$norte}&to_status=ACTIVE")->json('total'));
+    }
+
+    public function test_tickets_con_adjuntos_cifras_y_filtros(): void
+    {
+        Storage::fake('local');
+        $contadora = $this->ingresar(self::DG, 'mcardenas@donguando.pe');
+        $gerente = $this->ingresar(self::DG, 'rquispe@donguando.pe');
+        $t = $this->ticket($contadora);
+        $urgente = $this->ticket($gerente, ['subject' => 'No podemos facturar nada', 'priority' => 'URGENT']);
+
+        // Cifras de lo que ve cada quien (no dependen de los filtros); filtros y buscador en el servidor.
+        $l = $this->desde(self::DG, $gerente)->getJson('/api/v1/soporte/tickets?priority=URGENT')->assertOk();
+        $this->assertSame([1, 2, 0, 0], [$l->json('total'), $l->json('cifras.abiertos'), $l->json('cifras.esperan_respuesta'), $l->json('cifras.por_calificar')]);
+        $this->assertSame(1, $this->desde(self::DG, $gerente)->getJson('/api/v1/soporte/tickets?search=boleta')->json('total'));
+        $this->assertSame(1, $this->desde(self::DG, $contadora)->getJson('/api/v1/soporte/tickets')->json('cifras.abiertos'));
+        $this->assertSame(8, $this->desde(self::DG, $contadora)->getJson("/api/v1/soporte/tickets/{$t['id']}")->json('plazo_horas'));
+
+        // Adjuntos: se revisa el contenido real, queda nota en la conversación y solo quien ve el ticket adjunta.
+        $subir = fn (string $tok, string $id, UploadedFile $f) => $this->desde(self::DG, $tok)->post("/api/v1/soporte/tickets/{$id}/adjuntos", ['file' => $f], ['Accept' => 'application/json']);
+        $subir($contadora, $t['id'], UploadedFile::fake()->create('error.exe', 10))->assertStatus(422)->assertJsonPath('code', 'RN-INT-16');
+        $subir($contadora, $t['id'], UploadedFile::fake()->createWithContent('captura.png', 'no es una imagen'))->assertStatus(422)->assertJsonPath('code', 'RN-INT-16');
+        $subir($contadora, $urgente['id'], UploadedFile::fake()->image('otra.png'))->assertNotFound();
+        $r = $subir($contadora, $t['id'], UploadedFile::fake()->image('captura del error.png', 30, 30))->assertOk();
+        $this->assertSame('captura del error.png', $r->json('adjuntos.0.file_name'));
+        $this->assertStringContainsString('adjuntó captura del error.png', collect($r->json('mensajes'))->last()['body']);
+        $archivo = $r->json('adjuntos.0.id');
+
+        // Descarga: quien ve el ticket y la consola (queda en su bitácora); nunca por otro ticket ni por quien no lo ve.
+        $this->desde(self::DG, $contadora)->get("/api/v1/soporte/tickets/{$t['id']}/adjuntos/{$archivo}")->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->desde(self::DG, $contadora)->getJson("/api/v1/soporte/tickets/{$urgente['id']}/adjuntos/{$archivo}")->assertNotFound();
+        $this->desde(self::DG, $gerente)->getJson("/api/v1/soporte/tickets/{$urgente['id']}/adjuntos/{$archivo}")->assertNotFound();
+        [$admin] = $this->admin();
+        $this->assertCount(1, $this->consola($admin)->getJson("/api/v1/consola/tickets/{$t['id']}")->assertOk()->json('adjuntos'));
+        $this->consola($admin)->get("/api/v1/consola/tickets/{$t['id']}/adjuntos/{$archivo}")->assertOk();
+        $this->assertDatabaseHas('platform_audit_log', ['action' => 'TICKET_FILE_DOWNLOADED', 'entity_id' => $t['id']]);
+
+        // Resuelto: queda por calificar; cerrado ya no admite adjuntos.
+        [, $soporte] = $this->cuenta($admin, 'luis.soporte@intelectalab.com', 'SUPPORT_L1');
+        $this->consola($soporte)->postJson("/api/v1/consola/tickets/{$t['id']}/responder", ['body' => 'Listo, ya sale.', 'status' => 'RESOLVED'])->assertOk();
+        $this->assertSame(1, $this->desde(self::DG, $contadora)->getJson('/api/v1/soporte/tickets')->json('cifras.por_calificar'));
+        $this->desde(self::DG, $contadora)->postJson("/api/v1/soporte/tickets/{$t['id']}/cerrar", ['satisfaction' => 4])->assertOk();
+        $subir($contadora, $t['id'], UploadedFile::fake()->image('tarde.png'))->assertStatus(422)->assertJsonPath('code', 'RN-OPS-15');
+    }
+
+    public function test_accesos_de_la_empresa_por_grupos_cifras_y_lo_que_hizo_el_soporte(): void
+    {
+        [$admin] = $this->admin();
+        [, $soporte] = $this->cuenta($admin, 'luis.soporte@intelectalab.com', 'SUPPORT_L1');
+        $gerente = $this->ingresar(self::DG, 'rquispe@donguando.pe');
+        $a = $this->pedirAcceso($soporte)->assertCreated()->json();
+
+        $l = $this->desde(self::DG, $gerente)->getJson('/api/v1/soporte/accesos?grupo=PENDING')->assertOk();
+        $this->assertSame([1, 1, 0], [$l->json('total'), $l->json('cifras.por_aprobar'), $l->json('cifras.vigentes')]);
+        $this->desde(self::DG, $gerente)->postJson("/api/v1/soporte/accesos/{$a['id']}/aprobar", ['hours' => 4])->assertOk();
+        $sesion = $this->consola($soporte)->postJson("/api/v1/consola/accesos/{$a['id']}/entrar")->assertOk()->json('token');
+        $this->desde(self::DG, $sesion)->getJson('/api/v1/cli/clientes')->assertOk();
+        $this->travel(30)->minutes();
+
+        $v = $this->desde(self::DG, $gerente)->getJson('/api/v1/soporte/accesos?grupo=ACTIVE')->assertOk();
+        $this->assertSame([1, 0, 1], [$v->json('total'), $v->json('cifras.por_aprobar'), $v->json('cifras.vigentes')]);
+        $this->assertNotNull($v->json('cifras.proximo_vence'));
+        $this->assertGreaterThanOrEqual(0.5, $v->json('cifras.horas_mes'));
+        $this->assertSame(0, $this->desde(self::DG, $gerente)->getJson('/api/v1/soporte/accesos?grupo=HISTORIAL')->json('total'));
+        $this->assertSame(1, $this->desde(self::DG, $gerente)->getJson('/api/v1/soporte/accesos?search=boleta')->json('total'));
+
+        // «Lo que hizo el soporte»: solo lo que hizo dentro (no el trámite), con filtro por acción; pide ver la bitácora.
+        $b = $this->desde(self::DG, $gerente)->getJson('/api/v1/soporte/accesos/bitacora')->assertOk();
+        $tipos = array_column($b->json('data'), 'kind');
+        $this->assertContains('SESSION_STARTED', $tipos);
+        $this->assertContains('READ', $tipos);
+        $this->assertNotContains('APPROVED', $tipos);
+        $this->assertSame($v->json('cifras.acciones'), $b->json('total'));
+        $soloLecturas = $this->desde(self::DG, $gerente)->getJson('/api/v1/soporte/accesos/bitacora?kind=READ')->assertOk()->json('data');
+        $this->assertSame(['READ'], array_values(array_unique(array_column($soloLecturas, 'kind'))));
+        $this->desde(self::DG, $this->ingresar(self::DG, 'jsalas@donguando.pe'))->getJson('/api/v1/soporte/accesos/bitacora')->assertForbidden();
     }
 }

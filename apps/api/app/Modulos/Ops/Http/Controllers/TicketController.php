@@ -12,7 +12,13 @@ class TicketController extends Controller
 {
     public function index(Request $request)
     {
-        return response()->json(Tickets::deLaEmpresa($request->user()) + [
+        $f = $request->validate([
+            'status' => ['nullable', Rule::in([...array_keys(Tickets::ESTADOS), 'ACTIVOS'])], 'priority' => ['nullable', Rule::in(array_keys(Tickets::PRIORIDADES))],
+            'search' => ['nullable', 'string', 'max:80'], 'sort' => ['nullable', 'string', 'max:30'],
+            'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        return response()->json(Tickets::deLaEmpresa($request->user(), $f) + [
             'categorias' => Tickets::CATEGORIAS, 'prioridades' => Tickets::PRIORIDADES,
         ]);
     }
@@ -49,5 +55,17 @@ class TicketController extends Controller
         ], [], ['satisfaction' => 'calificación', 'comment' => 'comentario']);
 
         return response()->json(Tickets::cerrarEmpresa($request->user(), $id, $d['satisfaction'] ?? null, $d['comment'] ?? null));
+    }
+
+    public function adjuntar(Request $request, string $id)
+    {
+        $request->validate(['file' => ['required', 'file']], [], ['file' => 'archivo']);
+
+        return response()->json(Tickets::adjuntar($request->user(), $id, $request->file('file')));
+    }
+
+    public function adjunto(Request $request, string $id, string $archivo)
+    {
+        return Tickets::descargarEmpresa($request->user(), $id, $archivo);
     }
 }

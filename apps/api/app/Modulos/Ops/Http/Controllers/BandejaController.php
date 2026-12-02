@@ -50,4 +50,9 @@ class BandejaController extends Controller
     {
         return $request->attributes->get('consola_usuario');
     }
+
+    public function adjunto(Request $request, string $id, string $archivo)
+    {
+        return Tickets::descargarConsola($id, $archivo, $this->quien($request));
+    }
 }

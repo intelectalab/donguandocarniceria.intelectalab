@@ -3,12 +3,16 @@
 namespace App\Modulos\Ops\Services;
 
 use App\Models\User;
+use App\Modulos\Int\Services\Archivos;
 use App\Support\Access;
+use App\Support\Events;
 use App\Support\Paginas;
 use App\Support\RuleError;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Tickets de soporte: OPS-15 Mis tickets (la empresa) y OPS-09 Bandeja de tickets (la consola).
@@ -33,6 +37,9 @@ final class Tickets
 
     private const HORARIO = [9, 18];   // horario hábil de soporte (D-OPS-04)
 
+    /** Adjuntos por ticket (capturas, XML o archivos del error); se guardan con INT-11 como confidenciales. */
+    public const MAX_ADJUNTOS = 10;
+
     /* ------------------------------------------------------------------ OPS-15 la empresa */
 
     public static function abrir(User $u, array $d): array
@@ -47,15 +54,83 @@ final class Tickets
         return self::detalle($id);
     }
 
-    /** Los tickets que ve esta persona: los suyos, o los de toda la empresa con ops.ticket.view_all. */
-    public static function deLaEmpresa(User $u): array
+    /**
+     * Los tickets que ve esta persona: los suyos, o los de toda la empresa con ops.ticket.view_all. Con buscador, estado
+     * y prioridad; las cifras son de todos los que ve (no dependen de los filtros), como el prototipo.
+     */
+    public static function deLaEmpresa(User $u, array $f = []): array
     {
-        $q = DB::table('support_tickets')->orderByRaw("status IN ('RESOLVED','CLOSED')")->orderByDesc('opened_at');
+        $base = DB::table('support_tickets');
         if (! Access::can($u, 'ops.ticket.view_all')) {
-            $q->where('opened_by', $u->id);
+            $base->where('opened_by', $u->id);
         }
+        $c = (clone $base)->selectRaw(<<<'SQL'
+            count(*) FILTER (WHERE status NOT IN ('RESOLVED','CLOSED')) AS abiertos,
+            count(*) FILTER (WHERE status = 'WAITING_CUSTOMER') AS esperan,
+            count(*) FILTER (WHERE status = 'RESOLVED' AND satisfaction IS NULL) AS por_calificar
+            SQL)->first();
+        $mediana = (clone $base)->whereNotNull('resolved_at')->where('resolved_at', '>=', now('America/Lima')->startOfMonth())
+            ->selectRaw('percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM resolved_at - opened_at) / 3600) AS h')->value('h');
 
-        return Paginas::de($q, fn ($t) => self::fila($t));
+        $q = (clone $base);
+        if (! empty($f['status'])) {
+            $f['status'] === 'ACTIVOS' ? $q->whereNotIn('status', ['RESOLVED', 'CLOSED']) : $q->where('status', $f['status']);
+        }
+        if (! empty($f['priority'])) {
+            $q->where('priority', $f['priority']);
+        }
+        if (! empty($f['search'])) {
+            $texto = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower(trim($f['search']))).'%';
+            $q->where(fn ($w) => $w->whereRaw('lower(subject) LIKE ?', [$texto])->orWhereRaw('lower(number) LIKE ?', [$texto]));
+        }
+        $q->orderByRaw("status IN ('RESOLVED','CLOSED')")->orderByDesc('opened_at');
+        Paginas::ordenar($q, ['subject' => 'subject', 'number' => 'number', 'status' => 'status', 'opened_at' => 'opened_at', 'satisfaction' => 'satisfaction',
+            'priority' => "CASE priority WHEN 'URGENT' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'NORMAL' THEN 2 ELSE 3 END"], 'id', $f);
+
+        return Paginas::de($q, fn ($t) => self::fila($t), $f) + [
+            'cifras' => ['abiertos' => (int) $c->abiertos, 'esperan_respuesta' => (int) $c->esperan, 'por_calificar' => (int) $c->por_calificar,
+                'mediana_resolucion' => $mediana === null ? null : round((float) $mediana, 1)],
+            'estados' => self::ESTADOS, 'plazos' => self::plazos(),
+        ];
+    }
+
+    /** Adjunta un archivo al ticket (quien lo ve y mientras no esté cerrado). Deja una nota en la conversación. */
+    public static function adjuntar(User $u, string $id, UploadedFile $archivo): array
+    {
+        $t = self::verDeLaEmpresa($u, $id);
+        if ($t['status'] === 'CLOSED') {
+            RuleError::fail('RN-OPS-15', 'El ticket está cerrado: abre uno nuevo.');
+        }
+        if (DB::table('file_attachments')->where('entity', 'support_tickets')->where('entity_id', $id)->where('status', 'ACTIVE')->count() >= self::MAX_ADJUNTOS) {
+            RuleError::fail('RN-INT-16', 'Un ticket admite hasta '.self::MAX_ADJUNTOS.' adjuntos.');
+        }
+        $f = Archivos::subir($archivo, 'support_tickets', $id, 'CONFIDENTIAL', $u, autorizado: true);
+        self::mensaje($id, 'SYSTEM', $u->name, "{$u->name} adjuntó {$f['file_name']}", null, null, userId: $u->id);
+
+        return self::detalle($id, false);
+    }
+
+    /** Descarga de un adjunto por quien ve el ticket; queda en los eventos del archivo. */
+    public static function descargarEmpresa(User $u, string $id, string $archivo)
+    {
+        self::verDeLaEmpresa($u, $id);
+        $f = self::adjunto($id, $archivo);
+        Events::emit('file.downloaded', 'file_attachments', $f->id, ['by' => $u->id, 'name' => $f->file_name, 'classification' => $f->classification, 'via' => 'support_ticket']);
+
+        return self::enviar($f);
+    }
+
+    /** La consola descarga un adjunto del ticket de una empresa: con el contexto de esa empresa y en la bitácora. */
+    public static function descargarConsola(string $id, string $archivo, array $quien)
+    {
+        $tenant = DB::table('support_tickets')->where('id', $id)->value('tenant_id') ?? abort(404);
+
+        return self::enEmpresa($tenant, function () use ($id, $archivo, $quien, $tenant) {
+            $f = self::adjunto($id, $archivo);
+            Consola::bitacora('TICKET_FILE_DOWNLOADED', $quien, ['tenant' => $tenant, 'entity' => 'support_tickets', 'entity_id' => $id, 'detail' => ['archivo' => $f->file_name]]);
+
+            return self::enviar($f);
+        });
     }
 
     public static function verDeLaEmpresa(User $u, string $id): array
@@ -270,9 +345,14 @@ final class Tickets
         if ($consola) {
             $t->tenant_short = DB::table('tenants')->where('id', $t->tenant_id)->value('short');
         }
+        // Los adjuntos son de la empresa (RLS): la consola los lee con el contexto de esa empresa.
+        $adjuntos = self::enEmpresa($t->tenant_id, fn () => DB::table('file_attachments')->where('entity', 'support_tickets')->where('entity_id', $id)
+            ->where('status', 'ACTIVE')->orderBy('uploaded_at')->get(['id', 'file_name', 'ext', 'size_bytes', 'uploaded_by', 'uploaded_at'])->all());
 
         return self::fila($t) + [
             'description' => $t->description,
+            'plazo_horas' => self::plazos()[$t->priority] ?? null,
+            'adjuntos' => $adjuntos, 'max_adjuntos' => self::MAX_ADJUNTOS,
             'mensajes' => DB::table('support_ticket_messages')->where('ticket_id', $id)->orderBy('created_at')
                 ->get(['author_type', 'author_name', 'body', 'status_from', 'status_to', 'created_at'])
                 ->map(fn ($m) => (array) $m + ['status_to_name' => $m->status_to ? self::ESTADOS[$m->status_to] : null])->all(),
@@ -287,6 +367,44 @@ final class Tickets
             'author_platform_user_id' => $platformUserId, 'body' => trim($texto), 'status_from' => $de !== $a ? $de : null, 'status_to' => $de !== $a ? $a : null,
             'tenant_id' => $tenant, 'created_at' => now(),
         ], fn ($v) => $v !== null));
+    }
+
+    /** Horas de la primera respuesta por prioridad (ops_ticket_first_response_hours). */
+    private static function plazos(): array
+    {
+        return array_replace(['URGENT' => 1, 'HIGH' => 4, 'NORMAL' => 8, 'LOW' => 24], (array) Consola::param('ops_ticket_first_response_hours', []));
+    }
+
+    private static function adjunto(string $ticket, string $archivo): object
+    {
+        $f = DB::table('file_attachments')->where('id', $archivo)->where('entity', 'support_tickets')->where('entity_id', $ticket)->where('status', 'ACTIVE')->first();
+        if (! $f || ! str_starts_with((string) $f->storage_key, 'local://') || ! Storage::disk('local')->exists(substr($f->storage_key, 8))) {
+            abort(response()->json(['message' => 'El archivo no está disponible.', 'code' => 'NOT_FOUND'], 404));
+        }
+
+        return $f;
+    }
+
+    private static function enviar(object $f)
+    {
+        return Storage::disk('local')->download(substr($f->storage_key, 8), $f->file_name, [
+            'Content-Type' => $f->mime ?: 'application/octet-stream', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    private static function enEmpresa(string $tenant, \Closure $fn): mixed
+    {
+        if (TenantContext::id() === $tenant) {
+            return $fn();
+        }
+        $plataforma = DB::selectOne("SELECT current_setting('app.platform', true) = 'on' AS si")->si;
+        $antes = TenantContext::id();
+        TenantContext::set(TenantContext::find($tenant));
+        try {
+            return $fn();
+        } finally {
+            $plataforma ? TenantContext::platform() : TenantContext::set($antes ? TenantContext::find($antes) : null);
+        }
     }
 
     /** Aviso en la campana para quien abrió el ticket (las notificaciones son de su empresa: se escribe con su contexto). */

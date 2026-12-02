@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Ban, CheckCircle2, ShieldCheck, XCircle } from "lucide-react";
-import { Alert, Badge, Button, DataTable, Field, Input, Modal, StatusBadge, confirmAction, toast, type Column, type Tone } from "@/components/ui";
+import { Ban, CheckCircle2, Clock, ScrollText, ShieldCheck, XCircle } from "lucide-react";
+import { Alert, Badge, Button, Cifra, DataTable, Field, FiltroSelect, Input, Modal, PageHeader, StatusBadge, confirmAction, toast, type Column, type Tone } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { usePagina, type Pagina } from "@/lib/paginas";
 import { fechaHora } from "@/lib/formato";
@@ -71,29 +71,60 @@ export function BitacoraAcceso({ eventos }: { eventos: Evento[] }) {
   );
 }
 
-/** OPS-14 Accesos de soporte: aprobar o rechazar lo que pide el soporte, revocar lo vigente y ver lo que hizo. */
+type ListaAccesos = Pagina<Acceso> & {
+  horas_por_defecto: number; max_horas: number;
+  cifras: { por_aprobar: number; vigentes: number; proximo_vence: string | null; horas_mes: number; acciones: number };
+};
+type AccionSoporte = { id: string; kind: string; actor_name: string; method: string | null; path: string | null; status_code: number | null; detail: string | null;
+  ip: string | null; at: string; access_id: string; ticket_number: string | null };
+const ACCIONES: Record<string, string> = {
+  SESSION_STARTED: "Entró a la empresa", READ: "Consultó", WRITE: "Modificó", EXPORT: "Exportó", DENIED: "Intento rechazado", SESSION_ENDED: "Salió",
+};
+
+/** Una lista de accesos de un grupo (por aprobar, vigentes o historial), paginada y con buscador en el servidor. */
+function useAccesos(grupo: "PENDING" | "ACTIVE" | "HISTORIAL", busqueda: string, version: number) {
+  const pag = usePagina(`${grupo}|${busqueda}`, grupo === "PENDING" ? 50 : 10);
+  const [datos, setDatos] = useState<ListaAccesos | null>(null);
+  const [error, setError] = useState("");
+  const cargar = useCallback(() => {
+    const q = new URLSearchParams({ grupo, ...(busqueda ? { search: busqueda } : {}) });
+    api<ListaAccesos>(`/v1/soporte/accesos?${q}&${pag.qs}`).then((r) => { setDatos(r); setError(""); }).catch((e) => setError(mensajeDe(e)));
+    // version: vuelve a cargar después de aprobar, rechazar o revocar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [grupo, busqueda, pag.qs, version]);
+  useEffect(() => {
+    const t = setTimeout(cargar, busqueda ? 300 : 0);
+    return () => clearTimeout(t);
+  }, [cargar, busqueda]);
+  return { datos, error, cargar, pag };
+}
+
+/**
+ * OPS-14 Accesos de soporte, como el prototipo: cifras, solicitudes por aprobar, accesos vigentes (con revocar), lo que
+ * hizo el soporte y el historial de accesos.
+ */
 export function AccesosEmpresa({ abierto, onAbrir, onCambio }: { abierto: string | null; onAbrir: (id: string | null) => void; onCambio?: () => void }) {
   const sesion = useSesion();
-  const [datos, setDatos] = useState<(Pagina<Acceso> & { horas_por_defecto: number; max_horas: number }) | null>(null);
-  const pag = usePagina();
-  const [error, setError] = useState("");
+  const [version, setVersion] = useState(0);
+  const [buscarHistorial, setBuscarHistorial] = useState("");
+  const pendientes = useAccesos("PENDING", "", version);
+  const vigentes = useAccesos("ACTIVE", "", version);
+  const historial = useAccesos("HISTORIAL", buscarHistorial, version);
   const [aprobando, setAprobando] = useState<Acceso | null>(null);
-
-  const cargar = useCallback(() => {
-    api<Pagina<Acceso> & { horas_por_defecto: number; max_horas: number }>(`/v1/soporte/accesos?${pag.qs}`).then((r) => { setDatos(r); setError(""); }).catch((e) => setError(mensajeDe(e)));
-  }, [pag.qs]);
-  useEffect(() => cargar(), [cargar]);
-  const cambio = () => { cargar(); onCambio?.(); };
+  const cambio = () => { setVersion((v) => v + 1); onCambio?.(); };
 
   const aprueba = sesion.can("ops.support_access.approve");
   const revoca = sesion.can("ops.support_access.revoke");
+  const verBitacora = sesion.can("ops.support_access.view_log");
+  const c = pendientes.datos?.cifras;
+  const datos = pendientes.datos;
 
   async function rechazar(a: Acceso) {
-    const c = await confirmAction({ title: `¿Rechazar el acceso que pide ${a.platform_user_name}?`, confirmLabel: "Rechazar", danger: true, reason: { min: 5 } });
-    if (!c) return;
+    const r = await confirmAction({ title: `¿Rechazar el acceso que pide ${a.platform_user_name}?`, confirmLabel: "Rechazar", danger: true, reason: { min: 5 } });
+    if (!r) return;
     try {
-      await api(`/v1/soporte/accesos/${a.id}/rechazar`, { method: "POST", body: { reason: c.reason } });
-      toast.ok("Acceso rechazado");
+      await api(`/v1/soporte/accesos/${a.id}/rechazar`, { method: "POST", body: { reason: r.reason } });
+      toast.ok("Solicitud rechazada");
       cambio();
     } catch (e) {
       toast.error(mensajeDe(e));
@@ -101,52 +132,137 @@ export function AccesosEmpresa({ abierto, onAbrir, onCambio }: { abierto: string
   }
 
   async function revocar(a: Acceso) {
-    const c = await confirmAction({ title: `¿Revocar el acceso de ${a.platform_user_name}?`, confirmLabel: "Revocar", danger: true,
-      message: "El soporte sale de inmediato de tu empresa.", reason: { min: 0, optional: true } });
-    if (!c) return;
+    const r = await confirmAction({ title: `¿Revocar el acceso de ${a.platform_user_name}?`, confirmLabel: "Revocar ahora", danger: true,
+      message: "El soporte sale de inmediato de tu empresa y su usuario técnico queda inactivo.", reason: { min: 5 } });
+    if (!r) return;
     try {
-      await api(`/v1/soporte/accesos/${a.id}/revocar`, { method: "POST", body: { reason: c.reason || null } });
-      toast.ok("Acceso revocado");
+      await api(`/v1/soporte/accesos/${a.id}/revocar`, { method: "POST", body: { reason: r.reason } });
+      toast.ok("Acceso revocado: el usuario técnico quedó inactivo");
       cambio();
     } catch (e) {
       toast.error(mensajeDe(e));
     }
   }
 
-  const columnas: Column<Acceso>[] = [
-    { key: "platform_user_name", header: "Quién y para qué", cardTitle: true, render: (a) => (
-      <div><p className="font-semibold text-ink">{a.platform_user_name}</p>
-        <p className="line-clamp-2 text-[12.5px] text-muted">{a.ticket_number ? `${a.ticket_number} · ` : ""}{a.reason}</p></div>
+  const columnas = (conRevocar: boolean): Column<Acceso>[] => [
+    { key: "platform_user_name", header: "Soporte", cardTitle: true, render: (a) => <span className="font-semibold text-ink">{a.platform_user_name}</span> },
+    { key: "reason", header: "Motivo", render: (a) => (
+      <div className="max-w-[300px]"><p className="line-clamp-2 text-ink">{a.reason}</p>{a.ticket_number && <p className="text-[12px] text-muted">{a.ticket_number}</p>}</div>
     ) },
-    { key: "level", header: "Qué puede hacer", render: (a) => <Alcance a={a} /> },
+    { key: "level", header: "Nivel", render: (a) => <Badge tone={a.level === "RW" ? "warn" : "info"}>{a.level_name}</Badge> },
+    { key: "modules", header: "Módulos", hideOnMobile: true, render: (a) => a.modules.length ? a.modules.map(nombreModulo).join(", ") : "Todos" },
+    { key: "can_export", header: "Exportar", hideOnMobile: true, render: (a) => (a.can_export ? "Sí" : "No") },
     { key: "status", header: "Estado", render: (a) => (
       <div className="grid gap-0.5">
         <StatusBadge status={a.status} labels={ESTADOS_ACCESO} />
         {a.status === "ACTIVE" && <span className="text-[12px] text-muted">Quedan {quedan(a.expires_at)}</span>}
-        {a.status === "PENDING" && <span className="text-[12px] text-muted">Pide {a.suggested_hours} h</span>}
       </div>
     ) },
-    { key: "created_at", header: "Pedido", hideOnMobile: true, render: (a) => fechaHora(a.created_at) },
-    { key: "acciones", header: "", align: "right", render: (a) => (
-      <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-        {a.status === "PENDING" && aprueba && <>
-          <Button size="sm" variant="primary" icon={CheckCircle2} onClick={() => setAprobando(a)}>Aprobar</Button>
-          <Button size="sm" variant="ghost" icon={XCircle} onClick={() => rechazar(a)}>Rechazar</Button>
-        </>}
-        {a.status === "ACTIVE" && revoca && <Button size="sm" variant="ghost" icon={Ban} onClick={() => revocar(a)}>Revocar</Button>}
-      </div>
-    ) },
+    { key: "expires_at", header: "Vence", hideOnMobile: true, render: (a) => (a.expires_at ? fechaHora(a.expires_at) : `${a.suggested_hours} h sugeridas`) },
+    ...(conRevocar ? [{ key: "acciones", header: "", align: "right" as const, render: (a: Acceso) => revoca ? (
+      <div className="flex justify-end" onClick={(e) => e.stopPropagation()}><Button size="sm" variant="danger" icon={Ban} onClick={() => revocar(a)}>Revocar</Button></div>
+    ) : null }] : []),
   ];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-5">
+      <PageHeader description="Solicitudes de GestionCarnica para entrar a tu empresa: apruébalas o recházalas, mira el tiempo restante de las vigentes, revócalas cuando quieras y revisa todo lo que hizo el soporte." />
+      {c && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Cifra titulo="Por aprobar" valor={String(c.por_aprobar)} tono={c.por_aprobar ? "warn" : "ok"} icono={ShieldCheck} destacada />
+          <Cifra titulo="Vigentes" valor={String(c.vigentes)} detalle={c.vigentes && c.proximo_vence ? `Quedan ${quedan(c.proximo_vence)}` : "Ninguno"} icono={Clock} />
+          <Cifra titulo="Horas de soporte del mes" valor={`${c.horas_mes.toLocaleString("es-PE")} h`} detalle="Desde que el soporte entra hasta que termina" />
+          <Cifra titulo="Acciones del soporte" valor={String(c.acciones)} detalle="Bitácora que no se puede borrar" icono={ScrollText} />
+        </div>
+      )}
       <Alert tone="info">El equipo de GestionCarnica no entra a los datos de tu empresa sin tu aprobación. Cada acceso es temporal, personal y queda registrado.</Alert>
-      <DataTable columns={columnas} rows={datos?.data ?? []} loading={!datos && !error} error={error} onRetry={cargar} onRowClick={(a) => onAbrir(a.id)} pagination={pag.props(datos)}
-        empty="El soporte no ha pedido acceso a tu empresa." />
+      {!aprueba && <Alert tone="info">Tu rol puede ver los accesos, pero solo la administración del sistema o la gerencia los aprueban.</Alert>}
+
+      <section className="grid gap-3">
+        <h2 className="text-[15px] font-semibold text-ink">Solicitudes por aprobar</h2>
+        {pendientes.error ? <Alert tone="bad">{pendientes.error}</Alert> : !datos ? <p className="text-[13px] text-muted">Cargando…</p> : datos.data.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-line px-4 py-5 text-center text-[13px] text-muted">No hay solicitudes pendientes.</p>
+        ) : datos.data.map((a) => (
+          <div key={a.id} className="grid gap-2 rounded-xl border border-line bg-surface p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" onClick={() => onAbrir(a.id)} className="cursor-pointer text-left font-semibold text-ink hover:underline">{a.platform_user_name} (GestionCarnica)</button>
+              <span className="inline-flex flex-wrap gap-1.5"><Badge tone={a.level === "RW" ? "warn" : "info"}>{a.level_name}</Badge>
+                {a.can_export ? <Badge tone="warn">Pide exportar</Badge> : <Badge>Sin exportar</Badge>}</span>
+            </div>
+            <p className="text-[13.5px] text-ink">{a.reason}</p>
+            <p className="text-[12.5px] text-muted">
+              Ticket {a.ticket_number ?? "—"} · módulos {a.modules.length ? a.modules.map(nombreModulo).join(", ") : "todos"} · sugiere {a.suggested_hours} h · pedido {fechaHora(a.created_at)}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="primary" icon={CheckCircle2} disabled={!aprueba} onClick={() => setAprobando(a)}>Aprobar</Button>
+              <Button size="sm" icon={XCircle} disabled={!aprueba} onClick={() => rechazar(a)}>Rechazar</Button>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="grid gap-3">
+        <h2 className="text-[15px] font-semibold text-ink">Accesos vigentes</h2>
+        <DataTable columns={columnas(true)} rows={vigentes.datos?.data ?? []} loading={!vigentes.datos && !vigentes.error} error={vigentes.error} onRetry={vigentes.cargar}
+          onRowClick={(a) => onAbrir(a.id)} pagination={vigentes.pag.props(vigentes.datos)} empty="Ningún acceso vigente: GestionCarnica no puede entrar a tu empresa." />
+      </section>
+
+      {verBitacora && <LoQueHizoElSoporte version={version} onAbrir={onAbrir} />}
+
+      <section className="grid gap-3">
+        <h2 className="text-[15px] font-semibold text-ink">Historial de accesos</h2>
+        <DataTable search={{ value: buscarHistorial, onChange: setBuscarHistorial, placeholder: "Buscar soporte, motivo o ticket…" }}
+          columns={columnas(false)} rows={historial.datos?.data ?? []} loading={!historial.datos && !historial.error} error={historial.error} onRetry={historial.cargar}
+          onRowClick={(a) => onAbrir(a.id)} pagination={historial.pag.props(historial.datos)} empty={buscarHistorial ? "No hay accesos con esta búsqueda." : "Todavía no hay accesos terminados."} />
+      </section>
+
       {aprobando && datos && <Aprobar a={aprobando} porDefecto={datos.horas_por_defecto} max={datos.max_horas} onClose={() => setAprobando(null)}
         onListo={() => { setAprobando(null); cambio(); }} />}
       {abierto && <DetalleAcceso key={abierto} id={abierto} onClose={() => onAbrir(null)} />}
     </div>
+  );
+}
+
+/** «Lo que hizo el soporte»: cada entrada, consulta, cambio, exportación e intento rechazado, de todos los accesos. */
+function LoQueHizoElSoporte({ version, onAbrir }: { version: number; onAbrir: (id: string) => void }) {
+  const [f, setF] = useState({ kind: "", search: "" });
+  const pag = usePagina(JSON.stringify(f), 15);
+  const [datos, setDatos] = useState<Pagina<AccionSoporte> | null>(null);
+  const [error, setError] = useState("");
+  const cargar = useCallback(() => {
+    const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
+    api<Pagina<AccionSoporte>>(`/v1/soporte/accesos/bitacora?${q}&${pag.qs}`).then((r) => { setDatos(r); setError(""); }).catch((e) => setError(mensajeDe(e)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [f, pag.qs, version]);
+  useEffect(() => {
+    const t = setTimeout(cargar, f.search ? 300 : 0);
+    return () => clearTimeout(t);
+  }, [cargar, f.search]);
+
+  const columnas: Column<AccionSoporte>[] = [
+    { key: "at", sortable: true, header: "Fecha y hora", render: (e) => fechaHora(e.at) },
+    { key: "actor_name", sortable: true, header: "Soporte", cardTitle: true, render: (e) => e.actor_name },
+    { key: "kind", sortable: true, header: "Acción", render: (e) => (
+      <Badge tone={e.kind === "DENIED" ? "bad" : e.kind === "WRITE" || e.kind === "EXPORT" ? "warn" : e.kind === "READ" ? "info" : "neutral"}>{ACCIONES[e.kind] ?? e.kind}</Badge>
+    ) },
+    { key: "que", header: "Qué", render: (e) => (
+      <span title={e.path ? `${e.method} ${e.path}` : undefined}>{e.path ? moduloDeRuta(e.path) : e.detail ?? "—"}{e.status_code && e.status_code >= 400 ? " · no se completó" : ""}</span>
+    ) },
+    { key: "ip", header: "IP", hideOnMobile: true, render: (e) => <span className="font-mono text-[12px]">{e.ip ?? "—"}</span> },
+    { key: "acceso", header: "Acceso", hideOnMobile: true, render: (e) => (
+      <button type="button" onClick={(ev) => { ev.stopPropagation(); onAbrir(e.access_id); }} className="cursor-pointer text-primary hover:underline">{e.ticket_number ?? "Ver acceso"}</button>
+    ) },
+  ];
+
+  return (
+    <section className="grid gap-3">
+      <h2 className="text-[15px] font-semibold text-ink">Lo que hizo el soporte</h2>
+      <DataTable search={{ value: f.search, onChange: (v) => setF({ ...f, search: v }), placeholder: "Buscar soporte o lo que consultó…" }}
+        toolbar={<FiltroSelect etiqueta="Acción" todos="todas" ancho={190} value={f.kind} onChange={(v) => setF({ ...f, kind: v })}
+          options={Object.entries(ACCIONES).map(([value, label]) => ({ value, label }))} />}
+        {...pag.orden} columns={columnas} rows={datos?.data ?? []} loading={!datos && !error} error={error} onRetry={cargar} pagination={pag.props(datos)}
+        empty={f.kind || f.search ? "Nada con estos filtros." : "El soporte no hizo nada todavía."} />
+    </section>
   );
 }
 

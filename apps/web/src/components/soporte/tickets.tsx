@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock } from "lucide-react";
+import { Clock, Download, Paperclip, Star } from "lucide-react";
 import { Badge, StatusBadge, type Tone } from "@/components/ui";
 import { fechaHora } from "@/lib/formato";
 
@@ -14,7 +14,58 @@ export type TicketFila = {
   closed_at: string | null; satisfaction: number | null; incident_id?: string | null; plazo: Plazo;
 };
 export type Mensaje = { author_type: "CUSTOMER" | "PLATFORM" | "SYSTEM"; author_name: string; body: string; status_to: string | null; status_to_name: string | null; created_at: string };
-export type Ticket = TicketFila & { description: string; mensajes: Mensaje[] };
+export type Adjunto = { id: string; file_name: string; ext: string; size_bytes: number; uploaded_by: string; uploaded_at: string };
+export type Ticket = TicketFila & { description: string; mensajes: Mensaje[]; plazo_horas: number | null; adjuntos: Adjunto[]; max_adjuntos: number };
+
+const peso = (b: number) => (b >= 1048576 ? `${(b / 1048576).toLocaleString("es-PE", { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+
+/** Calificación de la atención (1 a 5 estrellas) o un guion si aún no tiene. */
+export function Calificacion({ n }: { n: number | null }) {
+  if (!n) return <span className="text-muted">—</span>;
+  return (
+    <span className="inline-flex items-center gap-0.5 text-warn" title={`${n} de 5`} aria-label={`${n} de 5`}>
+      {[1, 2, 3, 4, 5].map((i) => <Star key={i} size={13} fill={i <= n ? "currentColor" : "none"} aria-hidden="true" />)}
+    </span>
+  );
+}
+
+/** Adjuntos del ticket con su descarga (la hace cada lado con su sesión). */
+export function ListaAdjuntos({ adjuntos, onDescargar }: { adjuntos: Adjunto[]; onDescargar: (a: Adjunto) => void }) {
+  if (!adjuntos.length) return <span className="text-muted">Sin adjuntos</span>;
+  return (
+    <ul className="grid gap-1.5">
+      {adjuntos.map((a) => (
+        <li key={a.id} className="flex flex-wrap items-center gap-2">
+          <Paperclip size={13} className="text-muted" aria-hidden="true" />
+          <button type="button" onClick={() => onDescargar(a)} className="inline-flex cursor-pointer items-center gap-1 font-semibold text-primary hover:underline">
+            {a.file_name}<Download size={12} aria-hidden="true" />
+          </button>
+          <span className="text-[12px] text-muted">{peso(a.size_bytes)} · {a.uploaded_by} · {fechaHora(a.uploaded_at)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Datos del ticket como el prototipo: categoría, quién lo abrió, plazo y primera respuesta, quién atiende, adjuntos y calificación. */
+export function DatosTicket({ t, lado, adjuntos }: { t: Ticket; lado: "empresa" | "consola"; adjuntos: React.ReactNode }) {
+  const urgente = t.priority === "URGENT";
+  const filas: [string, React.ReactNode][] = [
+    ...(lado === "consola" ? [["Empresa", t.tenant_short ?? "—"] as [string, React.ReactNode]] : []),
+    ["Categoría", t.category_name],
+    ["Abierto por", `${t.opened_by_name} · ${fechaHora(t.opened_at)}`],
+    ["Plazo de 1.ª respuesta", `${t.plazo_horas ?? "—"} h ${urgente ? "(las 24 horas)" : "(horario de soporte: lunes a sábado de 9 a 18)"} · vence ${fechaHora(t.plazo.vence)}`],
+    ["1.ª respuesta", t.first_response_at ? <span key="r">{fechaHora(t.first_response_at)} · <PlazoTicket p={t.plazo} /></span> : <PlazoTicket key="r" p={t.plazo} />],
+    ["Atiende", t.assigned_name ?? "Sin asignar"],
+    ["Adjuntos", adjuntos],
+    ["Calificación", <Calificacion key="c" n={t.satisfaction} />],
+  ];
+  return (
+    <dl className="grid gap-2 rounded-xl border border-line p-3.5 text-[13px] sm:grid-cols-[170px_1fr]">
+      {filas.map(([k, v]) => <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="min-w-0 text-ink">{v}</dd></div>)}
+    </dl>
+  );
+}
 
 export const ESTADOS_TICKET: Record<string, [string, Tone]> = {
   OPEN: ["Abierto", "warn"], IN_PROGRESS: ["En proceso", "info"], WAITING_CUSTOMER: ["Espera respuesta del cliente", "neutral"],

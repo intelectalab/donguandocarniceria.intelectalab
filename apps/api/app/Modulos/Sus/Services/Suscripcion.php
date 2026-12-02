@@ -559,6 +559,9 @@ final class Suscripcion
                 ? Carbon::parse($deuda['vence'])->addDays($gracia + (int) Consola::param('sus_read_only_days', 15))->toDateString() : null,
             'trial_ends_at' => $pruebaPorVencer ? $s->trial_ends_at : null, 'cancel_effective_on' => $s->cancel_at_period_end ? $s->cancel_effective_on : null,
             'conservacion_hasta' => $s->status === 'CANCELLED' && $s->cancelled_at ? Carbon::parse($s->cancelled_at)->addDays((int) Consola::param('sus_data_retention_days', 90))->toDateString() : null,
+            // OPS-04: el motivo que escribió GestionCarnica al pasar la empresa a este estado (lo ve el cliente).
+            'motivo' => DB::table('subscription_events')->where('subscription_id', $s->id)->where('event', 'STATUS_CHANGED')->where('to_status', $s->status)
+                ->where('actor_type', 'PLATFORM_USER')->orderByDesc('occurred_at')->value('reason'),
         ];
     }
 

@@ -113,6 +113,7 @@ Route::prefix('v1/consola')->group(function () {
         Route::post('/planes/{codigo}/retirar', [PlanController::class, 'retirar'])->where('codigo', '[A-Z][A-Z0-9_]{1,19}');
         Route::get('/suscripciones', [PlanController::class, 'suscripciones']);
         Route::post('/suscripciones', [PlanController::class, 'crearSuscripcion'])->middleware('throttle:20,1,consola-suscripcion-nueva');
+        Route::get('/suscripciones/cambios-estado', [PlanController::class, 'cambiosEstado']);
         Route::get('/suscripciones/{id}', [PlanController::class, 'suscripcion'])->whereUuid('id');
         Route::post('/suscripciones/{id}/estado', [PlanController::class, 'estado'])->whereUuid('id');
         Route::post('/suscripciones/{id}/extender', [PlanController::class, 'extender'])->whereUuid('id');
@@ -131,6 +132,7 @@ Route::prefix('v1/consola')->group(function () {
         // OPS-09 Bandeja de tickets de todas las empresas (responder y asignar: rol de soporte; lo valida el servicio)
         Route::get('/tickets', [BandejaController::class, 'index']);
         Route::get('/tickets/{id}', [BandejaController::class, 'show'])->whereUuid('id');
+        Route::get('/tickets/{id}/adjuntos/{archivo}', [BandejaController::class, 'adjunto'])->middleware('throttle:60,1,consola-ticket-adjunto')->whereUuid(['id', 'archivo']);
         Route::post('/tickets/{id}/responder', [BandejaController::class, 'responder'])->whereUuid('id');
         Route::post('/tickets/{id}/asignar', [BandejaController::class, 'asignar'])->whereUuid('id');
         // OPS-05 y OPS-06 Accesos de soporte: pedir (según el rol y el nivel), cancelar, terminar y entrar (solo la persona del acceso)

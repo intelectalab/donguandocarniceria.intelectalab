@@ -7,6 +7,8 @@ import { fecha, soles } from "@/lib/formato";
 export type AvisoSuscripcion = {
   status: string; deuda: number; dias: number; solo_lectura_desde: string | null; suspension_desde?: string | null; trial_ends_at: string | null;
   cancel_effective_on: string | null; conservacion_hasta: string | null;
+  /** OPS-04: el motivo que escribió GestionCarnica al pasar la empresa a este estado. */
+  motivo?: string | null;
 };
 
 /**
@@ -15,7 +17,7 @@ export type AvisoSuscripcion = {
  */
 export function FranjaSuscripcion({ a, puedePagar }: { a: AvisoSuscripcion; puedePagar: boolean }) {
   const [tono, Icono, texto] = a.status === "READ_ONLY"
-    ? ["bg-bad text-white", Lock, `Tu empresa está en solo lectura por un pago pendiente de ${soles(a.deuda)}: puedes consultar, exportar y pagar, pero no registrar nada nuevo.${a.suspension_desde ? ` Si no se paga, se suspende el ${fecha(a.suspension_desde)}.` : ""}`]
+    ? ["bg-bad text-white", Lock, `Tu empresa está en solo lectura${a.motivo ? `: ${a.motivo.replace(/\.$/, "")}.` : a.deuda ? ` por un pago pendiente de ${soles(a.deuda)}.` : "."} Puedes consultar, exportar y pagar, pero no registrar nada nuevo.${a.deuda && a.suspension_desde ? ` Si no se paga, se suspende el ${fecha(a.suspension_desde)}.` : ""}`]
     : a.status === "PAST_DUE"
       ? ["bg-warn text-black", AlertTriangle, `Tienes un pago vencido hace ${a.dias} día(s) (${soles(a.deuda)}). Sigues operando con normalidad.${a.solo_lectura_desde ? ` Si no se paga, el ${fecha(a.solo_lectura_desde)} pasa a solo lectura.` : ""}`]
       : a.status === "CANCELLED"

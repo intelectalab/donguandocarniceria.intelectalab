@@ -4,12 +4,12 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, Clock, Inbox, KeyRound, Send, UserPlus } from "lucide-react";
 import { Alert, Button, Cifra, DataTable, Field, FiltroSelect, Modal, PageHeader, Select, Textarea, toast, type Column } from "@/components/ui";
-import { Conversacion, EstadoTicket, PlazoTicket, PrioridadTicket, type Ticket, type TicketFila } from "@/components/soporte/tickets";
+import { Conversacion, DatosTicket, EstadoTicket, ListaAdjuntos, PlazoTicket, PrioridadTicket, type Adjunto, type Ticket, type TicketFila } from "@/components/soporte/tickets";
 import { useUsuarioConsola } from "@/components/consola/sesion";
 import { PedirAcceso } from "@/components/consola/PedirAcceso";
 import { mensajeDe } from "@/lib/api";
 import { usePagina } from "@/lib/paginas";
-import { apiConsola } from "@/lib/consola";
+import { apiConsola, apiConsolaDescargar } from "@/lib/consola";
 import { fechaHora } from "@/lib/formato";
 
 type Persona = { id: string; full_name: string; role: string };
@@ -140,8 +140,6 @@ function DetalleConsola({ id, personal, onClose, onCambio }: { id: string; perso
         <div className="grid gap-5">
           <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-line p-3.5">
             <div className="grid gap-1 text-[13px]">
-              <PlazoTicket p={t.plazo} />
-              {t.satisfaction && <span className="text-muted">Calificación del cliente: {t.satisfaction} de 5</span>}
               {puede && (incidentes.length > 0 || t.incident_id) && (
                 <Field label="Causado por un incidente">
                   <Select value={t.incident_id ?? ""} onChange={(e) => vincular(e.target.value)} placeholder="Ninguno"
@@ -165,6 +163,8 @@ function DetalleConsola({ id, personal, onClose, onCambio }: { id: string; perso
               </div>
             ) : <span className="text-[13px] text-muted">Atiende: {t.assigned_name ?? "nadie"}</span>}
           </div>
+          <DatosTicket t={t} lado="consola" adjuntos={<ListaAdjuntos adjuntos={t.adjuntos}
+            onDescargar={(a: Adjunto) => apiConsolaDescargar(`/tickets/${t.id}/adjuntos/${a.id}`, a.file_name).catch((e) => toast.error(mensajeDe(e)))} />} />
           {pedir && <PedirAcceso empresa={t.tenant_id} ticket={t.id} onClose={() => setPedir(false)} onPedido={() => { setPedir(false); toast.ok("Lo ves en Accesos de soporte"); }} />}
           <Conversacion t={t} lado="consola" />
           {t.status === "CLOSED" ? (
