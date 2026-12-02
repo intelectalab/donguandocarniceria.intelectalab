@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Badge, DataTable, DetailList, FiltroSelect, Modal, PageHeader, Tabs, type Column } from "@/components/ui";
+import { Alert, Badge, DataTable, DetailList, FiltroSelect, Modal, PageHeader, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha } from "@/lib/formato";
 import type { Alcance } from "@/modulos/api/comun";
@@ -12,7 +12,6 @@ type Catalogo = { eventos: Evento[]; alcances: Alcance[]; opciones: { modulos: O
 
 /** API-11 Eventos y alcances: los eventos que pueden recibir los webhooks, con su alcance, versión y ejemplo; y los alcances con sus operaciones. */
 export default function EventosYAlcances() {
-  const [vista, setVista] = useState<"eventos" | "alcances">("eventos");
   const [f, setF] = useState({ modulo: "", estado: "", alcance: "", buscar: "" });
   const [buscar, setBuscar] = useState("");
   const [c, setC] = useState<Catalogo | null>(null);
@@ -30,7 +29,7 @@ export default function EventosYAlcances() {
   }, [f]);
   const alcances = useMemo(() => {
     const t = buscarAlc.trim().toLowerCase();
-    return (c?.alcances ?? []).filter((a) => t.length < 2 || [a.code, a.name, a.modulo, a.description].some((x) => x.toLowerCase().includes(t)));
+    return (c?.alcances ?? []).filter((a) => t.length < 2 || [a.code, a.name, a.modulo, a.description, ...(a.eventos ?? [])].some((x) => x.toLowerCase().includes(t)));
   }, [c, buscarAlc]);
 
   const colEventos: Column<Evento>[] = [
@@ -48,14 +47,17 @@ export default function EventosYAlcances() {
     { key: "tipo", header: "Tipo", render: (a) => a.is_write ? <Badge tone="warn">Escritura</Badge> : <Badge tone="neutral">Lectura</Badge> },
     { key: "description", header: "Qué permite", hideOnMobile: true, render: (a) => <span className="text-[12.5px]">{a.description}</span> },
     { key: "rutas", header: "Operaciones", render: (a) => <div className="grid gap-0.5">{a.rutas.map((r) => <span key={r.metodo + r.ruta} className="font-mono text-[11.5px]"><b>{r.metodo}</b> {r.ruta}</span>)}</div> },
+    { key: "eventos", header: "Eventos", hideOnMobile: true, render: (a) => (a.eventos?.length
+      ? <div className="flex flex-wrap gap-1">{a.eventos.map((e) => <Badge key={e} tone="info"><span className="font-mono">{e}</span></Badge>)}</div> : <span className="text-muted">—</span>) },
+    { key: "claves_activas", header: "Claves activas", align: "right", render: (a) => String(a.claves_activas ?? 0) },
   ];
   return (
     <div className="grid gap-5">
       <PageHeader description="Los eventos que tu empresa puede recibir en sus webhooks, con el alcance que exige cada uno y un ejemplo de su contenido; y los alcances de las claves con sus operaciones. Todo evento lleva su identificador, tipo, fecha y versión." />
       {error && <Alert tone="bad">{error}</Alert>}
       {c && <Alert tone="info">Cada webhook va firmado en la cabecera <span className="font-mono">{c.firma.cabecera}</span> ({c.firma.formato}). Si el destino no responde, se reintenta a los {c.firma.reintentos.join(", ")} minutos.</Alert>}
-      <Tabs value={vista} onChange={setVista} tabs={[{ key: "eventos", label: "Eventos", count: c?.eventos.length }, { key: "alcances", label: "Alcances", count: c?.alcances.length }]} />
-      {vista === "eventos" ? (
+      <section className="grid gap-2">
+        <h2 className="text-[14px] font-semibold text-ink">Eventos{c ? ` (${c.eventos.length})` : ""}</h2>
         <DataTable rowKey={(e) => e.code} columns={colEventos} rows={c?.eventos ?? []} loading={!c && !error} onRowClick={setVer} empty="Ningún evento con estos filtros."
           search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar evento o descripción…" }}
           toolbar={<>
@@ -63,10 +65,12 @@ export default function EventosYAlcances() {
             <FiltroSelect etiqueta="Estado" ancho={160} value={f.estado} onChange={(v) => setF({ ...f, estado: v })} options={c?.opciones.estados ?? []} />
             <FiltroSelect etiqueta="Alcance" ancho={220} value={f.alcance} onChange={(v) => setF({ ...f, alcance: v })} options={c?.opciones.alcances ?? []} />
           </>} />
-      ) : (
+      </section>
+      <section className="grid gap-2">
+        <h2 className="text-[14px] font-semibold text-ink">Alcances{c ? ` (${c.alcances.length})` : ""}</h2>
         <DataTable rowKey={(a) => a.code} columns={colAlcances} rows={alcances} loading={!c && !error} empty="Ningún alcance coincide."
-          search={{ value: buscarAlc, onChange: setBuscarAlc, placeholder: "Buscar alcance, módulo u operación…" }} />
-      )}
+          search={{ value: buscarAlc, onChange: setBuscarAlc, placeholder: "Buscar alcance, módulo, operación o evento…" }} />
+      </section>
       {ver && (
         <Modal open onClose={() => setVer(null)} size="lg" title={ver.code} description={ver.description}>
           <div className="grid gap-4">

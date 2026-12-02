@@ -12,7 +12,9 @@ export type Clave = {
   customer_id: string | null; cliente: string | null; channel: string; canal: string; expires_at: string; dias: number; status: "ACTIVE" | "REVOKED" | "EXPIRED"; estado: string;
   creo: string | null; created_at: string; revoked_at: string | null; revoco: string | null; revoke_reason: string | null; last_used_at: string | null; last_ip: string | null;
 };
-export type Alcance = { code: string; name: string; module_code: string; modulo: string; description: string; is_write: boolean; rutas: { metodo: string; ruta: string; nombre: string }[] };
+export type Alcance = { code: string; name: string; module_code: string; modulo: string; description: string; is_write: boolean; rutas: { metodo: string; ruta: string; nombre: string }[];
+  /** API-11: eventos vigentes del alcance y claves activas que lo tienen. */
+  eventos?: string[]; claves_activas?: number };
 
 export type DestinoWebhook = {
   id: string; name: string; description: string | null; url: string; host: string; resolved_ip: string; ip_privada: boolean;

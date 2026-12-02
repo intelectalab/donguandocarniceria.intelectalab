@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { CheckCircle2, Download, RotateCcw } from "lucide-react";
+import { CheckCircle2, Download, ListChecks, RotateCcw } from "lucide-react";
 import { Alert, Badge, Button, Cifra, DataTable, Field, Modal, PageHeader, Select, Textarea, toast } from "@/components/ui";
-import { api, mensajeDe } from "@/lib/api";
+import { api, apiDescargar, mensajeDe, type Pagina } from "@/lib/api";
+import { usePagina } from "@/lib/paginas";
 import { fechaHora, numero, porcentaje, soles } from "@/lib/formato";
-import { CabeceraPaso, descargarCsv } from "@/modulos/onb/comun";
+import { CabeceraPaso } from "@/modulos/onb/comun";
 
 type LoteEjecucion = {
   n: number;
@@ -59,6 +60,7 @@ function ContenidoOnb13() {
   const [liberando, setLiberando] = useState(false);
 
   const [modalRevertir, setModalRevertir] = useState(false);
+  const [verCreado, setVerCreado] = useState(false);
   const [motivoReversion, setMotivoReversion] = useState("");
   const [revirtiendo, setRevirtiendo] = useState(false);
 
@@ -95,8 +97,8 @@ function ContenidoOnb13() {
   async function bajarErrores() {
     if (!detalle) return;
     try {
-      const r = await api<{ file_name: string; csv: string }>(`/v1/onb/importaciones/${detalle.import.id}/errores`);
-      descargarCsv(r.file_name, r.csv);
+      // Excel gerencial con la columna de errores (nunca CSV plano).
+      await apiDescargar(`/v1/onb/importaciones/${detalle.import.id}/errores`, "errores-importacion.xlsx");
     } catch (e) {
       toast.error(mensajeDe(e));
     }
@@ -264,6 +266,9 @@ function ContenidoOnb13() {
           />
 
           <div className="flex flex-wrap items-center gap-2">
+            <Button variant="primary" icon={ListChecks} disabled={imp.imported_rows === 0} onClick={() => setVerCreado(true)}>
+              Ver lo creado ({numero(imp.imported_rows)})
+            </Button>
             <Button variant="secondary" icon={Download} disabled={imp.error_rows === 0} onClick={bajarErrores}>
               Descargar Excel con errores
             </Button>
@@ -275,6 +280,8 @@ function ContenidoOnb13() {
           </div>
         </>
       )}
+
+      {verCreado && detalle && <LoCreado id={detalle.import.id} archivo={detalle.import.file_name} onClose={() => setVerCreado(false)} />}
 
       <Modal open={modalRevertir} onClose={() => setModalRevertir(false)} title="Revertir importación">
         <form onSubmit={revertir} className="space-y-4">
@@ -298,6 +305,34 @@ function ContenidoOnb13() {
         </form>
       </Modal>
     </div>
+  );
+}
+
+type Creado = { fila: number; tabla: string; tabla_nombre: string; id: string; nombre: string };
+
+/** ONB-13 «Ver lo creado»: cada fila importada con el registro que creó (como el prototipo), con buscador y páginas. */
+function LoCreado({ id, archivo, onClose }: { id: string; archivo: string; onClose: () => void }) {
+  const [buscar, setBuscar] = useState("");
+  const pag = usePagina(buscar, 20);
+  const [datos, setDatos] = useState<Pagina<Creado> | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const q = new URLSearchParams(buscar.trim() ? { search: buscar.trim() } : {}).toString();
+    const t = setTimeout(() => api<Pagina<Creado>>(`/v1/onb/importaciones/${id}/creados?${q}${q ? "&" : ""}${pag.qs}`)
+      .then((r) => { setDatos(r); setError(""); }).catch((e) => setError(mensajeDe(e))), buscar ? 300 : 0);
+    return () => clearTimeout(t);
+  }, [id, buscar, pag.qs]);
+  return (
+    <Modal open onClose={onClose} size="lg" title={`Creado por ${archivo}`} description="Cada fila importada y el registro que creó en tu empresa.">
+      <DataTable rowKey={(c) => `${c.fila}|${c.id}`} rows={datos?.data ?? []} loading={!datos && !error} error={error} pagination={pag.props(datos)}
+        search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar por nombre, código o almacén…" }}
+        empty={buscar ? "Nada con esa búsqueda." : "Esta importación no creó registros."}
+        columns={[
+          { key: "fila", header: "Fila", align: "right", render: (c) => numero(c.fila) },
+          { key: "tabla_nombre", header: "Qué es", render: (c) => <Badge>{c.tabla_nombre}</Badge> },
+          { key: "nombre", header: "Registro", cardTitle: true, render: (c) => <span className="text-ink">{c.nombre}</span> },
+        ]} />
+    </Modal>
   );
 }
 

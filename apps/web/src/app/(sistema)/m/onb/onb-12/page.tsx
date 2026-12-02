@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Download, Play, RefreshCw, Trash2 } from "lucide-react";
 import { Alert, Badge, Button, Checkbox, Cifra, DataTable, DetailList, FiltroSelect, PageHeader, Select, toast } from "@/components/ui";
-import { api, mensajeDe } from "@/lib/api";
+import { api, apiDescargar, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora, numero, porcentaje } from "@/lib/formato";
-import { CabeceraPaso, descargarCsv, EstadoImportacionBadge } from "@/modulos/onb/comun";
+import { CabeceraPaso, EstadoImportacionBadge } from "@/modulos/onb/comun";
 
 type ResumenImp = {
   id: string;
@@ -46,6 +46,8 @@ type DetalleImp = {
 };
 
 function ContenidoOnb12() {
+  const [buscarFila, setBuscarFila] = useState("");
+  const esperaBusqueda = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const router = useRouter();
   const sp = useSearchParams();
   const impParam = sp.get("imp") || "";
@@ -76,9 +78,10 @@ function ContenidoOnb12() {
       });
   }
 
-  function cargarDetalle(id: string, st = "") {
+  function cargarDetalle(id: string, st = "", texto = buscarFila) {
     setCargando(true);
-    api<DetalleImp>(`/v1/onb/importaciones/${id}${st ? `?status=${st}` : ""}`)
+    const q = new URLSearchParams({ ...(st ? { status: st } : {}), ...(texto.trim() ? { search: texto.trim() } : {}) }).toString();
+    api<DetalleImp>(`/v1/onb/importaciones/${id}${q ? `?${q}` : ""}`)
       .then((r) => {
         setDetalle(r);
         setAceptarParcial(Boolean(r.import.allow_partial));
@@ -94,8 +97,8 @@ function ContenidoOnb12() {
   async function bajarErrores() {
     if (!detalle) return;
     try {
-      const r = await api<{ file_name: string; csv: string }>(`/v1/onb/importaciones/${detalle.import.id}/errores`);
-      descargarCsv(r.file_name, r.csv);
+      // Excel gerencial con la columna de errores (nunca CSV plano).
+      await apiDescargar(`/v1/onb/importaciones/${detalle.import.id}/errores`, "errores-importacion.xlsx");
     } catch (e) {
       toast.error(mensajeDe(e));
     }
@@ -253,6 +256,8 @@ function ContenidoOnb12() {
             rows={detalle?.rows ?? []}
             loading={cargando}
             rowKey={(r) => r.id}
+            search={{ value: buscarFila, onChange: (v) => { setBuscarFila(v); clearTimeout(esperaBusqueda.current); esperaBusqueda.current = setTimeout(() => cargarDetalle(imp.id, filtroEstado, v), 350); },
+              placeholder: "Buscar por número de fila, dato o error…" }}
             toolbar={
               <FiltroSelect
                 etiqueta="Estado de fila"

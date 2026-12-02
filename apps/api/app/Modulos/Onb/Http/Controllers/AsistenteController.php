@@ -273,7 +273,9 @@ class AsistenteController extends Controller
 
     public function verImportacion(Request $request, string $id)
     {
-        return response()->json(Importador::ver($id, $request->query('status')));
+        $f = $request->validate(['status' => ['nullable', 'in:ALL,VALID,WARNING,ERROR,IMPORTED,SKIPPED'], 'search' => ['nullable', 'string', 'max:80']]);
+
+        return response()->json(Importador::ver($id, $f['status'] ?? null, $f['search'] ?? null));
     }
 
     public function revalidarImportacion(string $id)
@@ -312,7 +314,23 @@ class AsistenteController extends Controller
 
     public function archivoErrores(string $id)
     {
-        return response()->json(Importador::archivoErrores($id));
+        // Excel gerencial con la columna de errores (nunca CSV plano).
+        $e = Importador::archivoErrores($id);
+        $nombre = preg_replace('/\.[A-Za-z0-9]+$/', '', $e['file_name']);
+
+        return \App\Support\Exportar::libro('Errores de importación', request()->user())
+            ->hoja('Errores', columnas: array_map(fn ($t) => ['titulo' => $t, 'ancho' => $t === 'Errores' ? 60 : ($t === 'Fila' ? 8 : 20)], $e['cabecera']),
+                filas: $e['filas'], descripcion: "{$e['tipo']} · {$e['archivo']}: filas con error que no se importan; corrígelas y vuelve a subir el archivo.",
+                resumen: ['Filas con error' => count($e['filas']), 'Filas leídas' => $e['total']])
+            ->descargar($nombre);
+    }
+
+    /** ONB-13 «Ver lo creado». */
+    public function creados(Request $request, string $id)
+    {
+        $f = $request->validate(['search' => ['nullable', 'string', 'max:80'], 'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100']]);
+
+        return response()->json(Importador::creados($id, $f));
     }
 
     /* ------------------------------------------------------------------ ONB-14 Usuarios e invitaciones */

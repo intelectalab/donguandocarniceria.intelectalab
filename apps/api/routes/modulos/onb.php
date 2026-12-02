@@ -62,6 +62,7 @@ Route::prefix('onb')->group(function () {
     Route::post('/importaciones/{id}/revertir', [AsistenteController::class, 'revertirImportacion'])->middleware([$imp, 'throttle:10,1,onbpost-imp-revertir'])->whereUuid('id');
     Route::post('/importaciones/{id}/liberar-stock', [AsistenteController::class, 'liberarStockInicial'])->middleware(['permiso:onb.import.release_opening_stock', 'throttle:20,1,onbpost-imp-liberar'])->whereUuid('id');
     Route::get('/importaciones/{id}/errores', [AsistenteController::class, 'archivoErrores'])->middleware('throttle:60,1,onbget-imp-errores')->whereUuid('id');
+    Route::get('/importaciones/{id}/creados', [AsistenteController::class, 'creados'])->middleware('throttle:60,1,onbget-imp-creados')->whereUuid('id');
 
     // ONB-14 Usuarios e invitaciones
     Route::get('/usuarios', [AsistenteController::class, 'verUsuarios'])->middleware('throttle:120,1,onbget-usuarios');

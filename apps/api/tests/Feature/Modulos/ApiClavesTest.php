@@ -157,6 +157,14 @@ class ApiClavesTest extends TestCase
         $pedidos = collect($c->json('alcances'))->firstWhere('code', 'orders:write');
         $this->assertSame([true, 'Pedidos'], [$pedidos['is_write'], $pedidos['modulo']]);
         $this->assertContains('/api/v1/orders', array_column($pedidos['rutas'], 'ruta'));
+        // Cada alcance con sus eventos vigentes (no los retirados) y cuántas claves activas lo tienen.
+        $lectura = collect($c->json('alcances'))->firstWhere('code', 'orders:read');
+        $this->assertContains('order.delivered', $lectura['eventos']);
+        $this->assertNotContains('order.updated', $lectura['eventos'], 'Un evento retirado no aparece');
+        $antes = $lectura['claves_activas'];
+        $this->como(self::ADMIN)->postJson('/api/v1/api/claves', $this->base())->assertCreated();
+        $despues = collect($this->como(self::AUDITOR)->getJson('/api/v1/api/catalogo')->json('alcances'))->keyBy('code');
+        $this->assertSame($antes + 1, $despues['orders:read']['claves_activas']);
         $this->assertSame(2, count($this->como(self::AUDITOR)->getJson('/api/v1/api/catalogo?modulo=FAC')->json('eventos')));
         $this->assertSame(1, count($this->como(self::AUDITOR)->getJson('/api/v1/api/catalogo?estado=RETIRED')->json('eventos')));
         $this->assertSame(1, count($this->como(self::AUDITOR)->getJson('/api/v1/api/catalogo?buscar=stock')->json('eventos')));

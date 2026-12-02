@@ -1731,12 +1731,62 @@ final class Importador
 
         return [
             'file_name' => 'errores-'.$imp->file_name,
-            'csv' => self::joinCsv([$head, ...$rows]),
+            'tipo' => $def['label'], 'archivo' => $imp->file_name, 'total' => (int) $imp->total_rows,
+            'cabecera' => array_merge(array_map(fn ($f) => $f[1], $def['fields']), ['Fila', 'Errores']),
+            'filas' => $rows,
         ];
     }
 
+    /** Nombre de cada tabla que crea un importador, para «Ver lo creado» (ONB-13). */
+    private const TABLAS_CREADAS = [
+        'customers' => 'Cliente', 'suppliers' => 'Proveedor', 'product_variants' => 'Producto', 'price_list_items' => 'Precio',
+        'stock_movements' => 'Stock inicial', 'opening_balances' => 'Saldo inicial',
+    ];
+
+    /**
+     * ONB-13 «Ver lo creado»: cada fila importada con el registro que creó, con un nombre legible (como el prototipo).
+     * Se lee dentro de la empresa (RLS); con buscador y páginas.
+     */
+    public static function creados(string $impId, array $f): array
+    {
+        $imp = DB::table('data_imports')->where('id', $impId)->first() ?? RuleError::fail('RN-ONB-08', 'Importación no encontrada.');
+        $q = DB::table('data_import_rows as r')->where('r.import_id', $imp->id)->where('r.status', 'IMPORTED')
+            ->leftJoin('customers as c', fn ($j) => $j->on('c.id', '=', 'r.target_id')->where('r.target_table', 'customers'))
+            ->leftJoin('suppliers as s', fn ($j) => $j->on('s.id', '=', 'r.target_id')->where('r.target_table', 'suppliers'))
+            ->leftJoin('product_variants as v', fn ($j) => $j->on('v.id', '=', 'r.target_id')->where('r.target_table', 'product_variants'))
+            ->leftJoin('price_list_items as pi', fn ($j) => $j->on('pi.id', '=', 'r.target_id')->where('r.target_table', 'price_list_items'))
+            ->leftJoin('product_variants as pv', 'pv.id', '=', 'pi.variant_id')
+            ->leftJoin('stock_movements as m', fn ($j) => $j->on('m.id', '=', 'r.target_id')->where('r.target_table', 'stock_movements'))
+            ->leftJoin('product_variants as mv', 'mv.id', '=', 'm.variant_id')
+            ->leftJoin('warehouses as w', 'w.id', '=', 'm.warehouse_id')
+            ->leftJoin('lots as l', 'l.id', '=', 'm.lot_id')
+            ->leftJoin('opening_balances as ob', fn ($j) => $j->on('ob.id', '=', 'r.target_id')->where('r.target_table', 'opening_balances'))
+            ->selectRaw(<<<'SQL'
+                r.row_no, r.target_table, r.target_id,
+                CASE r.target_table
+                  WHEN 'customers' THEN c.full_name
+                  WHEN 'suppliers' THEN coalesce(s.trade_name, s.legal_name)
+                  WHEN 'product_variants' THEN concat_ws(' · ', v.name, v.sku)
+                  WHEN 'price_list_items' THEN concat_ws(' · ', pv.name, 'S/ ' || pi.price::text)
+                  WHEN 'stock_movements' THEN concat_ws(' · ', mv.name, w.name, m.qty::text, coalesce(l.code, 'sin lote'))
+                  WHEN 'opening_balances' THEN concat_ws(' · ', ob.doc_reference, 'S/ ' || ob.balance::text)
+                END AS nombre
+                SQL)
+            ->orderBy('r.row_no');
+        $buscar = trim((string) ($f['search'] ?? ''));
+        if (mb_strlen($buscar) >= 2) {
+            $texto = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($buscar)).'%';
+            $q->whereRaw(<<<'SQL'
+                lower(concat_ws(' ', c.full_name, s.trade_name, s.legal_name, v.name, v.sku, pv.name, mv.name, w.name, l.code, ob.doc_reference)) LIKE ?
+                SQL, [$texto]);
+        }
+
+        return \App\Support\Paginas::de($q, fn ($r) => ['fila' => (int) $r->row_no, 'tabla' => $r->target_table, 'tabla_nombre' => self::TABLAS_CREADAS[$r->target_table] ?? $r->target_table,
+            'id' => $r->target_id, 'nombre' => $r->nombre ?: $r->target_id], $f);
+    }
+
     /** Detalle completo de una importación con sus filas, lotes y resumen de stock inicial. */
-    public static function ver(string $impId, ?string $statusFilter = null): array
+    public static function ver(string $impId, ?string $statusFilter = null, ?string $buscar = null): array
     {
         $imp = DB::table('data_imports as i')
             ->leftJoin('brands as b', 'b.id', '=', 'i.brand_id')
@@ -1757,6 +1807,13 @@ final class Importador
         $qRows = DB::table('data_import_rows')->where('import_id', $imp->id)->orderBy('row_no');
         if ($statusFilter && $statusFilter !== 'ALL') {
             $qRows->where('status', $statusFilter);
+        }
+        $buscar = trim((string) $buscar);
+        if (ctype_digit($buscar)) {
+            $qRows->where('row_no', (int) $buscar);   // un número busca la fila
+        } elseif (mb_strlen($buscar) >= 2) {
+            $texto = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($buscar)).'%';
+            $qRows->where(fn ($w) => $w->whereRaw('lower(raw::text) LIKE ?', [$texto])->orWhereRaw('lower(errors::text) LIKE ?', [$texto]));
         }
         $rows = $qRows->limit(1000)->get()->map(function ($r) {
             $r->raw = json_decode((string) $r->raw, true) ?: [];

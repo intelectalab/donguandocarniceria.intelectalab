@@ -147,10 +147,23 @@ class OnbAsistenteTest extends TestCase
         ])->assertOk();
         $this->assertSame(117, $done->json('import.imported_rows'));
 
-        $errCsv = $this->desde($host, $tok)->getJson("/api/v1/onb/importaciones/{$impId}/errores")->assertOk();
-        $parsedErr = Importador::parseCsv($errCsv->json('csv'));
-        $this->assertCount(4, $parsedErr);
-        $this->assertContains('errores', $parsedErr[0]);
+        // Los errores salen en Excel gerencial (no en CSV), con la fila y su error.
+        $xlsx = $this->desde($host, $tok)->get("/api/v1/onb/importaciones/{$impId}/errores")->assertOk();
+        $this->assertStringContainsString('spreadsheetml', (string) $xlsx->headers->get('content-type'));
+        $this->assertMatchesRegularExpression('/filename="?errores-productos-\d{4}-\d{2}-\d{2}\.xlsx/', (string) $xlsx->headers->get('content-disposition'));
+        $errores = Importador::archivoErrores($impId);
+        $this->assertCount(3, $errores['filas']);
+        $this->assertSame('Errores', last($errores['cabecera']));
+
+        // ONB-12: buscador de filas en el servidor. ONB-13: «Ver lo creado», con nombre legible y buscador.
+        $conError = $this->desde($host, $tok)->getJson("/api/v1/onb/importaciones/{$impId}?status=ERROR")->assertOk()->json('rows');
+        $fila = (string) $conError[0]['row_no'];
+        $this->assertSame([(int) $fila], array_column($this->desde($host, $tok)->getJson("/api/v1/onb/importaciones/{$impId}?search={$fila}")->json('rows'), 'row_no'));
+        $creados = $this->desde($host, $tok)->getJson("/api/v1/onb/importaciones/{$impId}/creados?per_page=10")->assertOk();
+        $this->assertSame(117, $creados->json('total'));
+        $this->assertNotEmpty($creados->json('data.0.nombre'));
+        $palabra = explode(' ', $creados->json('data.0.nombre'))[0];
+        $this->assertGreaterThan(0, $this->desde($host, $tok)->getJson("/api/v1/onb/importaciones/{$impId}/creados?search=".urlencode($palabra))->json('total'));
 
         $this->desde($host, $tok)->postJson('/api/v1/onb/importaciones', [
             'type' => 'PRODUCTS',

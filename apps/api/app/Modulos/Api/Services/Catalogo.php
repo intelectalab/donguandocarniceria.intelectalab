@@ -65,11 +65,24 @@ final class Catalogo
     public static function alcances(): array
     {
         $rutas = collect(self::RUTAS)->groupBy(2);
+        // API-11 (como el prototipo): los eventos vigentes de cada alcance y cuántas claves activas lo tienen.
+        $eventos = DB::table('api_event_types')->where('status', 'ACTIVE')->orderBy('code')->get(['code', 'scope_code'])->groupBy('scope_code');
+        $claves = [];
+        foreach (DB::table('api_keys')->get(['status', 'expires_at', 'scopes']) as $k) {
+            if (Claves::estado($k) !== 'ACTIVE') {
+                continue;
+            }
+            foreach (json_decode((string) $k->scopes, true) ?: [] as $sc) {
+                $claves[$sc] = ($claves[$sc] ?? 0) + 1;
+            }
+        }
 
         return DB::table('api_scopes')->orderBy('sort_order')->get()->map(fn ($s) => [
             'code' => $s->code, 'name' => $s->name, 'module_code' => $s->module_code, 'modulo' => self::MODULOS[$s->module_code] ?? $s->module_code,
             'description' => $s->description, 'is_write' => (bool) $s->is_write,
             'rutas' => ($rutas[$s->code] ?? collect())->map(fn ($r) => ['metodo' => $r[0], 'ruta' => '/api/v1'.$r[1], 'nombre' => $r[3]])->values()->all(),
+            'eventos' => ($eventos[$s->code] ?? collect())->pluck('code')->values()->all(),
+            'claves_activas' => $claves[$s->code] ?? 0,
         ])->all();
     }
 
