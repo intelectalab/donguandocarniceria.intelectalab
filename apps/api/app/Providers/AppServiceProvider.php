@@ -12,7 +12,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // MAE · RN-MAE-14: fuente del tipo de cambio. El conector real (SUNAT) llega con INT; hasta entonces se carga a mano.
-        $this->app->bind(\App\Modulos\Mae\Services\TipoCambio\FuenteTipoCambio::class, \App\Modulos\Mae\Services\TipoCambio\SinConector::class);
+        // Tipo de cambio: SUNAT por el proveedor de consultas cuando la plataforma tiene su token; si no, se carga a mano.
+        $this->app->bind(\App\Modulos\Mae\Services\TipoCambio\FuenteTipoCambio::class, fn () => \App\Modulos\Int\Services\Proveedores\Decolecta::configurado()
+            ? new \App\Modulos\Mae\Services\TipoCambio\SunatPorDecolecta : new \App\Modulos\Mae\Services\TipoCambio\SinConector);
         // FAC · GRE electrónica para las transferencias entre locales de ALM.
         $this->app->bind(\App\Modulos\Alm\Services\Guias\EmisorGuiaRemision::class, \App\Modulos\Fac\Services\GuiaElectronicaFac::class);
     }

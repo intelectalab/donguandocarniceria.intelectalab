@@ -3,8 +3,8 @@
 import { Suspense, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, KeyRound, Loader2, Power, Zap } from "lucide-react";
-import { Alert, Button, Checkbox, DataTable, DetailList, PageHeader, confirmAction, toast } from "@/components/ui";
+import { ArrowLeft, CheckCircle2, CircleDashed, KeyRound, Loader2, Pencil, Power, Zap } from "lucide-react";
+import { Alert, Button, Checkbox, DataTable, DetailList, Field, Input, Modal, PageHeader, Select, confirmAction, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
@@ -14,7 +14,9 @@ type Ficha = Conector & {
   config: Record<string, unknown>; errores: { at: string; msg: string }[]; credenciales: Credencial[];
   webhooks: { id: string; name: string; url: string; status: string }[];
   actividad: { enviados: number; reintentando: number; cola_muerta: number; webhooks: number; corridas: number }; umbral_errores: number;
+  requisitos: { instalado: boolean; campos: Campo[]; credenciales: { name: string; label: string; cargada: boolean }[] };
 };
+type Campo = { key: string; label: string; type: string; hint: string };
 type Resultado = { ok: boolean | null; mensaje: string; latencia: number | null };
 
 function Tarjeta({ titulo, extra, children }: { titulo: string; extra?: ReactNode; children: ReactNode }) {
@@ -38,6 +40,7 @@ function FichaConector() {
   const { datos: c, error, recargar } = useDatos<Ficha>(id ? `/v1/int/conectores/${id}` : null);
   const [probando, setProbando] = useState(false);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const [editando, setEditando] = useState(false);
   const gestiona = can("int.connector.manage") && puede("INT", "E");
 
   const volver = <Link href="/m/int/int-01" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"><ArrowLeft size={14} />Conectores</Link>;
@@ -86,6 +89,7 @@ function FichaConector() {
 
   return (
     <div className="grid gap-5">
+      {editando && <EditarConfig c={c} onClose={() => setEditando(false)} onListo={() => { setEditando(false); recargar(); }} />}
       {volver}
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="font-display text-[22px] font-bold text-ink">{c.name}</h2>
@@ -102,7 +106,8 @@ function FichaConector() {
       {resultado && <Alert tone={resultado.ok === true ? "ok" : resultado.ok === false ? "bad" : "info"} title="Resultado de la prueba">{resultado.mensaje}</Alert>}
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Tarjeta titulo="Configuración (no secreta)">
+        <Tarjeta titulo="Configuración (no secreta)" extra={gestiona && c.requisitos.campos.length > 0
+          ? <Button size="sm" icon={Pencil} onClick={() => setEditando(true)}>Editar</Button> : undefined}>
           <DetailList items={[
             { label: "Código", value: <span className="font-mono">{c.code}</span> },
             { label: "Proveedor", value: c.adapter_name },
@@ -120,6 +125,21 @@ function FichaConector() {
         </Tarjeta>
 
         <div className="grid content-start gap-5">
+          {c.requisitos.instalado && c.environment === "PRODUCTION" && c.requisitos.credenciales.length > 0 && (
+            <Tarjeta titulo="Para conectar">
+              <p className="text-[13px] text-muted">Credenciales que pide {c.adapter_name}. Se cargan en Credenciales con estos nombres y quedan cifradas.</p>
+              <ul className="grid gap-1.5 text-[13px]">
+                {c.requisitos.credenciales.map((k) => (
+                  <li key={k.name} className="flex items-start gap-2">
+                    {k.cargada ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-ok" /> : <CircleDashed size={16} className="mt-0.5 shrink-0 text-muted" />}
+                    <span><span className="font-mono text-ink">{k.name}</span> · {k.label}{k.cargada ? "" : " (falta)"}</span>
+                  </li>
+                ))}
+                {c.requisitos.campos.length > 0 && <li className="text-muted">Y la configuración de la izquierda («Editar»).</li>}
+              </ul>
+            </Tarjeta>
+          )}
+
           <Tarjeta titulo="Credenciales" extra={<Link href={`/m/int/int-03?connector=${c.id}`} className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline"><KeyRound size={14} />Gestionar</Link>}>
             {c.credenciales.length ? (
               <ul className="grid gap-1.5 text-[13px]">
@@ -171,4 +191,42 @@ function FichaConector() {
 
 export default function Page() {
   return <Suspense><FichaConector /></Suspense>;
+}
+
+/** Configuración no secreta del proveedor (servidor de correo, remitente, versión de la API…). */
+function EditarConfig({ c, onClose, onListo }: { c: Ficha; onClose: () => void; onListo: () => void }) {
+  const [v, setV] = useState<Record<string, string>>(() => Object.fromEntries(c.requisitos.campos.map((f) => [f.key, c.config[f.key] == null ? "" : String(c.config[f.key])])));
+  const [errores, setErrores] = useState<Record<string, string>>({});
+  const [guardando, setGuardando] = useState(false);
+  async function guardar() {
+    setGuardando(true);
+    setErrores({});
+    try {
+      await api(`/v1/int/conectores/${c.id}/configuracion`, { method: "PUT", body: { config: v } });
+      toast.ok("Configuración guardada");
+      onListo();
+    } catch (e) {
+      const m = mensajeDe(e);
+      const campo = c.requisitos.campos.find((f) => m.includes(f.label));
+      if (campo) setErrores({ [campo.key]: m }); else toast.error(m);
+    } finally {
+      setGuardando(false);
+    }
+  }
+  return (
+    <Modal open onClose={onClose} title={`Configuración de ${c.name}`} description="No es secreta: las claves van en Credenciales."
+      footer={<div className="flex justify-end gap-2"><Button onClick={onClose}>Cancelar</Button><Button variant="primary" loading={guardando} onClick={guardar}>Guardar</Button></div>}>
+      <div className="grid gap-4">
+        {c.requisitos.campos.map((f) => (
+          <Field key={f.key} label={f.label} hint={f.hint} error={errores[f.key]}>
+            {f.type.startsWith("select:")
+              ? <Select value={v[f.key]} onChange={(e) => setV({ ...v, [f.key]: e.target.value })} placeholder="Elige"
+                  options={f.type.slice(7).split("|").map((o) => ({ value: o, label: o }))} />
+              : <Input value={v[f.key]} maxLength={f.type === "host" ? 253 : 120} inputMode={f.type === "int" ? "numeric" : undefined}
+                  type={f.type === "email" ? "email" : "text"} onChange={(e) => setV({ ...v, [f.key]: e.target.value })} />}
+          </Field>
+        ))}
+      </div>
+    </Modal>
+  );
 }

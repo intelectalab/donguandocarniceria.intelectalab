@@ -2,6 +2,8 @@
 
 namespace App\Modulos\Int\Services;
 
+use App\Support\RuleError;
+
 /**
  * RN-INT-01: todo proveedor externo se usa a través de su interfaz, y cada interfaz tiene un adaptador falso que solo
  * existe en el entorno de prueba (SANDBOX), nunca en producción.
@@ -41,7 +43,81 @@ final class Adaptadores
         'MercadoPagoAdapter' => \App\Modulos\Web\Services\Proveedores\MercadoPago::class,
         'WhatsAppCloudAdapter' => \App\Modulos\Crm\Services\Proveedores\WhatsAppCloud::class,
         'MetaMessagingAdapter' => \App\Modulos\Crm\Services\Proveedores\MetaMensajes::class,
+        'SunatFxAdapter' => \App\Modulos\Int\Services\Proveedores\SunatFx::class,
+        'SmtpAdapter' => \App\Modulos\Int\Services\Proveedores\Smtp::class,
+        'GoogleMapsAdapter' => \App\Modulos\Int\Services\Proveedores\GoogleMaps::class,
     ];
+
+    /** Credenciales que pide cada adaptador real (nombre en Credenciales => para qué sirve). La ficha marca cuáles faltan. */
+    public const CREDENCIALES = [
+        'WhatsAppCloudAdapter' => ['access_token' => 'Token permanente de un usuario del sistema de Meta', 'verify_token' => 'Frase para verificar el webhook en Meta'],
+        'MetaMessagingAdapter' => ['access_token' => 'Token de la página de Facebook', 'verify_token' => 'Frase para verificar el webhook en Meta'],
+        'MercadoPagoAdapter' => ['access_token' => 'Access Token de Mercado Pago'],
+        'WooCommerceRestAdapter' => ['consumer_key' => 'Consumer Key de la API REST', 'consumer_secret' => 'Consumer Secret de la API REST'],
+        'SmtpAdapter' => ['password' => 'Clave del usuario SMTP'],
+        'GoogleMapsAdapter' => ['api_key' => 'Clave de API de Google Cloud con la Geocoding API activa'],
+    ];
+
+    /**
+     * Configuración no secreta que se edita en la ficha del conector (INT-02), por adaptador:
+     * clave => [etiqueta, tipo (text, host, int, email, url, select:a|b, version), ayuda].
+     */
+    public const CAMPOS = [
+        'WhatsAppCloudAdapter' => ['graph_version' => ['Versión de la Graph API', 'version', 'Por ejemplo v23.0. Vacío usa la del sistema.']],
+        'MetaMessagingAdapter' => ['graph_version' => ['Versión de la Graph API', 'version', 'Por ejemplo v23.0. Vacío usa la del sistema.']],
+        'SmtpAdapter' => [
+            'host' => ['Servidor (host)', 'host', 'Por ejemplo smtp-relay.brevo.com o mail.tudominio.pe.'],
+            'port' => ['Puerto', 'int', '465 (SSL) o 587 (STARTTLS).'],
+            'scheme' => ['Cifrado', 'select:smtps|smtp', 'smtps para el puerto 465; smtp para 587 con STARTTLS.'],
+            'username' => ['Usuario', 'text', 'Normalmente el mismo correo remitente.'],
+            'from_address' => ['Correo remitente', 'email', 'Con el dominio verificado (SPF, DKIM y DMARC).'],
+            'from_name' => ['Nombre del remitente', 'text', 'Lo que ve el cliente en su bandeja.'],
+        ],
+    ];
+
+    /** Lo que la ficha muestra para dejar listo el conector: campos editables y credenciales (cargadas o no). */
+    public static function requisitos(object $c, array $cargadas): array
+    {
+        $campos = collect(self::CAMPOS[$c->adapter] ?? [])->map(fn ($d, $k) => ['key' => $k, 'label' => $d[0], 'type' => $d[1], 'hint' => $d[2]])->values()->all();
+        $creds = collect(self::CREDENCIALES[$c->adapter] ?? [])->map(fn ($l, $k) => ['name' => $k, 'label' => $l,
+            'cargada' => in_array($k, $cargadas, true) || ($k === 'access_token' && in_array('system_user_token', $cargadas, true))])->values()->all();
+
+        return ['instalado' => isset(self::INSTALADOS[$c->adapter]), 'campos' => $campos, 'credenciales' => $creds];
+    }
+
+    /** Valida y normaliza la configuración editable del adaptador. Devuelve [clave => valor] (null = quitar). */
+    public static function validarConfig(object $c, array $valores): array
+    {
+        $campos = self::CAMPOS[$c->adapter] ?? [];
+        $limpio = [];
+        foreach ($valores as $k => $v) {
+            if (! isset($campos[$k])) {
+                RuleError::fail('RN-INT-02', "«{$k}» no es parte de la configuración de este proveedor.");
+            }
+            $v = is_string($v) ? trim($v) : $v;
+            if ($v === null || $v === '') {
+                $limpio[$k] = null;
+
+                continue;
+            }
+            [$etiqueta, $tipo] = $campos[$k];
+            $ok = match (true) {
+                $tipo === 'host' => is_string($v) && preg_match('/^[A-Za-z0-9.-]{3,253}$/', $v),
+                $tipo === 'int' => filter_var($v, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]) !== false,
+                $tipo === 'email' => is_string($v) && filter_var($v, FILTER_VALIDATE_EMAIL),
+                $tipo === 'url' => is_string($v) && str_starts_with($v, 'https://') && filter_var($v, FILTER_VALIDATE_URL),
+                $tipo === 'version' => is_string($v) && preg_match('/^v\d{1,2}\.\d$/', $v),
+                str_starts_with($tipo, 'select:') => in_array($v, explode('|', substr($tipo, 7)), true),
+                default => is_string($v) && mb_strlen($v) <= 120 && ! preg_match('/[\x00-\x1F<>]/', $v),
+            };
+            if (! $ok) {
+                RuleError::fail('RN-INT-02', "Revisa «{$etiqueta}».");
+            }
+            $limpio[$k] = $tipo === 'int' ? (int) $v : $v;
+        }
+
+        return $limpio;
+    }
 
     public static function nombreTipo(string $tipo): string
     {

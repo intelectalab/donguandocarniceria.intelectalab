@@ -32,6 +32,13 @@ class ConectorController extends Controller
         return response()->json(Conectores::cambiarEstado($id, (bool) $d['active'], $d['reason'], $request->user()));
     }
 
+    public function configuracion(Request $request, string $id)
+    {
+        $d = $request->validate(['config' => ['required', 'array', 'max:20'], 'config.*' => ['nullable', 'max:255']], [], ['config' => 'configuración']);
+
+        return response()->json(Conectores::guardarConfig($id, $d['config'], $request->user()));
+    }
+
     public function simularCaida(Request $request, string $id)
     {
         $d = $request->validate(['down' => ['required', 'boolean']]);

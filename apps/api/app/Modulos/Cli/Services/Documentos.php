@@ -2,6 +2,7 @@
 
 namespace App\Modulos\Cli\Services;
 
+use App\Modulos\Int\Services\Proveedores\Decolecta;
 use App\Modulos\Plt\Services\Ruc;
 use Illuminate\Support\Facades\DB;
 
@@ -60,6 +61,9 @@ final class Documentos
         if ($tipo === 'RUC' && ($e = Ruc::problema($n))) {
             return ['ok' => false, 'error' => $e.' Revisa el número con el cliente.'];
         }
+        if (Decolecta::configurado()) {
+            return self::delProveedor($tipo, $n);
+        }
         $conocido = DB::table('customers')->where(['doc_type' => $tipo, 'doc_number' => $n])->first(['full_name', 'fiscal_address']);
         $k = array_sum(array_map('ord', str_split($n)));
         if ($tipo === 'DNI') {
@@ -71,5 +75,22 @@ final class Documentos
             'condition' => str_ends_with($n, '7') && ! $conocido ? 'NO HABIDO' : 'HABIDO',
             'name' => $conocido->full_name ?? 'EMPRESA '.substr($n, 2, 4).(str_starts_with($n, '10') ? ' PERSONA NATURAL' : ' SAC'),
             'fiscal_address' => $conocido->fiscal_address ?? 'Av. Principal '.(100 + $k % 900).', Lima'];
+    }
+
+    /** RENIEC o SUNAT de verdad (con el proveedor contratado). */
+    private static function delProveedor(string $tipo, string $n): array
+    {
+        try {
+            $r = $tipo === 'DNI' ? Decolecta::dni($n) : Decolecta::ruc($n);
+        } catch (\RuntimeException $e) {
+            return ['ok' => false, 'error' => 'No se pudo consultar a '.($tipo === 'DNI' ? 'RENIEC' : 'SUNAT').' ahora ('.rtrim($e->getMessage(), '.').'): usa la validación manual.'];
+        }
+        if (! $r) {
+            return ['ok' => false, 'error' => ($tipo === 'DNI' ? 'RENIEC no tiene ese DNI.' : 'SUNAT no tiene ese RUC.').' Revisa el número con el cliente.'];
+        }
+
+        return $tipo === 'DNI'
+            ? ['ok' => true, 'source' => 'RENIEC', 'state' => 'VIGENTE', 'condition' => null, 'fiscal_address' => null, 'name' => $r['name']]
+            : ['ok' => true, 'source' => 'SUNAT', 'state' => $r['status'] ?? 'ACTIVO', 'condition' => $r['condition'], 'name' => $r['legal_name'], 'fiscal_address' => $r['fiscal_address']];
     }
 }

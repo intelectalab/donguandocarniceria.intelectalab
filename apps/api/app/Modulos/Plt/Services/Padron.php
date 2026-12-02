@@ -2,12 +2,14 @@
 
 namespace App\Modulos\Plt\Services;
 
+use App\Modulos\Int\Services\Proveedores\Decolecta;
+
 /**
  * D-ONB-01: consulta del RUC en el padrón de SUNAT. Todavía no hay proveedor contratado, así que este es el adaptador
  * de prueba del prototipo: un padrón corto con contribuyentes conocidos (activos, NO HABIDO y de baja). Un RUC que no
  * está en el padrón no se inventa: vuelve como «no encontrado» y la persona escribe sus datos. Cuando se contrate el
  * proveedor, solo cambia consultar().
- *   Padron::consultar('20612345015')  // ['encontrado' => true, 'legal_name' => …, 'status' => 'ACTIVO', 'condition' => 'HABIDO', …]
+ *   Padron::consultar('20612345016')  // ['encontrado' => true, 'legal_name' => …, 'status' => 'ACTIVO', 'condition' => 'HABIDO', …]
  */
 final class Padron
 {
@@ -34,6 +36,9 @@ final class Padron
         if ($e = Ruc::problema($ruc)) {
             return ['ok' => false, 'error' => $e];
         }
+        if (Decolecta::configurado()) {
+            return self::delProveedor($ruc);
+        }
         $p = self::PADRON[substr($ruc, 0, 10)] ?? null;
         if (! $p || Ruc::conVerificador(substr($ruc, 0, 10)) !== $ruc) {
             return ['ok' => true, 'encontrado' => false, 'ruc' => $ruc, 'legal_name' => null, 'status' => null, 'condition' => null,
@@ -44,6 +49,25 @@ final class Padron
 
         return ['ok' => true, 'encontrado' => true, 'ruc' => $ruc, 'legal_name' => $nombre, 'status' => $estado, 'condition' => $condicion,
             'fiscal_address' => $direccion, 'ubigeo' => $ubigeo, 'puede_registrarse' => $motivo === null, 'motivo' => $motivo];
+    }
+
+    /** Con el proveedor contratado: SUNAT de verdad. Si no responde, la persona escribe sus datos (no se frena el registro). */
+    private static function delProveedor(string $ruc): array
+    {
+        $vacio = ['ok' => true, 'encontrado' => false, 'ruc' => $ruc, 'legal_name' => null, 'status' => null, 'condition' => null,
+            'fiscal_address' => null, 'ubigeo' => null, 'puede_registrarse' => true, 'motivo' => null];
+        try {
+            $s = Decolecta::ruc($ruc);
+        } catch (\RuntimeException) {
+            return $vacio + ['aviso' => 'No pudimos consultar SUNAT en este momento: escribe los datos de tu empresa.'];
+        }
+        if (! $s) {
+            return $vacio;
+        }
+        $motivo = self::motivo($s['status'], $s['condition']);
+
+        return ['ok' => true, 'encontrado' => true, 'ruc' => $ruc, 'legal_name' => $s['legal_name'], 'status' => $s['status'], 'condition' => $s['condition'],
+            'fiscal_address' => $s['fiscal_address'], 'ubigeo' => $s['ubigeo'], 'puede_registrarse' => $motivo === null, 'motivo' => $motivo];
     }
 
     /** RN-ONB-01: solo se registra un contribuyente ACTIVO y HABIDO. */

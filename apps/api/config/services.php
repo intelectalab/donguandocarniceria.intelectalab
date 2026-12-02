@@ -28,6 +28,13 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Consulta de RUC (SUNAT), DNI (RENIEC) y tipo de cambio SUNAT. La contrata la plataforma: el token va solo en el
+    // .env del servidor. Sin token, el sistema usa sus datos de prueba.
+    'decolecta' => [
+        'token' => env('DECOLECTA_TOKEN'),
+        'url' => env('DECOLECTA_URL', 'https://api.decolecta.com/v1'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

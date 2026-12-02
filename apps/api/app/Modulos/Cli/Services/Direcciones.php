@@ -4,6 +4,8 @@ namespace App\Modulos\Cli\Services;
 
 use App\Modulos\Cli\Models\Customer;
 use App\Modulos\Cli\Models\CustomerAddress;
+use App\Modulos\Int\Services\Conectores;
+use App\Modulos\Int\Services\Proveedores\GoogleMaps;
 use App\Support\Params;
 use App\Support\RuleError;
 use Illuminate\Support\Facades\DB;
@@ -129,6 +131,19 @@ final class Direcciones
      */
     public static function geocodificar(string $texto): ?array
     {
+        // Con Google Maps conectado en Integraciones, el pin sale de Google; si no responde, se usa la aproximación por zona.
+        if (trim($texto) !== '' && ($c = GoogleMaps::delaEmpresa())) {
+            try {
+                if ($g = GoogleMaps::geocodificar($c, $texto)) {
+                    Conectores::reportar($c->id, true);
+
+                    return ['lat' => $g['lat'], 'lng' => $g['lng'], 'confidence' => $g['confidence'], 'district' => $g['district']];
+                }
+                Conectores::reportar($c->id, true);
+            } catch (\Throwable $e) {
+                Conectores::reportar($c->id, false, mb_substr($e->getMessage(), 0, 200));
+            }
+        }
         $t = Zonas::clave($texto);
         if ($t === '') {
             return null;

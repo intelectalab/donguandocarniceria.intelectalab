@@ -18,6 +18,7 @@ Route::prefix('int')->group(function () {
     Route::get('/conectores/{id}', [ConectorController::class, 'show'])->middleware('modulo:INT')->whereUuid('id');
     Route::post('/conectores/{id}/probar', [ConectorController::class, 'probar'])->middleware(['modulo:INT,E', $conector, 'throttle:20,1'])->whereUuid('id');
     Route::post('/conectores/{id}/estado', [ConectorController::class, 'estado'])->middleware(['modulo:INT,E', $conector])->whereUuid('id');
+    Route::put('/conectores/{id}/configuracion', [ConectorController::class, 'configuracion'])->middleware(['modulo:INT,E', $conector, 'throttle:20,1,int-config'])->whereUuid('id');
     Route::post('/conectores/{id}/simular-caida', [ConectorController::class, 'simularCaida'])->middleware(['modulo:INT,E', $conector])->whereUuid('id');
 
     // INT-03 Credenciales (el secreto nunca vuelve: solo sus últimos 4 caracteres)

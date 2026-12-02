@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Modulos\Int\Services\Conectores;
+use App\Modulos\Int\Services\Proveedores\Smtp;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -37,7 +39,23 @@ class Correo
             'sitio' => self::url('/'),
         ];
 
-        Mail::send(['html' => 'correos.base', 'text' => 'correos.base-texto'], $datos, fn ($m) => $m->to($para)->subject($asunto));
+        $vistas = ['html' => 'correos.base', 'text' => 'correos.base-texto'];
+        $armar = fn ($m) => $m->to($para)->subject($asunto);
+
+        // Con el correo propio de la empresa configurado en Integraciones, sale desde su dominio. Si su servidor falla,
+        // se avisa en el conector y el correo sale igual por el de la plataforma: nunca se pierde.
+        $propio = TenantContext::tenant() ? Smtp::delaEmpresa() : null;
+        if ($propio) {
+            try {
+                Smtp::mailer($propio)->send($vistas, $datos, $armar);
+                Conectores::reportar($propio->id, true);
+
+                return;
+            } catch (\Throwable $e) {
+                Conectores::reportar($propio->id, false, 'No se pudo enviar un correo: '.mb_substr($e->getMessage(), 0, 180));
+            }
+        }
+        Mail::send($vistas, $datos, $armar);
     }
 
     private static function url(string $ruta): string

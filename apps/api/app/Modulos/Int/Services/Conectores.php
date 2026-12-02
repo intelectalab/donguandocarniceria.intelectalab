@@ -56,7 +56,29 @@ final class Conectores
                 'corridas' => DB::table('integration_runs')->where('connector_id', $id)->count(),
             ],
             'umbral_errores' => self::umbral(),
+            'requisitos' => Adaptadores::requisitos($c, DB::table('integration_credentials')->where('connector_id', $id)->where('status', 'ACTIVE')
+                ->where('secret_enc', 'like', 'enc:v2:%')->pluck('name')->all()),   // las de ejemplo de la demo no cuentan como cargadas
         ];
+    }
+
+    /** INT-02: cambia la configuración no secreta (servidor de correo, remitente, versión de la API…). Queda en la bitácora. */
+    public static function guardarConfig(string $id, array $valores, User $quien): array
+    {
+        $c = self::fila($id);
+        $nuevos = Adaptadores::validarConfig($c, $valores);
+        $cfg = json_decode((string) ($c->config ?? '{}'), true) ?: [];
+        $antes = array_intersect_key($cfg, $nuevos);
+        foreach ($nuevos as $k => $v) {
+            if ($v === null) {
+                unset($cfg[$k]);
+            } else {
+                $cfg[$k] = $v;
+            }
+        }
+        DB::table('integration_connectors')->where('id', $id)->update(['config' => json_encode($cfg, JSON_UNESCAPED_UNICODE), 'updated_at' => now()]);
+        Events::emit('connector.config_changed', 'integration_connectors', $id, ['by' => $quien->id, 'before' => $antes, 'after' => array_filter($nuevos, fn ($v) => $v !== null)]);
+
+        return self::ficha($id);
     }
 
     /** «Probar conexión». */
