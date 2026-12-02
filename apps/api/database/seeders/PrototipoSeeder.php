@@ -197,6 +197,9 @@ class PrototipoSeeder extends Seeder
             DB::statement("SET session_replication_role = 'origin'");
         }
         $this->accesoPorModulo();
+        // El prototipo trae los conectores de Messenger/Instagram y TikTok con el adaptador de WhatsApp: cada uno lleva el suyo.
+        DB::statement("UPDATE integration_connectors SET adapter = CASE provider WHEN 'META_MESSAGING' THEN 'MetaMessagingAdapter' ELSE 'TikTokMessagingAdapter' END
+            WHERE provider IN ('META_MESSAGING', 'TIKTOK') AND adapter = 'WhatsAppCloudAdapter'");
         // Meses ya cerrados en el prototipo: su fecha límite de cierre (la que guarda Periodos::cerrar()).
         DB::statement(<<<'SQL'
             UPDATE accounting_periods ap

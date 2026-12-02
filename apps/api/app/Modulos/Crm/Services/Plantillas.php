@@ -3,6 +3,7 @@
 namespace App\Modulos\Crm\Services;
 
 use App\Models\User;
+use App\Modulos\Crm\Services\Proveedores\WhatsAppCloud;
 use App\Support\Access;
 use App\Support\Events;
 use App\Support\Params;
@@ -109,8 +110,19 @@ class Plantillas
         if (! in_array($t->provider_status, ['DRAFT', 'REJECTED'], true)) {
             RuleError::fail('RN-CRM-07', 'Solo se envían a revisión los borradores y las rechazadas.');
         }
-        DB::table('message_templates')->where('id', $id)->update(['provider_status' => 'PENDING', 'submitted_at' => now(), 'rejection_reason' => null, 'updated_at' => now()]);
-        Events::emit('template.submitted', 'message_templates', $id, ['by' => $u->id]);
+        $cambio = ['provider_status' => 'PENDING', 'submitted_at' => now(), 'rejection_reason' => null, 'updated_at' => now()];
+        if ($c = self::conectorReal($t)) {
+            // Con el número conectado a Meta, la plantilla va a revisión por la API; la respuesta llega después por el webhook.
+            try {
+                $r = WhatsAppCloud::enviarPlantilla($c, $t, self::ejemplo(), $t->category === 'MARKETING' ? trim(self::BAJA) : null);
+            } catch (\Throwable $e) {
+                RuleError::fail('RN-CRM-07', 'Meta no recibió la plantilla: '.preg_replace('/^Meta \d+: /', '', $e->getMessage()));
+            }
+            $cambio['provider_template_id'] = mb_substr($r['id'], 0, 20);
+            $cambio['provider_status'] = self::ESTADO_META[$r['status']] ?? 'PENDING';
+        }
+        DB::table('message_templates')->where('id', $id)->update($cambio);
+        Events::emit('template.submitted', 'message_templates', $id, ['by' => $u->id, 'meta' => isset($cambio['provider_template_id'])]);
 
         return self::ver($id, $u);
     }
@@ -121,6 +133,9 @@ class Plantillas
         $t = self::fila($id, $u);
         if ($t->provider_status !== 'PENDING') {
             RuleError::fail('RN-CRM-07', 'La plantilla no está en revisión de Meta.');
+        }
+        if (self::conectorReal($t)) {
+            RuleError::fail('RN-CRM-07', 'Este número está conectado a Meta: la aprobación o el rechazo llegan solos por el webhook.');
         }
         if (! $aprobada && mb_strlen(trim((string) $motivo)) < 5) {
             RuleError::fail('RN-CRM-07', 'Indica el motivo del rechazo que dio Meta.');
@@ -202,14 +217,72 @@ class Plantillas
                 RuleError::fail('RN-CRM-07', "El pedido {$o->number} ya recibió {$n} plantillas de utilidad (máximo ".self::tope().'). Una más la envía la supervisora como adicional.');
             }
         }
-        $r = self::rellenar($t->body, self::variables($cv, $o));
+        $vars = self::variables($cv, $o);
+        $r = self::rellenar($t->body, $vars);
         if ($r['faltan']) {
             RuleError::fail('RN-CRM-07', 'Faltan datos para la plantilla: '.implode(', ', $r['faltan']).($o ? '.' : '. Elige el pedido.'));
         }
         $texto = $r['texto'].($t->category === 'MARKETING' ? self::BAJA : '');
-        $salida = Mensajes::salir($cv, $ch, ['body' => $texto, 'msg_type' => 'TEMPLATE', 'category' => $t->category, 'template_id' => $t->id, 'order_id' => $o?->id, 'user' => $u]);
+        $salida = Mensajes::salir($cv, $ch, ['body' => $texto, 'msg_type' => 'TEMPLATE', 'category' => $t->category, 'template_id' => $t->id, 'template_params' => $vars, 'order_id' => $o?->id, 'user' => $u]);
 
         return ['mensaje' => $salida, 'conversacion' => Conversaciones::ver($conversacion, $u)];
+    }
+
+    /** Estado de Meta (webhook message_template_status_update o consulta) => estado de la plantilla. */
+    public const ESTADO_META = ['APPROVED' => 'APPROVED', 'REINSTATED' => 'APPROVED', 'PENDING' => 'PENDING', 'IN_APPEAL' => 'PENDING', 'REJECTED' => 'REJECTED',
+        'PAUSED' => 'PAUSED', 'FLAGGED' => 'PAUSED', 'DISABLED' => 'DISABLED', 'PENDING_DELETION' => 'DISABLED', 'ARCHIVED' => 'DISABLED'];
+
+    /** El conector de WhatsApp de verdad (producción, con su token) que atiende la plantilla, o null. */
+    public static function conectorReal(object $t): ?object
+    {
+        // El número de la plantilla o, si no tiene, los números de WhatsApp de su marca (las plantillas son de la cuenta de Meta).
+        $conectores = DB::table('messaging_channels')->where('kind', 'WHATSAPP')->whereNotNull('connector_id')->whereIn('connection_mode', ['CLOUD_API_COEXISTENCE', 'CLOUD_API'])
+            ->when($t->channel_id, fn ($q) => $q->where('id', $t->channel_id), fn ($q) => $q->where('brand_id', $t->brand_id))
+            ->orderByRaw("CASE status WHEN 'ACTIVE' THEN 0 ELSE 1 END")->pluck('connector_id');
+        foreach ($conectores as $id) {
+            $c = DB::table('integration_connectors')->where('id', $id)->first();
+            if ($c && $c->adapter === 'WhatsAppCloudAdapter' && $c->status !== 'DISABLED' && ! WhatsAppCloud::dePrueba($c) && WhatsAppCloud::listo($c)) {
+                return $c;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Aviso de Meta sobre una plantilla (aprobada, rechazada, pausada…). La busca por su id en Meta y, si no, por nombre
+     * en la marca del número. Devuelve true si cambió algo.
+     */
+    public static function estadoDeMeta(object $ch, ?string $idMeta, ?string $nombre, string $evento, ?string $motivo): bool
+    {
+        $nuevo = self::ESTADO_META[strtoupper($evento)] ?? null;
+        if (! $nuevo) {
+            return false;
+        }
+        $t = ($idMeta ? DB::table('message_templates')->where('provider_template_id', $idMeta)->first() : null)
+            ?? ($nombre ? DB::table('message_templates')->where('name', $nombre)->where('brand_id', $ch->brand_id)->first() : null);
+        if (! $t || $t->provider_status === $nuevo) {
+            return false;
+        }
+        DB::table('message_templates')->where('id', $t->id)->update([
+            'provider_status' => $nuevo, 'provider_template_id' => $idMeta ? mb_substr($idMeta, 0, 20) : $t->provider_template_id,
+            'rejection_reason' => $nuevo === 'REJECTED' ? mb_substr(self::motivoMeta($motivo), 0, 255) : null, 'updated_at' => now(),
+        ]);
+        Events::emit(match ($nuevo) { 'APPROVED' => 'template.approved', 'REJECTED' => 'template.rejected', default => 'template.status_changed' },
+            'message_templates', $t->id, ['by' => 'META', 'status' => $nuevo]);
+
+        return true;
+    }
+
+    /** Los motivos de rechazo de Meta, en palabras. */
+    private static function motivoMeta(?string $m): string
+    {
+        return match (strtoupper((string) $m)) {
+            'INVALID_FORMAT' => 'Meta la rechazó por formato inválido.', 'ABUSIVE_CONTENT' => 'Meta la rechazó por contenido no permitido.',
+            'SCAM' => 'Meta la rechazó por parecer fraude.', 'PROMOTIONAL' => 'Meta la consideró de marketing: cambia la categoría.',
+            'TAG_CONTENT_MISMATCH' => 'El contenido no corresponde a la categoría elegida.', '', 'NONE' => 'Meta la rechazó sin indicar el motivo.',
+            default => 'Meta la rechazó: '.mb_substr((string) $m, 0, 200),
+        };
     }
 
     /** Plantillas de utilidad ya enviadas para un pedido. */

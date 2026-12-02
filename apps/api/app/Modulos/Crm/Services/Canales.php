@@ -150,6 +150,16 @@ class Canales
             'auto_greeting' => self::texto($d['auto_greeting'] ?? null), 'recording_notice_text' => self::texto($d['recording_notice_text'] ?? null),
             'connector_id' => $conector, 'updated_at' => now(),
         ];
+        // Los ID de Meta con los que el adaptador envía (Phone Number ID o ID de la página / cuenta de Instagram, y WABA ID).
+        if (array_key_exists('external_id', $d)) {
+            $fila['external_id'] = $d['external_id'] ?: null;
+        }
+        if (array_key_exists('waba_id', $d) && $red === 'WHATSAPP') {
+            $fila['waba_id'] = $d['waba_id'] ?: null;
+        }
+        if (! empty($fila['external_id']) && DB::table('messaging_channels')->where('kind', $red)->where('external_id', $fila['external_id'])->when($id, fn ($q) => $q->where('id', '<>', $id))->exists()) {
+            RuleError::fail('RN-CRM-01', 'Ese ID de Meta ya está en otro número o cuenta.');
+        }
         if ($red === 'WHATSAPP' && $d['connection_mode'] !== 'APP_ONLY' && ! $fila['recording_notice_text']) {
             RuleError::fail('RN-CRM-21', 'El número necesita el aviso de registro: se envía en el primer mensaje de cada contacto nuevo (Ley 29733).');
         }

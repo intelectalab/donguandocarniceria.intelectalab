@@ -22,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
         // CRM instala en INT el procesador de los webhooks de WhatsApp y lo que pasa cuando el proveedor acepta un mensaje.
         \App\Modulos\Int\Services\Webhooks::$procesadores['WHATSAPP_CLOUD'] = [\App\Modulos\Crm\Services\Recepcion::class, 'webhookWhatsApp'];
+        \App\Modulos\Int\Services\Webhooks::$procesadores['META_MESSAGING'] = [\App\Modulos\Crm\Services\Recepcion::class, 'webhookMeta'];
         \App\Modulos\Int\Services\Salientes::$alEnviar['CRM'] = [\App\Modulos\Crm\Services\Mensajes::class, 'aceptado'];
         // WEB instala en INT los procesadores de WooCommerce y Mercado Pago y las corridas de catálogo y stock.
         \App\Modulos\Web\Services\Procesadores::instalar();

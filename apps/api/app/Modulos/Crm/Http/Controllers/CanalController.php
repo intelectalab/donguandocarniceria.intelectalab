@@ -104,7 +104,10 @@ class CanalController extends Controller
             'connector_id' => ['nullable', 'uuid'],
             'auto_greeting' => ['nullable', 'string', 'max:1000'],
             'recording_notice_text' => ['nullable', 'string', 'max:1000'],
-        ], [], ['kind' => 'red', 'number' => 'número', 'display_name' => 'nombre visible', 'brand_id' => 'marca', 'connection_mode' => 'modo de conexión',
-            'assignment_mode' => 'asignación', 'status' => 'estado', 'connector_id' => 'conector', 'auto_greeting' => 'saludo automático', 'recording_notice_text' => 'aviso de registro']);
+            'external_id' => ['nullable', 'string', 'regex:/^[A-Za-z0-9_-]{3,40}$/'],
+            'waba_id' => ['nullable', 'string', 'regex:/^[A-Za-z0-9_-]{3,40}$/'],
+        ], ['external_id.regex' => 'El ID de Meta va sin espacios ni símbolos (lo copias de la app de Meta).', 'waba_id.regex' => 'El ID de la cuenta de WhatsApp Business va sin espacios ni símbolos.'], ['kind' => 'red', 'number' => 'número', 'display_name' => 'nombre visible', 'brand_id' => 'marca', 'connection_mode' => 'modo de conexión',
+            'assignment_mode' => 'asignación', 'status' => 'estado', 'connector_id' => 'conector', 'auto_greeting' => 'saludo automático', 'recording_notice_text' => 'aviso de registro',
+            'external_id' => 'ID en Meta', 'waba_id' => 'ID de la cuenta de WhatsApp Business']);
     }
 }

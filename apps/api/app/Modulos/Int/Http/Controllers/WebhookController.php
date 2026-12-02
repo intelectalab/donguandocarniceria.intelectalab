@@ -26,6 +26,14 @@ class WebhookController extends Controller
         return response()->json($cuerpo, $http);
     }
 
+    /** GET de la misma URL: la verificación que pide Meta al registrar el webhook. PHP cambia «hub.mode» por «hub_mode». */
+    public function verificar(Request $request, string $token)
+    {
+        [$http, $cuerpo] = Webhooks::verificar($token, $request->query('hub_mode'), $request->query('hub_verify_token'), $request->query('hub_challenge'));
+
+        return response($cuerpo, $http)->header('Content-Type', 'text/plain; charset=utf-8')->header('X-Content-Type-Options', 'nosniff');
+    }
+
     public function endpoints()
     {
         return response()->json(Webhooks::endpoints());

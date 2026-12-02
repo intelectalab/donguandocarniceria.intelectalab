@@ -81,7 +81,7 @@ final class Salientes
             $intentos = (int) $m->attempts + 1;
             $hechos = json_decode($m->tries ?? '[]', true) ?: [];
             if ($r['ok']) {
-                DB::table('outbox_messages')->where('id', $id)->update(['status' => 'SENT', 'attempts' => $intentos, 'sent_at' => now(), 'provider_ref' => mb_substr((string) $r['ref'], 0, 80),
+                DB::table('outbox_messages')->where('id', $id)->update(['status' => 'SENT', 'attempts' => $intentos, 'sent_at' => now(), 'provider_ref' => mb_substr((string) $r['ref'], 0, 255),
                     'last_error' => null, 'next_attempt_at' => null, 'tries' => json_encode([...$hechos, ['at' => now()->toIso8601String(), 'ok' => true]]), 'updated_at' => now()]);
                 Conectores::reportar($c->id, true);
                 $enviado = DB::table('outbox_messages')->where('id', $id)->first();

@@ -92,7 +92,7 @@ class Mensajes
      * Mensaje saliente ya validado: lo guarda (solo inserción), lo encola por el conector del número y actualiza la
      * conversación. Lo usan la respuesta de una persona y los mensajes automáticos (aviso de registro, saludo).
      *
-     * @param  array{body: string, msg_type: string, category: string, user?: ?User, origin?: string, order_id?: ?string, template_id?: ?string}  $o
+     * @param  array{body: string, msg_type: string, category: string, user?: ?User, origin?: string, order_id?: ?string, template_id?: ?string, template_params?: array<string, string>}  $o
      */
     public static function salir(object $cv, object $ch, array $o): array
     {
@@ -109,10 +109,14 @@ class Mensajes
             ], 'id');
             $c = $ch->connector_id ? DB::table('integration_connectors')->where('id', $ch->connector_id)->first() : null;
             $puede = $c && $c->status !== 'DISABLED' && Adaptadores::puedeEnviar($c) && Conectores::moduloEncendido('CRM');
-            $cola = $puede ? Salientes::encolar($c->id, 'CRM', 'MESSAGE', 'crm.message', [
-                'to' => DB::table('channel_contacts')->where('id', $cv->contact_id)->value('external_user_id'), 'channel' => $ch->number,
+            $plantilla = ! empty($o['template_id']) ? DB::table('message_templates')->where('id', $o['template_id'])->first(['name', 'language', 'variables']) : null;
+            $cola = $puede ? Salientes::encolar($c->id, 'CRM', 'MESSAGE', 'crm.message', array_filter([
+                'to' => DB::table('channel_contacts')->where('id', $cv->contact_id)->value('external_user_id'), 'channel' => $ch->number, 'from_id' => $ch->external_id,
                 'type' => $o['msg_type'], 'text' => $o['body'], 'message_id' => $id,
-            ], $id, "crm-msg-{$id}") : null;
+                // La plantilla sale a Meta por su nombre, con sus variables por nombre (el texto relleno queda para el historial).
+                'template' => $plantilla ? ['name' => $plantilla->name, 'language' => $plantilla->language ?: 'es',
+                    'params' => array_intersect_key($o['template_params'] ?? [], array_flip(json_decode((string) $plantilla->variables, true) ?: []))] : null,
+            ], fn ($v) => $v !== null), $id, "crm-msg-{$id}") : null;
             DB::table('message_status_events')->insert(['message_id' => $id, 'status' => $cola ? 'QUEUED' : 'NOT_SENT', 'occurred_at' => DB::raw('clock_timestamp()'), 'created_at' => $ahora]);
 
             $humano = $u !== null && $origen !== 'SYSTEM';

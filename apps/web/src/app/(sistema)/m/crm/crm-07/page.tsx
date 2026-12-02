@@ -165,6 +165,7 @@ function FichaCanal({ id, puede, onClose, onEditar }: { id: string; puede: boole
               { label: "Límite de mensajería", value: c.messaging_limit ? `${numero(c.messaging_limit)} contactos por día` : "—" },
               { label: "Historial sincronizado desde", value: fecha(c.synced_history_from) },
               { label: "Mensajes de grupo descartados", value: `${numero(c.group_msgs_discarded)} (los grupos no se sincronizan)` },
+              { label: "ID del número en Meta", value: c.external_id ? <span className="font-mono text-[12px]">{c.external_id}</span> : "—" },
               { label: "Cuenta de WhatsApp Business", value: c.waba_id ? <span className="font-mono text-[12px]">{c.waba_id}</span> : "—" },
             ] : []),
             { label: "Conectado", value: c.connected_at ? fechaHora(c.connected_at) : "—" },
@@ -192,6 +193,7 @@ function EditarCanal({ canal, lista, onClose, onListo }: { canal: Ficha | null; 
     kind: canal?.kind ?? "WHATSAPP", number: canal?.number ?? "", display_name: canal?.display_name ?? "", brand_id: canal?.brand_id ?? "",
     connection_mode: canal?.connection_mode ?? "CLOUD_API_COEXISTENCE", connector_id: canal?.connector_id ?? "", assignment_mode: canal?.assignment_mode ?? "SHIFT_ROUND_ROBIN",
     status: canal?.status ?? "ACTIVE", auto_greeting: canal?.auto_greeting ?? "", recording_notice_text: canal?.recording_notice_text ?? "",
+    external_id: canal?.external_id ?? "", waba_id: canal?.waba_id ?? "",
   });
   const modos = o.conexiones.filter((x) => (o.por_red[d.kind] ?? []).includes(x.value));
   const conectores = lista.conectores.filter((x) => x.provider === PROVEEDOR[d.kind] && (x.libre || x.value === canal?.connector_id));
@@ -200,7 +202,8 @@ function EditarCanal({ canal, lista, onClose, onListo }: { canal: Ficha | null; 
     <Dialogo titulo={canal ? `Editar ${canal.display_name}` : "Conectar número o cuenta"} boton={canal ? "Guardar" : "Conectar"} onClose={onClose}
       aviso={d.kind === "WHATSAPP" ? "Solo por la API oficial (con o sin coexistencia) o «solo app». No hay conexión por QR." : undefined}
       enviar={async () => {
-        const body: Record<string, unknown> = { ...d, connector_id: usaConector ? d.connector_id || null : null };
+        const body: Record<string, unknown> = { ...d, connector_id: usaConector ? d.connector_id || null : null,
+          external_id: usaConector ? d.external_id.trim() || null : null, waba_id: usaConector && d.kind === "WHATSAPP" ? d.waba_id.trim() || null : null };
         if (canal) { delete body.kind; delete body.number; }
         await api(canal ? `/v1/crm/canales/${canal.id}` : "/v1/crm/canales", { method: canal ? "PUT" : "POST", body });
         toast.ok(canal ? "Cambios guardados" : "Número conectado");
@@ -224,6 +227,17 @@ function EditarCanal({ canal, lista, onClose, onListo }: { canal: Ficha | null; 
               <Select value={d.connector_id} onChange={(e) => setD({ ...d, connector_id: e.target.value })} placeholder="Elige el conector" options={conectores} />
             </Field>
           ) : <div className="flex items-end pb-2 text-[12.5px] text-muted">{d.connection_mode === "APP_ONLY" ? "Sin integración: los pedidos de este número se registran a mano." : "No disponible para esta cuenta."}</div>}
+          {usaConector && d.kind !== "TIKTOK" && (
+            <Field label={d.kind === "WHATSAPP" ? "ID del número en Meta" : d.kind === "INSTAGRAM" ? "ID de la cuenta de Instagram" : "ID de la página de Facebook"} error={errores.external_id}
+              hint={d.kind === "WHATSAPP" ? "Phone Number ID: en la app de Meta › WhatsApp › Configuración de la API." : "Solo números; lo ves en la configuración de la página en Meta."}>
+              <Input inputMode="numeric" maxLength={40} value={d.external_id} onChange={(e) => setD({ ...d, external_id: e.target.value.trim() })} />
+            </Field>
+          )}
+          {usaConector && d.kind === "WHATSAPP" && (
+            <Field label="ID de la cuenta de WhatsApp Business" error={errores.waba_id} hint="WABA ID: con él se mandan las plantillas a revisión de Meta.">
+              <Input inputMode="numeric" maxLength={40} value={d.waba_id} onChange={(e) => setD({ ...d, waba_id: e.target.value.trim() })} />
+            </Field>
+          )}
           <Field label="Asignación de chats" required error={errores.assignment_mode}><Select value={d.assignment_mode} onChange={(e) => setD({ ...d, assignment_mode: e.target.value })} options={o.asignacion} /></Field>
           <Field label="Estado" required error={errores.status}><Select value={d.status} onChange={(e) => setD({ ...d, status: e.target.value })} options={o.estados} /></Field>
           <Field label="Saludo automático" error={errores.auto_greeting} hint="Se responde solo cuando entra un chat nuevo; no cuenta como primera respuesta." className="sm:col-span-2">

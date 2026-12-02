@@ -102,6 +102,39 @@ final class Webhooks
         return [200, ['status' => self::procesar($id)->status]];
     }
 
+    /**
+     * Verificación de la URL que hace Meta al registrar el webhook (GET con hub.mode=subscribe, hub.verify_token y
+     * hub.challenge): si la frase coincide con la credencial «verify_token» del conector, se devuelve el challenge.
+     * Igual que el POST, un token de URL desconocido o desactivado responde 404 y no deja ver nada de la empresa.
+     *
+     * @return array{0: int, 1: string} [código HTTP, cuerpo en texto plano]
+     */
+    public static function verificar(string $token, ?string $modo, ?string $frase, ?string $reto): array
+    {
+        $empresa = DB::selectOne('SELECT int_webhook_tenant(?) AS t', [$token])?->t;
+        if (! $empresa) {
+            return [404, ''];
+        }
+        TenantContext::set(TenantContext::find($empresa));
+        $ep = DB::table('webhook_endpoints')->where('token', $token)->first();
+        if (! $ep || $ep->status !== 'ACTIVE') {
+            return [404, ''];
+        }
+        // El challenge es un número que genera Meta: solo se devuelve si tiene esa forma (nada que se pueda inyectar).
+        if ($modo !== 'subscribe' || ! is_string($reto) || ! preg_match('/^[A-Za-z0-9_\-]{1,128}$/', $reto)) {
+            return [400, ''];
+        }
+        $esperada = Credenciales::secreto($ep->connector_id, 'verify_token');
+        if (! $esperada || ! is_string($frase) || ! hash_equals($esperada, $frase)) {
+            self::avisarRechazo($ep, request()->ip());
+
+            return [403, ''];
+        }
+        Events::emit('webhook_endpoint.verified', 'webhook_endpoints', $ep->id, ['name' => $ep->name]);
+
+        return [200, $reto];
+    }
+
     /** Procesa un evento recibido con el procesador de su proveedor (RN-INT-07). Con $una, un solo intento (reproceso). */
     public static function procesar(string $id, bool $una = false): object
     {
@@ -331,7 +364,9 @@ final class Webhooks
             }
         }
         $b = json_decode($crudo, true);
-        $id = is_array($b) ? ($b['id'] ?? ($b['entry'][0]['id'] ?? null)) : null;
+        // Los avisos de Meta (WhatsApp, Messenger, Instagram) traen en entry[].id la cuenta, que es la misma en todos: se
+        // usa la huella del cuerpo, si no cada aviso nuevo se tomaría por repetido.
+        $id = is_array($b) && ! isset($b['object']) ? ($b['id'] ?? ($b['entry'][0]['id'] ?? null)) : null;
 
         return is_scalar($id) && (string) $id !== '' ? mb_substr((string) $id, 0, 80) : hash('sha256', $crudo);
     }

@@ -24,7 +24,8 @@ final class Adaptadores
 
     /** Adaptador real => nombre para la pantalla. */
     public const REALES = [
-        'WhatsAppCloudAdapter' => 'WhatsApp Cloud API (oficial)', 'OsePseAdapter' => 'OSE o PSE de SUNAT', 'MercadoPagoAdapter' => 'Mercado Pago',
+        'WhatsAppCloudAdapter' => 'WhatsApp Cloud API (oficial)', 'MetaMessagingAdapter' => 'Messenger e Instagram (API de Meta)',
+        'TikTokMessagingAdapter' => 'TikTok Business Messaging', 'OsePseAdapter' => 'OSE o PSE de SUNAT', 'MercadoPagoAdapter' => 'Mercado Pago',
         'AdsApiAdapter' => 'API de anuncios (Meta, Google o TikTok)', 'TwilioAdapter' => 'Twilio', 'GoogleMapsAdapter' => 'Google Maps',
         'WooCommerceRestAdapter' => 'WooCommerce', 'SerialScaleAdapter' => 'Balanza por puerto serie', 'DeliveryCompanyAdapter' => 'Empresa de delivery',
         'GpsTrackerAdapter' => 'Rastreador GPS', 'GranjaApiAdapter' => 'API de la granja', 'AyniHrAdapter' => 'Ayni HR', 'SmtpAdapter' => 'Correo SMTP',
@@ -38,6 +39,8 @@ final class Adaptadores
     private const INSTALADOS = [
         'WooCommerceRestAdapter' => \App\Modulos\Web\Services\Proveedores\WooCommerce::class,
         'MercadoPagoAdapter' => \App\Modulos\Web\Services\Proveedores\MercadoPago::class,
+        'WhatsAppCloudAdapter' => \App\Modulos\Crm\Services\Proveedores\WhatsAppCloud::class,
+        'MetaMessagingAdapter' => \App\Modulos\Crm\Services\Proveedores\MetaMensajes::class,
     ];
 
     public static function nombreTipo(string $tipo): string
@@ -56,10 +59,18 @@ final class Adaptadores
      *
      * @return array{ok: bool, ref: ?string, error: ?string, del_proveedor: bool} del_proveedor = la falla es del proveedor (cuenta para RN-INT-19)
      */
-    /** ¿El conector puede enviar de verdad? (falso o de prueba, o con su adaptador instalado). */
+    /**
+     * ¿El conector puede enviar de verdad? Falso o de prueba, o con su adaptador instalado y sus credenciales cargadas
+     * (el adaptador que tiene listo() dice si le falta algo; así un conector sin token no llena la cola muerta).
+     */
     public static function puedeEnviar(object $c): bool
     {
-        return $c->environment === 'SANDBOX' || $c->adapter === 'FAKE' || (isset(self::INSTALADOS[$c->adapter]) && method_exists(self::INSTALADOS[$c->adapter], 'enviar'));
+        if ($c->environment === 'SANDBOX' || $c->adapter === 'FAKE') {
+            return true;
+        }
+        $clase = self::INSTALADOS[$c->adapter] ?? null;
+
+        return $clase && method_exists($clase, 'enviar') && (! method_exists($clase, 'listo') || $clase::listo($c));
     }
 
     public static function enviar(object $c, object $m): array

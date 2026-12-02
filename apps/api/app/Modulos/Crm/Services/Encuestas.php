@@ -65,7 +65,7 @@ class Encuestas
                     $r = $t ? Plantillas::rellenar($t->body, $vars) : null;
                     if ($t && ! $r['faltan']) {
                         $mensaje = Mensajes::salir($cv, $ch, ['body' => $r['texto'], 'msg_type' => 'TEMPLATE', 'category' => $t->category, 'template_id' => $t->id,
-                            'origin' => 'SYSTEM', 'order_id' => $o->id])['id'];
+                            'template_params' => $vars, 'origin' => 'SYSTEM', 'order_id' => $o->id])['id'];
                         $modo = 'TEMPLATE';
                     }
                 }

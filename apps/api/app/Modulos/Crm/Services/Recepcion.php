@@ -183,6 +183,7 @@ class Recepcion
         $recibidos = 0;
         $estados = 0;
         $grupos = 0;
+        $plantillas = 0;
         foreach ($cuerpo['entry'] ?? [] as $entrada) {
             foreach ($entrada['changes'] ?? [] as $cambio) {
                 $v = $cambio['value'] ?? [];
@@ -191,6 +192,24 @@ class Recepcion
                     ?? DB::table('messaging_channels')->where('connector_id', $conector->id)->where('kind', 'WHATSAPP')->first();
                 if (! $ch) {
                     throw new \RuntimeException("El conector {$conector->code} no atiende ningún número de WhatsApp en CRM: enlázalo en Números y cuentas.");
+                }
+                // Aviso de Meta sobre una plantilla (aprobada, rechazada, pausada…).
+                if (($cambio['field'] ?? '') === 'message_template_status_update') {
+                    if (Plantillas::estadoDeMeta($ch, isset($v['message_template_id']) ? (string) $v['message_template_id'] : null, $v['message_template_name'] ?? null,
+                        (string) ($v['event'] ?? ''), $v['reason'] ?? null)) {
+                        $plantillas++;
+                    }
+
+                    continue;
+                }
+                // Calidad del número según Meta.
+                if (($cambio['field'] ?? '') === 'phone_number_quality_update') {
+                    $calidad = ['GREEN' => 'HIGH', 'YELLOW' => 'MEDIUM', 'RED' => 'LOW'][$v['current_limit'] ?? ''] ?? ['FLAGGED' => 'LOW', 'UNFLAGGED' => 'HIGH'][$v['event'] ?? ''] ?? null;
+                    if ($calidad) {
+                        DB::table('messaging_channels')->where('id', $ch->id)->update(['quality_rating' => $calidad, 'updated_at' => now()]);
+                    }
+
+                    continue;
                 }
                 $nombres = collect($v['contacts'] ?? [])->mapWithKeys(fn ($c) => [(string) ($c['wa_id'] ?? '') => $c['profile']['name'] ?? null])->all();
                 foreach ($v['messages'] ?? [] as $m) {
@@ -227,7 +246,62 @@ class Recepcion
             }
         }
 
-        return "CRM: {$recibidos} mensaje(s) recibido(s), {$estados} estado(s)".($grupos ? ", {$grupos} de grupo descartado(s)" : '').'.';
+        return "CRM: {$recibidos} mensaje(s) recibido(s), {$estados} estado(s)".($grupos ? ", {$grupos} de grupo descartado(s)" : '')
+            .($plantillas ? ", {$plantillas} plantilla(s) actualizada(s)" : '').'.';
+    }
+
+    /**
+     * Webhook de Messenger e Instagram (object «page» o «instagram»): entry[].messaging[] con el remitente, el texto o
+     * los adjuntos, y los avisos de entrega y lectura. Los ecos (lo que la propia página envió) no se registran de nuevo.
+     */
+    public static function webhookMeta(array $cuerpo, object $conector, object $evento): string
+    {
+        $red = ['page' => 'MESSENGER', 'instagram' => 'INSTAGRAM'][$cuerpo['object'] ?? ''] ?? null;
+        if (! $red) {
+            throw new \RuntimeException('El aviso no es de Messenger ni de Instagram.');
+        }
+        $recibidos = 0;
+        $estados = 0;
+        $tipos = ['image' => 'IMAGE', 'audio' => 'AUDIO', 'video' => 'VIDEO', 'file' => 'DOCUMENT', 'location' => 'LOCATION', 'sticker' => 'STICKER'];
+        foreach ($cuerpo['entry'] ?? [] as $entrada) {
+            $cuenta = (string) ($entrada['id'] ?? '');
+            $ch = DB::table('messaging_channels')->where('connector_id', $conector->id)->where('kind', $red)->where('external_id', $cuenta)->first()
+                ?? DB::table('messaging_channels')->where('connector_id', $conector->id)->where('kind', $red)->first();
+            if (! $ch) {
+                throw new \RuntimeException("El conector {$conector->code} no atiende ninguna cuenta de ".($red === 'MESSENGER' ? 'Messenger' : 'Instagram').' en CRM: enlázala en Números y cuentas.');
+            }
+            foreach ($entrada['messaging'] ?? [] as $x) {
+                $cuando = isset($x['timestamp']) ? Carbon::createFromTimestampMs((int) $x['timestamp']) : now();
+                foreach ($x['delivery']['mids'] ?? [] as $mid) {
+                    $estados += Mensajes::estadoDelProveedor((string) $mid, 'delivered', $cuando) ? 1 : 0;
+                }
+                if (isset($x['read']['mid'])) {
+                    $estados += Mensajes::estadoDelProveedor((string) $x['read']['mid'], 'read', $cuando) ? 1 : 0;
+                }
+                $m = $x['message'] ?? null;
+                if (! $m || ! empty($m['is_echo']) || empty($x['sender']['id'])) {
+                    continue;
+                }
+                if (! empty($m['is_deleted']) && isset($m['mid'])) {
+                    self::borradoPorCliente((string) $m['mid']);
+
+                    continue;
+                }
+                $adjunto = $m['attachments'][0] ?? null;
+                $tipo = $adjunto ? ($tipos[$adjunto['type'] ?? ''] ?? 'DOCUMENT') : 'TEXT';
+                $media = $adjunto ? array_filter(['url' => $adjunto['payload']['url'] ?? null, 'lat' => $adjunto['payload']['coordinates']['lat'] ?? null,
+                    'lng' => $adjunto['payload']['coordinates']['long'] ?? null]) : null;
+                $ref = isset($x['referral']) || isset($m['referral']) ? (fn ($r) => ['ad_code' => $r['ad_id'] ?? null, 'headline' => $r['ads_context_data']['ad_title'] ?? null,
+                    'source_url' => $r['source'] ?? null])($x['referral'] ?? $m['referral']) : null;
+                self::recibir([
+                    'channel_id' => $ch->id, 'from' => (string) $x['sender']['id'], 'text' => $m['text'] ?? null, 'type' => $tipo,
+                    'external_id' => isset($m['mid']) ? mb_substr((string) $m['mid'], 0, 255) : null, 'referral' => $ref, 'media' => $media ?: null, 'at' => $cuando,
+                ]);
+                $recibidos++;
+            }
+        }
+
+        return "CRM: {$recibidos} mensaje(s) recibido(s), {$estados} estado(s).";
     }
 
     /** Un código de anuncio en el texto: «DG-A12», «M2-B3» o el código de un anuncio cargado. */

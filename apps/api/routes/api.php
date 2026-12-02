@@ -66,6 +66,7 @@ require __DIR__.'/publica.php';
 // INT-04 · webhooks de entrada de los proveedores: públicos, sin sesión. La empresa sale del token de la URL y sin firma
 // válida no se procesan (RN-INT-04). Responden 200 a todo evento firmado, también a uno repetido (RN-INT-05).
 Route::post('/hooks/{token}', [WebhookController::class, 'recibir'])->middleware('throttle:120,1')->where('token', '[A-Za-z0-9]{16,80}');
+Route::get('/hooks/{token}', [WebhookController::class, 'verificar'])->middleware('throttle:20,1,hooks-verificar')->where('token', '[A-Za-z0-9]{16,80}');
 
 // CRM-19 · envíos de los formularios y popups de la web: públicos, sin sesión. La empresa sale del token de la URL.
 // 20 envíos cada 10 minutos por IP (su propia cuenta); el límite por formulario lo lleva el servicio.
