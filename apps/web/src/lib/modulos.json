@@ -3179,62 +3179,62 @@
   ]
  },
  {
-  "code": "CON",
+  "code": "CSG",
   "name": "Consignación",
   "title": "Consignación",
   "phase": 3,
-  "objective": "Don Guando quiere vender en tiendas comerciales (bodegas, minimarkets, tiendas gourmet) sin que el punto compre la mercadería: se la deja en consignación y se cobra lo que el punto vende. Hoy no hay control de qué se dejó, qué se vendió ni qué venció, y el plazo para facturar lo vendido (9 días hábiles desde la venta del consignatario) se puede pasar sin que nadie lo note. CON da a cada punto su c",
+  "objective": "Don Guando quiere vender en tiendas comerciales (bodegas, minimarkets, tiendas gourmet) sin que el punto compre la mercadería: se la deja en consignación y se cobra lo que el punto vende. Hoy no hay control de qué se dejó, qué se vendió ni qué venció, y el plazo para facturar lo vendido (9 días hábiles desde la venta del consignatario) se puede pasar sin que nadie lo note. CSG da a cada punto su c",
   "screens": [
    {
-    "code": "CON-01",
+    "code": "CSG-01",
     "name": "Puntos de consignación",
     "desc": "Lista y mapa de puntos con estado, visitador, frecuencia, stock valorizado en el punto, vendido del mes, días desde la última visita y semáforo de liquidaciones. Filtros por zona, visitador, marca y estado",
     "roles": null
    },
    {
-    "code": "CON-02",
+    "code": "CSG-02",
     "name": "Ficha del punto",
     "desc": "Cliente (RUC, razón social, contacto), almacén CONSIGNMENT propio, local que lo abastece, zona, pin del mapa, visitador asignado, frecuencia y días de visita, costo de visita y estado (prospecto, activo, suspendido, cerrado)",
     "roles": null
    },
    {
-    "code": "CON-03",
+    "code": "CSG-03",
     "name": "Contrato del punto",
     "desc": "Número, vigencia, tipo de compensación (margen o comisión), porcentaje de comisión, días de liquidación, días antes del vencimiento para retirar, acta firmada (PDF), aprobación y versiones",
     "roles": null
    },
    {
-    "code": "CON-04",
+    "code": "CSG-04",
     "name": "Productos permitidos y precios",
     "desc": "Por contrato: presentación, precio al punto, precio sugerido al público, stock mínimo y máximo en el punto. Muestra margen del punto en soles y %",
     "roles": null
    },
    {
-    "code": "CON-05",
+    "code": "CSG-05",
     "name": "Equipos prestados",
     "desc": "Congeladoras y exhibidoras en comodato: código, serie, valor, acta de comodato, fecha de entrega, última revisión con foto y temperatura, devolución o baja",
     "roles": null
    },
    {
-    "code": "CON-06",
+    "code": "CSG-06",
     "name": "Nueva entrega",
     "desc": "Arma la entrega desde el almacén de origen con lotes FEFO; valida productos permitidos, vida útil mínima y stock máximo; solicita la GRE a FAC y despacha",
     "roles": null
    },
    {
-    "code": "CON-07",
+    "code": "CSG-07",
     "name": "Registro de consignaciones",
     "desc": "Libro por punto y fecha: entregas, ventas informadas, devoluciones, retiros por vencer y reversos, con serie y número de la GRE. Exporta a Excel y PDF para SUNAT",
     "roles": null
    },
    {
-    "code": "CON-08",
+    "code": "CSG-08",
     "name": "Plan de visitas",
     "desc": "Agenda semanal por visitador generada desde la frecuencia del punto; reprogramación con motivo; visitas no cumplidas",
     "roles": null
    },
    {
-    "code": "CON-09",
+    "code": "CSG-09",
     "name": "App · Conteo",
     "desc": "Llegada con GPS, lista de productos y lotes en el punto con el stock teórico; el visitador cuenta y el sistema calcula lo vendido",
     "roles": [
@@ -3244,7 +3244,7 @@
     ]
    },
    {
-    "code": "CON-10",
+    "code": "CSG-10",
     "name": "App · Retiros y devoluciones",
     "desc": "Propone retirar los lotes por vencer; registra devueltos en buen estado y vencidos o dañados con motivo y foto",
     "roles": [
@@ -3254,7 +3254,7 @@
     ]
    },
    {
-    "code": "CON-11",
+    "code": "CSG-11",
     "name": "App · Fotos y equipo",
     "desc": "Fotos de la exhibición (mínimo configurable), foto del equipo prestado con su termómetro y lectura de temperatura",
     "roles": [
@@ -3264,7 +3264,7 @@
     ]
    },
    {
-    "code": "CON-12",
+    "code": "CSG-12",
     "name": "App · Reposición sugerida",
     "desc": "Cantidad sugerida por producto según la rotación, editable con motivo; genera la entrega del mismo día si el vehículo trae stock",
     "roles": [
@@ -3274,31 +3274,31 @@
     ]
    },
    {
-    "code": "CON-13",
+    "code": "CSG-13",
     "name": "Liquidaciones",
     "desc": "Bandeja por punto con importe vendido, comisión, neto, fecha de venta, día límite y semáforo de 9 días hábiles (verde, ámbar, rojo)",
     "roles": null
    },
    {
-    "code": "CON-14",
+    "code": "CSG-14",
     "name": "Detalle de liquidación",
     "desc": "Líneas por conteo, producto y lote; aprobación; emisión de la factura (FAC) y estado SUNAT; anulación con nota de crédito",
     "roles": null
    },
    {
-    "code": "CON-15",
+    "code": "CSG-15",
     "name": "Incentivos",
     "desc": "Escalas de margen por volumen por contrato, metas mensuales por punto y ranking de puntos por venta, % vendido y margen neto",
     "roles": null
    },
    {
-    "code": "CON-16",
+    "code": "CSG-16",
     "name": "Rentabilidad por punto",
     "desc": "Venta − comisión − costo de visitas − vencidos y retirados a costo, por mes; recomendación de mantener, renegociar o cerrar",
     "roles": null
    },
    {
-    "code": "CON-17",
+    "code": "CSG-17",
     "name": "Stock en puntos y vencimientos",
     "desc": "Stock por punto, producto y lote con días para vencer; lotes retirados del mercado (lot.recalled) ubicados en puntos",
     "roles": null
@@ -3832,7 +3832,7 @@
    {
     "code": "SUS-03",
     "name": "Complementos",
-    "desc": "Contratar o quitar TEL, CNT, CON, números de WhatsApp, minutos, usuarios, marcas, locales, pedidos y llamadas de API; muestra el módulo que se enciende o el límite que sube",
+    "desc": "Contratar o quitar TEL, CNT, CSG, números de WhatsApp, minutos, usuarios, marcas, locales, pedidos y llamadas de API; muestra el módulo que se enciende o el límite que sube",
     "roles": [
      "ADMIN_SISTEMA",
      "ADMINISTRACION",

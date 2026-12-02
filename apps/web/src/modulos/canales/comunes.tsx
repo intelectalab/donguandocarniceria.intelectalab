@@ -5,7 +5,7 @@ import { Badge, toast, type Tone } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { getToken } from "@/lib/auth";
 
-// Piezas comunes de CON, B2B y CMP. Las de listas y acciones son las de ALM.
+// Piezas comunes de CSG, B2B y CMP. Las de listas y acciones son las de ALM.
 export { useDatos, qs, num, accion, CifraLink, FiltroSelect, FiltroFecha, Barras, useParametrosIniciales, useAlAbrir } from "@/modulos/alm/comunes";
 
 export type Num = number | string | null;
@@ -16,7 +16,7 @@ export const n = (v: Num | undefined) => Number(v ?? 0);
 
 const cache = new Map<string, Promise<unknown>>();
 
-/** Opciones de formularios de un módulo (/v1/con/opciones…), una vez por carga de página. */
+/** Opciones de formularios de un módulo (/v1/csg/opciones…), una vez por carga de página. */
 export function useOpcionesDe<T>(url: string): T | null {
   const [op, setOp] = useState<T | null>(null);
   useEffect(() => {

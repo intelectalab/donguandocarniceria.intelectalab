@@ -5,19 +5,19 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-// CON · Consignación: puntos (cliente + almacén CONSIGNMENT propio), contratos, entregas con GRE,
+// CSG · Consignación: puntos (cliente + almacén CONSIGNMENT propio), contratos, entregas con GRE,
 // visitas con conteo, Registro de consignaciones y liquidaciones. Decisiones:
-// docs/cambios/2026-11-24_canales-con-b2b-cmp.md.
+// docs/cambios/2026-11-24_canales-csg-b2b-cmp.md.
 //
-//  - RN-CON-02: un almacén por punto (UNIQUE warehouse_id) y un punto por cliente.
-//  - RN-CON-03: un contrato ACTIVE por fecha (EXCLUDE con gist sobre la vigencia).
-//  - RN-CON-07: una entrega despachada tiene serie y número de GRE (CHECK).
-//  - RN-CON-09: el Registro de consignaciones es de solo inserción (REVOKE); un reverso por asiento.
-//  - RN-CON-12: vendido − sobrante = teórico − contado − devuelto − vencido, ambos ≥ 0 (CHECK).
-//  - RN-CON-16: add_business_days() salta sábados, domingos y feriados de calendar_holidays.
-//  - RN-CON-18: neto = importe − comisión (CHECK).
-//  - RN-CON-21: los tramos de un contrato no repiten su monto inicial (UNIQUE).
-//  - RN-CON-23: todo equipo prestado tiene acta; la baja exige motivo (CHECK).
+//  - RN-CSG-02: un almacén por punto (UNIQUE warehouse_id) y un punto por cliente.
+//  - RN-CSG-03: un contrato ACTIVE por fecha (EXCLUDE con gist sobre la vigencia).
+//  - RN-CSG-07: una entrega despachada tiene serie y número de GRE (CHECK).
+//  - RN-CSG-09: el Registro de consignaciones es de solo inserción (REVOKE); un reverso por asiento.
+//  - RN-CSG-12: vendido − sobrante = teórico − contado − devuelto − vencido, ambos ≥ 0 (CHECK).
+//  - RN-CSG-16: add_business_days() salta sábados, domingos y feriados de calendar_holidays.
+//  - RN-CSG-18: neto = importe − comisión (CHECK).
+//  - RN-CSG-21: los tramos de un contrato no repiten su monto inicial (UNIQUE).
+//  - RN-CSG-23: todo equipo prestado tiene acta; la baja exige motivo (CHECK).
 return new class extends Migration
 {
     private const ESTADOS = [
@@ -398,7 +398,7 @@ return new class extends Migration
             )
             SQL);
 
-        // RN-CON-16: fecha + n días hábiles (sin sábados, domingos ni feriados de la empresa).
+        // RN-CSG-16: fecha + n días hábiles (sin sábados, domingos ni feriados de la empresa).
         DB::unprepared(<<<'SQL'
             CREATE OR REPLACE FUNCTION add_business_days(p_from date, p_days int) RETURNS date
             LANGUAGE plpgsql STABLE AS $$
@@ -421,7 +421,7 @@ return new class extends Migration
                 DB::statement("SELECT audit.track('{$tabla}')");
             }
         }
-        DB::statement('REVOKE UPDATE, DELETE, TRUNCATE ON consignment_register FROM aycha_app');   // RN-CON-09
+        DB::statement('REVOKE UPDATE, DELETE, TRUNCATE ON consignment_register FROM aycha_app');   // RN-CSG-09
     }
 
     public function down(): void

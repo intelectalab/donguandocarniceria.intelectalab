@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Rutas internas de CON, B2B y CMP: un usuario del portal B2B (tipo B2B_CUSTOMER o con cuenta de portal)
+ * Rutas internas de CSG, B2B y CMP: un usuario del portal B2B (tipo B2B_CUSTOMER o con cuenta de portal)
  * no entra aunque su rol tenga lectura del módulo. Solo usa /api/v1/b2b/portal/* (RN-B2B-12).
  */
 class FueraDelPortal

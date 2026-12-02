@@ -5,9 +5,9 @@ import { moduloPorCodigo, rutaPantalla, type GrupoDelMenu } from "./modulos";
  * las que la persona fija con la estrella. Es un grupo más arriba del menú: el menú completo no cambia.
  */
 export const ESENCIALES: Record<string, string[]> = {
-  GERENTE: ["TAB-01", "TAB-11", "PED-14", "PED-01", "POS-02", "CAJ-13", "CAJ-11", "ALM-02", "GAS-03", "DEL-07", "CON-13", "CAT-13"],
+  GERENTE: ["TAB-01", "TAB-11", "PED-14", "PED-01", "POS-02", "CAJ-13", "CAJ-11", "ALM-02", "GAS-03", "DEL-07", "CSG-13", "CAT-13"],
   ADMIN_SISTEMA: ["ONB-02", "SEG-08", "ONB-14", "PLT-03", "PLT-04", "PLT-08", "WEB-09", "SUS-01", "INT-12"],
-  ADMINISTRACION: ["TAB-01", "TAB-11", "FAC-01", "CAJ-03", "CAJ-11", "CAJ-13", "GAS-03", "COM-09", "CON-13", "DEL-23", "SUS-01"],
+  ADMINISTRACION: ["TAB-01", "TAB-11", "FAC-01", "CAJ-03", "CAJ-11", "CAJ-13", "GAS-03", "COM-09", "CSG-13", "DEL-23", "SUS-01"],
   SUPERVISORA_VENTAS: ["PED-14", "PED-01", "PED-02", "CRM-01", "CRM-06", "CLI-01", "PED-10", "TAB-03", "TAB-11"],
   VENDEDORA: ["CRM-01", "PED-02", "PED-01", "CLI-01", "CRM-17", "CRM-05", "TAB-02", "TAB-11"],
   CAJERO: ["POS-02", "POS-01", "POS-07", "POS-10", "POS-12", "POS-09", "CLI-01"],
@@ -22,7 +22,7 @@ export const ESENCIALES: Record<string, string[]> = {
   COMPRAS: ["COM-12", "COM-03", "COM-04", "COM-06", "COM-09", "COM-01"],
   CONTADORA: ["CNT-16", "CNT-05", "CNT-03", "CNT-07", "FAC-12", "GAS-09", "CNT-12"],
   PRACTICANTE_CONTABLE: ["CNT-05", "CNT-03", "GAS-09", "FAC-12"],
-  VISITADOR_CONSIGNACION: ["CON-08", "CON-09", "CON-10", "CON-11", "CON-12", "CON-06"],
+  VISITADOR_CONSIGNACION: ["CSG-08", "CSG-09", "CSG-10", "CSG-11", "CSG-12", "CSG-06"],
   RRHH: ["PER-08", "PER-05", "PER-11", "PER-12", "MAE-01"],
 };
 
