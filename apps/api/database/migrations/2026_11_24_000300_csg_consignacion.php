@@ -41,8 +41,18 @@ return new class extends Migration
         'consignment_visit_photos', 'consignment_settlements', 'consignment_settlement_lines',
     ];
 
+    /** Nombre que tenía este archivo cuando el módulo se llamaba CON. */
+    private const NOMBRE_ANTERIOR = '2026_11_24_000300_con_consignacion';
+
     public function up(): void
     {
+        // Una base que ya corrió la versión con el nombre anterior tiene estas tablas: solo se cambia el registro de la
+        // migración (las tablas no cambian; los códigos con.* los renombra 2026_11_26_900100_csg_renombrar_con).
+        if (DB::table('migrations')->where('migration', self::NOMBRE_ANTERIOR)->exists()) {
+            DB::table('migrations')->where('migration', self::NOMBRE_ANTERIOR)->delete();
+
+            return;
+        }
         Schema::create('calendar_holidays', function (Blueprint $t) {
             $this->base($t);
             $t->date('holiday_date');
