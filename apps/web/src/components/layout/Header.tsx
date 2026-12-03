@@ -7,6 +7,7 @@ import GlobalSearch, { type SearchScreen } from "./GlobalSearch";
 import ChangePasswordModal from "./ChangePasswordModal";
 import { api } from "@/lib/api";
 import NotificationBell from "./NotificationBell";
+import EscanearGlobal from "./EscanearGlobal";
 import { iniciales } from "@/lib/empresa";
 import ContextSelectors from "./ContextSelectors";
 import { Button } from "@/components/ui/Button";
@@ -96,6 +97,8 @@ export default function Header({ open, onToggle, user, onLogout, tenantName, scr
         {hoy && <span className="hidden rounded-md border border-dashed border-line px-2 py-[3px] font-mono text-[11.5px] whitespace-nowrap text-muted xl:inline">Hoy: {hoy}</span>}
 
         {ready && <GlobalSearch screens={screens} />}
+
+        {ready && <EscanearGlobal className={ICON_BUTTON} />}
 
         {ready && <NotificationBell className={ICON_BUTTON} modulosDelDia={modulosDelDia} />}
 

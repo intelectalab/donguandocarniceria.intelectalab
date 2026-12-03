@@ -27,11 +27,10 @@ export default function Inicio() {
             {g.modulos.map((m) => (
               <Link key={m.code} href={m.enabled ? rutaPantalla(m.code, m.visibles[0].code) : `/m/${m.code.toLowerCase()}`}
                 className="grid gap-1 rounded-lg border border-line bg-bg px-3.5 py-3 hover:border-primary">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs text-muted">{m.code}</span>
-                  {!m.enabled && <span className="rounded-full bg-warn-soft px-2 text-[11px] text-warn">Apagado</span>}
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-display font-semibold">{m.name}</p>
+                  {!m.enabled && <span className="shrink-0 rounded-full bg-warn-soft px-2 text-[11px] text-warn">Apagado</span>}
                 </div>
-                <p className="font-display font-semibold">{m.name}</p>
                 <p className="text-xs text-muted">{m.visibles.length} pantallas</p>
               </Link>
             ))}

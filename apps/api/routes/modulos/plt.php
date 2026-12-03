@@ -5,6 +5,7 @@ use App\Modulos\Plt\Services\Asistente;
 use App\Modulos\Plt\Http\Controllers\CentroCostoController;
 use App\Modulos\Plt\Http\Controllers\DominioController;
 use App\Modulos\Plt\Http\Controllers\EmpresaController;
+use App\Modulos\Plt\Http\Controllers\EscaneoController;
 use App\Modulos\Plt\Http\Controllers\LocalController;
 use App\Modulos\Plt\Http\Controllers\MarcaController;
 use App\Modulos\Plt\Http\Controllers\ModuloController;
@@ -20,6 +21,9 @@ Route::prefix('plt')->group(function () {
     // PLT-02 Búsqueda global: la usa cualquiera con plt.search.use, aunque no vea el módulo PLT.
     // Cada fuente revisa el módulo, el permiso y el alcance de quien busca.
     Route::get('/buscar', BusquedaController::class)->middleware('throttle:60,1');
+
+    // Escanear desde la barra de arriba: cada tipo de código revisa el módulo y el alcance de quien escanea.
+    Route::get('/escanear', EscaneoController::class)->middleware('throttle:60,1,plt-escanear');
 
     // PLT-03 Empresas
     Route::get('/empresas', [EmpresaController::class, 'index'])->middleware('modulo:PLT');
