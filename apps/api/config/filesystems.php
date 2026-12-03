@@ -15,6 +15,10 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // Dónde se guardan los archivos adjuntos nuevos: «local» (disco privado del servidor) o «s3» (bucket privado
+    // compatible con S3 con las variables AWS_*; App\Support\Almacen). Los ya guardados se leen de donde estén.
+    'adjuntos' => env('ADJUNTOS_ALMACEN', 'local'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

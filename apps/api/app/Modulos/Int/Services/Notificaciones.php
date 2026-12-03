@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  *  - Respeta las preferencias de la persona por tipo de aviso: si apagó «en la app» un tipo, no lo ve. Los críticos llegan
  *    siempre y su preferencia no se puede apagar.
  *  - Gerencia, administración del sistema y auditoría pueden ver todas las de la empresa, con su destinatario.
- *  - El correo y el push se guardan como preferencia; se envían cuando estén sus conectores (correo y Firebase).
+ *  - El push sale con el conector de Firebase (Push: barrido cada minuto a los dispositivos registrados).
  */
 final class Notificaciones
 {

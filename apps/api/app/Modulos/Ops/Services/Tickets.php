@@ -5,6 +5,7 @@ namespace App\Modulos\Ops\Services;
 use App\Models\User;
 use App\Modulos\Int\Services\Archivos;
 use App\Support\Access;
+use App\Support\Almacen;
 use App\Support\Events;
 use App\Support\Paginas;
 use App\Support\RuleError;
@@ -12,7 +13,6 @@ use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Tickets de soporte: OPS-15 Mis tickets (la empresa) y OPS-09 Bandeja de tickets (la consola).
@@ -378,7 +378,7 @@ final class Tickets
     private static function adjunto(string $ticket, string $archivo): object
     {
         $f = DB::table('file_attachments')->where('id', $archivo)->where('entity', 'support_tickets')->where('entity_id', $ticket)->where('status', 'ACTIVE')->first();
-        if (! $f || ! str_starts_with((string) $f->storage_key, 'local://') || ! Storage::disk('local')->exists(substr($f->storage_key, 8))) {
+        if (! $f || ! Almacen::guardado($f->storage_key) || ! Almacen::existe($f->storage_key)) {
             abort(response()->json(['message' => 'El archivo no está disponible.', 'code' => 'NOT_FOUND'], 404));
         }
 
@@ -387,9 +387,7 @@ final class Tickets
 
     private static function enviar(object $f)
     {
-        return Storage::disk('local')->download(substr($f->storage_key, 8), $f->file_name, [
-            'Content-Type' => $f->mime ?: 'application/octet-stream', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store',
-        ]);
+        return Almacen::descargar($f->storage_key, $f->file_name, $f->mime);
     }
 
     private static function enEmpresa(string $tenant, \Closure $fn): mixed

@@ -7,6 +7,7 @@ import { Alert, Button, Checkbox, Cifra, DetailList, Field, Input, Select, toast
 import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora } from "@/lib/formato";
 import { aplicarModo, type ModoColor } from "@/lib/modoColor";
+import { activarPush, configPush, desactivarPush, pushActivo, pushSoportado } from "@/lib/push";
 import { useSesion } from "@/lib/sesion";
 import { SeccionSegundoFactor, type EstadoSegundoFactor } from "@/modulos/seg/SegundoFactor";
 
@@ -128,12 +129,55 @@ function Preferencias({ c, onGuardado }: { c: Cuenta; onGuardado: (c: Cuenta) =>
       <div className="space-y-2">
         <Checkbox label="Avisos por correo" checked={v.avisos_correo} onChange={(m) => setV((x) => ({ ...x, avisos_correo: m }))} />
         <Checkbox label="Notificaciones en el celular" checked={v.avisos_push} onChange={(m) => setV((x) => ({ ...x, avisos_push: m }))} />
+        <EsteDispositivo />
         <Checkbox label="Resumen diario" checked={v.resumen_diario} onChange={(m) => setV((x) => ({ ...x, resumen_diario: m }))} />
       </div>
       <div className="flex justify-end border-t border-line pt-4">
         <Button type="submit" variant="primary" loading={guardando}>Guardar preferencias</Button>
       </div>
     </form>
+  );
+}
+
+/** Activar o quitar los avisos push en este navegador. Solo se ve si la empresa tiene conectado Firebase. */
+function EsteDispositivo() {
+  const [conectado, setConectado] = useState(false);
+  const [activo, setActivo] = useState(false);
+  const [trabajando, setTrabajando] = useState(false);
+
+  useEffect(() => {
+    if (!pushSoportado()) return;
+    configPush().then((cfg) => { setConectado(!!cfg); setActivo(pushActivo()); }).catch(() => setConectado(false));
+  }, []);
+
+  if (!conectado) return null;
+
+  async function cambiar() {
+    setTrabajando(true);
+    try {
+      if (activo) {
+        await desactivarPush();
+        setActivo(false);
+        toast.ok("Este dispositivo ya no recibe notificaciones");
+      } else {
+        const error = await activarPush();
+        if (error) toast.error(error);
+        else { setActivo(true); toast.ok("Este dispositivo recibirá las notificaciones"); }
+      }
+    } catch (err) {
+      toast.error(mensajeDe(err));
+    } finally {
+      setTrabajando(false);
+    }
+  }
+
+  return (
+    <div className="ml-6 flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+      <span>{activo ? "Activas en este dispositivo." : "Este dispositivo todavía no las recibe."}</span>
+      <Button type="button" size="sm" variant={activo ? "ghost" : "secondary"} loading={trabajando} onClick={cambiar}>
+        {activo ? "Quitar de este dispositivo" : "Activar en este dispositivo"}
+      </Button>
+    </div>
   );
 }
 

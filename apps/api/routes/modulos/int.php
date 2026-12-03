@@ -57,6 +57,10 @@ Route::prefix('int')->group(function () {
     Route::post('/notificaciones/{id}/leida', [AvisoArchivoController::class, 'marcar'])->middleware('modulo:INT')->whereUuid('id');
     Route::get('/preferencias', [AvisoArchivoController::class, 'preferencias'])->middleware('modulo:INT');
     Route::put('/preferencias', [AvisoArchivoController::class, 'guardarPreferencia'])->middleware(['modulo:INT', 'throttle:60,1']);
+    // Push: cada persona registra o quita sus propios dispositivos; la configuración web de Firebase es pública por diseño.
+    Route::get('/push/config', [AvisoArchivoController::class, 'configPush'])->middleware('modulo:INT');
+    Route::post('/push/dispositivos', [AvisoArchivoController::class, 'registrarDispositivo'])->middleware(['modulo:INT', 'throttle:10,1,int-push']);
+    Route::post('/push/dispositivos/quitar', [AvisoArchivoController::class, 'quitarDispositivo'])->middleware(['modulo:INT', 'throttle:10,1,int-push-quitar']);
 
     // INT-11 Archivos adjuntos (la descarga va por un enlace firmado y temporal: routes/api.php)
     Route::get('/archivos', [AvisoArchivoController::class, 'archivos'])->middleware('modulo:INT');

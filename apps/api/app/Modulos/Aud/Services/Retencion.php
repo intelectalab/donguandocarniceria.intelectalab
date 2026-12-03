@@ -3,6 +3,7 @@
 namespace App\Modulos\Aud\Services;
 
 use App\Models\User;
+use App\Support\Almacen;
 use App\Support\Events;
 use App\Support\Paginas;
 use App\Support\Params;
@@ -180,8 +181,14 @@ class Retencion
         if (in_array($cat, ['EXPORTS', 'FILES'], true)) {
             foreach ($filas as $j) {
                 $clave = (string) (json_decode($j, true)['storage_key'] ?? '');
-                $clave = str_starts_with($clave, 'local://') ? substr($clave, 8) : $clave;
-                if ($clave !== '' && ! str_contains($clave, '..')) {
+                if (Almacen::guardado($clave)) {
+                    // Adjuntos: en el disco o en S3, según dónde se guardaron.
+                    try {
+                        Almacen::borrar($clave);
+                    } catch (\Throwable $e) {
+                        report($e);
+                    }
+                } elseif ($clave !== '' && ! str_contains($clave, '..')) {
                     Storage::disk(self::DISCO)->delete($clave);
                 }
             }

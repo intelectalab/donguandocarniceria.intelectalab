@@ -5,6 +5,7 @@ namespace App\Modulos\Int\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modulos\Int\Services\Archivos;
 use App\Modulos\Int\Services\Notificaciones;
+use App\Modulos\Int\Services\Push;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -49,6 +50,25 @@ class AvisoArchivoController extends Controller
         ]);
 
         return response()->json(Notificaciones::guardarPreferencia($d['user'], $d['type'], array_intersect_key($d, array_flip(['in_app', 'email', 'push'])), $request->user()));
+    }
+
+    public function configPush()
+    {
+        return response()->json(['config' => Push::configWeb()]);
+    }
+
+    public function registrarDispositivo(Request $request)
+    {
+        $d = $request->validate(['token' => ['required', 'string', 'min:20', 'max:4096']]);
+
+        return response()->json(Push::registrar($d['token'], $request->userAgent(), $request->user()));
+    }
+
+    public function quitarDispositivo(Request $request)
+    {
+        $d = $request->validate(['token' => ['required', 'string', 'max:4096']]);
+
+        return response()->json(Push::quitar($d['token'], $request->user()));
     }
 
     public function archivos(Request $request)

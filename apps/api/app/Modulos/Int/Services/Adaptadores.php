@@ -49,6 +49,7 @@ final class Adaptadores
         'TwilioAdapter' => \App\Modulos\Tel\Services\Proveedores\Twilio::class,
         'TikTokMessagingAdapter' => \App\Modulos\Crm\Services\Proveedores\TikTokMensajes::class,
         'AdsApiAdapter' => \App\Modulos\Ads\Services\Proveedores\Anuncios::class,
+        'FcmAdapter' => \App\Modulos\Int\Services\Proveedores\Fcm::class,
     ];
 
     /** Credenciales que pide cada adaptador real (nombre en Credenciales => para qué sirve). La ficha marca cuáles faltan. */
@@ -66,6 +67,7 @@ final class Adaptadores
         'AdsApiAdapter:GOOGLE_ADS' => ['developer_token' => 'Developer token del Centro de API de Google Ads', 'client_id' => 'Client ID del cliente OAuth de Google Cloud',
             'client_secret' => 'Client secret del cliente OAuth', 'refresh_token' => 'Refresh token de quien autorizó el acceso a las cuentas'],
         'AdsApiAdapter:TIKTOK_ADS' => ['access_token' => 'Access Token de TikTok API for Business con permiso de reportes'],
+        'FcmAdapter' => ['service_account' => 'JSON completo de la cuenta de servicio de Firebase (rol Firebase Cloud Messaging API Admin)'],
     ];
 
     /**
@@ -95,6 +97,14 @@ final class Adaptadores
             'login_customer_id' => ['ID de la cuenta administradora (MCC)', 'id_cliente', '10 dígitos. Solo si entras a las cuentas por una MCC.'],
         ],
         'AdsApiAdapter:TIKTOK_ADS' => ['api_version' => ['Versión de la API', 'version', 'Por ejemplo v1.3. Vacío usa la del sistema.']],
+        // Datos públicos de la app web de Firebase (Configuración del proyecto › General y › Cloud Messaging).
+        'FcmAdapter' => [
+            'project_id' => ['ID del proyecto', 'proyecto', 'Por ejemplo gestioncarnica-push.'],
+            'web_api_key' => ['API key web', 'clave_publica', 'Empieza con AIza; es pública (la usa el navegador).'],
+            'messaging_sender_id' => ['Sender ID', 'digitos', 'Número del remitente de Cloud Messaging.'],
+            'app_id' => ['App ID', 'clave_publica', 'Por ejemplo 1:1234567890:web:abc123.'],
+            'vapid_key' => ['Clave VAPID (Web Push)', 'clave_publica', 'La clave pública del par de claves de Cloud Messaging.'],
+        ],
     ];
 
     /** Campos editables del conector (por adaptador y, si aplica, por proveedor). */
@@ -144,6 +154,9 @@ final class Adaptadores
                 $tipo === 'version_google' => is_string($v) && preg_match('/^v\d{2}$/', $v),
                 $tipo === 'sid_twilio' => is_string($v) && preg_match('/^AC[0-9a-f]{32}$/', $v),
                 $tipo === 'voz' => is_string($v) && preg_match('/^[A-Za-z0-9.\-]{3,60}$/', $v),
+                $tipo === 'proyecto' => is_string($v) && preg_match('/^[a-z][a-z0-9-]{4,39}$/', $v),
+                $tipo === 'clave_publica' => is_string($v) && preg_match('/^[A-Za-z0-9_:\-]{10,120}$/', $v),
+                $tipo === 'digitos' => is_string($v) && preg_match('/^\d{5,20}$/', $v),
                 $tipo === 'id_cliente' => is_string($v) && preg_match('/^\d{3}-?\d{3}-?\d{4}$/', $v),
                 str_starts_with($tipo, 'select:') => in_array($v, explode('|', substr($tipo, 7)), true),
                 default => is_string($v) && mb_strlen($v) <= 120 && ! preg_match('/[\x00-\x1F<>]/', $v),

@@ -5,6 +5,7 @@ namespace App\Modulos\Int\Services;
 use App\Models\User;
 use App\Modulos\Seg\Services\Bitacora;
 use App\Support\Access;
+use App\Support\Almacen;
 use App\Support\Events;
 use App\Support\Paginas;
 use App\Support\Params;
@@ -24,8 +25,9 @@ use Illuminate\Support\Str;
  *    confidenciales y de datos personales piden int.file.view_confidential, y cada descarga queda en la bitácora.
  *  - RN-INT-18: eliminar pide int.file.delete y un motivo de al menos 10 caracteres; se marca como eliminado y el
  *    contenido se depura por retención.
- * El archivo se guarda en el disco privado del servidor (storage/app/private/adjuntos/<empresa>/…), con un nombre propio:
- * nunca con el que trae quien lo sube.
+ * El archivo se guarda en el disco privado del servidor (storage/app/private/adjuntos/<empresa>/…) o, con
+ * ADJUNTOS_ALMACEN=s3, en un bucket privado compatible con S3 (App\Support\Almacen), con un nombre propio: nunca con el
+ * que trae quien lo sube.
  */
 final class Archivos
 {
@@ -51,8 +53,6 @@ final class Archivos
         'XLSX' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip', 'application/octet-stream'],
         'ZIP' => ['application/zip', 'application/x-zip-compressed'],
     ];
-
-    private const DISCO = 'local';
 
     public static function permitidos(): array
     {
@@ -100,10 +100,10 @@ final class Archivos
         }
         $id = (string) Str::uuid();
         $ruta = 'adjuntos/'.TenantContext::id().'/'.now()->format('Y/m').'/'.$id.'.'.strtolower($ext);
-        Storage::disk(self::DISCO)->putFileAs(dirname($ruta), $archivo, basename($ruta));
+        $clave = Almacen::guardar($ruta, $archivo->getRealPath(), $contenido);
         DB::table('file_attachments')->insert([
             'id' => $id, 'entity' => $registro, 'entity_id' => $registroId, 'file_name' => $nombre, 'ext' => $ext, 'mime' => mb_substr($contenido, 0, 100),
-            'size_bytes' => $bytes, 'sha256' => $huella, 'classification' => $clasificacion, 'storage_key' => 'local://'.$ruta, 'status' => 'ACTIVE',
+            'size_bytes' => $bytes, 'sha256' => $huella, 'classification' => $clasificacion, 'storage_key' => $clave, 'status' => 'ACTIVE',
             'uploaded_by' => mb_substr($quien->name, 0, 120), 'uploaded_at' => now(), 'links' => '[]', 'created_at' => now(), 'updated_at' => now(),
         ]);
         Events::emit('file.uploaded', 'file_attachments', $id, ['by' => $quien->id, 'name' => $nombre, 'classification' => $clasificacion, 'entity' => $registro]);
@@ -124,7 +124,7 @@ final class Archivos
             Events::emit('file.download_denied', 'file_attachments', $id, ['by' => $quien->id, 'name' => $f->file_name, 'classification' => $f->classification]);
             RuleError::fail('RN-INT-17', "{$f->file_name} es ".mb_strtolower(self::CLASIFICACIONES[$f->classification]).': descargarlo pide el permiso de ver archivos confidenciales.');
         }
-        if (! str_starts_with((string) $f->storage_key, 'local://') || ! Storage::disk(self::DISCO)->exists(substr($f->storage_key, 8))) {
+        if (! Almacen::guardado($f->storage_key) || ! Almacen::existe($f->storage_key)) {
             RuleError::fail('RN-INT-17', 'Este archivo es de los datos de demostración y no tiene contenido guardado para descargar.');
         }
         $minutos = max(1, (int) (Params::get('int_file_link_minutes') ?? 10));
@@ -147,17 +147,11 @@ final class Archivos
     {
         TenantContext::set(TenantContext::find($empresa));
         $f = DB::table('file_attachments')->where('id', $id)->where('status', 'ACTIVE')->first();
-        if (! $f || ! str_starts_with((string) $f->storage_key, 'local://')) {
-            abort(404);
-        }
-        $ruta = substr($f->storage_key, 8);
-        if (! Storage::disk(self::DISCO)->exists($ruta)) {
+        if (! $f || ! Almacen::guardado($f->storage_key)) {
             abort(404);
         }
 
-        return Storage::disk(self::DISCO)->download($ruta, $f->file_name, [
-            'Content-Type' => $f->mime ?: 'application/octet-stream', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store',
-        ]);
+        return Almacen::descargar($f->storage_key, $f->file_name, $f->mime);
     }
 
     public static function eliminar(string $id, string $motivo, User $quien): array
@@ -265,7 +259,7 @@ final class Archivos
             'sensible' => in_array($f->classification, self::SENSIBLES, true), 'entity' => $f->entity, 'entity_id' => $f->entity_id,
             'registro' => $nombre ? trim($nombre.' '.($detalle ?? '')) : 'Sin registro', 'status' => $f->status, 'uploaded_by' => $f->uploaded_by,
             'uploaded_at' => $f->uploaded_at, 'deleted_reason' => $f->deleted_reason, 'deleted_by' => $f->deleted_by, 'deleted_at' => $f->deleted_at,
-            'descargable' => str_starts_with((string) $f->storage_key, 'local://'),
+            'descargable' => Almacen::guardado($f->storage_key),
         ];
     }
 }
