@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { motion, type Variants } from "framer-motion";
 import { ArrowLeft, MapPin, Scale, ShieldCheck, type LucideIcon } from "lucide-react";
 import { iniciales, legibleConBlanco, type Empresa } from "@/lib/empresa";
-import { Franja } from "@/components/ui/Franja";
 import { LogoMarca } from "@/components/landing/Cabecera";
 
 /** Estilos de formulario compartidos por las pantallas de ingreso (como erp-saas). */
@@ -52,7 +51,7 @@ function Sello({ nombre, logo }: { nombre: string; logo: string | null | undefin
     );
   }
   return (
-    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ffe0a8] to-gold font-display text-[17px] font-extrabold shadow-[0_0_0_4px_rgba(255,198,118,.18),0_10px_30px_rgba(255,198,118,.25)] lg:size-20 lg:text-[28px] lg:shadow-[0_0_0_6px_rgba(255,198,118,.18),0_14px_44px_rgba(255,198,118,.3)]"
+    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-gold font-display text-[17px] font-extrabold shadow-[0_0_0_4px_rgba(255,198,118,.18),0_10px_30px_rgba(255,198,118,.25)] lg:size-20 lg:text-[28px] lg:shadow-[0_0_0_6px_rgba(255,198,118,.18),0_14px_44px_rgba(255,198,118,.3)]"
       style={{ color: "var(--franja-base)" }}>
       {iniciales(nombre)}
     </span>
@@ -76,15 +75,10 @@ export default function AuthShell({ title, subtitle, children, footer, empresa, 
   /** Mientras se consulta la empresa: panel sin textos, para no mostrar otra marca un instante. */
   pending?: boolean;
 }) {
-  const acento = legibleConBlanco(empresa?.primary_color ?? "#922242");
-  // Fondo del panel: el color de la empresa en degradado (más claro arriba, profundo abajo) con un brillo
-  // dorado arriba a la derecha y uno rosado abajo a la izquierda.
-  const fondo = [
-    "radial-gradient(900px 520px at 88% -8%, rgba(255,198,118,.24), transparent 62%)",
-    "radial-gradient(760px 620px at -12% 108%, rgba(255,128,160,.16), transparent 60%)",
-    `linear-gradient(158deg, ${css(acento.map((v) => v * 0.95))} 0%, ${css(acento.map((v) => v * 0.72))} 48%, ${css(acento.map((v) => v * 0.5))} 100%)`,
-  ].join(", ");
   const deEmpresa = empresa?.general === false;
+  // Fondo del panel de color liso, como el prototipo 2.5: el granate de la marca o, con dominio propio, el color
+  // de la empresa oscurecido para que el texto blanco se lea.
+  const fondo = deEmpresa && empresa?.primary_color ? css(legibleConBlanco(empresa.primary_color).map((v) => v * 0.75)) : "#6d102b";
   const nombre = deEmpresa ? (empresa.trade_name ?? empresa.short ?? empresa.name) : "GestionCarnica";
   const marcas = empresa?.brands ?? [];
   const frase = deEmpresa
@@ -94,17 +88,8 @@ export default function AuthShell({ title, subtitle, children, footer, empresa, 
   return (
     <div className="grid min-h-screen w-full grid-rows-[auto_1fr] bg-bg lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-rows-1">
       <aside className="relative isolate flex flex-col overflow-hidden px-[22px] pt-7 pb-6 text-white lg:px-[clamp(48px,6vw,104px)] lg:py-12" style={{ background: fondo }}>
-        <Franja className="absolute inset-x-0 top-0 z-10 h-2 w-full" />
-        {/* Trama de puntos suave que se desvanece hacia los bordes, y dos luces difusas para dar profundidad. */}
-        <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-80"
-          style={{
-            backgroundImage: "radial-gradient(rgba(255,255,255,.10) 1px, transparent 1.3px)",
-            backgroundSize: "22px 22px",
-            maskImage: "radial-gradient(ellipse 70% 60% at 35% 45%, #000 15%, transparent 75%)",
-            WebkitMaskImage: "radial-gradient(ellipse 70% 60% at 35% 45%, #000 15%, transparent 75%)",
-          }} />
-        <span aria-hidden="true" className="pointer-events-none absolute -top-32 -right-24 -z-10 hidden size-[440px] rounded-full bg-[rgba(255,198,118,.22)] blur-[110px] lg:block" />
-        <span aria-hidden="true" className="pointer-events-none absolute -bottom-40 left-[10%] -z-10 hidden size-[420px] rounded-full bg-[rgba(255,110,150,.16)] blur-[120px] lg:block" />
+        {/* El aro dorado tenue de la esquina, como el prototipo. */}
+        <span aria-hidden="true" className="pointer-events-none absolute -right-[120px] -bottom-[120px] -z-10 hidden size-[360px] rounded-full border-[42px] border-[#ffc6761f] lg:block" />
 
         {/* En escritorio, el contenido va centrado en el alto del panel y crece con la pantalla. */}
         <div className="relative flex flex-col gap-4 lg:my-auto lg:max-w-[min(780px,100%)] lg:gap-[clamp(26px,2.4vw,40px)]">
@@ -155,8 +140,6 @@ export default function AuthShell({ title, subtitle, children, footer, empresa, 
       </aside>
 
       <main className="relative isolate flex flex-col items-center justify-center gap-[18px] px-4 pt-8 pb-6 sm:px-6">
-        <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10"
-          style={{ background: "radial-gradient(620px 420px at 50% 42%, var(--primary-soft), transparent 70%)" }} />
         <motion.div className="my-auto w-full max-w-[440px] rounded-[14px] border border-line bg-surface p-6 shadow-[0_12px_34px_rgba(40,8,18,.10)] sm:p-8"
           variants={container} initial="hidden" animate="show">
           {volver && (

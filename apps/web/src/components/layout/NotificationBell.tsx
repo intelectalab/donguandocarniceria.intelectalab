@@ -88,7 +88,7 @@ export default function NotificationBell({ className, modulosDelDia = [] }: { cl
         aria-label={importantes ? `Notificaciones: ${importantes} importantes sin leer` : "Notificaciones"} title="Notificaciones">
         <Bell size={20} />
         {importantes > 0 && (
-          <span className="absolute top-1 right-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-bad px-1 text-[10px] leading-none font-semibold text-white ring-2 ring-surface">
+          <span className="absolute -top-1.5 -right-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-bad px-1 text-[10.5px] leading-none font-bold text-white">
             {importantes > 9 ? "9+" : importantes}
           </span>
         )}

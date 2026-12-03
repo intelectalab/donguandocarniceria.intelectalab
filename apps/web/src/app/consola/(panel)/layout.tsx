@@ -8,7 +8,6 @@ import {
   Activity, AlarmClock, BarChart3, Building2, ChevronDown, CreditCard, Database, Inbox, KeyRound, Layers, LifeBuoy, Loader2, LogOut, Megaphone, Menu, Newspaper, Moon, PackagePlus, ReceiptText, ScrollText, Settings2, ShieldCheck, Siren, Sun, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import { UiHost } from "@/components/ui";
-import { Franja } from "@/components/ui/Franja";
 import { SesionConsola } from "@/components/consola/sesion";
 import { iniciales } from "@/lib/empresa";
 import { apiConsola, clearTokenConsola, type UsuarioConsola } from "@/lib/consola";
@@ -142,7 +141,6 @@ function BarraLateral({ compacta, ruta, usuario, saliendo, onSalir, onNavegar }:
   const ocultar = () => setTip(null);
   return (
     <div className="relative flex h-full flex-col text-white" style={{ background: FONDO }}>
-      <Franja className="h-2 w-full shrink-0" />
       <div className={`flex h-14 shrink-0 items-center ${compacta ? "justify-center px-2" : "gap-2.5 px-5"}`}>
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary font-display text-[16px] font-extrabold text-primary-ink">G</span>
         {!compacta && (

@@ -26,18 +26,13 @@ function variables(t: Colores, oscuro: boolean): string {
     "--ink": t.text,
     "--muted": mezcla(t.text, 62, t.background),
     "--line": mezcla(t.text, oscuro ? 16 : 13, t.background),
-    // Menú lateral: el primario oscureciéndose hacia abajo (en oscuro, sobre el fondo).
-    "--side": t.primary_dark,
-    "--side-bg": oscuro
-      ? `linear-gradient(180deg, ${mezcla(t.primary_dark, 55, t.background)} 0%, ${mezcla(t.primary_dark, 35, t.background)} 24%, ${mezcla(t.primary_dark, 15, t.background)} 100%)`
-      : `linear-gradient(180deg, ${t.primary} 0%, ${mezcla(t.primary, 60, t.primary_dark)} 24%, ${mezcla(t.primary_dark, 75, "#000000")} 100%)`,
-    "--side-flyout": oscuro
-      ? `linear-gradient(180deg, ${mezcla(t.primary_dark, 35, t.background)} 0%, ${mezcla(t.primary_dark, 15, t.background)} 100%)`
-      : `linear-gradient(180deg, ${mezcla(t.primary, 60, t.primary_dark)} 0%, ${mezcla(t.primary_dark, 75, "#000000")} 100%)`,
-    "--side-ring": oscuro ? mezcla(t.primary_dark, 35, t.background) : mezcla(t.primary, 60, t.primary_dark),
-    // Opción elegida del menú y textos secundarios del menú, del color de la marca.
-    "--side-active": oscuro ? mezcla(t.primary, 32, "transparent") : "rgb(255 255 255 / 0.16)",
-    "--side-group-active": oscuro ? mezcla(t.primary, 24, "transparent") : "rgb(255 255 255 / 0.2)",
+    // Menú lateral de color liso, como el prototipo 2.5: el oscuro de la marca (en modo oscuro, sobre el fondo).
+    "--side": oscuro ? mezcla(t.primary_dark, 40, t.background) : t.primary_dark,
+    "--side-bg": "var(--side)",
+    "--side-flyout": "var(--side)",
+    "--side-ring": "var(--side)",
+    "--side-active": "rgb(255 255 255 / 0.11)",
+    "--side-group-active": "rgb(255 255 255 / 0.11)",
     "--side-muted": mezcla("#ffffff", oscuro ? 60 : 72, t.primary),
   };
   return Object.entries(v).map(([k, x]) => `${k}:${x}`).join(";");

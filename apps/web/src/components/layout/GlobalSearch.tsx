@@ -106,13 +106,13 @@ export default function GlobalSearch({ screens }: { screens: SearchScreen[] }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-label="Buscar (Ctrl+K)"
-        className="hidden h-10 w-[min(300px,26vw)] cursor-pointer items-center gap-2.5 rounded-[10px] border border-line bg-surface-2 pr-2 pl-3 text-[13px] text-muted transition-colors hover:border-primary lg:flex">
+        className="hidden h-9 w-[min(260px,22vw)] cursor-pointer items-center gap-2 rounded-full border border-line bg-surface-2 pr-2 pl-3 text-[13.5px] text-muted transition-colors hover:border-primary lg:flex">
         <Search size={17} className="shrink-0" />
-        <span className="flex-1 truncate text-left">Buscar en el sistema…</span>
+        <span className="flex-1 truncate text-left">Buscar pedido, cliente, producto…</span>
         <kbd className="rounded-[5px] border border-line bg-surface px-1.5 py-px text-[10.5px]">Ctrl K</kbd>
       </button>
       <button type="button" onClick={() => setOpen(true)} aria-label="Buscar"
-        className="relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-primary transition-colors hover:bg-primary-soft lg:hidden">
+        className="relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[9px] border border-line bg-surface text-ink transition-colors hover:bg-surface-2 lg:hidden">
         <Search size={20} />
       </button>
 

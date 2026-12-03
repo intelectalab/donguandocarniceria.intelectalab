@@ -71,23 +71,18 @@ export function Alert({ tone = "info", title, children }: { tone?: keyof typeof 
 }
 
 /**
- * Inicio de una pantalla, bajo la cabecera (que ya muestra el título): su código, qué hace y
- * sus botones principales.
+ * Inicio de una pantalla, bajo su título (lo pone el armazón): qué hace y sus botones
+ * principales. Liso, como el prototipo 2.5: sin adornos.
  *   <PageHeader code="PLT-03" description="Razón social, RUC…" actions={<Button …>Nueva empresa</Button>} />
  */
-export function PageHeader({ code, description, actions }: { code?: string; description?: ReactNode; actions?: ReactNode }) {
-  // Banda con rombos tenues a la derecha y una línea de colores abajo (diseño de la marca).
+export function PageHeader({ description, actions }: { code?: string; description?: ReactNode; actions?: ReactNode }) {
+  // Pegado al título (que va justo arriba): qué hace la pantalla en texto y sus botones a la derecha. Sin código.
   return (
-    <div className="relative overflow-hidden rounded-xl border border-line bg-surface shadow-card">
-      <span aria-hidden="true" className="rombos pointer-events-none absolute inset-y-0 right-0 w-[min(520px,70%)]" />
-      <div className="relative flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-5">
-        <div className="min-w-0 max-w-[70ch]">
-          {code && <p className="font-mono text-[11.5px] text-accent">{code}</p>}
-          {description && <p className="text-[13.5px] text-muted">{description}</p>}
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    <div className="-mt-3 flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0 max-w-[80ch]">
+        {description && <p className="text-[15px] leading-relaxed text-muted">{description}</p>}
       </div>
-      <span aria-hidden="true" className="linea-colores absolute inset-x-5 bottom-2 h-[3px] rounded-full" />
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }

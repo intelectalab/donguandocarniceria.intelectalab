@@ -28,12 +28,12 @@
   --info: #2a6a8c;
   --info-soft: #dbeaf2;
   --shadow: 0 1px 2px rgba(80, 20, 35, 0.06), 0 6px 18px rgba(80, 20, 35, 0.07);
-  /* Barra lateral (como erp-saas): el vino de la marca oscureciéndose hacia abajo, texto blanco. */
-  --side-bg: linear-gradient(180deg, #922242 0%, #7a1736 24%, #4f0b20 100%);
-  --side-flyout: linear-gradient(180deg, #7a1736 0%, #4f0b20 100%);
-  --side-active: rgb(255 255 255 / 0.16);
-  --side-group-active: rgb(255 255 255 / 0.2);
-  --side-ring: #7a1736;
+  /* Barra lateral como el prototipo 2.5: granate liso, sin degradados. */
+  --side-bg: #6d102b;
+  --side-flyout: #6d102b;
+  --side-active: rgb(255 255 255 / 0.11);
+  --side-group-active: rgb(255 255 255 / 0.11);
+  --side-ring: #6d102b;
   --tooltip: #1d1d1d;
   --tooltip-text: #ffffff;
   --overlay: rgb(40 8 18 / 0.5);
@@ -48,8 +48,8 @@
     --ok: #7cc68d; --ok-soft: #1f3524; --warn: #f0b154; --warn-soft: #3b2c14; --bad: #f2895f; --bad-soft: #3e2116;
     --info: #79b8dc; --info-soft: #18303d; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 20px rgba(0, 0, 0, 0.35);
 
-    --side-bg: linear-gradient(180deg, #4a0c1f 0%, #33081a 24%, #1e0510 100%); --side-flyout: linear-gradient(180deg, #33081a 0%, #1e0510 100%);
-    --side-active: rgb(229 127 155 / 0.32); --side-group-active: rgb(229 127 155 / 0.24); --side-ring: #33081a;
+    --side-bg: #2a0912; --side-flyout: #2a0912;
+    --side-active: rgb(255 255 255 / 0.11); --side-group-active: rgb(255 255 255 / 0.11); --side-ring: #2a0912;
     --tooltip: #f3e9e3; --tooltip-text: #161012; --overlay: rgb(0 0 0 / 0.6);
     color-scheme: dark;
   }
@@ -62,8 +62,8 @@
   --ok: #7cc68d; --ok-soft: #1f3524; --warn: #f0b154; --warn-soft: #3b2c14; --bad: #f2895f; --bad-soft: #3e2116;
   --info: #79b8dc; --info-soft: #18303d; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 20px rgba(0, 0, 0, 0.35);
 
-  --side-bg: linear-gradient(180deg, #4a0c1f 0%, #33081a 24%, #1e0510 100%); --side-flyout: linear-gradient(180deg, #33081a 0%, #1e0510 100%);
-  --side-active: rgb(229 127 155 / 0.32); --side-group-active: rgb(229 127 155 / 0.24); --side-ring: #33081a;
+  --side-bg: #2a0912; --side-flyout: #2a0912;
+  --side-active: rgb(255 255 255 / 0.11); --side-group-active: rgb(255 255 255 / 0.11); --side-ring: #2a0912;
   --tooltip: #f3e9e3; --tooltip-text: #161012; --overlay: rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }

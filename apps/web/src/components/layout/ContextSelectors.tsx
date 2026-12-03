@@ -102,20 +102,35 @@ function Selector({ variant, etiqueta, todas, valor, onChange, opciones, tipo }:
     }
   }
 
-  const estilo = variant === "header"
-    ? "h-10 rounded-[10px] border border-line bg-surface px-2.5 text-[13px] text-ink hover:border-primary"
-    : `h-9 rounded-lg px-2.5 text-[12.5px] text-white transition-colors ${abierto ? "bg-white/20" : "bg-white/10 hover:bg-white/15"}`;
+  const disparador = {
+    ref: boton, type: "button" as const, onClick: () => (abierto ? setAbierto(false) : abrir()),
+    onKeyDown: (e: KeyboardEvent) => { if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); abrir(); } },
+    "aria-haspopup": "listbox" as const, "aria-expanded": abierto, "aria-controls": abierto ? id : undefined, "aria-label": `${etiqueta}: ${elegida.nombre}`,
+  };
+  // Color de la marca elegida (o el dorado con «todas»), en el punto junto al rótulo, como el prototipo.
+  const punto = tipo === "marca" ? (elegida.color && /^#[0-9A-Fa-f]{6}$/.test(elegida.color) ? elegida.color : "var(--brand-gold)") : null;
 
   return (
     <>
-      <button ref={boton} type="button" onClick={() => (abierto ? setAbierto(false) : abrir())}
-        onKeyDown={(e) => { if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); abrir(); } }}
-        aria-haspopup="listbox" aria-expanded={abierto} aria-controls={abierto ? id : undefined} aria-label={`${etiqueta}: ${elegida.nombre}`}
-        className={`flex w-full min-w-0 cursor-pointer items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${estilo}`}>
-        <Icono tipo={tipo} color={elegida.color} todas={elegida.id === "ALL"} />
-        <span className={`min-w-0 flex-1 truncate ${variant === "header" ? "max-w-[150px]" : ""}`}>{elegida.nombre}</span>
-        <ChevronDown size={15} aria-hidden="true" className={`shrink-0 opacity-80 transition-transform ${abierto ? "rotate-180" : ""}`} />
-      </button>
+      {variant === "header" ? (
+        <button {...disparador} className="flex min-w-0 shrink-0 cursor-pointer flex-col items-start rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+          <span className="flex items-center gap-1.5 text-[10px] leading-tight tracking-[.08em] text-muted uppercase">
+            {punto && <span aria-hidden="true" className="block size-[7px] rounded-full" style={{ background: punto }} />}
+            {etiqueta}
+          </span>
+          <span className="flex max-w-[200px] items-center gap-1 text-[14px] leading-tight font-semibold text-ink">
+            <span className="truncate">{elegida.nombre}</span>
+            <ChevronDown size={15} aria-hidden="true" className={`shrink-0 transition-transform ${abierto ? "rotate-180" : ""}`} />
+          </span>
+        </button>
+      ) : (
+        <button {...disparador}
+          className={`flex h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-[12.5px] text-white outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/60 ${abierto ? "bg-white/20" : "bg-white/10 hover:bg-white/15"}`}>
+          <Icono tipo={tipo} color={elegida.color} todas={elegida.id === "ALL"} />
+          <span className="min-w-0 flex-1 truncate">{elegida.nombre}</span>
+          <ChevronDown size={15} aria-hidden="true" className={`shrink-0 opacity-80 transition-transform ${abierto ? "rotate-180" : ""}`} />
+        </button>
+      )}
 
       {abierto && pos && createPortal(
         <ul ref={lista} id={id} role="listbox" tabIndex={-1} aria-label={etiqueta} aria-activedescendant={`${id}-${activo}`} onKeyDown={tecla}

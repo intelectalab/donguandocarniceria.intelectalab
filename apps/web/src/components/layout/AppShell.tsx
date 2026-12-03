@@ -202,13 +202,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
   // La pantalla de Módulos (con la lista de activación de Telefonía), no la portada de Plataforma.
   const modulesHref = sesion?.puede("PLT", "E") ? "/m/plt/plt-12" : null;
 
-  // Marca y local van bajo la empresa, en la barra lateral desplegada (en la cabecera quitaban
-  // espacio al título y a las migas).
-  const sidebar = (compact: boolean) => (
+  // Marca y local van en la barra de arriba, como el prototipo 2.5; en pantallas angostas, bajo la empresa en el menú.
+  const sidebar = (compact: boolean, celular = false) => (
     <Sidebar items={items} compact={compact} loading={cargando} onNavigate={() => setMobileOpen(false)} onLogout={handleLogout}
       loggingOut={loggingOut} groupIcons={GROUP_ICONS} user={user} tenantName={tenantName} tenantLogo={tenantLogo} modulesHref={modulesHref}
       delDia={delDia} fijadas={misFijadas} onFijar={fijar} menuCorto={menuCorto} onCambiarMenu={hayCorto ? cambiarMenu : undefined}
-      context={sesion ? <ContextSelectors variant="sidebar" /> : undefined} />
+      context={sesion ? <div className={`grid gap-1.5 ${celular ? "" : "lg:hidden"}`}><ContextSelectors variant="sidebar" /></div> : undefined} />
   );
 
   return (
@@ -219,7 +218,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       {mobileOpen && (
         <div className="fixed inset-0 z-[200] md:hidden">
           <div className="absolute inset-0 bg-black/30" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-64 shadow-xl">{sidebar(false)}</aside>
+          <aside className="absolute inset-y-0 left-0 w-64 shadow-xl">{sidebar(false, true)}</aside>
         </div>
       )}
 
@@ -249,7 +248,29 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <Link href="/inicio" className="rounded-[9px] border border-line bg-surface px-4 py-2 text-[13px] font-medium hover:bg-surface-2">Ir al inicio</Link>
               {denegado === "apagado" && modulesHref && <Link href={modulesHref} className="rounded-[9px] bg-primary px-4 py-2 text-[13px] font-semibold text-primary-ink hover:brightness-110">Ir a Módulos</Link>}
             </Aviso>
-          ) : <><FranjaAnuncios />{children}</>}
+          ) : (
+            <>
+              <FranjaAnuncios />
+              {/* Título de la pantalla con sus migas, como el prototipo 2.5 (el inicio ya saluda con su propio título). */}
+              {pathname !== "/inicio" && (
+                <div className="mb-5 min-w-0">
+                  {crumbs.length > 0 && (
+                    <nav aria-label="Ruta" className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted">
+                      {/* La clave es la posición: un grupo y su módulo pueden llamarse igual. */}
+                      {crumbs.map((c, i) => (
+                        <span key={i} className="flex items-center gap-1.5">
+                          {i > 0 && <span aria-hidden="true">›</span>}
+                          {c}
+                        </span>
+                      ))}
+                    </nav>
+                  )}
+                  <h1 className="mt-1 font-display text-[1.7rem] leading-tight font-bold tracking-[-0.01em] text-ink">{currentSection}</h1>
+                </div>
+              )}
+              {children}
+            </>
+          )}
         </main>
       </div>
       <UiHost />

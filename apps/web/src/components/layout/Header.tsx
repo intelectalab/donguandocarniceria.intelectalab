@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ChevronDown, CreditCard, Home, KeyRound, LifeBuoy, LogOut, Menu, Moon, RotateCcw, Sun, User as UserIcon } from "lucide-react";
+import { CreditCard, KeyRound, LifeBuoy, LogOut, Menu, Moon, RotateCcw, Sun, User as UserIcon } from "lucide-react";
 import GlobalSearch, { type SearchScreen } from "./GlobalSearch";
 import ChangePasswordModal from "./ChangePasswordModal";
 import { api } from "@/lib/api";
 import NotificationBell from "./NotificationBell";
 import { iniciales } from "@/lib/empresa";
+import ContextSelectors from "./ContextSelectors";
 
 export type UserProfile = { name: string; email?: string; role?: string };
 
@@ -31,19 +32,27 @@ type HeaderProps = {
   suscripcion?: boolean;
 };
 
-// Botón de ícono de la barra: color de la marca, igual en tema claro y oscuro.
+// Botón de ícono de la barra, como el prototipo 2.5: cuadrado con borde, sobre la superficie.
 const ICON_BUTTON =
-  "relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-primary transition-colors hover:bg-primary-soft active:scale-95";
+  "relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[9px] border border-line bg-surface text-ink transition-colors hover:bg-surface-2 active:scale-95";
 
-export default function Header({ open, currentSection, crumbs = [], onToggle, user, onLogout, tenantName, screens, ready, modulosDelDia = [], soporte, suscripcion }: HeaderProps) {
+/** Fecha de hoy en Lima (dd/mm/aaaa), calculada en el navegador para no desfasar con el servidor. */
+const sinCambios = () => () => {};
+const fechaLima = () => new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
+function useHoy() {
+  return useSyncExternalStore(sinCambios, fechaLima, () => "");
+}
+
+export default function Header({ open, onToggle, user, onLogout, tenantName, screens, ready, modulosDelDia = [], soporte, suscripcion }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const hoy = useHoy();
   const [changingPassword, setChangingPassword] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const userName = user?.name ?? "Usuario";
   const userRole = user?.role ?? "";
   const avatar = (
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-[12.5px] font-semibold text-primary-ink">
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-[12px] font-semibold text-primary-ink">
       {iniciales(userName)}
     </span>
   );
@@ -75,46 +84,42 @@ export default function Header({ open, currentSection, crumbs = [], onToggle, us
   const menuItem = "flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-ink transition-colors hover:bg-surface-2";
 
   return (
-    <header className="sticky top-0 z-[100] flex h-16 w-full shrink-0 items-center gap-3.5 border-b border-line bg-surface px-3 sm:px-6">
+    <header className="sticky top-0 z-[100] flex h-[60px] w-full shrink-0 items-center gap-3 border-b border-line bg-surface px-3 sm:px-4">
       <button onClick={onToggle} aria-label={open ? "Cerrar menú" : "Abrir menú"} className={ICON_BUTTON}>
-        <Menu size={21} />
+        <Menu size={19} />
       </button>
 
-      <div className="mr-auto min-w-0">
-        <nav aria-label="Ruta" className="flex items-center gap-[5px] overflow-hidden text-[11.5px] whitespace-nowrap text-muted">
-          <Home size={13} className="shrink-0" />
-          <span className="truncate">{tenantName ?? "GestionCarnica"}</span>
-          {/* La clave es la posición: un grupo y su módulo pueden llamarse igual («Plataforma»). */}
-          {crumbs.map((c, i) => (
-            <span key={i} className="flex min-w-0 items-center gap-[5px]">
-              <span aria-hidden="true">·</span>
-              <span className="truncate">{c}</span>
-            </span>
-          ))}
-        </nav>
-        <h1 className="truncate text-[17px] leading-tight font-semibold tracking-[-0.01em] text-ink">{currentSection}</h1>
+      {/* Contexto como el prototipo 2.5: empresa, marca y local con su rótulo arriba (en pantallas angostas van en el menú). */}
+      <div className="mr-auto flex min-w-0 items-center gap-5 overflow-x-auto [scrollbar-width:none]">
+        <div className="hidden min-w-0 shrink-0 lg:block">
+          <span className="block text-[10px] leading-tight tracking-[.08em] text-muted uppercase">Empresa</span>
+          <span className="block max-w-[200px] truncate text-[14px] leading-tight font-semibold text-ink">{tenantName ?? "GestionCarnica"}</span>
+        </div>
+        {ready && <div className="hidden items-center gap-5 lg:flex"><ContextSelectors variant="header" /></div>}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        {hoy && <span className="hidden rounded-md border border-dashed border-line px-2 py-[3px] font-mono text-[11.5px] whitespace-nowrap text-muted xl:inline">Hoy: {hoy}</span>}
+
         {ready && <GlobalSearch screens={screens} />}
 
-        <button type="button" onClick={toggleTheme} aria-label="Cambiar tema" title="Cambiar tema" className={ICON_BUTTON}>
-          <Moon size={19} className="theme-moon-icon" />
-          <Sun size={19} className="theme-sun-icon" />
-        </button>
-
         {ready && <NotificationBell className={ICON_BUTTON} modulosDelDia={modulosDelDia} />}
+
+        <button type="button" onClick={toggleTheme} aria-label="Cambiar tema" title="Cambiar tema claro u oscuro" className={ICON_BUTTON}>
+          <Moon size={17} className="theme-moon-icon" />
+          <Sun size={17} className="theme-sun-icon" />
+        </button>
 
         {ready && (
           <div className="relative" ref={dropdownRef}>
             <button onClick={() => setMenuOpen((v) => !v)} aria-haspopup="true" aria-expanded={menuOpen}
-              className="flex cursor-pointer items-center gap-2.5 rounded-xl py-1 pr-1.5 pl-2.5 transition-colors hover:bg-primary-soft">
-              <span className="hidden text-right md:grid">
-                <strong className="text-[13px] leading-tight font-medium text-ink">{userName}</strong>
-                <small className="text-[11.5px] leading-tight text-muted">{userRole}</small>
-              </span>
+              title="Mi cuenta"
+              className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-surface p-[3px] transition-colors hover:bg-surface-2 md:pr-3.5">
               {avatar}
-              <ChevronDown size={15} className={`text-muted transition-transform duration-200 ${menuOpen ? "rotate-180" : ""}`} />
+              <span className="hidden min-w-0 text-left md:grid">
+                <strong className="max-w-[180px] truncate text-[13px] leading-tight font-semibold text-ink">{userName}</strong>
+                <small className="max-w-[180px] truncate text-[11.5px] leading-tight text-muted">{userRole}</small>
+              </span>
             </button>
 
             {menuOpen && (

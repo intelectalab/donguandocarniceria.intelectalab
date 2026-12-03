@@ -6,7 +6,6 @@ import { createPortal } from "react-dom";
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { Building2, ChevronRight, Layers, Lock, LogOut, Star, UserRound, X } from "lucide-react";
 import { iniciales } from "@/lib/empresa";
-import { Franja } from "@/components/ui/Franja";
 import type { PantallaDelDia } from "@/lib/menuDia";
 
 type MenuIcon = ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
@@ -290,7 +289,6 @@ export default function Sidebar({
 
   return (
     <div className="relative flex h-full flex-col text-white" style={{ background: "var(--side-bg)" }}>
-      <Franja className="h-2 w-full shrink-0" />
       <div className={`flex h-14 shrink-0 items-center ${compact ? "justify-center px-2" : "gap-2.5 px-5"}`}>
         {tenantLogo ? (
           // eslint-disable-next-line @next/next/no-img-element -- logo subido por el cliente (URL local del navegador).
