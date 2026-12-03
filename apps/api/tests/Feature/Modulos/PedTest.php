@@ -259,7 +259,16 @@ class PedTest extends TestCase
         $this->gerente()->postJson("/api/v1/ped/pedidos/{$id}/confirmar")->assertOk();
         $this->avanzar($id, 'IN_PREPARATION');
         $this->gerente()->postJson("/api/v1/ped/pedidos/{$id}/pesos", ['pesos' => [['line_id' => $o['lineas'][0]['id'], 'weighed_kg' => 2.7]]])->assertOk();
-        $this->avanzar($id, 'READY', 'IN_ROUTE');
+        $this->avanzar($id, 'READY');
+        // Con Reparto encendido no se marca «en ruta» a mano: sale con su ruta (si no, queda en ruta sin ruta y Reparto no lo ve).
+        $r = $this->gerente()->getJson("/api/v1/ped/pedidos/{$id}")->assertOk();
+        $this->assertNotContains('IN_ROUTE', $r->json('siguientes'));
+        $this->gerente()->postJson("/api/v1/ped/pedidos/{$id}/estado", ['to' => 'IN_ROUTE'])->assertUnprocessable()->assertJsonPath('code', 'RN-PED-03');
+        $this->contexto();
+        // Como al salir su ruta.
+        DB::table('sales_orders')->where('id', $id)->update(['status' => 'IN_ROUTE']);
+        Estados::historial(DB::table('sales_orders')->where('id', $id)->first(), 'READY', 'IN_ROUTE', 'Salió en la ruta', null);
+        TenantContext::set(null);
         $antes = count($this->gerente()->getJson("/api/v1/ped/pedidos/{$id}")->json('historial'));
 
         $this->gerente()->postJson("/api/v1/ped/pedidos/{$id}/no-entregado", ['reason_code' => 'CLIENTE_AUSENTE'])->assertOk()->assertJsonPath('pedido.status', 'NOT_DELIVERED');

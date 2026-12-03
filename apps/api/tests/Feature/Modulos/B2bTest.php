@@ -204,6 +204,38 @@ class B2bTest extends TestCase
 
     /* ------------------------------------------------------------ permisos y aislamiento */
 
+    public function test_al_cobrar_lo_vencido_el_bloqueo_automatico_se_levanta_al_instante_y_al_revertir_vuelve(): void
+    {
+        $this->usuario();
+        // La revisión diaria lo bloquea por mora.
+        $this->assertSame('BLOCKED', Credito::refrescar(self::PICANTERIA)->status);
+        $this->assertTrue((bool) Credito::ficha(self::PICANTERIA)->auto_blocked);
+        $hoy = Carbon::now('America/Lima')->toDateString();
+        $vencidos = Credito::abiertos(self::PICANTERIA)->filter(fn ($d) => $d->due_date && $d->due_date < $hoy)->values();
+        $this->assertNotEmpty($vencidos);
+        $cuenta = DB::table('cash_accounts')->where('code', 'BCP-CTE')->first();
+        $api = $this->como(self::GERENTE);
+        $cobros = [];
+        foreach ($vencidos as $i => $d) {
+            $cobros[] = $api->postJson('/api/v1/caj/cobros', [
+                'customer_id' => self::PICANTERIA, 'method' => 'TRANSFER', 'cash_account_id' => $cuenta->id, 'amount' => (float) $d->balance,
+                'reference' => 'OP-B2B-'.$i, 'applications' => [['document_id' => $d->document_id, 'amount' => (float) $d->balance]],
+            ])->assertCreated()->json('id');
+        }
+
+        // Sin esperar a la revisión diaria: la ficha y el portal quedan activos.
+        $this->usuario();
+        $f = Credito::ficha(self::PICANTERIA);
+        $this->assertSame('ACTIVE', $f->status);
+        $this->assertFalse((bool) $f->auto_blocked);
+        $this->assertSame('ACTIVE', Credito::estado(self::PICANTERIA));
+
+        // Si se revierte un cobro, lo vencido vuelve y el crédito se bloquea de nuevo.
+        $api->postJson("/api/v1/caj/cobros/{$cobros[0]}/revertir", ['reason' => 'Transferencia rechazada por el banco'])->assertOk();
+        $this->usuario();
+        $this->assertSame('BLOCKED', Credito::ficha(self::PICANTERIA)->status);
+    }
+
     public function test_la_vendedora_no_cambia_el_credito_ni_los_precios(): void
     {
         $api = $this->como(self::VENDEDORA);

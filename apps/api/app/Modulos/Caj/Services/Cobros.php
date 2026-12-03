@@ -3,6 +3,7 @@
 namespace App\Modulos\Caj\Services;
 
 use App\Models\User;
+use App\Modulos\B2b\Services\Credito;
 use App\Modulos\Int\Services\Archivos;
 use App\Modulos\Plt\Services\Periodos;
 use App\Support\Events;
@@ -295,6 +296,8 @@ final class Cobros
                 self::recalcularComprobante($doc->id);
             }
         }
+        // RN-B2B-03/04: si con este cobro ya no queda nada vencido, el bloqueo automático del crédito se levanta al instante.
+        Credito::refrescar($p->customer_id);
     }
 
     /** El pedido y el comprobante de una aplicación, del mismo cliente del cobro. */
@@ -437,6 +440,8 @@ final class Cobros
                 DB::table('delivery_stops')->where('id', $e->stop_id)
                     ->update(['collected_amount' => DB::raw('greatest(0, round(collected_amount - '.Base::r($p->amount).', 2))'), 'updated_at' => now()]);
             }
+            // Lo que este cobro pagaba vuelve a deberse: si queda vencido, el crédito se bloquea de nuevo.
+            Credito::refrescar($p->customer_id);
             Events::emit('payment.reversed', 'payments', $p->id, ['number' => $p->number, 'reason' => $motivo, 'by' => $u->id]);
 
             return self::detalle($p->id);

@@ -4,6 +4,7 @@ namespace App\Modulos\Ped\Services;
 
 use App\Models\User;
 use App\Modulos\Alm\Services\ReservasService;
+use App\Modulos\Plt\Services\Modulos;
 use App\Support\Access;
 use App\Support\Events;
 use App\Support\Params;
@@ -55,11 +56,25 @@ final class Estados
                 $r[] = $a;
             }
         }
-        if ($o->fulfillment === 'COUNTER' || $o->fulfillment === 'PICKUP') {
+        if ($o->fulfillment === 'COUNTER' || $o->fulfillment === 'PICKUP' || self::saleConSuRuta($o)) {
             $r = array_values(array_diff($r, ['IN_ROUTE']));
         }
 
         return array_values(array_unique($r));
+    }
+
+    /**
+     * Con Reparto encendido, un pedido con delivery propio pasa a EN RUTA solo cuando sale su ruta (Rutas de reparto).
+     * Marcarlo a mano lo dejaba «en ruta» sin ruta: Reparto ya no lo dejaba elegir ni el repartidor lo veía.
+     */
+    public static function saleConSuRuta(object $o): bool
+    {
+        if ($o->fulfillment !== 'DELIVERY' || ! in_array($o->status, ['READY', 'NOT_DELIVERED'], true) || ! isset(Modulos::encendidos()['DEL'])) {
+            return false;
+        }
+
+        return ! DB::table('delivery_stops as s')->join('delivery_routes as r', 'r.id', '=', 's.route_id')
+            ->where('s.order_id', $o->id)->where('r.status', 'IN_ROUTE')->exists();
     }
 
     public static function exigir(object $o, string $a): void
@@ -91,6 +106,9 @@ final class Estados
 
         return DB::transaction(function () use ($id, $a, $nota, $u) {
             $o = Pedidos::bloquear($id);
+            if ($a === 'IN_ROUTE' && self::saleConSuRuta($o)) {
+                RuleError::fail('RN-PED-03', "El pedido {$o->number} sale en ruta con su ruta de reparto: agrégalo a una ruta en Rutas de reparto y pasa a «en ruta» cuando la ruta sale.");
+            }
             self::exigir($o, $a);
             $extra = [];
             if ($a === 'WEIGHED' || $a === 'READY') {
