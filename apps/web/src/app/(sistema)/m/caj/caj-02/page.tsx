@@ -27,7 +27,7 @@ function Pantalla() {
   const { datos: op, error: errorOp } = useDatos<Opciones>("/v1/caj/cobros/opciones");
   const [cliente, setCliente] = useState<Cliente | null>(null);
   const clienteParam = params.get("cliente");
-  const { datos: pendientes } = useDatos<Pendientes>(cliente ? `/v1/caj/clientes/${cliente.id}/pendientes` : null);
+  const { datos: pendientes, recargar: recargarPendientes } = useDatos<Pendientes>(cliente ? `/v1/caj/clientes/${cliente.id}/pendientes` : null);
   const [medio, setMedio] = useState("");
   const [cuenta, setCuenta] = useState("");
   const [monto, setMonto] = useState("");
@@ -103,6 +103,8 @@ function Pantalla() {
 
   function otro() {
     setHecho(null); setMonto(""); setRef(""); setValores({}); setFoto(null); setNota(""); setAFavor(false); setTarjeta({ marca: "VISA", digitos: "" });
+    // Lo pendiente cambió con el cobro recién registrado: se vuelve a pedir, para no ofrecer lo que ya se cobró.
+    recargarPendientes();
   }
 
   if (!can("caj.payment.register")) return <Alert tone="info">Tu rol no registra cobros.</Alert>;
