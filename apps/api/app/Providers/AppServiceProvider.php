@@ -37,6 +37,12 @@ class AppServiceProvider extends ServiceProvider
             'procesar' => [\App\Modulos\Tel\Services\Voz::class, 'atender'],
             'vacio' => '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<Response><Hangup/></Response>', 'tipo' => 'text/xml',
         ];
+        // INT · avisos firmados de la granja (envíos a GRJ), del GPS (posiciones de la ruta) y de las empresas de delivery (estados).
+        \App\Modulos\Int\Services\Webhooks::$procesadores['GRANJA_API'] = [\App\Modulos\Int\Services\Proveedores\Granja::class, 'webhook'];
+        \App\Modulos\Int\Services\Webhooks::$procesadores['GPS_TRACKER'] = [\App\Modulos\Int\Services\Proveedores\Gps::class, 'webhook'];
+        \App\Modulos\Int\Services\Webhooks::$procesadores['DELIVERY_COMPANY'] = [\App\Modulos\Int\Services\Proveedores\EmpresaDelivery::class, 'webhook'];
+        // INT · propuestas del SIRE de SUNAT para Contabilidad (la ejecuta la contadora desde Corridas).
+        \App\Modulos\Int\Services\Corridas::$procesos['SIRE_PROPOSALS'] = [\App\Modulos\Int\Services\Proveedores\SunatSire::class, 'corrida'];
         // ADS · gasto diario desde las APIs de Meta, Google y TikTok (INT-08).
         \App\Modulos\Int\Services\Corridas::$procesos['ADS_SPEND_IMPORT'] = [\App\Modulos\Ads\Services\Publicidad::class, 'corridaDelConector'];
         \App\Modulos\Int\Services\Salientes::$alEnviar['CRM'] = [\App\Modulos\Crm\Services\Mensajes::class, 'aceptado'];

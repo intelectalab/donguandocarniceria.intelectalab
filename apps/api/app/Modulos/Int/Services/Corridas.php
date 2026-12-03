@@ -27,12 +27,14 @@ final class Corridas
         'FX_DAILY' => ['Tipo de cambio SUNAT', 'FX'], 'ADS_SPEND_IMPORT' => ['Gasto de anuncios', 'ADS'],
         'WOO_CATALOG_SYNC' => ['Catálogo a WooCommerce', 'COMMERCE'], 'WOO_STOCK_SYNC' => ['Stock a WooCommerce', 'COMMERCE'],
         'GRJ_LOTS_SYNC' => ['Lotes de la granja', 'FARM'], 'OSE_STATUS_POLL' => ['Estado de comprobantes en el OSE', 'EINVOICE'],
+        'SIRE_PROPOSALS' => ['Propuestas SIRE (compras y ventas)', 'TAX'],
     ];
 
     public const ESTADOS = ['COMPLETED' => 'Completada', 'PARTIAL' => 'Parcial', 'FAILED' => 'Fallida'];
 
     /**
-     * Procesos instalados por los módulos: proceso => fn (object $conector): array{ok: int, fallidos: int, detalle: string}.
+     * Procesos instalados por los módulos: proceso => fn (object $conector, ?User $quien): array{ok: int, fallidos: int, detalle: string}
+     * ($quien es la persona que pulsó «Ejecutar ahora», o null desde el programador de tareas).
      * Lanzan una excepción si la corrida falla entera.
      *
      * @var array<string, callable(object): array>
@@ -83,7 +85,7 @@ final class Corridas
             if ($c->simulate_down) {
                 throw new \RuntimeException('El proveedor no respondió (HTTP 503)');
             }
-            $r = $fn ? $fn($c) : ['ok' => 0, 'fallidos' => 0, 'detalle' => 'Corrida de prueba con el adaptador falso: respondió bien y no trajo datos reales.'];
+            $r = $fn ? $fn($c, $quien) : ['ok' => 0, 'fallidos' => 0, 'detalle' => 'Corrida de prueba con el adaptador falso: respondió bien y no trajo datos reales.'];
             $estado = $r['fallidos'] > 0 ? ($r['ok'] > 0 ? 'PARTIAL' : 'FAILED') : 'COMPLETED';
             Conectores::reportar($c->id, true);
         } catch (\Throwable $e) {

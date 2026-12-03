@@ -21,7 +21,7 @@ final class Adaptadores
         'MAPS' => ['Mapas', 'MapsProvider'], 'COMMERCE' => ['Comercio electrónico', 'CommerceProvider'], 'SCALE' => ['Balanzas', 'ScaleProvider'],
         'DELIVERY' => ['Empresas de delivery', 'DeliveryProvider'], 'GPS' => ['GPS de flota', 'TrackingProvider'], 'FARM' => ['Granja', 'FarmProvider'],
         'HR' => ['Personal (Ayni HR)', 'HrProvider'], 'EMAIL' => ['Correo', 'EmailProvider'], 'PUSH' => ['Notificaciones push', 'PushProvider'],
-        'FX' => ['Tipo de cambio', 'FxProvider'],
+        'FX' => ['Tipo de cambio', 'FxProvider'], 'TAX' => ['SUNAT (SIRE)', 'SireProvider'],
     ];
 
     /** Adaptador real => nombre para la pantalla. */
@@ -32,6 +32,7 @@ final class Adaptadores
         'WooCommerceRestAdapter' => 'WooCommerce', 'SerialScaleAdapter' => 'Balanza por puerto serie', 'DeliveryCompanyAdapter' => 'Empresa de delivery',
         'GpsTrackerAdapter' => 'Rastreador GPS', 'GranjaApiAdapter' => 'API de la granja', 'AyniHrAdapter' => 'Ayni HR', 'SmtpAdapter' => 'Correo SMTP',
         'FcmAdapter' => 'Firebase (push)', 'SunatFxAdapter' => 'Tipo de cambio de SUNAT',
+        'SunatSireAdapter' => 'SIRE de SUNAT',
     ];
 
     /**
@@ -50,6 +51,10 @@ final class Adaptadores
         'TikTokMessagingAdapter' => \App\Modulos\Crm\Services\Proveedores\TikTokMensajes::class,
         'AdsApiAdapter' => \App\Modulos\Ads\Services\Proveedores\Anuncios::class,
         'FcmAdapter' => \App\Modulos\Int\Services\Proveedores\Fcm::class,
+        'GranjaApiAdapter' => \App\Modulos\Int\Services\Proveedores\Granja::class,
+        'GpsTrackerAdapter' => \App\Modulos\Int\Services\Proveedores\Gps::class,
+        'DeliveryCompanyAdapter' => \App\Modulos\Int\Services\Proveedores\EmpresaDelivery::class,
+        'SunatSireAdapter' => \App\Modulos\Int\Services\Proveedores\SunatSire::class,
     ];
 
     /** Credenciales que pide cada adaptador real (nombre en Credenciales => para qué sirve). La ficha marca cuáles faltan. */
@@ -68,6 +73,9 @@ final class Adaptadores
             'client_secret' => 'Client secret del cliente OAuth', 'refresh_token' => 'Refresh token de quien autorizó el acceso a las cuentas'],
         'AdsApiAdapter:TIKTOK_ADS' => ['access_token' => 'Access Token de TikTok API for Business con permiso de reportes'],
         'FcmAdapter' => ['service_account' => 'JSON completo de la cuenta de servicio de Firebase (rol Firebase Cloud Messaging API Admin)'],
+        'SunatSireAdapter' => ['client_secret' => 'client_secret de la aplicación creada en SUNAT › Credenciales de API SUNAT (MIGE RCE y RVIE - SIRE)',
+            'clave_sol' => 'Clave SOL del usuario secundario que usa la API'],
+        'GranjaApiAdapter' => ['api_key' => 'Clave de la API de la granja (para «Probar conexión»; los envíos llegan firmados al endpoint de avisos)'],
     ];
 
     /**
@@ -105,6 +113,13 @@ final class Adaptadores
             'app_id' => ['App ID', 'clave_publica', 'Por ejemplo 1:1234567890:web:abc123.'],
             'vapid_key' => ['Clave VAPID (Web Push)', 'clave_publica', 'La clave pública del par de claves de Cloud Messaging.'],
         ],
+        'GranjaApiAdapter' => ['base_url' => ['Dirección de la API de la granja', 'url', 'Por ejemplo https://granja.donguando.pe/api (debe estar en internet).']],
+        'SunatSireAdapter' => [
+            'client_id' => ['client_id de la API', 'id_api', 'El ID de la aplicación creada en SUNAT Operaciones en Línea › Credenciales de API SUNAT.'],
+            'ruc' => ['RUC de la empresa', 'ruc', 'El RUC de la empresa registrada en el sistema cuyas propuestas se descargan.'],
+            'usuario_sol' => ['Usuario SOL', 'usuario_sol', 'Usuario secundario con acceso al SIRE (sin el RUC).'],
+        ],
+        'DeliveryCompanyAdapter' => ['ruc' => ['RUC de la empresa de delivery', 'digitos', 'Solo se aceptan avisos de las rutas de esta empresa. Vacío: de cualquier ruta de tercero.']],
     ];
 
     /** Campos editables del conector (por adaptador y, si aplica, por proveedor). */
@@ -156,6 +171,9 @@ final class Adaptadores
                 $tipo === 'voz' => is_string($v) && preg_match('/^[A-Za-z0-9.\-]{3,60}$/', $v),
                 $tipo === 'proyecto' => is_string($v) && preg_match('/^[a-z][a-z0-9-]{4,39}$/', $v),
                 $tipo === 'clave_publica' => is_string($v) && preg_match('/^[A-Za-z0-9_:\-]{10,120}$/', $v),
+                $tipo === 'ruc' => is_string($v) && preg_match('/^(10|15|16|17|20)\d{9}$/', $v),
+                $tipo === 'id_api' => is_string($v) && preg_match('/^[A-Za-z0-9-]{8,64}$/', $v),
+                $tipo === 'usuario_sol' => is_string($v) && preg_match('/^[A-Za-z0-9]{3,12}$/', $v),
                 $tipo === 'digitos' => is_string($v) && preg_match('/^\d{5,20}$/', $v),
                 $tipo === 'id_cliente' => is_string($v) && preg_match('/^\d{3}-?\d{3}-?\d{4}$/', $v),
                 str_starts_with($tipo, 'select:') => in_array($v, explode('|', substr($tipo, 7)), true),
@@ -167,6 +185,7 @@ final class Adaptadores
             $limpio[$k] = match ($tipo) {
                 'int' => (int) $v,
                 'id_cliente' => str_replace('-', '', $v),
+                'usuario_sol' => strtoupper($v),
                 default => $v,
             };
         }

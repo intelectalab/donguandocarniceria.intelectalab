@@ -49,7 +49,8 @@ class IntTest extends TestCase
     public function test_lista_y_ficha_de_conectores_sin_secretos(): void
     {
         $r = $this->como(self::ADMIN)->getJson('/api/v1/int/conectores')->assertOk();
-        $this->assertSame(28, $r->json('cifras.total'));
+        $this->assertSame(29, $r->json('cifras.total'));   // los 28 de la demostración y el del SIRE de SUNAT
+        $this->assertSame('SIRE de SUNAT', collect($r->json('data'))->firstWhere('provider', 'SUNAT_SIRE')['adapter_name'] ?? null);
         $this->assertGreaterThanOrEqual(1, $r->json('cifras.en_error'), 'La balanza en error de la demostración');
         $this->assertSame(count(array_filter($r->json('data'), fn ($c) => $c['provider'] === 'WHATSAPP_CLOUD' && $c['environment'] === 'PRODUCTION')), $r->json('cifras.whatsapp'));
         $this->assertGreaterThan(0, $r->json('cifras.whatsapp'));
@@ -61,8 +62,11 @@ class IntTest extends TestCase
         $this->assertStringNotContainsString('enc:', $f->getContent(), 'Ningún secreto cifrado sale de la API');
         $this->assertStringNotContainsString('secret', $f->getContent());
 
-        // Otra empresa no ve los conectores de Don Guando (RLS).
-        $this->assertSame(0, $this->como('hsalas@carnesselectas.pe', self::CS)->getJson('/api/v1/int/conectores')->assertOk()->json('cifras.total'));
+        // Otra empresa no ve los conectores de Don Guando (RLS): solo el suyo del SIRE.
+        $otra = $this->como('hsalas@carnesselectas.pe', self::CS)->getJson('/api/v1/int/conectores')->assertOk();
+        $this->assertSame(1, $otra->json('cifras.total'));
+        $this->assertSame('SUNAT_SIRE', $otra->json('data.0.provider'));
+        $this->assertNotContains($otra->json('data.0.id'), collect($r->json('data'))->pluck('id')->all());
     }
 
     public function test_probar_conexion_falso_real_y_paso_a_error_con_aviso(): void
