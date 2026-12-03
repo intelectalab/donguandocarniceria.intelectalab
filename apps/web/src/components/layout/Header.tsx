@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { CreditCard, KeyRound, LifeBuoy, LogOut, Menu, Moon, RotateCcw, Sun, User as UserIcon } from "lucide-react";
 import GlobalSearch, { type SearchScreen } from "./GlobalSearch";
@@ -9,6 +9,10 @@ import { api } from "@/lib/api";
 import NotificationBell from "./NotificationBell";
 import { iniciales } from "@/lib/empresa";
 import ContextSelectors from "./ContextSelectors";
+import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
+import { DetailList } from "@/components/ui/display";
+import { useEstadoSesion } from "@/lib/sesion";
 
 export type UserProfile = { name: string; email?: string; role?: string };
 
@@ -47,7 +51,9 @@ export default function Header({ open, onToggle, user, onLogout, tenantName, scr
   const [menuOpen, setMenuOpen] = useState(false);
   const hoy = useHoy();
   const [changingPassword, setChangingPassword] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const { sesion } = useEstadoSesion();
+  const marcas = sesion?.me.brands.map((b) => b.name) ?? [];
+  const locales = sesion?.me.establishments.map((e) => e.name) ?? [];
 
   const userName = user?.name ?? "Usuario";
   const userRole = user?.role ?? "";
@@ -56,18 +62,6 @@ export default function Header({ open, onToggle, user, onLogout, tenantName, scr
       {iniciales(userName)}
     </span>
   );
-
-  // Cerrar el menú al hacer clic fuera o con Escape.
-  useEffect(() => {
-    const onDown = (event: MouseEvent) => dropdownRef.current && !dropdownRef.current.contains(event.target as Node) && setMenuOpen(false);
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setMenuOpen(false);
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, []);
 
   function toggleTheme() {
     const actual = document.documentElement.dataset.theme
@@ -81,7 +75,7 @@ export default function Header({ open, onToggle, user, onLogout, tenantName, scr
     api("/v1/seg/mi-cuenta/preferencias", { method: "PUT", body: { ui_theme_mode: nuevo === "dark" ? "DARK" : "LIGHT" } }).catch(() => {});
   }
 
-  const menuItem = "flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-left text-[13px] text-ink transition-colors hover:bg-surface-2";
+  const menuItem = "flex w-full cursor-pointer items-center gap-2.5 border-b border-line px-3.5 py-3 text-left text-[13.5px] text-ink transition-colors last:border-b-0 hover:bg-surface-2";
 
   return (
     <header className="sticky top-0 z-[100] flex h-[60px] w-full shrink-0 items-center gap-3 border-b border-line bg-surface px-3 sm:px-4">
@@ -111,62 +105,64 @@ export default function Header({ open, onToggle, user, onLogout, tenantName, scr
         </button>
 
         {ready && (
-          <div className="relative" ref={dropdownRef}>
-            <button onClick={() => setMenuOpen((v) => !v)} aria-haspopup="true" aria-expanded={menuOpen}
-              title="Mi cuenta"
-              className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-surface p-[3px] transition-colors hover:bg-surface-2 md:pr-3.5">
-              {avatar}
-              <span className="hidden min-w-0 text-left md:grid">
-                <strong className="max-w-[180px] truncate text-[13px] leading-tight font-semibold text-ink">{userName}</strong>
-                <small className="max-w-[180px] truncate text-[11.5px] leading-tight text-muted">{userRole}</small>
-              </span>
-            </button>
-
-            {menuOpen && (
-              <div role="menu" className="absolute top-[calc(100%+8px)] right-0 z-[110] w-[290px] overflow-hidden rounded-xl border border-line bg-surface shadow-[0_20px_50px_rgba(40,8,18,0.28)]">
-                <div className="flex items-center gap-3 border-b border-line bg-surface-2 p-3.5">
-                  {avatar}
-                  <div className="min-w-0">
-                    <strong className="block truncate text-[13px] font-semibold text-ink">{userName}</strong>
-                    <small className="block truncate text-[11.5px] text-muted">{user?.email}</small>
-                    <small className="block truncate text-[11.5px] text-muted">{tenantName ? `${tenantName} · ${userRole}` : userRole}</small>
-                  </div>
-                </div>
-                <Link href="/perfil" role="menuitem" onClick={() => setMenuOpen(false)} className={menuItem}>
-                  <UserIcon size={16} className="shrink-0" />
-                  Mi perfil y seguridad
-                </Link>
-                {soporte && (
-                  <Link href="/soporte" role="menuitem" onClick={() => setMenuOpen(false)} className={menuItem}>
-                    <LifeBuoy size={16} className="shrink-0" />
-                    Ayuda y soporte
-                  </Link>
-                )}
-                {suscripcion && (
-                  <Link href="/suscripcion" role="menuitem" onClick={() => setMenuOpen(false)} className={menuItem}>
-                    <CreditCard size={16} className="shrink-0" />
-                    Mi suscripción
-                  </Link>
-                )}
-                <button role="menuitem" onClick={() => { setMenuOpen(false); setChangingPassword(true); }} className={menuItem}>
-                  <KeyRound size={16} className="shrink-0" />
-                  Cambiar contraseña
-                </button>
-                {/* Cierra esta sesión y vuelve al ingreso para entrar con otra cuenta. */}
-                <button role="menuitem" onClick={() => { setMenuOpen(false); onLogout(); }} className={menuItem}>
-                  <RotateCcw size={16} className="shrink-0" />
-                  Cambiar de cuenta
-                </button>
-                <button role="menuitem" onClick={() => { setMenuOpen(false); onLogout(); }}
-                  className="flex w-full cursor-pointer items-center gap-2.5 border-t border-line px-3.5 py-2.5 text-left text-[13px] text-bad transition-colors hover:bg-surface-2">
-                  <LogOut size={16} className="shrink-0" />
-                  Cerrar sesión
-                </button>
-              </div>
-            )}
-          </div>
+          <button onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-expanded={menuOpen} title="Mi cuenta"
+            className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-surface p-[3px] transition-colors hover:bg-surface-2 md:pr-3.5">
+            {avatar}
+            <span className="hidden min-w-0 text-left md:grid">
+              <strong className="max-w-[180px] truncate text-[13px] leading-tight font-semibold text-ink">{userName}</strong>
+              <small className="max-w-[180px] truncate text-[11.5px] leading-tight text-muted">{userRole}</small>
+            </span>
+          </button>
         )}
       </div>
+
+      {/* Mi sesión: panel que entra por la derecha, como el prototipo 2.5. */}
+      <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title="Mi sesión" size="sm"
+        footer={<Button variant="danger" icon={LogOut} onClick={() => { setMenuOpen(false); onLogout(); }}>Cerrar sesión</Button>}>
+        <div className="grid gap-5">
+          <div className="flex items-center gap-3">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-[15px] font-semibold text-primary-ink">{iniciales(userName)}</span>
+            <div className="min-w-0">
+              <strong className="block truncate text-[15px] font-semibold text-ink">{userName}</strong>
+              <small className="block truncate text-[12.5px] text-muted">{userRole}</small>
+            </div>
+          </div>
+          <DetailList items={[
+            { label: "Correo", value: user?.email },
+            { label: "Rol", value: userRole },
+            { label: "Empresa", value: tenantName },
+            { label: "Marcas", value: marcas.length ? marcas.join(", ") : "Todas" },
+            { label: "Locales", value: locales.length ? locales.join(", ") : "Todos" },
+          ]} />
+          <nav aria-label="Mi cuenta" className="grid overflow-hidden rounded-[10px] border border-line">
+            <Link href="/perfil" onClick={() => setMenuOpen(false)} className={menuItem}>
+              <UserIcon size={16} className="shrink-0" />
+              Mi perfil y seguridad
+            </Link>
+            {soporte && (
+              <Link href="/soporte" onClick={() => setMenuOpen(false)} className={menuItem}>
+                <LifeBuoy size={16} className="shrink-0" />
+                Ayuda y soporte
+              </Link>
+            )}
+            {suscripcion && (
+              <Link href="/suscripcion" onClick={() => setMenuOpen(false)} className={menuItem}>
+                <CreditCard size={16} className="shrink-0" />
+                Mi suscripción
+              </Link>
+            )}
+            <button type="button" onClick={() => { setMenuOpen(false); setChangingPassword(true); }} className={menuItem}>
+              <KeyRound size={16} className="shrink-0" />
+              Cambiar contraseña
+            </button>
+            {/* Cierra esta sesión y vuelve al ingreso para entrar con otra cuenta. */}
+            <button type="button" onClick={() => { setMenuOpen(false); onLogout(); }} className={menuItem}>
+              <RotateCcw size={16} className="shrink-0" />
+              Cambiar de cuenta
+            </button>
+          </nav>
+        </div>
+      </Modal>
 
       {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
     </header>

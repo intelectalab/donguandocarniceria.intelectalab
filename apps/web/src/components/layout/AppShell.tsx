@@ -254,17 +254,20 @@ export default function AppShell({ children }: { children: ReactNode }) {
               {/* Título de la pantalla con sus migas, como el prototipo 2.5 (el inicio ya saluda con su propio título). */}
               {pathname !== "/inicio" && (
                 <div className="mb-5 min-w-0">
-                  {crumbs.length > 0 && (
-                    <nav aria-label="Ruta" className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted">
-                      {/* La clave es la posición: un grupo y su módulo pueden llamarse igual. */}
-                      {crumbs.map((c, i) => (
-                        <span key={i} className="flex items-center gap-1.5">
-                          {i > 0 && <span aria-hidden="true">›</span>}
-                          {c}
-                        </span>
-                      ))}
-                    </nav>
-                  )}
+                  <nav aria-label="Ruta" className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted">
+                    {/* La casita lleva de vuelta al inicio. */}
+                    <Link href="/inicio" className="flex items-center gap-1 rounded transition-colors hover:text-primary">
+                      <Home size={13} aria-hidden="true" />
+                      Inicio
+                    </Link>
+                    {/* La clave es la posición: un grupo y su módulo pueden llamarse igual. */}
+                    {crumbs.map((c, i) => (
+                      <span key={i} className="flex items-center gap-1.5">
+                        <span aria-hidden="true">›</span>
+                        {c}
+                      </span>
+                    ))}
+                  </nav>
                   <h1 className="mt-1 font-display text-[1.7rem] leading-tight font-bold tracking-[-0.01em] text-ink">{currentSection}</h1>
                 </div>
               )}

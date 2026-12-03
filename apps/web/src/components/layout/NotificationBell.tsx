@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck } from "lucide-react";
 import { api } from "@/lib/api";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { moduloPorCodigo } from "@/lib/modulos";
 import { haceCuanto, marcarLeida, marcarTodas, onNotificacionesCambio, type Notificacion, type ResumenNotificaciones } from "@/lib/notificaciones";
 
@@ -24,7 +26,6 @@ export default function NotificationBell({ className, modulosDelDia = [] }: { cl
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [vista, setVista] = useState<Vista>("importantes");
-  const ref = useRef<HTMLDivElement>(null);
   const dia = modulosDelDia.join(",");
 
   const load = useCallback(() => {
@@ -44,17 +45,9 @@ export default function NotificationBell({ className, modulosDelDia = [] }: { cl
     };
   }, [load]);
 
+  // Al abrir el panel se vuelve a pedir, para mostrar lo último.
   useEffect(() => {
-    if (!open) return;
-    load();
-    const onDown = (event: MouseEvent) => ref.current && !ref.current.contains(event.target as Node) && setOpen(false);
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
+    if (open) load();
   }, [open, load]);
 
   async function openItem(n: Notificacion) {
@@ -83,8 +76,8 @@ export default function NotificationBell({ className, modulosDelDia = [] }: { cl
     : [{ modulo: "", items: latest }];
 
   return (
-    <div className="relative" ref={ref}>
-      <button type="button" className={className} onClick={() => setOpen((v) => !v)} aria-haspopup="true" aria-expanded={open}
+    <>
+      <button type="button" className={className} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}
         aria-label={importantes ? `Notificaciones: ${importantes} importantes sin leer` : "Notificaciones"} title="Notificaciones">
         <Bell size={20} />
         {importantes > 0 && (
@@ -94,59 +87,56 @@ export default function NotificationBell({ className, modulosDelDia = [] }: { cl
         )}
       </button>
 
-      {open && (
-        <div role="dialog" aria-label="Notificaciones"
-          className="fixed top-[60px] right-3 left-3 z-[110] overflow-hidden rounded-xl border border-line bg-surface shadow-[0_20px_50px_rgba(40,8,18,0.28)] sm:absolute sm:top-[calc(100%+8px)] sm:right-0 sm:left-auto sm:w-[400px]">
-          <div className="flex items-center gap-2 border-b border-line px-3.5 py-3">
-            <strong className="text-[13.5px] font-semibold text-ink">Notificaciones</strong>
-            {unread > 0 && <span className="rounded-full bg-primary-soft px-2 text-[11px] font-semibold whitespace-nowrap text-primary">{unread} sin leer</span>}
-            <button type="button" onClick={readAll} disabled={busy || unread === 0}
-              className="ml-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-[12px] font-medium whitespace-nowrap text-primary hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-45">
-              <CheckCheck size={14} />
-              Marcar todas como leídas
+      {/* Panel que entra por la derecha, como el prototipo 2.5. */}
+      <Modal open={open} onClose={() => setOpen(false)} title="Notificaciones" size="md"
+        description={unread > 0 ? `${unread} sin leer` : "Todo leído"}
+        footer={(
+          <>
+            <Button icon={CheckCheck} onClick={readAll} disabled={busy || unread === 0}>Marcar todas como leídas</Button>
+            <Link href="/notificaciones" onClick={() => setOpen(false)}
+              className={buttonClass("primary")}>
+              Ver todas
+            </Link>
+          </>
+        )}>
+        <div role="tablist" aria-label="Qué notificaciones ver" className="mb-4 flex gap-1">
+          {([["importantes", "Importantes", importantes], ["todas", "Todas", unread]] as const).map(([k, label, n]) => (
+            <button key={k} type="button" role="tab" aria-selected={vista === k} onClick={() => setVista(k)}
+              className={`cursor-pointer rounded-full px-3 py-1 text-[12.5px] font-medium transition-colors ${vista === k ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-ink"}`}>
+              {label}{n > 0 ? ` (${n})` : ""}
             </button>
-          </div>
+          ))}
+        </div>
 
-          <div role="tablist" aria-label="Qué notificaciones ver" className="flex gap-1 border-b border-line px-3.5 py-2">
-            {([["importantes", "Importantes", importantes], ["todas", "Todas", unread]] as const).map(([k, label, n]) => (
-              <button key={k} type="button" role="tab" aria-selected={vista === k} onClick={() => setVista(k)}
-                className={`cursor-pointer rounded-full px-3 py-1 text-[12.5px] font-medium transition-colors ${vista === k ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-ink"}`}>
-                {label}{n > 0 ? ` (${n})` : ""}
-              </button>
+        {latest.length === 0 ? (
+          <p className="py-10 text-center text-[13.5px] text-muted">
+            {!resumen ? "Cargando…" : vista === "importantes" ? "Nada urgente para ti. Revisa «Todas» si quieres ver el resto." : "No tienes notificaciones."}
+          </p>
+        ) : (
+          <div className="grid gap-5">
+            {grupos.map((g) => (
+              <section key={g.modulo || "todas"} className="grid gap-2">
+                {g.modulo && <h3 className="text-[14px] font-semibold text-ink">{g.modulo} ({g.items.length})</h3>}
+                <ul className="grid gap-2">
+                  {g.items.map((n) => (
+                    <li key={n.id}>
+                      <button type="button" onClick={() => openItem(n)}
+                        className={`flex w-full cursor-pointer gap-2.5 rounded-[10px] border px-3.5 py-3 text-left transition-colors hover:border-primary ${n.read ? "border-line bg-surface" : n.tone === "bad" ? "border-bad/30 bg-bad-soft" : n.tone === "warn" ? "border-warn/30 bg-warn-soft" : "border-primary/20 bg-primary-soft"}`}>
+                        <span aria-hidden="true" className={`mt-[6px] size-2 shrink-0 rounded-full ${n.read ? "bg-transparent" : n.tone === "bad" ? "bg-bad" : n.tone === "warn" ? "bg-warn" : "bg-primary"}`} />
+                        <span className="min-w-0 flex-1">
+                          <strong className={`block text-[13.5px] leading-snug text-ink ${n.read ? "font-medium" : "font-semibold"}`}>{n.title}</strong>
+                          <span className="block text-[12.5px] leading-snug text-muted [overflow-wrap:anywhere]">{n.body}</span>
+                          <small className="mt-0.5 block text-[11px] text-muted">{haceCuanto(n.created_at)}</small>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
           </div>
-
-          {latest.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[13px] text-muted">
-              {!resumen ? "Cargando…" : vista === "importantes" ? "Nada urgente para ti. Revisa «Todas» si quieres ver el resto." : "No tienes notificaciones."}
-            </p>
-          ) : (
-            <ul className="max-h-[min(420px,60vh)] overflow-y-auto">
-              {grupos.map((g) => g.items.map((n, i) => (
-                <li key={n.id}>
-                  {g.modulo && i === 0 && (
-                    <div className="border-b border-line bg-surface-2 px-3.5 py-1.5 text-[11px] font-semibold tracking-wide text-muted uppercase">{g.modulo} ({g.items.length})</div>
-                  )}
-                  <button type="button" onClick={() => openItem(n)}
-                    className={`flex w-full cursor-pointer gap-2.5 border-b border-line px-3.5 py-3 text-left transition-colors last:border-b-0 hover:bg-surface-2 ${n.read ? "" : "bg-primary-soft/50"}`}>
-                    <span aria-hidden="true" className={`mt-[6px] size-2 shrink-0 rounded-full ${n.read ? "bg-transparent" : n.tone === "bad" ? "bg-bad" : n.tone === "warn" ? "bg-warn" : "bg-primary"}`} />
-                    <span className="min-w-0 flex-1">
-                      <strong className={`block text-[13px] leading-snug text-ink ${n.read ? "font-medium" : "font-semibold"}`}>{n.title}</strong>
-                      <span className="block text-[12.5px] leading-snug text-muted [overflow-wrap:anywhere]">{n.body}</span>
-                      <small className="mt-0.5 block text-[11px] text-muted">{haceCuanto(n.created_at)}{n.module ? ` · ${n.module}` : ""}</small>
-                    </span>
-                  </button>
-                </li>
-              )))}
-            </ul>
-          )}
-
-          <Link href="/notificaciones" onClick={() => setOpen(false)}
-            className="block border-t border-line px-3.5 py-2.5 text-center text-[12.5px] font-medium text-primary hover:bg-surface-2">
-            Ver todas
-          </Link>
-        </div>
-      )}
-    </div>
+        )}
+      </Modal>
+    </>
   );
 }
