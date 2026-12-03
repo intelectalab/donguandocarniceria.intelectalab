@@ -178,7 +178,7 @@ export function FormSaldo({ d, onListo, maxCondonar }: { d: Detalle; onListo: (r
       {d.siguientes.includes("CLOSED") && (
         <div className="border-t border-line pt-4">
           <Button variant="primary" loading={enviando} disabled={s.tipo !== "CUADRA" && !o.balance_mode} onClick={() => enviar("cerrar", undefined, "Pedido cerrado")}>Cerrar pedido</Button>
-          {s.tipo !== "CUADRA" && !o.balance_mode && <p className="mt-2 text-[12.5px] text-muted">Para cerrar, primero decide el saldo (RN-PED-15).</p>}
+          {s.tipo !== "CUADRA" && !o.balance_mode && <p className="mt-2 text-[12.5px] text-muted">Para cerrar, primero decide qué se hace con el saldo.</p>}
         </div>
       )}
     </div>

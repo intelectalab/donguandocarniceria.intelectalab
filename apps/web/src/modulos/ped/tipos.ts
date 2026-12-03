@@ -89,13 +89,13 @@ export type Pedido = {
   balance_decided_at: string | null; balance_decided_by_name: string | null; balance_note: string | null; order_discount: string | null;
   order_discount_pct: string | null; discount_reason: string | null; not_delivered_reason_code: string | null; province_agency: string | null;
   province_destination: string | null; thermal_packaging: boolean | null; tracking_number: string | null; dispatch_guide_number: string | null;
-  needs_stock: boolean; created_at: string;
+  needs_stock: boolean; created_at: string; origin_utm?: string | { source?: string; medium?: string; campaign?: string } | null;
 };
 
 export type Linea = {
   id: string; line_no: number; variant_id: string; qty: string; unit_price: string; price_basis: string; est_weight_kg: string | null; tolerance_pct: string | null;
   weighed_kg: string | null; final_amount: string | null; est_amount: string; cut_notes: string | null; sku: string; name: string; sale_mode: string;
-  nominal_weight_kg: string | null; corte: string | null; lista: string | null;
+  nominal_weight_kg: string | null; corte: string | null; lista: string | null; discount_pct?: string | null;
 };
 
 export type Falta = { codigo: string; texto: string };
@@ -116,6 +116,8 @@ export type Detalle = {
   forma_pago: { id: string; code: string; name: string } | null;
   vendedora: string | null;
   agencia: string | null;
+  repartidor?: string | null;
+  mensajes?: { id: string; body: string | null; msg_type: string; category: string | null; cost: string; sent_at: string }[];
   lineas: Linea[];
   subtotal: number;
   pagos: { id: string; number: string; paid_at: string; reference: string | null; status: string; amount: string; forma: string | null }[];

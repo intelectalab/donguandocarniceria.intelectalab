@@ -131,6 +131,14 @@ class PedidoController extends Controller
             'franja' => $o->slot_id ? DB::table('order_time_slots')->where('id', $o->slot_id)->first(['id', 'name', 'slot_from', 'slot_to', 'cutoff', 'capacity']) : null,
             'forma_pago' => $o->payment_method_id ? DB::table('payment_methods')->where('id', $o->payment_method_id)->first(['id', 'code', 'name']) : null,
             'vendedora' => $o->seller_id ? DB::table('users')->where('id', $o->seller_id)->value('name') : null,
+            // Repartidor: el del pedido o el de su última ruta de reparto (usuario o trabajador).
+            'repartidor' => $o->driver_user_id ? DB::table('users')->where('id', $o->driver_user_id)->value('name')
+                : DB::table('delivery_stops as s')->join('delivery_routes as r', 'r.id', '=', 's.route_id')
+                    ->leftJoin('users as u', 'u.id', '=', 'r.driver_user_id')->leftJoin('employees as e', 'e.id', '=', 'r.driver_employee_id')
+                    ->where('s.order_id', $o->id)->orderByDesc('r.created_at')->value(DB::raw('coalesce(u.name, e.full_name)')),
+            // Lo que el negocio le escribió al cliente sobre este pedido (resúmenes, avisos), del más reciente al más antiguo.
+            'mensajes' => DB::table('conversation_messages')->where('order_id', $o->id)->where('direction', 'OUT')
+                ->orderByDesc('sent_at')->limit(20)->get(['id', 'body', 'msg_type', 'category', 'cost', 'sent_at']),
             'agencia' => $o->province_agency ? DB::table('suppliers')->where('id', $o->province_agency)->value(DB::raw('coalesce(trade_name, legal_name)')) : null,
             'lineas' => $lineas,
             'subtotal' => round($lineas->sum(fn ($l) => (float) $l->est_amount), 2),

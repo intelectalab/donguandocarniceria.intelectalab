@@ -489,4 +489,24 @@ class PedTest extends TestCase
         $this->contexto();
         $this->assertSame('CANCELLED', DB::table('sales_orders')->where('id', $id)->value('status'));
     }
+
+    public function test_ped_03_detalle_trae_repartidor_y_mensajes(): void
+    {
+        $this->gerente()->getJson('/api/v1/me')->assertOk();
+        $this->contexto();
+        $id = DB::table('sales_orders')->whereNull('driver_user_id')->where('status', 'CONFIRMED')->value('id');
+        $repartidor = DB::table('users')->where('email', 'rquispe@donguando.pe')->first(['id', 'name']);
+        DB::table('sales_orders')->where('id', $id)->update(['driver_user_id' => $repartidor->id]);
+        try {
+            $d = $this->gerente()->getJson('/api/v1/ped/pedidos/'.$id)->assertOk()->json();
+        } finally {
+            DB::table('sales_orders')->where('id', $id)->update(['driver_user_id' => null]);
+        }
+        $this->assertSame($repartidor->name, $d['repartidor']);
+        $this->assertIsArray($d['mensajes']);
+        foreach ($d['mensajes'] as $m) {
+            $this->assertArrayHasKey('body', $m);
+            $this->assertArrayHasKey('sent_at', $m);
+        }
+    }
 }
