@@ -71,6 +71,130 @@ class TableroController extends Controller
             ->descargar('tablero-'.strtolower($t['tablero']['code']).'-'.substr($t['mes'], 0, 7));
     }
 
+    /** PDF gerencial del tablero (Dompdf), con los colores de la empresa, resumen de semáforos y tabla completa. */
+    public function exportarTableroPdf(Request $request, string $codigo)
+    {
+        $f = $this->filtros($request);
+        $t = Tableros::datos(strtoupper($codigo), $f['mes'], $request->user(), $f['marca'], $f['local']);
+        $col = Exportar::coloresDeLaEmpresa();
+        $empresa = \App\Support\TenantContext::tenant()['name'] ?? 'GestionCarnica';
+        $verde = count(array_filter($t['tabla'], fn ($x) => ($x['semaforo'] ?? null) === 'GREEN'));
+        $amarillo = count(array_filter($t['tabla'], fn ($x) => ($x['semaforo'] ?? null) === 'YELLOW'));
+        $rojo = count(array_filter($t['tabla'], fn ($x) => ($x['semaforo'] ?? null) === 'RED'));
+        $subtitulo = ucfirst($t['nombre_mes']).' · '.$t['nombre_marca'].' · '.$t['nombre_local']
+            .($t['corrida'] ? ' · Congelado (corrida '.$t['corrida']['run_no'].')' : ' · Valores en vivo');
+
+        $fmtVal = function ($val, ?string $unit, int $dec = 2): string {
+            if ($val === null || $val === '') {
+                return '—';
+            }
+            $n = number_format((float) $val, $dec, '.', ',');
+
+            return match ($unit) {
+                'PEN' => 'S/ '.$n,
+                'PCT' => $n.' %',
+                'KG' => $n.' kg',
+                'MIN' => $n.' min',
+                'HOURS', 'H' => $n.' h',
+                'DAYS', 'D' => $n.' d',
+                default => $n,
+            };
+        };
+
+        $e = fn ($s) => htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $filasHtml = '';
+        foreach ($t['tabla'] as $x) {
+            $sem = $x['semaforo'] ?? '';
+            $semTxt = self::SEMAFORO[$sem] ?? '—';
+            $semBg = match ($sem) {
+                'GREEN' => '#dcfce7;color:#166534',
+                'YELLOW' => '#fef9c3;color:#854d0e',
+                'RED' => '#fee2e2;color:#991b1b',
+                default => '#f3f4f6;color:#4b5563',
+            };
+            $dec = (int) ($x['decimals'] ?? 2);
+            $valTxt = ($x['value'] === null && ! empty($x['nocalc'])) ? 'Sin cálculo' : $fmtVal($x['value'], $x['unit'] ?? null, $dec);
+            $metaTxt = $fmtVal($x['meta'], $x['unit'] ?? null, $dec);
+            $antTxt = $fmtVal($x['anterior'], $x['unit'] ?? null, $dec);
+            $origTxt = self::ORIGEN[$x['source']] ?? $x['source'];
+
+            $filasHtml .= '<tr>'
+                .'<td><strong>'.$e($x['name']).'</strong><div class="sub">'.$e($x['formula'] ?? '').'</div></td>'
+                .'<td class="num"><strong>'.$e($valTxt).'</strong></td>'
+                .'<td class="num">'.$e($metaTxt).'</td>'
+                .'<td class="ctr"><span class="pill" style="background:'.$semBg.'">'.$e($semTxt).'</span></td>'
+                .'<td class="num">'.$e($antTxt).'</td>'
+                .'<td>'.$e($origTxt).'</td>'
+                .'</tr>';
+        }
+
+        $ahora = now('America/Lima')->format('d/m/Y H:i');
+        $usuario = $request->user()?->name ?? '';
+        $prim = '#'.$col['primary'];
+        $osc = '#'.$col['primary_dark'];
+
+        $html = <<<HTML
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><style>
+@page { margin: 16mm 14mm; }
+body { font-family: DejaVu Sans, sans-serif; font-size: 9.5px; color: #1f2937; margin: 0; }
+.header { background: {$osc}; color: #fff; padding: 14px 16px; border-radius: 6px; margin-bottom: 12px; }
+.header .emp { font-size: 9px; text-transform: uppercase; letter-spacing: 0.6px; color: #f3e8ee; }
+.header h1 { margin: 2px 0 4px; font-size: 16px; color: #ffffff; }
+.header .sub { font-size: 10px; color: #f3e8ee; }
+.kpis { width: 100%; border-collapse: separate; border-spacing: 8px 0; margin: 0 -8px 12px; }
+.kpis td { border: 1px solid #e5e7eb; border-top: 3px solid {$prim}; border-radius: 5px; padding: 7px 10px; width: 25%; }
+.kpis .lbl { font-size: 8px; text-transform: uppercase; color: #6b7280; }
+.kpis .val { font-size: 15px; font-weight: bold; color: #111827; margin-top: 2px; }
+table.data { width: 100%; border-collapse: collapse; }
+table.data th { background: {$prim}; color: #fff; text-align: left; padding: 6px 7px; font-size: 8.5px; text-transform: uppercase; }
+table.data th.num, table.data td.num { text-align: right; white-space: nowrap; }
+table.data th.ctr, table.data td.ctr { text-align: center; }
+table.data td { border-bottom: 1px solid #e5e7eb; padding: 6px 7px; vertical-align: top; }
+table.data tr:nth-child(even) td { background: #fafafa; }
+table.data .sub { font-size: 7.5px; color: #6b7280; margin-top: 2px; }
+.pill { display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 8px; font-weight: bold; }
+.footer { margin-top: 14px; font-size: 8px; color: #6b7280; border-top: 1px solid #e5e7eb; padding-top: 6px; }
+</style></head><body>
+<div class="header">
+  <div class="emp">{$e($empresa)}</div>
+  <h1>{$e($t['tablero']['name'])}</h1>
+  <div class="sub">{$e($subtitulo)}</div>
+</div>
+<table class="kpis"><tr>
+  <td><div class="lbl">Indicadores</div><div class="val">{$e(count($t['tabla']))}</div></td>
+  <td><div class="lbl">En verde</div><div class="val" style="color:#166534">{$e($verde)}</div></td>
+  <td><div class="lbl">En amarillo</div><div class="val" style="color:#854d0e">{$e($amarillo)}</div></td>
+  <td><div class="lbl">En rojo</div><div class="val" style="color:#991b1b">{$e($rojo)}</div></td>
+</tr></table>
+<table class="data">
+  <thead><tr>
+    <th style="width:44%">Indicador</th>
+    <th class="num" style="width:12%">Valor</th>
+    <th class="num" style="width:12%">Meta</th>
+    <th class="ctr" style="width:10%">Semáforo</th>
+    <th class="num" style="width:12%">Mes anterior</th>
+    <th style="width:10%">Origen</th>
+  </tr></thead>
+  <tbody>{$filasHtml}</tbody>
+</table>
+<div class="footer">Generado el {$e($ahora)} por {$e($usuario)} · {$e($empresa)}</div>
+</body></html>
+HTML;
+
+        $pdf = new \Dompdf\Dompdf(['isRemoteEnabled' => false]);
+        $pdf->loadHtml($html, 'UTF-8');
+        $pdf->setPaper('A4', 'landscape');
+        $pdf->render();
+
+        $archivo = 'tablero-'.strtolower($t['tablero']['code']).'-'.substr($t['mes'], 0, 7).'.pdf';
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$archivo.'"',
+        ]);
+    }
+
     // TAB-07 Catálogo de indicadores
     public function catalogo()
     {
@@ -198,6 +322,145 @@ class TableroController extends Controller
         }
 
         return $libro->descargar('indicador-'.strtolower($codigo).'-'.substr($x['mes'], 0, 7));
+    }
+
+    /** PDF gerencial del detalle de un indicador (TAB-10): valor, meta, tendencia 6 meses y filas de respaldo. */
+    public function exportarDetallePdf(Request $request, string $codigo)
+    {
+        $f = $this->filtros($request);
+        $codigo = strtoupper($codigo);
+        $x = Detalle::datos($codigo, $f['mes'], $request->user(), $f['marca'], $f['local']);
+        $i = $x['indicador'];
+        $col = Exportar::coloresDeLaEmpresa();
+        $empresa = \App\Support\TenantContext::tenant()['name'] ?? 'GestionCarnica';
+        $e = fn ($s) => htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+        $fmtVal = function ($val, ?string $unit, int $dec = 2): string {
+            if ($val === null || $val === '') {
+                return '—';
+            }
+            $n = number_format((float) $val, $dec, '.', ',');
+
+            return match ($unit) {
+                'PEN' => 'S/ '.$n,
+                'PCT' => $n.' %',
+                'KG' => $n.' kg',
+                'MIN' => $n.' min',
+                'HOURS', 'H' => $n.' h',
+                'DAYS', 'D' => $n.' d',
+                default => $n,
+            };
+        };
+
+        $dec = (int) ($i['decimals'] ?? 2);
+        $valTxt = ($i['value'] === null && ! empty($i['nocalc'])) ? 'Sin cálculo' : $fmtVal($i['value'], $i['unit'] ?? null, $dec);
+        $metaTxt = $i['meta'] !== null ? $fmtVal($i['meta'], $i['unit'] ?? null, $dec).' ± '.($i['tolerancia'] ?? 0).' %' : 'Sin meta';
+        $antTxt = $fmtVal($i['anterior'] ?? null, $i['unit'] ?? null, $dec);
+        $semTxt = self::SEMAFORO[$i['semaforo'] ?? ''] ?? 'Sin meta';
+
+        $tendHtml = '';
+        foreach ($x['tendencia'] as $p) {
+            $tendHtml .= '<tr>'
+                .'<td>'.$e(ucfirst($p['nombre'])).'</td>'
+                .'<td class="num"><strong>'.$e($fmtVal($p['value'], $i['unit'] ?? null, $dec)).'</strong></td>'
+                .'<td class="num">'.$e($fmtVal($p['meta'], $i['unit'] ?? null, $dec)).'</td>'
+                .'<td class="ctr">'.$e(self::SEMAFORO[$p['semaforo'] ?? ''] ?? '—').'</td>'
+                .'<td>'.$e((self::ORIGEN[$p['source']] ?? $p['source']).($p['run_no'] ? ' (corrida '.$p['run_no'].')' : '')).'</td>'
+                .'</tr>';
+        }
+
+        $det = Detalle::filas($codigo, $x['mes'], $x['marca'], $x['local']);
+        $detHtml = '';
+        if ($det && ! empty($det['filas'])) {
+            $th = '';
+            foreach ($det['columnas'] as [$ck, $ct, $ctipo]) {
+                $cls = in_array($ctipo, ['texto', 'fecha'], true) ? '' : ' class="num"';
+                $th .= '<th'.$cls.'>'.$e($ct).'</th>';
+            }
+            $tb = '';
+            foreach (array_slice($det['filas'], 0, 200) as $r) {
+                $tb .= '<tr>';
+                foreach ($det['columnas'] as [$ck, , $ctipo]) {
+                    $v = $r[$ck] ?? null;
+                    $txt = match ($ctipo) {
+                        'soles' => $v === null ? '—' : 'S/ '.number_format((float) $v, 2, '.', ','),
+                        'porcentaje' => $v === null ? '—' : number_format((float) $v, 1, '.', ',').' %',
+                        'kg' => $v === null ? '—' : number_format((float) $v, 3, '.', ',').' kg',
+                        'numero' => $v === null ? '—' : number_format((float) $v, 2, '.', ','),
+                        default => ($v === null || $v === '') ? '—' : (string) $v,
+                    };
+                    $cls = in_array($ctipo, ['texto', 'fecha'], true) ? '' : ' class="num"';
+                    $tb .= '<td'.$cls.'>'.$e($txt).'</td>';
+                }
+                $tb .= '</tr>';
+            }
+            $aviso = count($det['filas']) > 200 ? '<p class="nota-tabla">Mostrando las primeras 200 de '.count($det['filas']).' filas (descarga el Excel para ver todas).</p>' : '';
+            $detHtml = '<h2>Detalle de respaldo ('.count($det['filas']).' filas)</h2>'.$aviso.'<table class="data"><thead><tr>'.$th.'</tr></thead><tbody>'.$tb.'</tbody></table>';
+        }
+
+        $ahora = now('America/Lima')->format('d/m/Y H:i');
+        $usuario = $request->user()?->name ?? '';
+        $prim = '#'.$col['primary'];
+        $osc = '#'.$col['primary_dark'];
+        $subtitulo = ucfirst($x['nombre_mes']).' · '.$x['nombre_marca'].' · '.$x['nombre_local'];
+
+        $html = <<<HTML
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><style>
+@page { margin: 16mm 14mm; }
+body { font-family: DejaVu Sans, sans-serif; font-size: 9.5px; color: #1f2937; margin: 0; }
+.header { background: {$osc}; color: #fff; padding: 14px 16px; border-radius: 6px; margin-bottom: 12px; }
+.header .emp { font-size: 9px; text-transform: uppercase; letter-spacing: 0.6px; color: #f3e8ee; }
+.header h1 { margin: 2px 0 4px; font-size: 16px; color: #ffffff; }
+.header .sub { font-size: 10px; color: #f3e8ee; }
+.formula { font-size: 9px; color: #4b5563; margin: 0 0 10px; }
+.kpis { width: 100%; border-collapse: separate; border-spacing: 8px 0; margin: 0 -8px 12px; }
+.kpis td { border: 1px solid #e5e7eb; border-top: 3px solid {$prim}; border-radius: 5px; padding: 7px 10px; width: 25%; }
+.kpis .lbl { font-size: 8px; text-transform: uppercase; color: #6b7280; }
+.kpis .val { font-size: 14px; font-weight: bold; color: #111827; margin-top: 2px; }
+h2 { font-size: 11.5px; color: {$osc}; margin: 14px 0 6px; }
+table.data { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+table.data th { background: {$prim}; color: #fff; text-align: left; padding: 5px 7px; font-size: 8.5px; text-transform: uppercase; }
+table.data th.num, table.data td.num { text-align: right; white-space: nowrap; }
+table.data th.ctr, table.data td.ctr { text-align: center; }
+table.data td { border-bottom: 1px solid #e5e7eb; padding: 5px 7px; }
+table.data tr:nth-child(even) td { background: #fafafa; }
+.nota-tabla { font-size: 8px; color: #6b7280; margin: 0 0 6px; }
+.footer { margin-top: 14px; font-size: 8px; color: #6b7280; border-top: 1px solid #e5e7eb; padding-top: 6px; }
+</style></head><body>
+<div class="header">
+  <div class="emp">{$e($empresa)}</div>
+  <h1>{$e($i['name'])}</h1>
+  <div class="sub">{$e($subtitulo)}</div>
+</div>
+<p class="formula"><strong>Cálculo:</strong> {$e($i['formula'] ?? '')}</p>
+<table class="kpis"><tr>
+  <td><div class="lbl">Valor</div><div class="val">{$e($valTxt)}</div></td>
+  <td><div class="lbl">Meta</div><div class="val">{$e($metaTxt)}</div></td>
+  <td><div class="lbl">Semáforo</div><div class="val">{$e($semTxt)}</div></td>
+  <td><div class="lbl">Mes anterior</div><div class="val">{$e($antTxt)}</div></td>
+</tr></table>
+<h2>Tendencia (últimos 6 meses)</h2>
+<table class="data">
+  <thead><tr><th>Mes</th><th class="num">Valor</th><th class="num">Meta</th><th class="ctr">Semáforo</th><th>Origen</th></tr></thead>
+  <tbody>{$tendHtml}</tbody>
+</table>
+{$detHtml}
+<div class="footer">Generado el {$e($ahora)} por {$e($usuario)} · {$e($empresa)}</div>
+</body></html>
+HTML;
+
+        $pdf = new \Dompdf\Dompdf(['isRemoteEnabled' => false]);
+        $pdf->loadHtml($html, 'UTF-8');
+        $pdf->setPaper('A4', 'landscape');
+        $pdf->render();
+
+        $archivo = 'indicador-'.strtolower($codigo).'-'.substr($x['mes'], 0, 7).'.pdf';
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$archivo.'"',
+        ]);
     }
 
     // TAB-11 Análisis de ventas

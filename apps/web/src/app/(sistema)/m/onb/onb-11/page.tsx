@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Download, FileSpreadsheet, Upload } from "lucide-react";
-import { Badge, Button, Field, Input, PageHeader, Select, toast } from "@/components/ui";
+import { CheckCircle2, FileSpreadsheet } from "lucide-react";
+import { Alert, ArchivoImportar, Badge, Button, Field, Input, PageHeader, Select, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { numero } from "@/lib/formato";
-import { CabeceraPaso, descargarCsv } from "@/modulos/onb/comun";
+import { CabeceraPaso } from "@/modulos/onb/comun";
 
 type CampoDef = { key: string; label: string; required: boolean };
 type TipoDef = {
@@ -96,21 +97,12 @@ export default function Onb11ImportarSubirPage() {
     setMap(nextMap);
   }
 
-  async function bajarPlantilla() {
-    try {
-      const r = await api<{ file_name: string; csv: string }>(`/v1/onb/importaciones/plantilla/${type}`);
-      descargarCsv(r.file_name, r.csv);
-    } catch (e) {
-      toast.error(mensajeDe(e));
-    }
-  }
-
   async function usarArchivoEjemplo() {
     setCargandoEjemplo(true);
     try {
       const r = await api<{ file_name: string; csv: string }>(`/v1/onb/importaciones/ejemplo/${type}`, {
         method: "POST",
-        body: JSON.stringify({ brand_id: brandId, cutover: cutoverDate }),
+        body: { brand_id: brandId, cutover: cutoverDate },
       });
       setFile({ name: r.file_name, content: r.csv });
       autoMapearArchivo(type, r.csv);
@@ -120,18 +112,6 @@ export default function Onb11ImportarSubirPage() {
     } finally {
       setCargandoEjemplo(false);
     }
-  }
-
-  function alSubirArchivo(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const content = String(reader.result || "");
-      setFile({ name: f.name, content });
-      autoMapearArchivo(type, content);
-    };
-    reader.readAsText(f);
   }
 
   async function validarArchivo(e: React.FormEvent) {
@@ -147,7 +127,7 @@ export default function Onb11ImportarSubirPage() {
         "/v1/onb/importaciones",
         {
           method: "POST",
-          body: JSON.stringify({
+          body: {
             type,
             content: file.content,
             file_name: file.name,
@@ -157,7 +137,7 @@ export default function Onb11ImportarSubirPage() {
             company_id: def?.needs.includes("company") ? companyId : null,
             cutover_date: def?.needs.includes("cutover") ? cutoverDate : null,
             map: numMap,
-          }),
+          },
         }
       );
       toast.ok(
@@ -173,7 +153,7 @@ export default function Onb11ImportarSubirPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader description="Descarga la plantilla del tipo, sube el archivo (CSV guardado desde Excel), asocia columnas y elige el modo y los datos de corte." />
+      <PageHeader description="Descarga la plantilla en Excel (con colores, instrucciones y opciones desplegables), sube tu archivo Excel o CSV, revisa las columnas y elige el modo y los datos de corte." />
       <CabeceraPaso />
 
       <div className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-card">
@@ -196,20 +176,21 @@ export default function Onb11ImportarSubirPage() {
               ))}
             </Select>
           </div>
-          <Button variant="secondary" icon={Download} onClick={bajarPlantilla}>
-            Descargar plantilla de Excel
-          </Button>
           <Button variant="ghost" icon={FileSpreadsheet} loading={cargandoEjemplo} onClick={usarArchivoEjemplo}>
             Usar archivo de ejemplo
           </Button>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface-2 px-3.5 py-2 text-[13px] font-medium hover:bg-surface">
-            <Upload size={15} />
-            <span>Elegir archivo CSV…</span>
-            <input type="file" accept=".csv,.txt,.tsv" onChange={alSubirArchivo} className="hidden" />
-          </label>
+          <ArchivoImportar
+            plantilla={`/v1/onb/importaciones/plantilla-excel/${type}`}
+            archivo={`/v1/onb/importaciones/archivo/${type}`}
+            nombre={`plantilla-${type.toLowerCase()}.xlsx`}
+            onTexto={(texto) => {
+              setFile({ name: `importacion-${type.toLowerCase()}.xlsx`, content: texto });
+              autoMapearArchivo(type, texto);
+            }}
+          />
           {file ? (
             <Badge tone="info">
               {file.name} · {numero(Math.max(0, parsed.length - 1))} filas
@@ -223,6 +204,16 @@ export default function Onb11ImportarSubirPage() {
           <p className="text-[12.5px] text-muted">
             Columnas: {def.fields.map((f) => f.key + (f.required ? "*" : "")).join(", ")}. Máximo {numero(cat?.max_rows ?? 20000)} filas por archivo. El mismo archivo no se importa dos veces.
           </p>
+        )}
+
+        {type === "PRICES" && (
+          <Alert tone="info" title="¿Manejas varias tarifas (público, mayorista, web)?">
+            Si solo usas un precio general, deja la columna <b>lista</b> vacía. Si necesitas crear tarifas adicionales antes de descargar la plantilla, créalas en{" "}
+            <Link href="/m/cat/cat-05" className="font-semibold underline">
+              Catálogo › Listas de precio
+            </Link>{" "}
+            para que aparezcan en el desplegable del Excel.
+          </Alert>
         )}
       </div>
 

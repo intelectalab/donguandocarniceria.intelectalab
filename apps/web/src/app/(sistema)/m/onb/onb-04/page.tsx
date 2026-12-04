@@ -58,7 +58,7 @@ export default function Onb04MarcasPage() {
     try {
       await api("/v1/onb/marcas", {
         method: "POST",
-        body: JSON.stringify({ code, name, color, wa_name: waName, logo_url: logoUrl, description }),
+        body: { code, name, color, wa_name: waName, logo_url: logoUrl, description },
       });
       toast.ok("Marca agregada.");
       setCode("");
@@ -93,7 +93,7 @@ export default function Onb04MarcasPage() {
 
       {lim != null && act >= lim - 1 && act < lim && (
         <Alert tone="warn" title="Cerca del límite del plan">
-          Te queda {lim - act} marca disponible en tu plan actual; al superarlo se requerirá un complemento de marcas (SUS-03).
+          Te queda {lim - act} marca disponible en tu plan actual; al superarlo se requerirá un complemento de marcas en tu suscripción.
         </Alert>
       )}
 

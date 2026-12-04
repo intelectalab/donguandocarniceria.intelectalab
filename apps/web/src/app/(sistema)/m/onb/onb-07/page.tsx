@@ -62,7 +62,7 @@ export default function Onb07PagosCajasPage() {
       }));
       const r = await api<RespuestaPagos>("/v1/onb/pagos", {
         method: "POST",
-        body: JSON.stringify({ codes: seleccionados, cash_boxes: cajasLocal }),
+        body: { codes: seleccionados, cash_boxes: cajasLocal },
       });
       setDatos(r);
       toast.ok("Medios de pago y cajas guardados.");
@@ -79,7 +79,7 @@ export default function Onb07PagosCajasPage() {
     try {
       const r = await api<RespuestaPagos>("/v1/onb/pagos", {
         method: "POST",
-        body: JSON.stringify({
+        body: {
           codes: seleccionados.length ? seleccionados : ["CASH"],
           cash_boxes: [
             {
@@ -90,7 +90,7 @@ export default function Onb07PagosCajasPage() {
               account_number: cAcc || null,
             },
           ],
-        }),
+        },
       });
       setDatos(r);
       setCCode("");

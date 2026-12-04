@@ -59,7 +59,7 @@ export default function Onb03EmpresaPage() {
     try {
       const r = await api<RespuestaEmpresa>("/v1/onb/empresa", {
         method: "PUT",
-        body: JSON.stringify({
+        body: {
           trade_name: tradeName,
           fiscal_address: address,
           fiscal_ubigeo: ubigeo,
@@ -67,7 +67,7 @@ export default function Onb03EmpresaPage() {
           logo_url: logoUrl,
           primary_color: primaryColor,
           secondary_color: secondaryColor,
-        }),
+        },
       });
       setDatos(r);
       toast.ok("Datos de la empresa guardados.");

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Download, Printer, RefreshCw, Snowflake } from "lucide-react";
 import { Alert, Button, DataTable, PageHeader, buttonClass, toast, type Column } from "@/components/ui";
-import { api, apiDescargar, mensajeDe } from "@/lib/api";
+import { api, apiDescargar, apiVerPdf, mensajeDe } from "@/lib/api";
 import { fechaHora } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
 import {
@@ -36,6 +36,7 @@ function Pantalla({ codigo, descripcion, quienes }: { codigo: string; descripcio
   const [mes, setMes] = useState(sp.get("mes") ?? hoyLima().slice(0, 7));
   const [actualizando, setActualizando] = useState(false);
   const [bajando, setBajando] = useState(false);
+  const [abriendoPdf, setAbriendoPdf] = useState(false);
   const q = consulta({ mes }, marca, local);
   const { datos: t, error, cargando, recargar } = useDatos<Datos>(`/v1/tab/tableros/${codigo}?${q}`);
   if (error) return <ErrorCarga error={error} que={quienes} />;
@@ -66,12 +67,22 @@ function Pantalla({ codigo, descripcion, quienes }: { codigo: string; descripcio
       setBajando(false);
     }
   }
+  async function verPdf() {
+    setAbriendoPdf(true);
+    try {
+      await apiVerPdf(`/v1/tab/tableros/${codigo}/pdf?${q}`, `tablero-${codigo.toLowerCase()}-${mes}.pdf`);
+    } catch (e) {
+      toast.error(mensajeDe(e));
+    } finally {
+      setAbriendoPdf(false);
+    }
+  }
 
   const columnas: Column<Indicador>[] = [
     { key: "name", header: "Indicador", cardTitle: true, render: (x) => (
       <span className="flex flex-col" title={x.formula}>
         <Link href={rutaDetalle(x.code, mes)} className="font-medium text-primary hover:underline" onClick={(e) => e.stopPropagation()}>{x.name}</Link>
-        <span className="text-[12px] text-muted">{x.code} · {x.sentido.toLowerCase()}</span>
+        <span className="text-[12px] text-muted">{x.sentido}</span>
       </span>) },
     { key: "value", header: "Valor", align: "right", render: (x) => <span className="font-semibold tabular-nums">{x.value === null && x.nocalc ? "Sin cálculo" : valorDe(x.value, x.unit, x.decimals)}</span> },
     { key: "meta", header: "Meta", align: "right", render: (x) => valorDe(x.meta, x.unit, x.decimals) },
@@ -86,7 +97,7 @@ function Pantalla({ codigo, descripcion, quienes }: { codigo: string; descripcio
         actions={<div className="flex flex-wrap gap-2 print:hidden">
           {t && !t.terminado && <Button icon={RefreshCw} loading={actualizando} onClick={actualizar}>Actualizar</Button>}
           {t?.puede.exportar && <Button icon={Download} loading={bajando} onClick={exportar}>Excel</Button>}
-          <Button icon={Printer} onClick={() => window.print()}>Imprimir o PDF</Button>
+          <Button icon={Printer} loading={abriendoPdf} onClick={verPdf}>Imprimir / PDF</Button>
         </div>} />
       <div className="flex flex-wrap items-end gap-2 print:hidden">
         <FiltroMes meses={t?.meses ?? []} value={mes} onChange={cambiarMes} />
@@ -104,7 +115,7 @@ function Pantalla({ codigo, descripcion, quienes }: { codigo: string; descripcio
           {t.ultimo_congelado && <button type="button" className="font-medium underline" onClick={() => cambiarMes(t.ultimo_congelado!.slice(0, 7))}>Ver {t.ultimo_congelado.slice(0, 7) === "2026-10" ? "octubre de 2026" : "el último mes congelado"}</button>}
         </Alert>)}
       {t && t.modulos_apagados.length > 0 && (
-        <p className="text-[12.5px] text-muted">No se muestran los indicadores de {t.modulos_apagados.map((m) => NOMBRES_MODULO[m] ?? m).join(", ")}: el módulo está apagado para tu empresa (RN-TAB-07).</p>)}
+        <p className="text-[12.5px] text-muted">No se muestran los indicadores de {t.modulos_apagados.map((m) => NOMBRES_MODULO[m] ?? m).join(", ")}: el módulo está apagado para tu empresa.</p>)}
 
       {cargando && !t && <p className="text-[13px] text-muted">Calculando el tablero…</p>}
       {t && t.tarjetas.length > 0 && (

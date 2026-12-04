@@ -27,7 +27,7 @@ export default function FichaTecnica() {
     <div className="space-y-5">
       <div className="print:hidden space-y-5">
         <PageHeader description="La ficha técnica de la versión, lista para imprimir o guardar en PDF: ingredientes de mayor a menor, aditivos con su código SIN, alérgenos, vida útil, conservación y registro sanitario."
-          actions={<Button variant="primary" icon={Printer} disabled={!f} onClick={() => window.print()}>Imprimir o PDF</Button>} />
+          actions={<Button variant="primary" icon={Printer} disabled={!f} onClick={() => window.print()}>Imprimir / PDF</Button>} />
         <SelectorVersion id={sel.id} lista={sel.lista} onChange={sel.elegir} version={v.datos} />
         {v.datos && <NavVersion v={v.datos} actual="rec-10" costos={can("rec.cost.view")} />}
       </div>

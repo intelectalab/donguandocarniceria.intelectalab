@@ -105,3 +105,29 @@ export async function apiDescargar(path: string, respaldo = "exportacion.xlsx"):
   enlace.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/**
+ * Abre un PDF protegido de la API en una nueva pestaña del navegador (para verlo o imprimirlo);
+ * si el navegador bloquea la pestaña emergente, lo descarga automáticamente.
+ */
+export async function apiVerPdf(path: string, respaldo = "reporte.pdf"): Promise<void> {
+  const token = getToken();
+  const res = await fetch(`/api${path}`, {
+    headers: { Accept: "application/pdf, application/json", "X-Tenant-Host": window.location.host, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new ApiError(data.message ?? "No se pudo generar el PDF.", res.status, data.code, data.errors);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const w = window.open(url, "_blank", "noopener,noreferrer");
+  if (!w) {
+    const enlace = document.createElement("a");
+    enlace.href = url;
+    enlace.download = respaldo;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

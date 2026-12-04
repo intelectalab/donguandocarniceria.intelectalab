@@ -66,13 +66,13 @@ export default function Onb14UsuariosPage() {
     try {
       await api("/v1/onb/usuarios", {
         method: "POST",
-        body: JSON.stringify({
+        body: {
           name,
           email,
           role,
           brands: selBrands,
           sites: selSites,
-        }),
+        },
       });
       toast.ok(`Invitación enviada a ${email}.`);
       setName("");
@@ -91,7 +91,7 @@ export default function Onb14UsuariosPage() {
     try {
       await api(`/v1/onb/usuarios/${id}/aceptar`, {
         method: "POST",
-        body: JSON.stringify({ with_mfa: true }),
+        body: { with_mfa: true },
       });
       toast.ok("Invitación aceptada con segundo factor.");
       cargar();

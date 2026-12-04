@@ -367,7 +367,7 @@ final class Asistente
                 RuleError::fail('RN-ONB-05', 'No se puede salir a producción con pasos pendientes: '.implode(', ', $nombres).'.');
             }
             if (! $run->first_accepted_document_at) {
-                RuleError::fail('RN-ONB-05', 'Para salir a producción se necesita el primer comprobante real aceptado por SUNAT (ONB-15).');
+                RuleError::fail('RN-ONB-05', 'Para salir a producción se necesita el primer comprobante real aceptado por SUNAT.');
             }
         } elseif (empty($opts['system'])) {
             if ($falta = self::evidenciaFaltante($run, $code)) {
@@ -401,17 +401,17 @@ final class Asistente
     private static function evidenciaFaltante(object $run, string $code): ?string
     {
         return match ($code) {
-            'COMPANY' => DB::table('companies')->where('id', $run->company_id)->whereNotNull('fiscal_address')->where('fiscal_address', '<>', '')->exists() ? null : 'falta el domicilio fiscal (ONB-03)',
-            'BRANDS' => DB::table('brands')->where('status', 'ACTIVE')->exists() ? null : 'registra al menos una marca (ONB-04)',
-            'ESTABLISHMENTS' => DB::table('establishments')->exists() ? null : 'registra al menos un local (ONB-05)',
-            'WAREHOUSES' => DB::table('warehouses')->exists() ? null : 'registra al menos un almacén (ONB-05)',
-            'SERIES' => DB::table('document_series')->where('doc_type', 'RECEIPT')->exists() && DB::table('document_series')->where('doc_type', 'INVOICE')->exists() ? null : 'faltan las series de factura y boleta (ONB-06)',
-            'EINVOICE' => (json_decode((string) DB::table('companies')->where('id', $run->company_id)->value('einvoice_test'), true)['result'] ?? null) === 'ACCEPTED' ? null : 'falta el comprobante de prueba aceptado por el OSE (ONB-06)',
-            'PAYMENT_METHODS' => DB::table('payment_methods')->where('status', 'ACTIVE')->exists() && DB::table('cash_accounts')->exists() ? null : 'activa un medio de pago y una caja (ONB-07)',
-            'WHATSAPP' => DB::table('messaging_channels')->where('kind', 'WHATSAPP')->exists() ? null : 'conecta al menos un número (ONB-08)',
-            'DELIVERY_ZONES' => DB::table('delivery_zones')->exists() ? null : 'registra al menos una zona (ONB-09)',
-            'TEMPLATE' => DB::table('template_applications')->exists() ? null : 'aplica la plantilla a una marca (ONB-10)',
-            'USERS' => DB::table('users')->where('role', '<>', 'ADMIN_SISTEMA')->exists() ? null : 'invita al menos a un usuario (ONB-14)',
+            'COMPANY' => DB::table('companies')->where('id', $run->company_id)->whereNotNull('fiscal_address')->where('fiscal_address', '<>', '')->exists() ? null : 'falta el domicilio fiscal',
+            'BRANDS' => DB::table('brands')->where('status', 'ACTIVE')->exists() ? null : 'registra al menos una marca',
+            'ESTABLISHMENTS' => DB::table('establishments')->exists() ? null : 'registra al menos un local',
+            'WAREHOUSES' => DB::table('warehouses')->exists() ? null : 'registra al menos un almacén',
+            'SERIES' => DB::table('document_series')->where('doc_type', 'RECEIPT')->exists() && DB::table('document_series')->where('doc_type', 'INVOICE')->exists() ? null : 'faltan las series de factura y boleta',
+            'EINVOICE' => (json_decode((string) DB::table('companies')->where('id', $run->company_id)->value('einvoice_test'), true)['result'] ?? null) === 'ACCEPTED' ? null : 'falta el comprobante de prueba aceptado por el OSE',
+            'PAYMENT_METHODS' => DB::table('payment_methods')->where('status', 'ACTIVE')->exists() && DB::table('cash_accounts')->exists() ? null : 'activa un medio de pago y una caja',
+            'WHATSAPP' => DB::table('messaging_channels')->where('kind', 'WHATSAPP')->exists() ? null : 'conecta al menos un número de WhatsApp',
+            'DELIVERY_ZONES' => DB::table('delivery_zones')->exists() ? null : 'registra al menos una zona de reparto',
+            'TEMPLATE' => DB::table('template_applications')->exists() ? null : 'aplica la plantilla a una marca',
+            'USERS' => DB::table('users')->where('role', '<>', 'ADMIN_SISTEMA')->exists() ? null : 'invita al menos a un usuario',
             'IMPORT_PRODUCTS' => DB::table('data_imports')->where('import_type', 'PRODUCTS')->where('status', 'COMPLETED')->exists() ? null : 'ejecuta una importación de productos u omite el paso',
             'IMPORT_CUSTOMERS' => DB::table('data_imports')->where('import_type', 'CUSTOMERS')->where('status', 'COMPLETED')->exists() ? null : 'ejecuta una importación de clientes u omite el paso',
             'IMPORT_STOCK' => DB::table('data_imports')->where('import_type', 'STOCK')->where('status', 'COMPLETED')->exists() ? null : 'ejecuta una importación de stock inicial u omite el paso',
@@ -1512,7 +1512,7 @@ final class Asistente
             case 'DELIVERY_SLOT':
                 $ests = DB::table('establishments')->get();
                 if ($ests->isEmpty()) {
-                    return ['result' => 'FAILED', 'reason' => 'Sin locales: registra un local (ONB-05)'];
+                    return ['result' => 'FAILED', 'reason' => 'Sin locales: registra al menos un local'];
                 }
                 if (DB::table('order_time_slots')->where('name', $p['name'])->exists()) {
                     return ['result' => 'SKIPPED', 'reason' => 'Ya existe con el mismo código'];
@@ -1691,7 +1691,7 @@ final class Asistente
         $run = self::corridaActual();
         $eStep = DB::table('onboarding_steps')->where('run_id', $run->id)->where('step_code', 'EINVOICE')->first();
         if ($eStep && $eStep->status !== 'DONE') {
-            RuleError::fail('RN-ONB-06', 'Primero conecta el OSE y envía el comprobante de prueba (ONB-06).');
+            RuleError::fail('RN-ONB-06', 'Primero conecta el OSE y envía el comprobante de prueba.');
         }
 
         $seriesCode = ! empty($d['series'])

@@ -8,7 +8,7 @@ import { Alert, Badge, Button, Cifra, DataTable, Field, Modal, PageHeader, Selec
 import { api, apiDescargar, mensajeDe, type Pagina } from "@/lib/api";
 import { usePagina } from "@/lib/paginas";
 import { fechaHora, numero, porcentaje, soles } from "@/lib/formato";
-import { CabeceraPaso } from "@/modulos/onb/comun";
+import { CabeceraPaso, ESTADOS_IMPORTACION } from "@/modulos/onb/comun";
 
 type LoteEjecucion = {
   n: number;
@@ -127,7 +127,7 @@ function ContenidoOnb13() {
     try {
       const r = await api<DetalleImp>(`/v1/onb/importaciones/${detalle.import.id}/revertir`, {
         method: "POST",
-        body: JSON.stringify({ reason: motivoReversion }),
+        body: { reason: motivoReversion },
       });
       setDetalle(r);
       setModalRevertir(false);
@@ -154,7 +154,7 @@ function ContenidoOnb13() {
             href="/m/onb/onb-11"
             className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] font-medium hover:bg-surface-2"
           >
-            Nueva importación (ONB-11)
+            Nueva importación
           </Link>
         }
       />
@@ -173,7 +173,7 @@ function ContenidoOnb13() {
           >
             {lista.map((i) => (
               <option key={i.id} value={i.id}>
-                {fechaHora(i.created_at)} · {i.type_label} · {i.file_name} ({i.status})
+                {fechaHora(i.created_at)} · {i.type_label} · {i.file_name} ({ESTADOS_IMPORTACION[i.status]?.label ?? i.status})
               </option>
             ))}
           </Select>
@@ -182,9 +182,9 @@ function ContenidoOnb13() {
 
       {imp && !["COMPLETED", "CANCELLED", "IMPORTING"].includes(imp.status) && (
         <Alert tone="warn" title="Importación aún sin ejecutar">
-          La importación está en estado {imp.status}: revísala y ejecútala en{" "}
+          La importación está en estado {(ESTADOS_IMPORTACION[imp.status]?.label ?? imp.status).toLowerCase()}: revísala y ejecútala en{" "}
           <Link href={`/m/onb/onb-12?imp=${imp.id}`} className="font-semibold underline">
-            ONB-12 Validación
+            Validación de importación
           </Link>
           .
         </Alert>

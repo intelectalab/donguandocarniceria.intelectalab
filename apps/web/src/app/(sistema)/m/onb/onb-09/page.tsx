@@ -70,7 +70,7 @@ export default function Onb09ZonasRepartoPage() {
     try {
       await api("/v1/onb/zonas", {
         method: "POST",
-        body: JSON.stringify({
+        body: {
           code,
           name,
           establishment_id: estId,
@@ -80,7 +80,7 @@ export default function Onb09ZonasRepartoPage() {
           free_from_kg: freeKg ? Number(freeKg) : null,
           min_order_amount: Number(minOrder || 0),
           province,
-        }),
+        },
       });
       toast.ok("Zona de reparto agregada.");
       setCode("");
@@ -124,7 +124,7 @@ export default function Onb09ZonasRepartoPage() {
 
       {(datos?.establishments.length ?? 0) === 0 ? (
         <Alert tone="warn" title="Registra primero un local">
-          Las zonas se asocian al local que despacha: registra al menos un local en ONB-05.
+          Las zonas se asocian al local que despacha: registra al menos un local en el paso de Locales y almacenes.
         </Alert>
       ) : (
         <form onSubmit={agregar} className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-card">

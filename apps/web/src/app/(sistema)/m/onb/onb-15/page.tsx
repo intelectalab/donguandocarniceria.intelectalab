@@ -53,11 +53,11 @@ export default function Onb15SalidaProduccionPage() {
     try {
       const doc = await api<{ full_number: string }>("/v1/onb/salida/primer-comprobante", {
         method: "POST",
-        body: JSON.stringify({
+        body: {
           series: serieSel,
           description: desc,
           amount: Number(amount),
-        }),
+        },
       });
       toast.ok(`Comprobante ${doc.full_number} aceptado por SUNAT.`);
       cargar();
@@ -74,7 +74,7 @@ export default function Onb15SalidaProduccionPage() {
     try {
       const r = await api<EstadoSalida>("/v1/onb/salida", {
         method: "POST",
-        body: JSON.stringify({ date: goLiveDate }),
+        body: { date: goLiveDate },
       });
       setDatos(r);
       toast.ok("Alta completada: la empresa sale a producción.");

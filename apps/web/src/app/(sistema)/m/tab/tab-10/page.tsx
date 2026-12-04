@@ -4,8 +4,9 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Download, Printer } from "lucide-react";
+import { Bar, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Alert, Button, DataTable, DetailList, FiltroSelect, PageHeader, buttonClass, toast, type Column } from "@/components/ui";
-import { apiDescargar, mensajeDe } from "@/lib/api";
+import { apiDescargar, apiVerPdf, mensajeDe } from "@/lib/api";
 import { fechaHora } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
 import { rutaPantalla } from "@/lib/modulos";
@@ -20,7 +21,7 @@ type Datos = {
 };
 type Catalogo = { filas: { code: string; name: string; status: string; modulo_encendido: boolean }[] };
 
-const TONO_BARRA: Record<string, string> = { GREEN: "bg-ok", AMBER: "bg-warn", RED: "bg-bad" };
+const COLOR_BARRA: Record<string, string> = { GREEN: "var(--ok)", AMBER: "var(--warn)", RED: "var(--bad)" };
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Set", "Oct", "Nov", "Dic"];
 
 /** TAB-10 Detalle y exportación: de un valor a las filas que lo forman, con los mismos filtros (RN-TAB-02), su tendencia y sus corridas; Excel y PDF (RN-TAB-09). */
@@ -35,10 +36,11 @@ function Pantalla() {
   const [kpi, setKpi] = useState(sp.get("kpi") ?? "");
   const [mes, setMes] = useState(sp.get("mes") ?? hoyLima().slice(0, 7));
   const [bajando, setBajando] = useState(false);
+  const [abriendoPdf, setAbriendoPdf] = useState(false);
   const q = consulta({ mes }, marca, local);
   const { datos: d, error, cargando } = useDatos<Datos>(kpi ? `/v1/tab/indicadores/${kpi}/detalle?${q}` : null);
   const { datos: cat } = useDatos<Catalogo>("/v1/tab/indicadores");
-  const opciones = (cat?.filas ?? []).filter((x) => x.status === "ACTIVE" && x.modulo_encendido).map((x) => ({ value: x.code, label: `${x.code} · ${x.name}` }));
+  const opciones = (cat?.filas ?? []).filter((x) => x.status === "ACTIVE" && x.modulo_encendido).map((x) => ({ value: x.code, label: x.name }));
 
   function cambiar(k: string, m: string) {
     setKpi(k);
@@ -55,6 +57,16 @@ function Pantalla() {
       setBajando(false);
     }
   }
+  async function verPdf() {
+    setAbriendoPdf(true);
+    try {
+      await apiVerPdf(`/v1/tab/indicadores/${kpi}/pdf?${q}`, `indicador-${kpi.toLowerCase()}-${mes}.pdf`);
+    } catch (e) {
+      toast.error(mensajeDe(e));
+    } finally {
+      setAbriendoPdf(false);
+    }
+  }
 
   const x = d?.indicador;
   const det = d?.detalle;
@@ -62,7 +74,15 @@ function Pantalla() {
     key: k, header: t, cardTitle: i === 0, align: tipo === "texto" || tipo === "fecha" ? "left" : "right",
     render: (f) => conFormato(f[k], tipo),
   }));
-  const max = Math.max(1e-9, ...(d?.tendencia ?? []).map((p) => Math.abs(p.value ?? 0)), ...(d?.tendencia ?? []).map((p) => Math.abs(p.meta ?? 0)));
+  const tendData = (d?.tendencia ?? []).map((p) => ({
+    mes: MESES[Number(p.mes.slice(5, 7)) - 1] ?? p.mes,
+    nombre: capital(p.nombre),
+    value: p.value,
+    meta: p.meta,
+    semaforo: p.semaforo,
+    origen: p.source === "SNAPSHOT" ? `Congelado (corrida ${p.run_no})` : "En vivo",
+    enVivo: p.source !== "SNAPSHOT",
+  }));
   const otra = x?.drilldown && x.drilldown !== "TAB-10" && /^[A-Z]{3}-\d{2}$/.test(x.drilldown) ? rutaPantalla(x.drilldown.slice(0, 3), x.drilldown) : null;
 
   return (
@@ -71,7 +91,7 @@ function Pantalla() {
         actions={<div className="flex flex-wrap gap-2 print:hidden">
           <Button icon={ArrowLeft} onClick={() => router.back()}>Volver</Button>
           {d?.puede.exportar && <Button icon={Download} loading={bajando} onClick={exportar}>Excel</Button>}
-          {d && <Button icon={Printer} onClick={() => window.print()}>Imprimir o PDF</Button>}
+          {d && <Button icon={Printer} loading={abriendoPdf} onClick={verPdf}>Imprimir / PDF</Button>}
         </div>} />
       <div className="flex flex-wrap gap-2 print:hidden">
         <FiltroSelect etiqueta="Indicador" value={kpi} onChange={(k) => k && cambiar(k, mes)} options={opciones} vacio="Elige un indicador" ancho={320} />
@@ -85,7 +105,7 @@ function Pantalla() {
           <Seccion>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[12px] font-semibold tracking-wide text-muted uppercase">{x.code} · {capital(d.nombre_mes)} · {d.nombre_marca} · {d.nombre_local}</p>
+                <p className="text-[12px] font-semibold tracking-wide text-muted uppercase">{capital(d.nombre_mes)} · {d.nombre_marca} · {d.nombre_local}</p>
                 <h2 className="text-[18px] font-semibold text-ink">{x.name}</h2>
                 <p className="mt-1 max-w-3xl text-[13px] text-muted">{x.formula}</p>
               </div>
@@ -107,20 +127,59 @@ function Pantalla() {
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Seccion titulo="Últimos 6 meses">
-              <figure aria-label={`Tendencia de ${x.name}`}>
-                <div className="flex items-end gap-2 border-b border-line" style={{ height: 150 }}>
-                  {d.tendencia.map((p) => (
-                    <div key={p.mes} className="relative flex h-full flex-1 flex-col items-center justify-end"
-                      title={`${capital(p.nombre)}: ${valorDe(p.value, x.unit, x.decimals)}${p.meta !== null ? ` · meta ${valorDe(p.meta, x.unit, x.decimals)}` : ""} · ${p.source === "SNAPSHOT" ? `congelado, corrida ${p.run_no}` : "en vivo"}`}>
-                      <span className="mb-1 text-[11px] tabular-nums text-muted">{p.value === null ? "" : valorDe(p.value, x.unit, x.decimals)}</span>
-                      <div className={`w-full max-w-10 rounded-t-[4px] ${p.semaforo ? TONO_BARRA[p.semaforo] : "bg-primary"} ${p.source === "SNAPSHOT" ? "" : "opacity-60"}`}
-                        style={{ height: p.value === null ? 0 : Math.max(2, (Math.abs(p.value) / max) * 110) }} />
-                      {p.meta !== null && <div aria-hidden="true" className="absolute inset-x-0 border-t-2 border-dashed border-ink/40" style={{ bottom: (Math.abs(p.meta) / max) * 110 }} />}
-                    </div>))}
-                </div>
-                <div className="mt-1 flex gap-2">{d.tendencia.map((p) => <span key={p.mes} className="flex-1 text-center text-[11px] text-muted">{MESES[Number(p.mes.slice(5, 7)) - 1]}</span>)}</div>
-                <figcaption className="mt-2 text-[12px] text-muted">Color del semáforo de cada mes; la línea punteada es la meta. Más claro: en vivo, aún sin congelar.</figcaption>
-              </figure>
+              <div style={{ width: "100%", height: 220 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={tendData} margin={{ top: 10, right: 16, left: 4, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" vertical={false} />
+                    <XAxis dataKey="mes" tick={{ fontSize: 12, fill: "var(--muted)" }} axisLine={{ stroke: "var(--line)" }} tickLine={false} />
+                    <YAxis
+                      tick={{ fontSize: 11, fill: "var(--muted)" }}
+                      axisLine={false}
+                      tickLine={false}
+                      width={64}
+                      tickFormatter={(v) => valorDe(Number(v), x.unit, 0)}
+                    />
+                    <Tooltip
+                      cursor={{ fill: "var(--surface-2)" }}
+                      contentStyle={{
+                        backgroundColor: "var(--surface)",
+                        borderColor: "var(--line)",
+                        borderRadius: "10px",
+                        fontSize: "12.5px",
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                      }}
+                      labelFormatter={(_, payload) => {
+                        const row = payload?.[0]?.payload as { nombre?: string; origen?: string } | undefined;
+                        return row ? `${row.nombre} · ${row.origen}` : "";
+                      }}
+                      formatter={(value, name) => [
+                        valorDe(value === null || value === undefined ? null : Number(value), x.unit, x.decimals),
+                        name === "meta" ? "Meta" : "Valor",
+                      ]}
+                    />
+                    <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={44}>
+                      {tendData.map((p, idx) => (
+                        <Cell
+                          key={idx}
+                          fill={p.semaforo ? (COLOR_BARRA[p.semaforo] ?? "var(--primary)") : "var(--primary)"}
+                          fillOpacity={p.enVivo ? 0.65 : 1}
+                        />
+                      ))}
+                    </Bar>
+                    <Line
+                      type="monotone"
+                      dataKey="meta"
+                      stroke="var(--ink)"
+                      strokeOpacity={0.55}
+                      strokeWidth={2}
+                      strokeDasharray="5 5"
+                      dot={{ r: 3, fill: "var(--ink)" }}
+                      connectNulls
+                    />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+              <p className="mt-2 text-[12px] text-muted">Color del semáforo de cada mes; la línea punteada es la meta. Más claro: en vivo, aún sin congelar.</p>
             </Seccion>
             <Seccion titulo="Corridas de este mes">
               {d.corridas.length === 0 ? <p className="text-[13px] text-muted">Este mes aún no se congeló: el valor es en vivo.</p> : (
@@ -146,7 +205,7 @@ function Pantalla() {
             </Seccion>
           ) : (
             <Alert tone="info" title="Este indicador no tiene detalle propio aquí">
-              {otra ? <>Su detalle está en su módulo: <Link className={buttonClass("secondary", "sm", "ml-1")} href={otra}>Abrir {x.drilldown}</Link></> : "Se ve en la pantalla de su módulo."}
+              {otra ? <>Su detalle está en su módulo: <Link className={buttonClass("secondary", "sm", "ml-1")} href={otra}>Ir al módulo</Link></> : "Se ve en la pantalla de su módulo."}
             </Alert>
           )}
         </>

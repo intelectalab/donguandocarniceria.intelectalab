@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Alert, Badge, FiltroSelect, type Tone } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, kg, numero, porcentaje, soles } from "@/lib/formato";
@@ -113,43 +114,68 @@ const BORDE: Record<string, string> = { GREEN: "border-l-ok", AMBER: "border-l-w
 export function Tarjeta({ x, mes }: { x: Indicador; mes: string }) {
   const sinValor = x.value === null;
   return (
-    <Link href={rutaDetalle(x.code, mes)} title={`${x.code} · ${x.formula}`}
-      className={`group block min-w-0 rounded-xl border border-line bg-surface px-4 py-3 shadow-card transition-colors hover:border-primary break-inside-avoid ${x.semaforo ? `border-l-[3px] ${BORDE[x.semaforo]}` : ""}`}>
-      <div className="flex items-start justify-between gap-2">
-        <p className="line-clamp-2 text-[12px] font-semibold tracking-wide text-muted uppercase">{x.name}</p>
-        {x.semaforo && <span className="shrink-0"><Semaforo luz={x.semaforo} /></span>}
+    <Link href={rutaDetalle(x.code, mes)} title={x.formula}
+      className={`group flex h-full min-w-0 flex-col justify-between rounded-xl border border-line bg-surface px-4 py-3 shadow-card transition-colors hover:border-primary break-inside-avoid ${x.semaforo ? `border-l-[3px] ${BORDE[x.semaforo]}` : ""}`}>
+      <div>
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-[12px] font-semibold tracking-wide text-muted uppercase">{x.name}</p>
+          {x.semaforo && <span className="shrink-0"><Semaforo luz={x.semaforo} /></span>}
+        </div>
+        <p className={`mt-1 font-display text-[20px] leading-tight font-bold tabular-nums sm:text-[24px] ${sinValor ? "text-muted" : "text-ink"}`}>
+          {sinValor ? (x.nocalc ? "Sin cálculo" : "—") : valorDe(x.value, x.unit, x.decimals)}
+        </p>
+        <p className="mt-1 flex flex-wrap gap-x-3 text-[12px] text-muted">
+          <span>Meta {x.meta !== null ? valorDe(x.meta, x.unit, x.decimals) : "—"}</span>
+          <span>vs. mes anterior <Cambio x={x} /></span>
+        </p>
       </div>
-      <p className={`font-display text-[20px] leading-tight font-bold tabular-nums sm:text-[24px] ${sinValor ? "text-muted" : "text-ink"}`}>
-        {sinValor ? (x.nocalc ? "Sin cálculo" : "—") : valorDe(x.value, x.unit, x.decimals)}
-      </p>
-      <p className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-muted">
-        <span>Meta {x.meta !== null ? valorDe(x.meta, x.unit, x.decimals) : "—"}</span>
-        <span>vs. mes anterior <Cambio x={x} /></span>
-      </p>
-      <p className="mt-1 text-[11px] text-muted group-hover:text-primary">{x.code} · ver detalle</p>
+      <p className="mt-2 text-[11.5px] font-medium text-muted group-hover:text-primary">Ver detalle →</p>
     </Link>
   );
 }
 
 type FilaBarra = { label: string; value: number };
 
-/** Barras horizontales de una sola serie, ordenadas; el valor va escrito al lado y en el cursor. */
+/** Barras horizontales interactivas con Recharts (tooltip formateado, animación y ejes). */
 export function Barras({ filas, formato }: { filas: FilaBarra[]; formato: string }) {
-  const max = Math.max(...filas.map((f) => Math.abs(Number(f.value ?? 0))), 0);
   if (!filas.length) return <p className="text-[13px] text-muted">Sin datos en el mes.</p>;
+  const data = filas.map((f) => ({ label: f.label, value: Number(f.value ?? 0) }));
+  const alto = Math.max(180, Math.min(340, data.length * 38 + 36));
   return (
-    <ul className="space-y-2">
-      {filas.map((f, i) => (
-        <li key={`${f.label}-${i}`} title={`${f.label}: ${conFormato(f.value, formato)}`}
-          className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_auto] items-center gap-2 text-[13px] sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_auto]">
-          <span className="truncate">{f.label}</span>
-          <span className="h-2.5 overflow-hidden rounded-full bg-surface-2">
-            <span className="block h-full rounded-full bg-primary" style={{ width: `${max ? (Math.abs(Number(f.value ?? 0)) / max) * 100 : 0}%` }} />
-          </span>
-          <span className="tabular-nums text-muted">{conFormato(f.value, formato)}</span>
-        </li>
-      ))}
-    </ul>
+    <div style={{ width: "100%", height: alto }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} layout="vertical" margin={{ top: 4, right: 20, left: 8, bottom: 4 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" horizontal={false} />
+          <XAxis
+            type="number"
+            tick={{ fontSize: 11, fill: "var(--muted)" }}
+            axisLine={{ stroke: "var(--line)" }}
+            tickLine={false}
+            tickFormatter={(v) => conFormato(Number(v), formato)}
+          />
+          <YAxis
+            type="category"
+            dataKey="label"
+            width={110}
+            tick={{ fontSize: 12, fill: "var(--ink)" }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <Tooltip
+            cursor={{ fill: "var(--surface-2)" }}
+            contentStyle={{
+              backgroundColor: "var(--surface)",
+              borderColor: "var(--line)",
+              borderRadius: "10px",
+              fontSize: "12.5px",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+            }}
+            formatter={(value) => [conFormato(Number(value ?? 0), formato), "Valor"]}
+          />
+          <Bar dataKey="value" fill="var(--primary)" radius={[0, 6, 6, 0]} maxBarSize={26} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 
@@ -164,30 +190,42 @@ export function conFormato(v: number | string | null | undefined, formato?: stri
   return typeof v === "number" ? numero(v) : String(v);
 }
 
-const SERIES = ["bg-primary", "bg-warn", "bg-ok", "bg-muted"];
+const COLORES_SERIE = ["var(--primary)", "var(--warn)", "var(--ok)", "var(--muted)"];
 
-/** Pedidos por franja y estado: barras apiladas con leyenda (máximo 4 series). */
+/** Pedidos por franja y estado: barras apiladas interactivas con Recharts. */
 export function Apiladas({ etiquetas, series }: { etiquetas: string[]; series: { name: string; values: number[] }[] }) {
-  const alto = 140;
-  const totales = etiquetas.map((_, i) => series.reduce((n, s) => n + (s.values[i] ?? 0), 0));
-  const max = Math.max(1, ...totales);
   if (!etiquetas.length) return <p className="text-[13px] text-muted">Sin pedidos hoy.</p>;
+  const data = etiquetas.map((e, i) => {
+    const fila: Record<string, string | number> = { etiqueta: e.slice(0, 5), completo: e };
+    series.forEach((s) => {
+      fila[s.name] = s.values[i] ?? 0;
+    });
+    return fila;
+  });
   return (
-    <figure className="grid gap-2">
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
-        {series.map((s, k) => <li key={s.name} className="flex items-center gap-1.5"><span aria-hidden="true" className={`size-2.5 rounded-sm ${SERIES[k % 4]}`} />{s.name}</li>)}
-      </ul>
-      <div className="flex items-end gap-1.5 border-b border-line" style={{ height: alto }}>
-        {etiquetas.map((e, i) => (
-          <div key={e} className="flex h-full flex-1 flex-col-reverse items-center" title={[e, ...series.map((s) => `${s.name}: ${s.values[i] ?? 0}`)].join(" · ")}>
-            {series.map((s, k) => ((s.values[i] ?? 0) > 0 ? (
-              <div key={s.name} className={`w-full max-w-8 ${SERIES[k % 4]}`} style={{ height: Math.max(2, ((s.values[i] ?? 0) / max) * (alto - 8)), marginTop: 2 }} />
-            ) : null))}
-          </div>
-        ))}
-      </div>
-      <div className="flex gap-1.5">{etiquetas.map((e) => <span key={e} className="flex-1 truncate text-center text-[10.5px] text-muted tabular-nums">{e.slice(0, 5)}</span>)}</div>
-    </figure>
+    <div style={{ width: "100%", height: 220 }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" vertical={false} />
+          <XAxis dataKey="etiqueta" tick={{ fontSize: 11, fill: "var(--muted)" }} axisLine={{ stroke: "var(--line)" }} tickLine={false} />
+          <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--muted)" }} axisLine={false} tickLine={false} width={32} />
+          <Tooltip
+            cursor={{ fill: "var(--surface-2)" }}
+            contentStyle={{
+              backgroundColor: "var(--surface)",
+              borderColor: "var(--line)",
+              borderRadius: "10px",
+              fontSize: "12.5px",
+            }}
+            labelFormatter={(_, payload) => String(payload?.[0]?.payload?.completo ?? "")}
+          />
+          <Legend wrapperStyle={{ fontSize: "12px" }} />
+          {series.map((s, k) => (
+            <Bar key={s.name} dataKey={s.name} stackId="a" fill={COLORES_SERIE[k % COLORES_SERIE.length]} radius={k === series.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]} maxBarSize={36} />
+          ))}
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 

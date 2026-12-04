@@ -7,7 +7,7 @@ import { Download, Play, RefreshCw, Trash2 } from "lucide-react";
 import { Alert, Badge, Button, Checkbox, Cifra, DataTable, DetailList, FiltroSelect, PageHeader, Select, toast } from "@/components/ui";
 import { api, apiDescargar, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora, numero, porcentaje } from "@/lib/formato";
-import { CabeceraPaso, EstadoImportacionBadge } from "@/modulos/onb/comun";
+import { CabeceraPaso, ESTADOS_IMPORTACION, EstadoImportacionBadge } from "@/modulos/onb/comun";
 
 type ResumenImp = {
   id: string;
@@ -138,7 +138,7 @@ function ContenidoOnb12() {
     try {
       const r = await api<DetalleImp>(`/v1/onb/importaciones/${detalle.import.id}/ejecutar`, {
         method: "POST",
-        body: JSON.stringify({ allow_partial: aceptarParcial }),
+        body: { allow_partial: aceptarParcial },
       });
       toast.ok(`Importación terminada: ${r.import.imported_rows} filas importadas.`);
       router.push(`/m/onb/onb-13?imp=${r.import.id}`);
@@ -161,7 +161,7 @@ function ContenidoOnb12() {
             href="/m/onb/onb-11"
             className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] font-medium hover:bg-surface-2"
           >
-            Nueva importación (ONB-11)
+            Nueva importación
           </Link>
         }
       />
@@ -180,7 +180,7 @@ function ContenidoOnb12() {
           >
             {lista.map((i) => (
               <option key={i.id} value={i.id}>
-                {fechaHora(i.created_at)} · {i.type_label} · {i.file_name} ({i.status})
+                {fechaHora(i.created_at)} · {i.type_label} · {i.file_name} ({ESTADOS_IMPORTACION[i.status]?.label ?? i.status})
               </option>
             ))}
           </Select>
@@ -189,7 +189,7 @@ function ContenidoOnb12() {
 
       {!imp && !cargando && (
         <Alert tone="info" title="No hay importaciones">
-          Sube primero un archivo CSV en <Link href="/m/onb/onb-11" className="underline">ONB-11</Link>.
+          Sube primero un archivo CSV en <Link href="/m/onb/onb-11" className="underline">Importar datos</Link>.
         </Alert>
       )}
 

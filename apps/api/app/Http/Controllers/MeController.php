@@ -79,4 +79,67 @@ class MeController extends Controller
             'suscripcion' => Suscripcion::paraMe(),
         ]);
     }
+
+    /** KPIs operativos del Inicio (respetando el alcance de marcas y locales del usuario). */
+    public function inicio(Request $request)
+    {
+        $user = $request->user();
+        $access = Access::for($user);
+        $hoy = now('America/Lima')->toDateString();
+        $inicioMes = now('America/Lima')->startOfMonth()->toDateString();
+        $finMes = now('America/Lima')->endOfMonth()->toDateString();
+
+        $pedidosBase = fn () => DB::table('sales_orders')
+            ->when($access['brands'], fn ($q) => $q->whereIn('brand_id', $access['brands']))
+            ->when($access['establishments'], fn ($q) => $q->whereIn('establishment_id', $access['establishments']));
+
+        $hoyFilas = $pedidosBase()
+            ->where('status', '<>', 'CANCELLED')
+            ->where(fn ($q) => $q->where('delivery_date', $hoy)->orWhere(fn ($x) => $x->whereNull('delivery_date')->whereDate('created_at', $hoy)))
+            ->selectRaw("count(*) as total,
+                count(*) filter (where status in ('CONFIRMED','IN_PREPARATION','WEIGHED','READY')) as por_preparar,
+                count(*) filter (where status = 'IN_ROUTE') as en_ruta")
+            ->first();
+
+        $borradores = (int) $pedidosBase()->where('status', 'DRAFT')->count();
+
+        $mesFilas = $pedidosBase()
+            ->whereIn('status', ['DELIVERED', 'CLOSED'])
+            ->whereBetween(DB::raw('coalesce(delivery_date, created_at::date)'), [$inicioMes, $finMes])
+            ->selectRaw('count(*) as cantidad, coalesce(sum(coalesce(final_total, estimated_total, 0)), 0) as total')
+            ->first();
+
+        $mesCant = (int) ($mesFilas->cantidad ?? 0);
+        $mesTotal = round((float) ($mesFilas->total ?? 0), 2);
+        $ticket = $mesCant > 0 ? round($mesTotal / $mesCant, 2) : 0.0;
+
+        $notifNoLeidas = (int) DB::table('notifications')
+            ->whereNull('read_at')
+            ->where(fn ($q) => $q->where('user_id', $user->id)->orWhere(fn ($x) => $x->whereNull('user_id')->whereIn('role', $access['roles'])))
+            ->count();
+
+        $lotesAlerta = (int) DB::table('lots')
+            ->whereIn('qc_status', ['QUARANTINE', 'BLOCKED'])
+            ->count();
+
+        $cobrosVencidos = (int) DB::table('sales_documents')
+            ->where('status', 'ISSUED')
+            ->where('balance', '>', 0)
+            ->whereNotNull('due_date')
+            ->where('due_date', '<', $hoy)
+            ->when($access['brands'], fn ($q) => $q->whereIn('brand_id', $access['brands']))
+            ->when($access['establishments'], fn ($q) => $q->whereIn('establishment_id', $access['establishments']))
+            ->count();
+
+        return response()->json([
+            'pedidos_hoy' => (int) ($hoyFilas->total ?? 0),
+            'por_preparar' => (int) ($hoyFilas->por_preparar ?? 0),
+            'en_ruta' => (int) ($hoyFilas->en_ruta ?? 0),
+            'borradores' => $borradores,
+            'ventas_mes_total' => $mesTotal,
+            'ventas_mes_pedidos' => $mesCant,
+            'ticket_promedio' => $ticket,
+            'alertas' => $notifNoLeidas + $lotesAlerta + $cobrosVencidos,
+        ]);
+    }
 }

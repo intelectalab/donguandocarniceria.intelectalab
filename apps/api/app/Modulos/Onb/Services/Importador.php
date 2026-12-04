@@ -7,10 +7,13 @@ use App\Modulos\Alm\Services\InventarioService;
 use App\Modulos\Plt\Services\Ruc;
 use App\Support\Access;
 use App\Support\Events;
+use App\Support\Importar;
 use App\Support\Params;
 use App\Support\RuleError;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * ONB · Importadores de datos e inventario inicial (ONB-11, ONB-12 y ONB-13; RN-ONB-08 a 16; CA-ONB-04 a 06).
@@ -372,6 +375,146 @@ final class Importador
         ]);
     }
 
+    /**
+     * Definición de columnas para la plantilla Excel y lectura de archivos (.xlsx, .xls, .csv) con App\Support\Importar.
+     * Incluye listas desplegables (opciones fijas y catálogos vigentes de la empresa) y columnas de fecha.
+     */
+    public static function columnasExcel(string $type): array
+    {
+        $d = self::DEFINICIONES[$type] ?? RuleError::fail('RN-ONB-08', 'Tipo de importación no válido.');
+
+        $listas = match ($type) {
+            'PRODUCTS' => [
+                'categoria' => DB::table('product_categories')->orderBy('code')->pluck('code')->all(),
+                'modo_venta' => ['UNIDAD', 'KG', 'PESO_VARIABLE'],
+                'requiere_lote' => ['SI', 'NO'],
+                'conservacion' => ['REFRIGERADO', 'CONGELADO', 'AMBIENTE'],
+            ],
+            'CUSTOMERS' => [
+                'tipo_doc' => ['DNI', 'RUC', 'CE', 'NINGUNO'],
+                'consentimiento' => ['SI', 'NO'],
+            ],
+            'SUPPLIERS' => [
+                'tipo_doc' => ['RUC', 'DNI'],
+                'tipo' => ['PRODUCTOR', 'INSUMOS', 'EMPAQUES', 'SERVICIOS', 'DELIVERY', 'OTRO'],
+            ],
+            'PRICES' => [
+                'lista' => DB::table('price_lists')->orderBy('code')->pluck('code')->all(),
+                'base' => ['UNIDAD', 'KG'],
+            ],
+            'STOCK' => [
+                'almacen' => DB::table('warehouses')->where('status', 'ACTIVE')->orderBy('code')->pluck('code')->all(),
+            ],
+            'CUSTOMER_BALANCES', 'SUPPLIER_BALANCES' => [
+                'tipo' => ['FACTURA', 'BOLETA', 'NC', 'ND', 'OTRO'],
+            ],
+            default => [],
+        };
+
+        $fechas = ['vigente_desde', 'vencimiento', 'emision'];
+
+        $cols = [];
+        foreach ($d['fields'] as [$clave, $label, $req]) {
+            $titulo = preg_replace('/\s*\([^)]*\)\s*$/', '', $label) ?: $label;
+            $col = [
+                'clave' => $clave,
+                'titulo' => $req ? "{$titulo} *" : $titulo,
+                'ancho' => max(16, min(34, mb_strlen($titulo) + 6)),
+                'otros' => [$label, $titulo],
+            ];
+            if (! empty($listas[$clave])) {
+                $col['lista'] = array_values(array_unique(array_map('strval', $listas[$clave])));
+            }
+            if (in_array($clave, $fechas, true)) {
+                $col['fecha'] = true;
+            }
+            $cols[] = $col;
+        }
+
+        return $cols;
+    }
+
+    /** Descarga la plantilla .xlsx con los colores de la empresa, instrucciones, ejemplo y listas desplegables. */
+    public static function plantillaExcel(string $type): StreamedResponse
+    {
+        $type = strtoupper($type);
+        $d = self::DEFINICIONES[$type] ?? RuleError::fail('RN-ONB-08', 'Tipo de importación no válido.');
+        $cols = self::columnasExcel($type);
+        $max = (int) (Params::get('onb_import_max_rows') ?? 20000);
+
+        $notasPorTipo = [
+            'PRODUCTS' => [
+                'Llena una fila por cada presentación vendible debajo de los títulos (puedes borrar o reemplazar la fila de ejemplo).',
+                'Código del producto agrupa un mismo producto (ej. CUY-ENT); SKU es el código único de cada presentación (ej. CUY-ENT-09 o CUY-ENT-500G).',
+                'Las columnas con * son obligatorias. Usa las listas desplegables en Categoría, Modo de venta, Requiere lote y Conservación.',
+                "Puedes subir este mismo Excel (.xlsx) o guardarlo como CSV. Máximo {$max} filas por archivo.",
+            ],
+            'CUSTOMERS' => [
+                'Llena una fila por cliente debajo de los títulos (puedes borrar o reemplazar la fila de ejemplo).',
+                'Nombre, celular (9 dígitos), dirección y referencia son obligatorios. Latitud, longitud y confianza son opcionales (déjalos vacíos si no los tienes).',
+                'Usa las listas desplegables en Tipo de documento y Acepta publicidad. Los ceros a la izquierda en DNI/RUC se conservan.',
+                "Puedes subir este mismo Excel (.xlsx) o guardarlo como CSV. Máximo {$max} filas por archivo.",
+            ],
+            'SUPPLIERS' => [
+                'Llena una fila por proveedor debajo de los títulos (puedes borrar o reemplazar la fila de ejemplo).',
+                'Tipo de documento, número (RUC de 11 dígitos o DNI de 8) y razón social son obligatorios. Plazo de pago va en días (ej. 15).',
+                'Usa las listas desplegables en Tipo de documento y Tipo de proveedor (PRODUCTOR, INSUMOS, EMPAQUES, SERVICIOS, DELIVERY, OTRO).',
+                "Puedes subir este mismo Excel (.xlsx) o guardarlo como CSV. Máximo {$max} filas por archivo.",
+            ],
+            'PRICES' => [
+                'Llena una fila por producto y tarifa debajo de los títulos (puedes borrar o reemplazar la fila de ejemplo).',
+                'Lista de precios es la tarifa (ej. Público, Mayorista, Web): elige una del desplegable o déjala vacía para usar la lista principal. Si necesitas crear nuevas listas, hazlo primero en Catálogo › Listas de precio.',
+                'SKU, Precio con IGV y Base (UNIDAD o KG) son obligatorios. El SKU debe existir previamente en tu catálogo de productos.',
+                "Puedes subir este mismo Excel (.xlsx) o guardarlo como CSV. Máximo {$max} filas por archivo.",
+            ],
+            'STOCK' => [
+                'Llena una fila por producto y lote con el stock físico al día de corte (puedes borrar o reemplazar la fila de ejemplo).',
+                'Almacén es opcional: elige uno del desplegable o déjalo vacío para usar el almacén por defecto que elijas al subir el archivo.',
+                'SKU, Cantidad y Costo unitario son obligatorios. Si el producto maneja lotes, llena también Lote y Vencimiento (dd/mm/aaaa).',
+                "El stock inicial entra en cuarentena hasta que almacén lo libere. Máximo {$max} filas por archivo.",
+            ],
+            'CUSTOMER_BALANCES' => [
+                'Llena una fila por cada comprobante que un cliente todavía te debe al día de corte (puedes borrar el ejemplo).',
+                'El cliente debe existir previamente (por DNI o RUC). Importe es el total del comprobante y Saldo es lo que aún falta cobrar.',
+                'Usa la lista desplegable en Tipo (FACTURA, BOLETA, NC, ND, OTRO). Fechas en formato dd/mm/aaaa.',
+                "Puedes subir este mismo Excel (.xlsx) o guardarlo como CSV. Máximo {$max} filas por archivo.",
+            ],
+            'SUPPLIER_BALANCES' => [
+                'Llena una fila por cada factura o boleta que todavía debes a un proveedor al día de corte (puedes borrar el ejemplo).',
+                'El proveedor debe existir previamente (por RUC). Importe es el total del documento y Saldo es lo que aún falta pagar.',
+                'Usa la lista desplegable en Tipo (FACTURA, BOLETA, NC, ND, OTRO). Fechas en formato dd/mm/aaaa.',
+                "Puedes subir este mismo Excel (.xlsx) o guardarlo como CSV. Máximo {$max} filas por archivo.",
+            ],
+        ];
+
+        $notas = $notasPorTipo[$type] ?? [
+            'Llena una fila por registro desde la fila de abajo de los títulos. Puedes borrar o reemplazar la fila de ejemplo.',
+            'Las columnas marcadas con * son obligatorias. Usa las listas desplegables donde estén disponibles.',
+            "Puedes subir este mismo archivo Excel (.xlsx) o guardarlo como CSV. Máximo {$max} filas por archivo.",
+        ];
+
+        return Importar::plantilla(
+            'plantilla-'.strtolower($type),
+            'Importar '.$d['label'],
+            $cols,
+            [$d['example']],
+            $notas
+        );
+    }
+
+    /** Lee un archivo .xlsx, .xls o .csv y lo convierte a texto «;» listo para mapear y validar. */
+    public static function leerArchivoExcel(string $type, UploadedFile $archivo): array
+    {
+        $type = strtoupper($type);
+        $max = (int) (Params::get('onb_import_max_rows') ?? 20000);
+        $texto = Importar::aTexto($archivo, self::columnasExcel($type), $max);
+
+        return [
+            'texto' => $texto,
+            'file_name' => $archivo->getClientOriginalName(),
+        ];
+    }
+
     /** Genera un CSV de ejemplo determinista para pruebas y demostración (CA-ONB-04, CA-ONB-05, CA-ONB-06). */
     public static function ejemploCsv(string $type, array $o = []): string
     {
@@ -389,7 +532,7 @@ final class Importador
         if ($type === 'PRODUCTS') {
             $cats = DB::table('product_categories')->orderBy('code')->pluck('code')->all();
             if (empty($cats)) {
-                RuleError::fail('RN-ONB-08', 'No hay categorías: aplica la plantilla del rubro (ONB-10) antes de importar productos.');
+                RuleError::fail('RN-ONB-08', 'No hay categorías: aplica primero la plantilla por rubro antes de importar productos.');
             }
             $n = (int) ($o['n'] ?? 120);
             $nb = (int) ($o['errors'] ?? 3);
@@ -475,7 +618,7 @@ final class Importador
                 ? (array) $o['warehouses']
                 : DB::table('warehouses')->where('allows_sale', true)->where('status', 'ACTIVE')->orderBy('code')->limit(2)->pluck('code')->all();
             if (empty($whs)) {
-                RuleError::fail('RN-ONB-08', 'No hay almacenes de venta (ONB-05).');
+                RuleError::fail('RN-ONB-08', 'No hay almacenes de venta registrados.');
             }
             $n = (int) ($o['lots'] ?? 230);
             $cut = (string) ($o['cutover'] ?? '2026-10-31');

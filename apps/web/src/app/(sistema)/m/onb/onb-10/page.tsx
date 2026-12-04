@@ -86,14 +86,14 @@ export default function Onb10PlantillaRubroPage() {
 
   async function aplicar() {
     if (!brandId) {
-      toast.error("Registra primero una marca (ONB-04).");
+      toast.error("Registra primero una marca.");
       return;
     }
     setAplicando(true);
     try {
       const app = await api<Aplicacion>("/v1/onb/plantillas/aplicar", {
         method: "POST",
-        body: JSON.stringify({ template_code: tplCode, brand_id: brandId }),
+        body: { template_code: tplCode, brand_id: brandId },
       });
       toast.ok(`Plantilla aplicada: ${app.items_created} creados, ${app.items_skipped} omitidos, ${app.items_failed} fallidos.`);
       cargar(tplCode);

@@ -1,8 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Circle, Clock } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Building2, CheckCircle2, Circle, Clock } from "lucide-react";
 import { Alert, Badge } from "@/components/ui";
+import { api } from "@/lib/api";
+import { porcentaje } from "@/lib/formato";
+
+type ResumenAlta = {
+  run: { tenant_name: string; plan_code: string; status: string };
+  progress: { pct: number; done: number; req: number };
+};
+
+const ESTADOS_ALTA: Record<string, { label: string; tone: "ok" | "info" | "neutral" }> = {
+  IN_PROGRESS: { label: "En proceso", tone: "info" },
+  COMPLETED: { label: "Completada", tone: "ok" },
+};
 
 export type PasoAlta = {
   id: string;
@@ -51,14 +64,67 @@ export function EstadoImportacionBadge({ status }: { status: string }) {
 }
 
 export function CabeceraPaso({ step, secondStep }: { step?: PasoAlta | null; secondStep?: PasoAlta | null }) {
+  const [resumen, setResumen] = useState<ResumenAlta | null>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    api<ResumenAlta>("/v1/onb/pasos")
+      .then((r) => {
+        if (vivo) setResumen(r);
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [step?.status, secondStep?.status]);
+
   const faltan = [...(step?.missing_prerequisites ?? []), ...(secondStep?.missing_prerequisites ?? [])].filter(
     (v, i, a) => a.indexOf(v) === i
   );
+  const estAlta = resumen ? (ESTADOS_ALTA[resumen.run.status] ?? { label: resumen.run.status, tone: "neutral" as const }) : null;
+  const pct = resumen ? Math.min(100, Math.max(0, Math.round(resumen.progress.pct))) : 0;
+
   return (
     <div className="space-y-3">
+      {resumen && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-surface px-4 py-3 shadow-card">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary">
+              <Building2 size={16} aria-hidden="true" />
+            </span>
+            <div>
+              <div className="text-[11.5px] font-medium text-muted">Empresa en alta</div>
+              <div className="text-[14px] font-semibold text-ink">{resumen.run.tenant_name}</div>
+            </div>
+          </div>
+
+          <div className="flex flex-1 flex-wrap items-center gap-4 sm:justify-end">
+            <div className="min-w-[180px]">
+              <div className="flex items-center justify-between gap-2 text-[12px]">
+                <span className="text-muted">
+                  Avance {resumen.progress.done} de {resumen.progress.req} obligatorios
+                </span>
+                <span className="font-semibold text-ink">{porcentaje(pct, 0)}</span>
+              </div>
+              <div className="mt-1 h-2 overflow-hidden rounded-full bg-surface-2">
+                <div
+                  className="h-full rounded-full bg-primary transition-[width]"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {estAlta && <Badge tone={estAlta.tone}>{estAlta.label}</Badge>}
+              {resumen.run.plan_code && <Badge tone="info">Plan {resumen.run.plan_code}</Badge>}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-card">
         <Link href="/m/onb/onb-02" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline">
-          <ArrowLeft size={14} /> Volver a la lista de pasos (ONB-02)
+          <ArrowLeft size={14} /> Volver a la lista de pasos
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           {step && (

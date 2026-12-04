@@ -77,7 +77,7 @@ export default function Onb02ListaPasosPage() {
     try {
       const r = await api<EstadoGeneral>(`/v1/onb/pasos/${code}/omitir`, {
         method: "POST",
-        body: JSON.stringify({ reason: "Omitido desde la lista de pasos" }),
+        body: { reason: "Omitido desde la lista de pasos" },
       });
       setDatos(r);
       toast.ok("Paso omitido.");
@@ -93,7 +93,7 @@ export default function Onb02ListaPasosPage() {
     try {
       const r = await api<EstadoGeneral>(`/v1/onb/pasos/${code}/obligatorio`, {
         method: "PUT",
-        body: JSON.stringify({ is_required }),
+        body: { is_required },
       });
       setDatos(r);
       toast.ok(is_required ? "Paso marcado como obligatorio." : "Paso marcado como opcional.");
@@ -181,12 +181,9 @@ export default function Onb02ListaPasosPage() {
             key: "name",
             header: "Paso",
             render: (r) => (
-              <div>
-                <Link href={r.url} className="font-semibold text-primary hover:underline">
-                  {r.name}
-                </Link>
-                <div className="text-[12px] text-muted">{r.screen}</div>
-              </div>
+              <Link href={r.url} className="font-semibold text-primary hover:underline">
+                {r.name}
+              </Link>
             ),
           },
           {

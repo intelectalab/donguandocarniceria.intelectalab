@@ -106,14 +106,14 @@ export default function Onb05LocalesAlmacenesPage() {
     try {
       await api("/v1/onb/locales", {
         method: "POST",
-        body: JSON.stringify({
+        body: {
           code: eCode,
           name: eName,
           sunat_code: eSunat,
           est_type: eType,
           address: eAddr,
           has_counter: eCounter,
-        }),
+        },
       });
       toast.ok("Local agregado.");
       setECode("");
@@ -133,14 +133,14 @@ export default function Onb05LocalesAlmacenesPage() {
     try {
       await api("/v1/onb/almacenes", {
         method: "POST",
-        body: JSON.stringify({
+        body: {
           establishment_id: wEst,
           code: wCode,
           name: wName,
           wh_type: wType,
           min_temp_c: wMin,
           max_temp_c: wMax,
-        }),
+        },
       });
       toast.ok("Almacén agregado.");
       setWCode("");

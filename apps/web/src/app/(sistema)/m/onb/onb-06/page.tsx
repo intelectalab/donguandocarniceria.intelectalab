@@ -87,7 +87,7 @@ export default function Onb06SeriesOsePage() {
     try {
       const r = await api<RespuestaSeries & { created: number }>("/v1/onb/series/proponer", {
         method: "POST",
-        body: JSON.stringify({ mode }),
+        body: { mode },
       });
       setDatos(r);
       toast.ok(`${r.created} serie(s) creada(s).`);
@@ -105,7 +105,7 @@ export default function Onb06SeriesOsePage() {
     try {
       const r = await api<Serie>(`/v1/onb/series/${serieEditar.series}/correlativo`, {
         method: "PUT",
-        body: JSON.stringify({ last_number: Number(ultimoNum) }),
+        body: { last_number: Number(ultimoNum) },
       });
       toast.ok(`${r.series}: el primero en GestionCarnica será ${r.series}-${String(r.next_number).padStart(8, "0")}.`);
       setSerieEditar(null);
@@ -123,7 +123,7 @@ export default function Onb06SeriesOsePage() {
     try {
       const r = await api<{ ticket: string }>("/v1/onb/ose/probar", {
         method: "POST",
-        body: JSON.stringify({ provider, user, secret }),
+        body: { provider, user, secret },
       });
       toast.ok(`Comprobante de prueba aceptado: ${r.ticket}`);
       setSecret("");

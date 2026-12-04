@@ -66,13 +66,13 @@ export default function Onb08WhatsappPage() {
     try {
       await api("/v1/onb/whatsapp", {
         method: "POST",
-        body: JSON.stringify({
+        body: {
           number,
           display_name: displayName,
           brand_id: shared ? null : brandId,
           shared,
           coexistence,
-        }),
+        },
       });
       toast.ok("Número de WhatsApp conectado.");
       setNumber("");

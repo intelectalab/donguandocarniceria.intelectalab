@@ -245,6 +245,18 @@ class AsistenteController extends Controller
         ]);
     }
 
+    public function plantillaExcel(string $type)
+    {
+        return Importador::plantillaExcel($type);
+    }
+
+    public function leerArchivo(Request $request, string $type)
+    {
+        $request->validate(['archivo' => \App\Support\Importar::REGLAS_ARCHIVO]);
+
+        return response()->json(Importador::leerArchivoExcel($type, $request->file('archivo')));
+    }
+
     public function ejemploCsv(Request $request, string $type)
     {
         return response()->json([

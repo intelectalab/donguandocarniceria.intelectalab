@@ -33,10 +33,10 @@ const SOLO = menu.screenOnly as Record<string, Record<string, string[]>>;
 
 /**
  * Pantallas de la spec que no son del menú: pasan antes de entrar al sistema y ya tienen su página
- * propia. Ingreso (/login), segundo factor al ingresar, olvidé mi contraseña (/forgot-password) y
- * nueva contraseña (/reset-password). Activar el segundo factor queda en el ingreso y en Mi cuenta.
+ * propia. Ingreso (/login), segundo factor al ingresar, olvidé mi contraseña (/forgot-password),
+ * nueva contraseña (/reset-password) y registro público de empresa (/registro).
  */
-const FUERA_DEL_MENU = new Set(["SEG-01", "SEG-02", "SEG-03", "SEG-04", "SEG-05"]);
+const FUERA_DEL_MENU = new Set(["SEG-01", "SEG-02", "SEG-03", "SEG-04", "SEG-05", "ONB-01"]);
 
 /**
  * Pantallas de la consola de Intelectalab (/consola): nunca salen en el sistema de una empresa, tenga el rol que

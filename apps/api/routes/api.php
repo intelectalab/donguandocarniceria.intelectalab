@@ -232,6 +232,7 @@ Route::prefix('v1')->middleware('tenant')->group(function () {
     Route::middleware(['auth:sanctum', 'usuario', 'soporte', 'suscripcion'])->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/me', MeController::class);
+        Route::get('/me/inicio', [MeController::class, 'inicio']);
         Route::post('/me/password', [ProfileController::class, 'password'])->middleware('throttle:10,1');
 
         Route::get('/me/notifications/summary', [NotificationController::class, 'summary']);

@@ -23,15 +23,15 @@ export function Cifra({ titulo, valor, detalle, tono, icono: Icono, destacada }:
   const t = tono ? TONO[tono] : null;
   return (
     <div style={destacada ? { background: "var(--side-bg)" } : undefined}
-      className={`relative min-w-0 overflow-hidden rounded-xl border px-4 py-3 shadow-card ${destacada
+      className={`relative h-full min-w-0 overflow-hidden rounded-xl border px-4 py-3 shadow-card ${destacada
         ? "border-transparent text-white"
         : `border-line bg-surface ${t ? `border-l-[3px] ${t.borde}` : ""}`}`}>
-      <div className="flex items-start gap-3">
+      <div className="flex h-full items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className={`text-[11.5px] font-semibold tracking-wide uppercase ${destacada ? "text-white/75" : "text-muted"}`}>{titulo}</p>
           <p className={`font-display text-[20px] leading-tight sm:text-[24px] font-bold tabular-nums ${destacada ? "text-white" : "text-ink"}`}>{valor ?? "…"}</p>
           {detalle !== undefined && (
-            <p className={`truncate text-[12px] ${destacada ? "text-white/75" : "text-muted"}`} title={detalle}>{detalle || " "}</p>
+            <p className={`mt-0.5 text-[12px] leading-snug break-words ${destacada ? "text-white/75" : "text-muted"}`}>{detalle || " "}</p>
           )}
         </div>
         {Icono && (

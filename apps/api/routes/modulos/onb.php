@@ -53,6 +53,8 @@ Route::prefix('onb')->group(function () {
     // ONB-11, ONB-12 y ONB-13 Importadores
     Route::get('/importaciones', [AsistenteController::class, 'catalogoImportador'])->middleware('throttle:120,1,onbget-importaciones');
     Route::get('/importaciones/plantilla/{type}', [AsistenteController::class, 'plantillaCsv'])->middleware('throttle:60,1,onbget-imp-plantilla');
+    Route::get('/importaciones/plantilla-excel/{type}', [AsistenteController::class, 'plantillaExcel'])->middleware('throttle:60,1,onbget-imp-plantilla-xlsx');
+    Route::post('/importaciones/archivo/{type}', [AsistenteController::class, 'leerArchivo'])->middleware([$imp, 'throttle:30,1,onbpost-imp-archivo']);
     Route::post('/importaciones/ejemplo/{type}', [AsistenteController::class, 'ejemploCsv'])->middleware('throttle:30,1,onbpost-imp-ejemplo');
     Route::post('/importaciones', [AsistenteController::class, 'crearImportacion'])->middleware([$imp, 'throttle:20,1,onbpost-importaciones']);
     Route::get('/importaciones/{id}', [AsistenteController::class, 'verImportacion'])->middleware('throttle:120,1,onbget-importacion')->whereUuid('id');
