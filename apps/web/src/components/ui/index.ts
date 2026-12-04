@@ -5,7 +5,7 @@ export { Button, IconButton, buttonClass, type ButtonVariant } from "./Button";
 export { Field, Input, Textarea, Select, Checkbox, Switch } from "./Field";
 export { Modal } from "./Modal";
 export { MapPicker, type LatLng, type MapReference } from "./MapPicker";
-export { MapView, type MapPoint } from "./MapView";
+export { MapView, type MapPoint, type MapRoute } from "./MapView";
 export { DataTable, Pagination, type Column, type SelectionProps } from "./DataTable";
 export { Cifra } from "./Cifra";
 export { FiltroSelect, FiltroFecha } from "./Filtro";

@@ -6,7 +6,7 @@ import { ArrowLeft, Send } from "lucide-react";
 import { Alert, Button, Field, Input, PageHeader, Select, StatusBadge, Tabs, Textarea, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fechaHora, soles } from "@/lib/formato";
-import { BarraCola } from "@/modulos/del/App";
+import { BarraApp, BarraCola } from "@/modulos/del/App";
 import { Foto, Grabadora } from "@/modulos/del/Captura";
 import { enviar, nuevoId } from "@/modulos/del/cola";
 import { Seccion, TarjetaRuta, Vacio, VerArchivo, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
@@ -31,13 +31,16 @@ function Pantalla() {
 function Elegir() {
   const router = useRouter();
   const { datos, error, cargando } = useDatos<{ data: RutaResumen[] }>(`/v1/del/app/rutas?fecha=${hoyLima()}`);
+  const unica = datos?.data.length === 1 ? datos.data[0] : datos?.data.filter((r) => r.status === "IN_ROUTE").length === 1 ? datos.data.find((r) => r.status === "IN_ROUTE") : null;
+  if (unica) return <DeRuta id={unica.id} />;
   return (
-    <div className="mx-auto max-w-[640px] space-y-4">
+    <div className="mx-auto max-w-[640px] space-y-4 pb-20 md:pb-6">
       <PageHeader description="Elige la ruta para escribir a la coordinación o a cobranza." />
       {error && <Alert tone="bad">{error}</Alert>}
       {cargando ? <Vacio>Cargando…</Vacio> : !datos?.data.length ? <Vacio>No tienes rutas hoy.</Vacio> : (
         <div className="space-y-3">{datos.data.map((r) => <TarjetaRuta key={r.id} r={r} onClick={() => router.push(`${R.mensajesApp}?ruta=${r.id}`)} />)}</div>
       )}
+      <BarraApp activa="mensajes" />
     </div>
   );
 }
@@ -76,7 +79,7 @@ function DeRuta({ id }: { id: string }) {
   };
   const paradas = (hoja.datos?.paradas ?? []).map((p) => ({ value: p.id, label: `${p.seq}. ${p.pedido} · ${p.cliente ?? "—"}` }));
   return (
-    <div className="mx-auto max-w-[640px] space-y-4">
+    <div className="mx-auto max-w-[640px] space-y-4 pb-20 md:pb-6">
       <Button variant="ghost" icon={ArrowLeft} onClick={() => router.push(`${R.app}?ruta=${id}`)}>Volver a la ruta</Button>
       <BarraCola onSincronizado={recargar} />
       <Seccion titulo="Nuevo mensaje">
@@ -117,6 +120,7 @@ function DeRuta({ id }: { id: string }) {
           </ul>
         )}
       </Seccion>
+      <BarraApp activa="mensajes" rutaId={id} />
     </div>
   );
 }

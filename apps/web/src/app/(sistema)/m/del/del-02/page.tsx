@@ -1,26 +1,62 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Alert, Badge, Button, Field, FiltroFecha, Input, PageHeader, Select, confirmAction, toast } from "@/components/ui";
+import { Suspense, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Alert, Badge, Button, Cifra, Field, FiltroFecha, FiltroSelect, Input, PageHeader, Select, confirmAction, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { TarjetaRuta, Vacio, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
 import { DOC_TONO, R, lista, type Opciones, type RutaResumen } from "@/modulos/del/tipos";
 
-/** DEL-02 Asignación: por ruta, modalidad, vehículo y repartidor o empresa; avisa documentos y capacidad (RN-DEL-01, RN-DEL-03). */
+/** Asignación: por ruta, modalidad, vehículo y repartidor o empresa; avisa documentos y capacidad. */
 export default function Asignacion() {
+  return <Suspense><Pantalla /></Suspense>;
+}
+
+function Pantalla() {
   const router = useRouter();
-  const [dia, setDia] = useState(hoyLima());
+  const [dia, setDia] = useState(useSearchParams().get("fecha") ?? hoyLima());
+  const [local, setLocal] = useState("");
   const op = useOpciones(dia);
-  const rutas = useDatos<{ data: RutaResumen[] }>(`/v1/del/rutas?fecha=${dia}`);
+  const rutas = useDatos<{ data: RutaResumen[] }>(`/v1/del/rutas?fecha=${dia}${local ? `&establishment_id=${local}` : ""}`);
+
+  const todas = useMemo(() => rutas.datos?.data ?? [], [rutas.datos]);
+  const sinAsignar = useMemo(() => todas.filter((r) => ["PLANNED", "LOADING"].includes(r.status) && (r.mode === "THIRD_PARTY" ? !r.carrier_supplier_id : !r.vehicle_id || !r.driver_user_id)).length, [todas]);
+  const propias = useMemo(() => todas.filter((r) => r.mode !== "THIRD_PARTY").length, [todas]);
+  const terceros = useMemo(() => todas.filter((r) => r.mode === "THIRD_PARTY").length, [todas]);
+  const alertasVehiculos = useMemo(() => (op.datos?.vehiculos ?? []).filter((v) => v.docs.length > 0), [op.datos]);
+
   return (
     <div className="space-y-5">
       <PageHeader description="Asigna cada ruta: propia o alquilada con vehículo y repartidor, o de tercero con la empresa de delivery. Un vehículo con SOAT o revisión técnica vencidos no sale." />
-      <FiltroFecha etiqueta="Fecha" value={dia} onChange={(v) => setDia(v || hoyLima())} />
+      <div className="flex flex-wrap items-end gap-3">
+        <FiltroFecha etiqueta="Fecha" value={dia} onChange={(v) => setDia(v || hoyLima())} />
+        {(op.datos?.locales.length ?? 0) > 1 && (
+          <FiltroSelect etiqueta="Local" todos="Todos" value={local} onChange={setLocal}
+            options={(op.datos?.locales ?? []).map((l) => ({ value: l.id, label: `${l.code} · ${l.name}` }))} />
+        )}
+      </div>
       {(rutas.error || op.error) && <Alert tone="bad">{rutas.error || op.error}</Alert>}
-      {rutas.cargando || !op.datos ? <Vacio>Cargando…</Vacio> : !rutas.datos?.data.length ? <Vacio>No hay rutas para esta fecha. Créalas en el Planificador.</Vacio> : (
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Cifra titulo="Rutas del día" valor={String(todas.length)} destacada />
+        <Cifra titulo="Pendientes de asignar" valor={String(sinAsignar)} tono={sinAsignar > 0 ? "warn" : "ok"} />
+        <Cifra titulo="Flota propia / alquilada" valor={String(propias)} />
+        <Cifra titulo="Por tercero" valor={String(terceros)} />
+      </div>
+
+      {alertasVehiculos.length > 0 && (
+        <Alert tone="warn" title="Documentos de vehículos por vencer o vencidos">
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {alertasVehiculos.map((v) => v.docs.map((d) => (
+              <Badge key={`${v.id}-${d.msg}`} tone={DOC_TONO(d.level)}>{v.plate}: {d.msg}</Badge>
+            )))}
+          </div>
+        </Alert>
+      )}
+
+      {rutas.cargando || !op.datos ? <Vacio>Cargando…</Vacio> : !todas.length ? <Vacio>No hay rutas para esta fecha. Créalas en el Planificador.</Vacio> : (
         <div className="grid gap-4 md:grid-cols-2">
-          {rutas.datos.data.map((r) => (
+          {todas.map((r) => (
             <TarjetaRuta key={r.id} r={r} onClick={() => router.push(`${R.hoja}?id=${r.id}`)}>
               {["PLANNED", "LOADING"].includes(r.status) && op.datos?.puede.planificar
                 ? <Formulario r={r} op={op.datos} onListo={rutas.recargar} />

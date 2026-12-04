@@ -1,44 +1,98 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
-import { Alert, Button, Cifra, Field, Input, Modal, PageHeader, Select, StatusBadge, Textarea, toast } from "@/components/ui";
+import { Alert, Button, Cifra, DataTable, Field, FiltroSelect, Input, Modal, PageHeader, Select, StatusBadge, Textarea, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, soles } from "@/lib/formato";
+import { usePaginaLocal } from "@/lib/paginas";
 import { useSesion } from "@/lib/sesion";
-import { Seccion, Vacio, hoyLima, useDatos } from "@/modulos/del/comunes";
+import { Vacio, hoyLima, useDatos } from "@/modulos/del/comunes";
 import { FACTURA, LINEA } from "@/modulos/del/tipos";
 
-type Factura = { id: string; supplier_id: string; empresa: string; invoice_number: string; issue_date: string; period_from: string; period_to: string; amount: number;
-  expected_amount: number; difference: number; status: string; shipments: number; conciliado_por: string | null; reconciled_at: string | null };
+type Factura = {
+  id: string; supplier_id: string; empresa: string; invoice_number: string; issue_date: string; period_from: string; period_to: string; amount: number;
+  expected_amount: number; difference: number; status: string; shipments: number; conciliado_por: string | null; reconciled_at: string | null;
+};
 type Linea = { id: string; external_ref: string; billed_amount: number; expected_amount: number; match_status: string; estado: string; ruta: string | null; route_date: string | null };
 
-/** DEL-10 Conciliación de terceros: factura contra envíos entregados o fallidos × tarifa vigente (RN-DEL-11). */
+/** Conciliación de terceros: factura contra envíos entregados o fallidos × tarifa vigente. */
 export default function Conciliacion() {
   const { can } = useSesion();
   const { datos, error, cargando, recargar } = useDatos<{ data: Factura[]; tolerancia: number }>("/v1/del/facturas");
   const [nueva, setNueva] = useState(false);
   const [ver, setVer] = useState<string | null>(null);
+  const [buscar, setBuscar] = useState("");
+  const [estado, setEstado] = useState("");
+
+  const todas = useMemo(() => datos?.data ?? [], [datos]);
+  const filtradas = useMemo(() => {
+    const q = buscar.trim().toLowerCase();
+    return todas.filter((f) => {
+      if (estado && f.status !== estado) return false;
+      if (!q) return true;
+      return `${f.invoice_number} ${f.empresa}`.toLowerCase().includes(q);
+    });
+  }, [todas, estado, buscar]);
+  const pag = usePaginaLocal(filtradas, `${estado}|${buscar}`, 15);
+
+  const totalFacturado = useMemo(() => todas.reduce((s, f) => s + f.amount, 0), [todas]);
+  const totalEsperado = useMemo(() => todas.reduce((s, f) => s + f.expected_amount, 0), [todas]);
+  const totalDif = totalFacturado - totalEsperado;
+  const observadas = useMemo(() => todas.filter((f) => f.status !== "RECONCILED").length, [todas]);
+
+  const cols: Column<Factura>[] = [
+    {
+      key: "factura",
+      header: "Factura / Empresa",
+      render: (f) => (
+        <div>
+          <span className="font-semibold text-ink">{f.invoice_number}</span>
+          <span className="block text-[12px] text-muted">{f.empresa}</span>
+        </div>
+      ),
+    },
+    { key: "periodo", header: "Período", render: (f) => `${fecha(f.period_from)} al ${fecha(f.period_to)}` },
+    { key: "envios", header: "Envíos", align: "right", render: (f) => String(f.shipments) },
+    { key: "facturado", header: "Facturado", align: "right", render: (f) => <span className="font-medium text-ink">{soles(f.amount)}</span> },
+    { key: "esperado", header: "Esperado", align: "right", render: (f) => soles(f.expected_amount) },
+    { key: "dif", header: "Diferencia", align: "right", render: (f) => <span className={Math.abs(f.difference) > (datos?.tolerancia ?? 2) ? "font-semibold text-warn" : "text-ok"}>{soles(f.difference)}</span> },
+    { key: "estado", header: "Estado", render: (f) => <StatusBadge status={f.status} labels={FACTURA} /> },
+  ];
+
   return (
     <div className="space-y-5">
       <PageHeader description="Registra la factura de la empresa de delivery: se compara con sus envíos del período por la tarifa vigente. Queda conciliada si la diferencia no pasa la tolerancia; si no, observada."
         actions={can("del.carrier_invoice.reconcile") && <Button variant="primary" icon={Plus} onClick={() => setNueva(true)}>Conciliar factura</Button>} />
       {error && <Alert tone="bad">{error}</Alert>}
-      <Seccion titulo="Facturas">
-        {cargando ? <Vacio>Cargando…</Vacio> : !datos?.data.length ? <Vacio>Aún no hay facturas conciliadas.</Vacio> : (
-          <ul className="divide-y divide-line">
-            {datos.data.map((f) => (
-              <li key={f.id}>
-                <button type="button" onClick={() => setVer(f.id)} className="flex w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left">
-                  <span className="min-w-0"><span className="block text-[14px] font-semibold text-ink">{f.invoice_number} · {f.empresa}</span>
-                    <span className="text-[12.5px] text-muted">{fecha(f.period_from)} al {fecha(f.period_to)} · {f.shipments} envío(s)</span></span>
-                  <span className="flex flex-col items-end gap-1 text-[13px]"><StatusBadge status={f.status} labels={FACTURA} /><span>{soles(f.amount)} · dif. {soles(f.difference)}</span></span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Seccion>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Cifra titulo="Facturas" valor={String(todas.length)} detalle={observadas > 0 ? `${observadas} observada(s)` : "Todas conciliadas"} destacada />
+        <Cifra titulo="Total facturado" valor={soles(totalFacturado)} />
+        <Cifra titulo="Total esperado" valor={soles(totalEsperado)} />
+        <Cifra titulo="Diferencia neta" valor={soles(totalDif)} tono={Math.abs(totalDif) <= (datos?.tolerancia ?? 2) ? "ok" : "warn"} detalle={`Tolerancia ${soles(datos?.tolerancia ?? 2)}`} />
+      </div>
+
+      <DataTable
+        rows={pag.filas}
+        rowKey={(f) => f.id}
+        columns={cols}
+        loading={cargando}
+        empty="Aún no hay facturas conciliadas."
+        pagination={pag.props}
+        search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar N.º de factura o empresa..." }}
+        toolbar={
+          <FiltroSelect
+            etiqueta="Estado"
+            value={estado}
+            onChange={setEstado}
+            todos="Todos"
+            options={Object.entries(FACTURA).map(([k, [label]]) => ({ value: k, label }))}
+          />
+        }
+        onRowClick={(f) => setVer(f.id)}
+      />
+
       {nueva && <Nueva tolerancia={datos?.tolerancia ?? 2} onClose={() => setNueva(false)} onListo={(id) => { setNueva(false); recargar(); setVer(id); }} />}
       {ver && <Ver id={ver} onClose={() => setVer(null)} />}
     </div>
@@ -96,6 +150,26 @@ function Nueva({ tolerancia, onClose, onListo }: { tolerancia: number; onClose: 
 
 function Ver({ id, onClose }: { id: string; onClose: () => void }) {
   const { datos } = useDatos<{ factura: Factura; lineas: Linea[] }>(`/v1/del/facturas/${id}`);
+  const [buscar, setBuscar] = useState("");
+  const [filtro, setFiltro] = useState("");
+  const lineas = useMemo(() => {
+    const q = buscar.trim().toLowerCase();
+    return (datos?.lineas ?? []).filter((l) => {
+      if (filtro && l.match_status !== filtro) return false;
+      if (!q) return true;
+      return `${l.external_ref} ${l.ruta ?? ""}`.toLowerCase().includes(q);
+    });
+  }, [datos, filtro, buscar]);
+  const pag = usePaginaLocal(lineas, `${id}|${filtro}|${buscar}`, 10);
+
+  const cols: Column<Linea>[] = [
+    { key: "ref", header: "Referencia / Pedido", render: (l) => <span className="font-medium text-ink">{l.external_ref}</span> },
+    { key: "ruta", header: "Ruta / Fecha", render: (l) => l.ruta ? `${l.ruta} · ${fecha(l.route_date)}` : <span className="text-muted">Sin envío registrado</span> },
+    { key: "facturado", header: "Facturado", align: "right", render: (l) => soles(l.billed_amount) },
+    { key: "esperado", header: "Esperado", align: "right", render: (l) => soles(l.expected_amount) },
+    { key: "estado", header: "Cruce", render: (l) => <StatusBadge status={l.match_status} labels={LINEA} /> },
+  ];
+
   return (
     <Modal open onClose={onClose} title={datos ? `Factura ${datos.factura.invoice_number}` : "Factura"} size="lg">
       {!datos ? <Vacio>Cargando…</Vacio> : (
@@ -105,14 +179,23 @@ function Ver({ id, onClose }: { id: string; onClose: () => void }) {
             <Cifra titulo="Esperado" valor={soles(datos.factura.expected_amount)} />
             <Cifra titulo="Diferencia" valor={soles(datos.factura.difference)} tono={datos.factura.status === "RECONCILED" ? "ok" : "warn"} />
           </div>
-          <ul className="divide-y divide-line">
-            {datos.lineas.map((l) => (
-              <li key={l.id} className="flex items-center justify-between gap-2 py-2 text-[13px]">
-                <span className="min-w-0"><span className="block font-medium text-ink">{l.external_ref}</span><span className="text-[12px] text-muted">{l.ruta ? `${l.ruta} · ${fecha(l.route_date)}` : "Sin envío registrado"}</span></span>
-                <span className="flex flex-col items-end gap-0.5"><StatusBadge status={l.match_status} labels={LINEA} /><span className="text-[12px]">{soles(l.billed_amount)} / esperado {soles(l.expected_amount)}</span></span>
-              </li>
-            ))}
-          </ul>
+          <DataTable
+            rows={pag.filas}
+            rowKey={(l) => l.id}
+            columns={cols}
+            empty="Sin líneas registradas."
+            pagination={pag.props}
+            search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar pedido o ruta..." }}
+            toolbar={
+              <FiltroSelect
+                etiqueta="Cruce"
+                value={filtro}
+                onChange={setFiltro}
+                todos="Todos"
+                options={Object.entries(LINEA).map(([k, [label]]) => ({ value: k, label }))}
+              />
+            }
+          />
         </div>
       )}
     </Modal>

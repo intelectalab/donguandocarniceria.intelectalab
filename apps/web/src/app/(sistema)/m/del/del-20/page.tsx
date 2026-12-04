@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { Alert, Badge, Button, Field, Input, Modal, PageHeader, Select, StatusBadge, Textarea, toast } from "@/components/ui";
+import { useMemo, useState } from "react";
+import { Alert, Badge, Button, Cifra, DataTable, Field, FiltroFecha, Input, Modal, PageHeader, Select, StatusBadge, Tabs, Textarea, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fechaHora, soles } from "@/lib/formato";
+import { usePaginaLocal } from "@/lib/paginas";
 import { useSesion } from "@/lib/sesion";
-import { Seccion, Vacio, VerArchivo, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
+import { Vacio, VerArchivo, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
 import { APOYO, DERIVACION, NIVEL, lista, type Opciones } from "@/modulos/del/tipos";
 
 type RutaRiesgo = { id: string; code: string; repartidor: string | null; riesgo: { abiertas: number; atraso_min: number; nivel: string } };
@@ -19,79 +20,174 @@ type Derivacion = {
   photo_courier: string | null; photo_plate: string | null; photo_product: string | null;
 };
 type Datos = { rutas: RutaRiesgo[]; pedidos: Apoyo[]; derivaciones: Derivacion[] };
+type TabKey = "riesgo" | "apoyos" | "derivaciones";
 
-/** DEL-20 Apoyo entre rutas y derivación a motorizado externo: la coordinación asigna otra ruta, autoriza un externo o rechaza (RN-DEL-18, RN-DEL-19). */
+/** Apoyo entre rutas y derivación a motorizado externo: la coordinación asigna otra ruta, autoriza un externo o rechaza. */
 export default function ApoyoPage() {
   const { can } = useSesion();
   const op = useOpciones();
   const [fecha, setFecha] = useState(hoyLima());
+  const [tab, setTab] = useState<TabKey>("riesgo");
+  const [buscar, setBuscar] = useState("");
   const { datos, error, cargando, recargar } = useDatos<Datos>(`/v1/del/apoyos?fecha=${fecha}`);
   const [resolver, setResolver] = useState<Apoyo | null>(null);
   const [cerrar, setCerrar] = useState<Derivacion | null>(null);
   const planifica = can("del.route.plan");
+
+  const rutasRiesgo = useMemo(() => {
+    const q = buscar.trim().toLowerCase();
+    return (datos?.rutas ?? []).filter((r) => !q || `${r.code} ${r.repartidor ?? ""}`.toLowerCase().includes(q));
+  }, [datos, buscar]);
+  const apoyos = useMemo(() => {
+    const q = buscar.trim().toLowerCase();
+    return (datos?.pedidos ?? []).filter((a) => !q || `${a.number} ${a.ruta} ${a.pedido_por ?? ""} ${a.reason}`.toLowerCase().includes(q));
+  }, [datos, buscar]);
+  const derivaciones = useMemo(() => {
+    const q = buscar.trim().toLowerCase();
+    return (datos?.derivaciones ?? []).filter((d) => !q || `${d.pedido} ${d.cliente ?? ""} ${d.ruta} ${d.courier_name} ${d.plate}`.toLowerCase().includes(q));
+  }, [datos, buscar]);
+
+  const pagRiesgo = usePaginaLocal(rutasRiesgo, `r|${fecha}|${buscar}`, 15);
+  const pagApoyos = usePaginaLocal(apoyos, `a|${fecha}|${buscar}`, 15);
+  const pagDeriv = usePaginaLocal(derivaciones, `d|${fecha}|${buscar}`, 15);
+
+  const enAlerta = (datos?.rutas ?? []).filter((r) => r.riesgo.nivel !== "OK").length;
+  const apoyosPendientes = (datos?.pedidos ?? []).filter((a) => a.status === "REQUESTED").length;
+  const derivAbiertas = (datos?.derivaciones ?? []).filter((d) => d.status === "HANDED").length;
+
+  const colsRiesgo: Column<RutaRiesgo>[] = [
+    { key: "ruta", header: "Ruta", render: (r) => <span className="font-semibold text-ink">{r.code}</span> },
+    { key: "repartidor", header: "Repartidor", render: (r) => r.repartidor ?? "—" },
+    { key: "abiertas", header: "Paradas abiertas", align: "right", render: (r) => String(r.riesgo.abiertas) },
+    { key: "atraso", header: "Atraso", align: "right", render: (r) => r.riesgo.atraso_min > 0 ? `${r.riesgo.atraso_min} min` : "A tiempo" },
+    { key: "nivel", header: "Nivel", render: (r) => <StatusBadge status={r.riesgo.nivel} labels={NIVEL} /> },
+  ];
+
+  const colsApoyos: Column<Apoyo>[] = [
+    {
+      key: "numero",
+      header: "Solicitud / Ruta",
+      render: (q) => (
+        <div>
+          <span className="font-semibold text-ink">{q.number} · {q.ruta}</span>
+          <span className="block text-[12px] text-muted">{q.pedido_por ?? "—"} · {fechaHora(q.requested_at)}</span>
+        </div>
+      ),
+    },
+    {
+      key: "motivo",
+      header: "Motivo / Paradas",
+      render: (q) => (
+        <div>
+          <span className="block text-ink">{q.reason}</span>
+          <span className="block text-[12px] text-muted">Paradas: {q.paradas.map((p) => p.seq).join(", ") || "—"}{q.late_min ? ` · ${q.late_min} min atraso` : ""}</span>
+          {q.status !== "REQUESTED" && <span className="block text-[12px] text-muted">{q.ruta_apoyo ? `Apoya ${q.ruta_apoyo} · ` : ""}{q.resuelto_por ?? ""}{q.note ? ` · ${q.note}` : ""}</span>}
+        </div>
+      ),
+    },
+    { key: "estado", header: "Estado", render: (q) => <StatusBadge status={q.status} labels={APOYO} /> },
+    {
+      key: "accion",
+      header: "",
+      align: "right",
+      render: (q) => planifica && q.status === "REQUESTED" ? <Button size="sm" variant="primary" onClick={() => setResolver(q)}>Atender</Button> : null,
+    },
+  ];
+
+  const colsDeriv: Column<Derivacion>[] = [
+    {
+      key: "pedido",
+      header: "Pedido / Cliente",
+      render: (h) => (
+        <div>
+          <span className="font-semibold text-ink">{h.pedido}</span>
+          <span className="block text-[12px] text-muted">{h.cliente ?? "—"} · {h.ruta}</span>
+        </div>
+      ),
+    },
+    {
+      key: "motorizado",
+      header: "Motorizado externo",
+      render: (h) => (
+        <div>
+          <span className="block text-ink">{h.courier_name} ({h.plate})</span>
+          <span className="block text-[12px] text-muted">{h.courier_phone ?? "—"} · {fechaHora(h.handed_at)}</span>
+          <span className="mt-0.5 flex flex-wrap gap-2">
+            {h.photo_courier && <VerArchivo id={h.photo_courier} texto="Motorizado" />}
+            {h.photo_plate && <VerArchivo id={h.photo_plate} texto="Placa" />}
+            {h.photo_product && <VerArchivo id={h.photo_product} texto="Producto" />}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: "montos",
+      header: "Envío / Cobro",
+      align: "right",
+      render: (h) => (
+        <div className="text-right">
+          <span className="block font-medium text-ink">{soles(h.shipping_cost)}</span>
+          {h.cod_pending > 0 && <Badge tone="warn">Cobra {soles(h.cod_pending)}</Badge>}
+        </div>
+      ),
+    },
+    { key: "estado", header: "Estado", render: (h) => <StatusBadge status={h.status} labels={DERIVACION} /> },
+    {
+      key: "accion",
+      header: "",
+      align: "right",
+      render: (h) => planifica && h.status === "HANDED" ? <Button size="sm" variant="primary" onClick={() => setCerrar(h)}>Cerrar</Button> : null,
+    },
+  ];
+
   return (
     <div className="space-y-5">
       <PageHeader description="Cuando una ruta va atrasada, su repartidor pide apoyo con las paradas que no llegará a cubrir. Las derivaciones a un motorizado externo se cierran aquí." />
-      <Field label="Fecha" className="max-w-[200px]"><Input type="date" value={fecha} onChange={(e) => e.target.value && setFecha(e.target.value)} /></Field>
+      <FiltroFecha etiqueta="Fecha" value={fecha} onChange={(v) => setFecha(v || hoyLima())} />
       {error && <Alert tone="bad">{error}</Alert>}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Cifra titulo="Rutas en alerta" valor={String(enAlerta)} tono={enAlerta > 0 ? "warn" : "ok"} detalle={`de ${datos?.rutas.length ?? 0} en la calle`} destacada />
+        <Cifra titulo="Pedidos de apoyo pendientes" valor={String(apoyosPendientes)} tono={apoyosPendientes > 0 ? "warn" : undefined} detalle={`${datos?.pedidos.length ?? 0} en el día`} />
+        <Cifra titulo="Derivaciones abiertas" valor={String(derivAbiertas)} tono={derivAbiertas > 0 ? "warn" : undefined} detalle={`${datos?.derivaciones.length ?? 0} en el día`} />
+      </div>
+
       {cargando || !datos ? <Vacio>Cargando…</Vacio> : (
         <>
-          <Seccion titulo="Rutas en la calle">
-            {!datos.rutas.length ? <Vacio>No hay rutas en ruta.</Vacio> : (
-              <ul className="divide-y divide-line">
-                {datos.rutas.map((r) => (
-                  <li key={r.id} className="flex items-center justify-between gap-2 py-2 text-[13.5px]">
-                    <span><span className="font-medium text-ink">{r.code}</span> <span className="text-muted">· {r.repartidor ?? "—"} · {r.riesgo.abiertas} abierta(s){r.riesgo.atraso_min > 0 ? ` · ${r.riesgo.atraso_min} min de atraso` : ""}</span></span>
-                    <StatusBadge status={r.riesgo.nivel} labels={NIVEL} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Seccion>
-          <Seccion titulo={`Pedidos de apoyo (${datos.pedidos.length})`}>
-            {!datos.pedidos.length ? <Vacio>Sin pedidos de apoyo.</Vacio> : (
-              <ul className="divide-y divide-line">
-                {datos.pedidos.map((q) => (
-                  <li key={q.id} className="py-2.5 text-[13.5px]">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-ink">{q.number} · {q.ruta}</span>
-                      <StatusBadge status={q.status} labels={APOYO} />
-                    </span>
-                    <span className="block text-[12.5px] text-muted">{q.pedido_por ?? "—"} · {fechaHora(q.requested_at)}{q.late_min ? ` · ${q.late_min} min de atraso` : ""}</span>
-                    <span className="block">{q.reason}</span>
-                    <span className="block text-[12.5px] text-muted">Paradas: {q.paradas.map((p) => p.seq).join(", ") || "—"}</span>
-                    {q.status !== "REQUESTED" && <span className="block text-[12.5px] text-muted">{q.ruta_apoyo ? `Apoya ${q.ruta_apoyo} · ` : ""}{q.resuelto_por ?? ""}{q.note ? ` · ${q.note}` : ""}</span>}
-                    {planifica && q.status === "REQUESTED" && <Button className="mt-2" size="sm" variant="primary" onClick={() => setResolver(q)}>Atender</Button>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Seccion>
-          <Seccion titulo={`Derivaciones a motorizado externo (${datos.derivaciones.length})`}>
-            {!datos.derivaciones.length ? <Vacio>Sin derivaciones.</Vacio> : (
-              <ul className="divide-y divide-line">
-                {datos.derivaciones.map((h) => (
-                  <li key={h.id} className="py-2.5 text-[13.5px]">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-ink">{h.pedido} · {h.cliente ?? "—"}</span>
-                      <StatusBadge status={h.status} labels={DERIVACION} />
-                    </span>
-                    <span className="block text-[12.5px] text-muted">{h.ruta} · {h.courier_name} ({h.plate}){h.courier_phone ? ` · ${h.courier_phone}` : ""} · envío {soles(h.shipping_cost)} · {fechaHora(h.handed_at)}</span>
-                    {h.cod_pending > 0 && <Badge tone="warn">Cobra {soles(h.cod_pending)}</Badge>}
-                    <span className="mt-1 flex flex-wrap gap-3">
-                      {h.photo_courier && <VerArchivo id={h.photo_courier} texto="Motorizado" />}
-                      {h.photo_plate && <VerArchivo id={h.photo_plate} texto="Placa" />}
-                      {h.photo_product && <VerArchivo id={h.photo_product} texto="Producto" />}
-                    </span>
-                    {h.note && <span className="block text-[12.5px] text-muted">{h.note}</span>}
-                    {planifica && h.status === "HANDED" && <Button className="mt-2" size="sm" variant="primary" onClick={() => setCerrar(h)}>Cerrar</Button>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Seccion>
+          <Tabs
+            value={tab}
+            onChange={(v) => { setTab(v); setBuscar(""); }}
+            tabs={[
+              { key: "riesgo", label: `Riesgo de tiempo (${datos.rutas.length})` },
+              { key: "apoyos", label: `Pedidos de apoyo (${datos.pedidos.length})` },
+              { key: "derivaciones", label: `Derivados a externos (${datos.derivaciones.length})` },
+            ]}
+          />
+
+          {tab === "riesgo" && (
+            <DataTable
+              rows={pagRiesgo.filas} rowKey={(r) => r.id} columns={colsRiesgo} empty="No hay rutas en la calle."
+              pagination={pagRiesgo.props}
+              search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar ruta o repartidor..." }}
+            />
+          )}
+          {tab === "apoyos" && (
+            <DataTable
+              rows={pagApoyos.filas} rowKey={(q) => q.id} columns={colsApoyos} empty="Sin pedidos de apoyo."
+              pagination={pagApoyos.props}
+              search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar solicitud, ruta o motivo..." }}
+            />
+          )}
+          {tab === "derivaciones" && (
+            <DataTable
+              rows={pagDeriv.filas} rowKey={(h) => h.id} columns={colsDeriv} empty="Sin derivaciones a externos."
+              pagination={pagDeriv.props}
+              search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar pedido, cliente o motorizado..." }}
+            />
+          )}
         </>
       )}
+
       {resolver && datos && <Resolver q={resolver} rutas={datos.rutas.filter((r) => r.id !== resolver.route_id)} onClose={() => setResolver(null)} onListo={() => { setResolver(null); recargar(); }} />}
       {cerrar && op.datos && <Cerrar h={cerrar} op={op.datos} onClose={() => setCerrar(null)} onListo={() => { setCerrar(null); recargar(); }} />}
     </div>

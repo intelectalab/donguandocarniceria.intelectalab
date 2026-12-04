@@ -6,8 +6,34 @@ export const R = {
   liquidacion: "/m/del/del-06", mapa: "/m/del/del-07", enlace: "/m/del/del-08", empresas: "/m/del/del-09", conciliacion: "/m/del/del-10",
   provincia: "/m/del/del-11", vehiculos: "/m/del/del-12", costos: "/m/del/del-13", costoEntrega: "/m/del/del-14", comparativo: "/m/del/del-15",
   noEntregados: "/m/del/del-16", gastos: "/m/del/del-17", ticket: "/m/del/del-18", direcciones: "/m/del/del-19", apoyo: "/m/del/del-20",
-  mensajesApp: "/m/del/del-21", mensajes: "/m/del/del-22",
+  mensajesApp: "/m/del/del-21", mensajes: "/m/del/del-22", pagosValidar: "/m/del/del-23", devoluciones: "/m/del/del-24",
 } as const;
+
+export const EVENTOS_RUTA: Record<string, string> = {
+  LOADED: "Bolsas cargadas",
+  DEPARTED: "Salió a ruta",
+  ARRIVED: "Llegó a la parada",
+  DELIVERED: "Pedido entregado",
+  FAILED: "No entregado",
+  COD_COLLECTED: "Cobro contra entrega",
+  INCIDENT: "Incidencia reportada",
+  POSITION: "Posición GPS",
+  RETURNED: "Volvió al local",
+  HANDED_OFF: "Derivado a externo",
+  SUPPORT_REQUESTED: "Pidió apoyo",
+  TICKET_GIVEN: "Ticket entregado",
+  CONTACT: "Contacto al cliente",
+};
+
+export const GASTOS_CAT: Record<string, string> = {
+  FUEL: "Combustible",
+  TOLL: "Peaje",
+  PARKING: "Estacionamiento",
+  MEAL: "Alimentación",
+  REPAIR: "Reparación",
+  EXTERNAL_MOTO: "Motorizado externo",
+  OTHER: "Otro gasto",
+};
 
 export const RUTA: Record<string, [string, Tone]> = {
   PLANNED: ["Planificada", "neutral"], LOADING: ["Cargando", "info"], IN_ROUTE: ["En ruta", "primary"], RETURNED: ["De vuelta", "warn"],

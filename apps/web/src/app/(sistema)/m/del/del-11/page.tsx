@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
-import { Alert, Badge, Button, Field, Input, Modal, PageHeader, Select, StatusBadge, Tabs, Textarea, confirmAction, toast } from "@/components/ui";
+import { Alert, Badge, Button, Cifra, DataTable, Field, FiltroSelect, Input, Modal, PageHeader, Select, StatusBadge, Tabs, Textarea, confirmAction, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, kg, soles } from "@/lib/formato";
+import { usePaginaLocal } from "@/lib/paginas";
 import { useSesion } from "@/lib/sesion";
-import { Dato, Seccion, Vacio, useDatos, useOpciones } from "@/modulos/del/comunes";
+import { Seccion, Vacio, useDatos, useOpciones } from "@/modulos/del/comunes";
 import { PEDIDO, PROVINCIA, lista } from "@/modulos/del/tipos";
 
 type Guia = { id: string; full_number: string; issue_date: string; status: string; sunat_status: string | null };
@@ -21,46 +22,133 @@ type Pendiente = {
   thermal_packaging: boolean; kg: number; guias: Guia[];
 };
 
-const EMBALAJES = { THERMAL_BOX: "Caja térmica", BOX: "Caja", BAG: "Bolsa", COOLER: "Cooler" };
+const EMBALAJES = { THERMAL_BOX: "Caja térmica", STYROFOAM: "Tecnopor", BOX: "Caja", BAG: "Bolsa", COOLER: "Cooler" };
 
-/** DEL-11 Envíos a provincia: agencia, embalaje, guía de remisión (la emite Comprobantes), seguimiento, flete y empaque (RN-DEL-12). */
+/** Envíos a provincia: agencia, embalaje, guía de remisión (la emite Comprobantes), seguimiento, flete y empaque. */
 export default function Provincia() {
   const { can } = useSesion();
   const op = useOpciones();
   const [tab, setTab] = useState("activos");
+  const [buscar, setBuscar] = useState("");
+  const [estadoFiltro, setEstadoFiltro] = useState("");
   const { datos, error, cargando, recargar } = useDatos<{ data: Envio[]; pedidos: Pendiente[] }>("/v1/del/provincia");
   const [nuevo, setNuevo] = useState<Pendiente | null>(null);
   const [editar, setEditar] = useState<Envio | null>(null);
   const gestiona = can("del.province.manage");
   const agencias = (op.datos?.agencias ?? []).map((a) => ({ value: a.id, label: a.trade_name ?? a.legal_name }));
-  const envios = (datos?.data ?? []).filter((e) => (tab === "activos" ? ["PREPARED", "HANDED_TO_AGENCY", "IN_TRANSIT"].includes(e.status) : !["PREPARED", "HANDED_TO_AGENCY", "IN_TRANSIT"].includes(e.status)));
+
+  const todos = useMemo(() => datos?.data ?? [], [datos]);
+  const activos = useMemo(() => todos.filter((e) => ["PREPARED", "HANDED_TO_AGENCY", "IN_TRANSIT"].includes(e.status)), [todos]);
+  const envios = useMemo(() => {
+    const base = tab === "activos" ? activos : todos.filter((e) => !["PREPARED", "HANDED_TO_AGENCY", "IN_TRANSIT"].includes(e.status));
+    const q = buscar.trim().toLowerCase();
+    return base.filter((e) => {
+      if (estadoFiltro && e.status !== estadoFiltro) return false;
+      if (!q) return true;
+      return `${e.pedido} ${e.cliente ?? ""} ${e.destination} ${e.agencia ?? ""} ${e.tracking_number ?? ""} ${e.guia ?? ""}`.toLowerCase().includes(q);
+    });
+  }, [tab, activos, todos, estadoFiltro, buscar]);
+  const pag = usePaginaLocal(envios, `${tab}|${estadoFiltro}|${buscar}`, 15);
+
+  const costoTotal = useMemo(() => todos.reduce((s, e) => s + e.freight_cost + e.packaging_cost, 0), [todos]);
+  const sinGuia = useMemo(() => activos.filter((e) => !e.guia).length, [activos]);
 
   const mover = async (e: Envio, status: string) => {
     const pide = ["RETURNED", "LOST"].includes(status);
-    const c = await confirmAction({ title: `Marcar como ${PROVINCIA[status]?.[0].toLowerCase()}`, danger: pide, confirmLabel: "Confirmar",
-      reason: pide ? { label: "Qué pasó con el envío", min: 5 } : undefined });
+    const c = await confirmAction({
+      title: `Marcar como ${PROVINCIA[status]?.[0].toLowerCase()}`, danger: pide, confirmLabel: "Confirmar",
+      reason: pide ? { label: "Qué pasó con el envío", min: 5 } : undefined,
+    });
     if (!c) return;
     try { await api(`/v1/del/provincia/${e.id}/estado`, { method: "POST", body: { status, note: c.reason ?? null } }); toast.ok("Envío actualizado."); recargar(); } catch (x) { toast.error(mensajeDe(x)); }
   };
 
   const aAgencia = async (e: Envio) => {
-    const c = await confirmAction({ title: `Entregar ${e.pedido} a ${e.agencia ?? "la agencia"}`, confirmLabel: "Entregado a la agencia",
+    const c = await confirmAction({
+      title: `Entregar ${e.pedido} a ${e.agencia ?? "la agencia"}`, confirmLabel: "Entregado a la agencia",
       message: "El pedido pasa a «en ruta» y el flete y el empaque se cargan a los costos de reparto.",
-      reason: e.tracking_number ? { label: `Seguimiento (vacío para usar ${e.tracking_number})`, optional: true } : { label: "Número de seguimiento de la agencia", min: 1 } });
+      reason: e.tracking_number ? { label: `Seguimiento (vacío para usar ${e.tracking_number})`, optional: true } : { label: "Número de seguimiento de la agencia", min: 1 },
+    });
     if (!c) return;
     try { await api(`/v1/del/provincia/${e.id}/agencia`, { method: "POST", body: { tracking_number: c.reason || null } }); toast.ok("Entregado a la agencia."); recargar(); } catch (x) { toast.error(mensajeDe(x)); }
   };
+
+  const cols: Column<Envio>[] = [
+    {
+      key: "pedido",
+      header: "Pedido / Destino",
+      render: (e) => (
+        <div>
+          <span className="font-semibold text-ink">{e.pedido} → {e.destination}</span>
+          <span className="block text-[12px] text-muted">{e.cliente ?? "—"} · {e.agencia ?? "Sin agencia"}</span>
+        </div>
+      ),
+    },
+    {
+      key: "embalaje",
+      header: "Embalaje",
+      render: (e) => <span className="text-[12.5px]">{EMBALAJES[e.packaging as keyof typeof EMBALAJES] ?? e.packaging} · {e.packages} bulto(s) · {kg(e.weight_kg)}</span>,
+    },
+    {
+      key: "guia",
+      header: "Guía / Tracking",
+      render: (e) => (
+        <div className="text-[12.5px]">
+          <span className="block">{e.guia ?? <Badge tone="warn">Sin guía</Badge>}</span>
+          <span className="block text-muted">{e.tracking_number ?? "—"}</span>
+        </div>
+      ),
+    },
+    {
+      key: "costos",
+      header: "Flete + Empaque",
+      align: "right",
+      render: (e) => (
+        <div className="text-right text-[12.5px]">
+          <span className="block font-medium text-ink">{soles(e.freight_cost + e.packaging_cost)}</span>
+          <span className="block text-muted">Cobrado {soles(e.charged_to_customer)}</span>
+        </div>
+      ),
+    },
+    { key: "estado", header: "Estado", render: (e) => <StatusBadge status={e.status} labels={PROVINCIA} /> },
+    {
+      key: "acciones",
+      header: "",
+      align: "right",
+      render: (e) => gestiona ? (
+        <div className="flex flex-wrap justify-end gap-1">
+          {e.status === "PREPARED" && (
+            <>
+              <Button size="sm" variant="ghost" onClick={() => setEditar(e)}>Editar</Button>
+              <Button size="sm" variant="primary" onClick={() => aAgencia(e)}>A agencia</Button>
+            </>
+          )}
+          {e.siguientes.map((s) => (
+            <Button key={s} size="sm" variant={s === "DELIVERED" ? "primary" : "ghost"} onClick={() => mover(e, s)}>{PROVINCIA[s]?.[0] ?? s}</Button>
+          ))}
+        </div>
+      ) : null,
+    },
+  ];
 
   return (
     <div className="space-y-5">
       <PageHeader description="Pedidos que viajan por agencia. Para entregarlo a la agencia hace falta la guía de remisión electrónica del pedido y el número de seguimiento." />
       {error && <Alert tone="bad">{error}</Alert>}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Cifra titulo="Por preparar" valor={String(datos?.pedidos.length ?? 0)} tono={(datos?.pedidos.length ?? 0) > 0 ? "warn" : "ok"} destacada />
+        <Cifra titulo="Envíos en curso" valor={String(activos.length)} />
+        <Cifra titulo="Sin guía de remisión" valor={String(sinGuia)} tono={sinGuia > 0 ? "warn" : "ok"} />
+        <Cifra titulo="Flete y empaque" valor={soles(costoTotal)} detalle={`${todos.length} envío(s)`} />
+      </div>
+
       {cargando ? <Vacio>Cargando…</Vacio> : (
         <>
-          <Seccion titulo={`Pedidos por enviar (${datos?.pedidos.length ?? 0})`}>
-            {!datos?.pedidos.length ? <Vacio>No hay pedidos a provincia sin envío.</Vacio> : (
+          {(datos?.pedidos.length ?? 0) > 0 && (
+            <Seccion titulo={`Pedidos por enviar (${datos?.pedidos.length ?? 0})`}>
               <ul className="divide-y divide-line">
-                {datos.pedidos.map((p) => (
+                {datos!.pedidos.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-[13.5px]">
                     <span className="min-w-0">
                       <span className="block font-medium text-ink">{p.number} · {p.cliente ?? "—"}</span>
@@ -73,38 +161,28 @@ export default function Provincia() {
                   </li>
                 ))}
               </ul>
-            )}
-          </Seccion>
-          <Tabs value={tab} onChange={setTab} tabs={[{ key: "activos", label: "En curso" }, { key: "cerrados", label: "Cerrados" }]} />
-          {!envios.length ? <Vacio>No hay envíos aquí.</Vacio> : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {envios.map((e) => (
-                <Seccion key={e.id} titulo={`${e.pedido} → ${e.destination}`} acciones={<StatusBadge status={e.status} labels={PROVINCIA} />}>
-                  <Dato label="Cliente">{e.cliente ?? "—"}</Dato>
-                  <Dato label="Agencia">{e.agencia ?? "—"}</Dato>
-                  <Dato label="Embalaje">{EMBALAJES[e.packaging as keyof typeof EMBALAJES] ?? e.packaging} · {e.packages} bulto(s) · {kg(e.weight_kg)}</Dato>
-                  <Dato label="Guía de remisión">{e.guia ?? <Badge tone="warn">Falta</Badge>}</Dato>
-                  <Dato label="Seguimiento">{e.tracking_number ?? "—"}</Dato>
-                  <Dato label="Flete + empaque">{soles(e.freight_cost)} + {soles(e.packaging_cost)}</Dato>
-                  <Dato label="Cobrado al cliente">{soles(e.charged_to_customer)}</Dato>
-                  {e.notes && <p className="mt-1 text-[12.5px] text-muted">{e.notes}</p>}
-                  {gestiona && (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {e.status === "PREPARED" && (
-                        <>
-                          <Button size="sm" variant="ghost" onClick={() => setEditar(e)}>Editar</Button>
-                          <Button size="sm" variant="primary" onClick={() => aAgencia(e)}>Entregar a la agencia</Button>
-                        </>
-                      )}
-                      {e.siguientes.map((s) => (
-                        <Button key={s} size="sm" variant={s === "DELIVERED" ? "primary" : "ghost"} onClick={() => mover(e, s)}>{PROVINCIA[s]?.[0] ?? s}</Button>
-                      ))}
-                    </div>
-                  )}
-                </Seccion>
-              ))}
-            </div>
+            </Seccion>
           )}
+
+          <Tabs value={tab} onChange={setTab} tabs={[{ key: "activos", label: `En curso (${activos.length})` }, { key: "cerrados", label: `Cerrados (${todos.length - activos.length})` }]} />
+
+          <DataTable
+            rows={pag.filas}
+            rowKey={(e) => e.id}
+            columns={cols}
+            empty="No hay envíos aquí."
+            pagination={pag.props}
+            search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar pedido, cliente, destino, guía o tracking..." }}
+            toolbar={
+              <FiltroSelect
+                etiqueta="Estado"
+                value={estadoFiltro}
+                onChange={setEstadoFiltro}
+                todos="Todos"
+                options={Object.entries(PROVINCIA).map(([k, [label]]) => ({ value: k, label }))}
+              />
+            }
+          />
         </>
       )}
       {(nuevo || editar) && (

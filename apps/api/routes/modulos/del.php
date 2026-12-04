@@ -28,6 +28,7 @@ Route::prefix('del')->group(function () {
     Route::get('/planificador', [PlanController::class, 'planificador'])->middleware(['modulo:DEL', 'permiso:del.route.plan|del.tracking.view']);
     Route::get('/rutas', [PlanController::class, 'rutas'])->middleware($leer);
     Route::get('/rutas/{id}', [PlanController::class, 'show'])->middleware($leer)->whereUuid('id');
+    Route::get('/rutas/{id}/pdf', [PlanController::class, 'pdf'])->middleware($leer)->whereUuid('id');
     Route::post('/rutas', [PlanController::class, 'store'])->middleware(['modulo:DEL,C', 'permiso:del.route.plan']);
     Route::post('/rutas/{id}/paradas', [PlanController::class, 'agregar'])->middleware($plan)->whereUuid('id');
     Route::post('/rutas/{id}/ordenar', [PlanController::class, 'ordenar'])->middleware($plan)->whereUuid('id');
@@ -63,6 +64,7 @@ Route::prefix('del')->group(function () {
 
     // DEL-18 Ticket de entrega
     Route::get('/paradas/{id}/ticket', [AppController::class, 'ticket'])->middleware($leer)->whereUuid('id');
+    Route::get('/paradas/{id}/ticket/pdf', [AppController::class, 'ticketPdf'])->middleware($leer)->whereUuid('id');
     Route::post('/paradas/{id}/ticket', [AppController::class, 'ticketEntregado'])->middleware($calle)->whereUuid('id');
 
     // DEL-06 Liquidación del repartidor

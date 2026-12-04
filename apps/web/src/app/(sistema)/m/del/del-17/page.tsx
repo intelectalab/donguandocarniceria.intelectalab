@@ -7,7 +7,7 @@ import { Alert, Badge, Button, Field, Input, Modal, PageHeader, Select, Textarea
 import { api, mensajeDe } from "@/lib/api";
 import { fechaHora, soles } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
-import { BarraCola } from "@/modulos/del/App";
+import { BarraApp, BarraCola } from "@/modulos/del/App";
 import { Foto } from "@/modulos/del/Captura";
 import { enviar } from "@/modulos/del/cola";
 import { Dato, Seccion, TarjetaRuta, Vacio, VerArchivo, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
@@ -31,13 +31,16 @@ function Pantalla() {
 function Elegir() {
   const router = useRouter();
   const { datos, error, cargando } = useDatos<{ data: RutaResumen[] }>(`/v1/del/app/rutas?fecha=${hoyLima()}`);
+  const unica = datos?.data.length === 1 ? datos.data[0] : datos?.data.filter((r) => r.status === "IN_ROUTE").length === 1 ? datos.data.find((r) => r.status === "IN_ROUTE") : null;
+  if (unica) return <DeRuta id={unica.id} />;
   return (
-    <div className="mx-auto max-w-[640px] space-y-4">
+    <div className="mx-auto max-w-[640px] space-y-4 pb-20 md:pb-6">
       <PageHeader description="Elige la ruta para ver o registrar sus gastos." />
       {error && <Alert tone="bad">{error}</Alert>}
       {cargando ? <Vacio>Cargando…</Vacio> : !datos?.data.length ? <Vacio>No tienes rutas hoy.</Vacio> : (
         <div className="space-y-3">{datos.data.map((r) => <TarjetaRuta key={r.id} r={r} onClick={() => router.push(`${R.gastos}?ruta=${r.id}`)} />)}</div>
       )}
+      <BarraApp activa="gastos" />
     </div>
   );
 }
@@ -51,7 +54,7 @@ function DeRuta({ id }: { id: string }) {
   const anula = can("del.route.plan") || can("del.cost.manage");
   const e = datos?.liquidacion;
   return (
-    <div className="mx-auto max-w-[640px] space-y-4">
+    <div className="mx-auto max-w-[640px] space-y-4 pb-20 md:pb-6">
       <Button variant="ghost" icon={ArrowLeft} onClick={() => router.push(`${R.app}?ruta=${id}`)}>Volver a la ruta</Button>
       <BarraCola onSincronizado={recargar} />
       <Button className="w-full" variant="primary" icon={Plus} onClick={() => setNuevo(true)}>Registrar gasto</Button>
@@ -88,6 +91,7 @@ function DeRuta({ id }: { id: string }) {
         )}
       </Seccion>
       {nuevo && op.datos && <FormGasto ruta={id} op={op.datos} onClose={() => setNuevo(false)} onListo={() => { setNuevo(false); recargar(); }} />}
+      <BarraApp activa="gastos" rutaId={id} />
     </div>
   );
 }

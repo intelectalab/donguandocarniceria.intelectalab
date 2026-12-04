@@ -5,6 +5,7 @@ namespace App\Modulos\Del\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modulos\Del\Services\Base;
 use App\Modulos\Del\Services\Consultas;
+use App\Modulos\Del\Services\Pdf;
 use App\Modulos\Del\Services\Rutas;
 use App\Modulos\Del\Services\Seguimiento;
 use App\Support\Access;
@@ -47,6 +48,17 @@ class PlanController extends Controller
     public function show(Request $request, string $id)
     {
         return response()->json(Consultas::hoja($id, $request->user()));
+    }
+
+    public function pdf(Request $request, string $id)
+    {
+        $h = Consultas::hoja($id, $request->user());
+        $code = preg_replace('/[^A-Za-z0-9_-]/', '-', (string) ($h['ruta']['code'] ?? 'ruta'));
+
+        return response(Pdf::hojaDeRuta($h), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="hoja-de-ruta-'.$code.'.pdf"',
+        ]);
     }
 
     public function store(Request $request)

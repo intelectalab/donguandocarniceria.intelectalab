@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CloudOff, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { CloudOff, MapPin, MessageSquare, Receipt, RefreshCw, Truck, Wallet } from "lucide-react";
 import { Alert, Button, toast } from "@/components/ui";
 import { mensajeDe } from "@/lib/api";
 import { descartar, enviar, nuevoId, sincronizar, useCola } from "./cola";
+import { R } from "./tipos";
 
 /** Aviso de pendientes sin señal, con «Sincronizar». Sincroniza solo al volver la conexión. */
 export function BarraCola({ onSincronizado }: { onSincronizado?: () => void }) {
@@ -79,4 +81,47 @@ export function posicionActual(): Promise<{ lat: number; lng: number } | null> {
     navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), () => ok(null),
       { enableHighAccuracy: true, maximumAge: 20000, timeout: 10000 });
   });
+}
+
+/**
+ * Barra de navegación inferior de las pantallas App del repartidor (PWA móvil y escritorio).
+ * No dibuja ningún marco falso de celular: en celular/PWA ocupa el 100% del ancho fijo abajo;
+ * en escritorio se adapta al contenedor sin estorbar.
+ */
+export function BarraApp({ activa, rutaId }: { activa: "rutas" | "parada" | "gastos" | "mensajes" | "liquidacion"; rutaId?: string | null }) {
+  const qs = rutaId ? `?ruta=${rutaId}` : "";
+  const items = [
+    { key: "rutas", label: "Rutas", href: rutaId ? `${R.app}?ruta=${rutaId}` : R.app, Icono: Truck },
+    { key: "parada", label: "Parada", href: `${R.parada}${qs}`, Icono: MapPin },
+    { key: "gastos", label: "Gastos", href: `${R.gastos}${qs}`, Icono: Receipt },
+    { key: "mensajes", label: "Mensajes", href: `${R.mensajesApp}${qs}`, Icono: MessageSquare },
+    { key: "liquidacion", label: "Liquidar", href: `${R.liquidacion}${qs}`, Icono: Wallet },
+  ] as const;
+
+  return (
+    <nav
+      aria-label="Navegación de reparto"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur print:hidden md:sticky md:bottom-3 md:mx-auto md:mt-4 md:max-w-[640px] md:rounded-2xl md:border md:shadow-card"
+      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+    >
+      <ul className="grid grid-cols-5">
+        {items.map(({ key, label, href, Icono }) => {
+          const on = activa === key;
+          return (
+            <li key={key}>
+              <Link
+                href={href}
+                className={`flex flex-col items-center justify-center gap-0.5 py-2.5 text-[11px] font-medium transition-colors ${
+                  on ? "text-primary" : "text-muted hover:text-ink"
+                }`}
+              >
+                <Icono size={19} strokeWidth={on ? 2.4 : 1.9} aria-hidden="true" />
+                <span>{label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
 }

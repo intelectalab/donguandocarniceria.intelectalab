@@ -1,14 +1,15 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Eye, MessageCircle } from "lucide-react";
-import { Alert, Badge, Button, PageHeader, toast } from "@/components/ui";
-import { mensajeDe } from "@/lib/api";
+import { ArrowLeft, Eye, MessageCircle, Printer } from "lucide-react";
+import { Alert, Badge, Button, FiltroFecha, PageHeader, Select, toast } from "@/components/ui";
+import { apiVerPdf, mensajeDe } from "@/lib/api";
 import { fecha, kg, soles } from "@/lib/formato";
+import { BarraApp } from "@/modulos/del/App";
 import { enviar } from "@/modulos/del/cola";
-import { Dato, Seccion, Vacio, useDatos } from "@/modulos/del/comunes";
-import { R } from "@/modulos/del/tipos";
+import { Dato, Seccion, Vacio, hoyLima, useDatos } from "@/modulos/del/comunes";
+import { R, type Hoja, type RutaResumen } from "@/modulos/del/tipos";
 
 type Linea = { nombre: string; cantidad: number; por_kg: boolean; precio: number; kg_pedido: number | null; kg_pesado: number | null; dif_kg: number | null; dif_pct: number | null; monto: number; monto_estimado: number };
 type Ticket = {
@@ -28,7 +29,16 @@ function texto(t: Ticket) {
 
 function Pantalla() {
   const router = useRouter();
-  const parada = useSearchParams().get("parada");
+  const paradaParam = useSearchParams().get("parada");
+  const [dia, setDia] = useState(hoyLima());
+  const [rutaSel, setRutaSel] = useState("");
+  const [paradaSel, setParadaSel] = useState("");
+
+  const rutas = useDatos<{ data: RutaResumen[] }>(paradaParam ? null : `/v1/del/app/rutas?fecha=${dia}`);
+  const rutaId = rutaSel || rutas.datos?.data.find((r) => r.status === "IN_ROUTE")?.id || rutas.datos?.data[0]?.id || "";
+  const hoja = useDatos<Hoja>(!paradaParam && rutaId ? `/v1/del/app/rutas/${rutaId}` : null);
+  const parada = paradaParam || paradaSel || hoja.datos?.paradas.find((p) => ["PENDING", "ARRIVED"].includes(p.status))?.id || hoja.datos?.paradas[0]?.id || "";
+
   const { datos: t, error, cargando } = useDatos<Ticket>(parada ? `/v1/del/paradas/${parada}/ticket` : null);
   const registrar = async (via: "SHOWN" | "WHATSAPP") => {
     if (!t) return;
@@ -38,13 +48,34 @@ function Pantalla() {
       toast.ok(r ? "Ticket registrado." : "Sin señal: se registrará al volver la conexión.");
     } catch (x) { toast.error(mensajeDe(x)); }
   };
-  if (!parada) return <Vacio>Abre el ticket desde la parada.</Vacio>;
+
   return (
-    <div className="mx-auto max-w-[560px] space-y-4">
-      <Button variant="ghost" icon={ArrowLeft} onClick={() => (t ? router.push(`${R.parada}?id=${t.stop_id}&ruta=${t.route_id}`) : router.back())}>Volver a la parada</Button>
+    <div className="mx-auto max-w-[560px] space-y-4 pb-20 md:pb-6">
+      {paradaParam && (
+        <Button className="print:hidden" variant="ghost" icon={ArrowLeft} onClick={() => (t ? router.push(`${R.parada}?id=${t.stop_id}&ruta=${t.route_id}`) : router.back())}>Volver a la parada</Button>
+      )}
       <PageHeader description="Muéstralo al cliente antes de cobrar: lo pedido, lo que pesó y el total." />
+      {!paradaParam && (
+        <div className="grid gap-2 sm:grid-cols-3 print:hidden">
+          <FiltroFecha etiqueta="Fecha" value={dia} onChange={(v) => { setDia(v || hoyLima()); setRutaSel(""); setParadaSel(""); }} />
+          <Select
+            aria-label="Ruta"
+            value={rutaId}
+            onChange={(e) => { setRutaSel(e.target.value); setParadaSel(""); }}
+            options={(rutas.datos?.data ?? []).map((r) => ({ value: r.id, label: `${r.code} (${r.paradas})` }))}
+            placeholder="Sin rutas"
+          />
+          <Select
+            aria-label="Parada"
+            value={parada}
+            onChange={(e) => setParadaSel(e.target.value)}
+            options={(hoja.datos?.paradas ?? []).map((p) => ({ value: p.id, label: `${p.seq}. ${p.cliente ?? p.pedido}` }))}
+            placeholder="Sin paradas"
+          />
+        </div>
+      )}
       {error && <Alert tone="bad">{error}</Alert>}
-      {cargando || !t ? <Vacio>Cargando…</Vacio> : (
+      {!parada ? <Vacio>No hay paradas con ticket para esta fecha.</Vacio> : cargando || !t ? <Vacio>Cargando…</Vacio> : (
         <>
           <Seccion titulo={`${t.marca ?? ""} · ${t.pedido}`}>
             <p className="text-[12.5px] text-muted">{t.cliente ?? "—"} · {fecha(t.fecha)}</p>
@@ -68,13 +99,16 @@ function Pantalla() {
               <Dato label="Pagado">{soles(t.pagado)}</Dato>
               <div className="mt-1 flex items-baseline justify-between text-[17px] font-semibold"><span>Por cobrar</span><span>{soles(t.por_cobrar)}</span></div>
             </div>
+            <p className="mt-3 text-[11.5px] text-muted">Los productos de peso variable se cortan a mano; el monto final corresponde al peso exacto de balanza.</p>
           </Seccion>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2 print:hidden">
             <Button icon={Eye} onClick={() => registrar("SHOWN")}>Lo vio</Button>
             <Button variant="primary" icon={MessageCircle} disabled={!t.telefono} onClick={() => registrar("WHATSAPP")}>WhatsApp</Button>
+            <Button icon={Printer} onClick={() => void apiVerPdf(`/v1/del/paradas/${t.stop_id}/ticket/pdf`, `ticket-${t.pedido}.pdf`).catch((x) => toast.error(mensajeDe(x)))}>PDF</Button>
           </div>
         </>
       )}
+      <BarraApp activa="parada" rutaId={t?.route_id ?? (rutaId || null)} />
     </div>
   );
 }

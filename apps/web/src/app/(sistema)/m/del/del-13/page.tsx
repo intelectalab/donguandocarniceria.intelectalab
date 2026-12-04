@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
-import { Alert, Badge, Button, Cifra, Field, FiltroSelect, Input, Modal, PageHeader, Select, Textarea, confirmAction, toast } from "@/components/ui";
+import { Alert, Badge, Button, Cifra, DataTable, Field, FiltroSelect, Input, Modal, PageHeader, Select, Textarea, confirmAction, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, soles } from "@/lib/formato";
+import { usePaginaLocal } from "@/lib/paginas";
 import { useSesion } from "@/lib/sesion";
-import { Seccion, Vacio, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
+import { Vacio, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
 import { lista, mesLima, type Opciones } from "@/modulos/del/tipos";
 
 type Costo = {
@@ -20,54 +21,104 @@ type Datos = {
   proveedores: { id: string; trade_name: string | null; legal_name: string }[];
 };
 
-/** DEL-13 Costos de reparto: combustible, mantenimiento, SOAT, alquiler, peajes, sueldos… cada uno con su destino (RN-DEL-13). */
+const ORIGEN: Record<string, string> = {
+  MANUAL: "Manual",
+  ROUTE_EXPENSE: "Gasto en ruta",
+  SETTLEMENT: "Liquidación",
+  CARRIER_INVOICE: "Factura tercero",
+  PROVINCE: "Envío provincia",
+  RENTAL: "Alquiler",
+};
+
+/** Costos de reparto: combustible, mantenimiento, SOAT, alquiler, peajes, sueldos… cada uno con su destino. */
 export default function Costos() {
   const { can } = useSesion();
   const op = useOpciones();
   const [mes, setMes] = useState(mesLima());
   const [tipo, setTipo] = useState("");
+  const [vehiculo, setVehiculo] = useState("");
+  const [buscar, setBuscar] = useState("");
   const { datos, error, cargando, recargar } = useDatos<Datos>(`/v1/del/costos?mes=${mes}${tipo ? `&tipo=${tipo}` : ""}`);
   const [nuevo, setNuevo] = useState(false);
   const gestiona = can("del.cost.manage");
+
   const anular = async (c: Costo) => {
     const r = await confirmAction({ title: `Anular ${c.tipo.toLowerCase()} de ${soles(c.amount)}`, danger: true, confirmLabel: "Anular", reason: { label: "Motivo", min: 3 } });
     if (!r) return;
     try { await api(`/v1/del/costos/${c.id}/anular`, { method: "POST", body: { reason: r.reason } }); toast.ok("Costo anulado."); recargar(); } catch (x) { toast.error(mensajeDe(x)); }
   };
+
+  const filas = useMemo(() => {
+    const q = buscar.trim().toLowerCase();
+    return (datos?.data ?? []).filter((c) => {
+      if (vehiculo && c.plate !== vehiculo) return false;
+      if (!q) return true;
+      return `${c.tipo} ${c.ruta ?? ""} ${c.plate ?? ""} ${c.trabajador ?? ""} ${c.proveedor ?? ""} ${c.zona ?? ""} ${c.notes ?? ""}`.toLowerCase().includes(q);
+    });
+  }, [datos, vehiculo, buscar]);
+  const pag = usePaginaLocal(filas, `${mes}|${tipo}|${vehiculo}|${buscar}`, 15);
+
+  const placas = useMemo(() => [...new Set((datos?.data ?? []).map((c) => c.plate).filter(Boolean))] as string[], [datos]);
+
+  const cols: Column<Costo>[] = [
+    { key: "fecha", header: "Fecha", render: (c) => fecha(c.cost_date) },
+    {
+      key: "tipo",
+      header: "Tipo / Detalle",
+      render: (c) => (
+        <div>
+          <span className="flex items-center gap-1.5 font-medium text-ink">
+            {c.tipo}
+            {c.status !== "ACTIVE" && <Badge tone="bad">Anulado</Badge>}
+          </span>
+          {c.fuel_gallons && <span className="block text-[12px] text-muted">{c.fuel_gallons} gal · vale {c.fuel_voucher_no ?? "—"}{c.odometer_km ? ` · ${c.odometer_km} km` : ""}</span>}
+          {c.notes && <span className="block text-[12px] text-muted">{c.notes}</span>}
+        </div>
+      ),
+    },
+    {
+      key: "destino",
+      header: "Destino",
+      render: (c) => [c.ruta, c.plate, c.trabajador, c.proveedor, c.zona].filter(Boolean).join(" · ") || "—",
+    },
+    { key: "origen", header: "Origen", render: (c) => <Badge>{ORIGEN[c.source] ?? c.source}</Badge> },
+    { key: "monto", header: "Monto", align: "right", render: (c) => <span className="font-semibold text-ink">{soles(c.amount)}</span> },
+    {
+      key: "accion",
+      header: "",
+      align: "right",
+      render: (c) => gestiona && c.status === "ACTIVE" ? <Button size="sm" variant="ghost" onClick={() => anular(c)}>Anular</Button> : null,
+    },
+  ];
+
   return (
     <div className="space-y-5">
       <PageHeader description="Todo costo lleva fecha, monto y al menos un destino (ruta, vehículo, repartidor, empresa o zona). El combustible pide vehículo, galones y vale."
         actions={gestiona && <Button variant="primary" icon={Plus} onClick={() => setNuevo(true)}>Costo</Button>} />
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Mes"><Input type="month" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} /></Field>
-        <FiltroSelect etiqueta="Tipo" value={tipo} onChange={setTipo} options={lista(op.datos?.costos)} />
+        <FiltroSelect etiqueta="Tipo" value={tipo} onChange={setTipo} todos="Todos" options={lista(op.datos?.costos)} />
       </div>
       {error && <Alert tone="bad">{error}</Alert>}
       {cargando ? <Vacio>Cargando…</Vacio> : datos && (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Cifra titulo="Total del mes" valor={soles(datos.total)} destacada />
+            <Cifra titulo="Total del mes" valor={soles(datos.total)} detalle={`${datos.data.filter((c) => c.status === "ACTIVE").length} registro(s)`} destacada />
             {datos.por_tipo.slice(0, 3).map((t) => <Cifra key={t.tipo} titulo={t.tipo} valor={soles(t.total)} detalle={`${t.n} registro(s)`} />)}
           </div>
-          <Seccion titulo={`Costos (${datos.data.length})`}>
-            {!datos.data.length ? <Vacio>No hay costos en este mes.</Vacio> : (
-              <ul className="divide-y divide-line">
-                {datos.data.map((c) => (
-                  <li key={c.id} className="flex items-start justify-between gap-3 py-2.5 text-[13.5px]">
-                    <span className="min-w-0">
-                      <span className="block font-medium text-ink">{c.tipo} · {soles(c.amount)} {c.status !== "ACTIVE" && <Badge tone="bad">Anulado</Badge>}</span>
-                      <span className="block text-[12.5px] text-muted">
-                        {fecha(c.cost_date)} · {[c.ruta, c.plate, c.trabajador, c.proveedor, c.zona].filter(Boolean).join(" · ") || "—"}
-                        {c.fuel_gallons ? ` · ${c.fuel_gallons} gal · vale ${c.fuel_voucher_no ?? "—"}` : ""}
-                      </span>
-                      {c.notes && <span className="block text-[12.5px] text-muted">{c.notes}</span>}
-                    </span>
-                    {gestiona && c.status === "ACTIVE" && <Button size="sm" variant="ghost" onClick={() => anular(c)}>Anular</Button>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Seccion>
+          <DataTable
+            rows={pag.filas}
+            rowKey={(c) => c.id}
+            columns={cols}
+            empty="No hay costos en este mes."
+            pagination={pag.props}
+            search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar tipo, ruta, placa, trabajador o nota..." }}
+            toolbar={
+              placas.length > 0 ? (
+                <FiltroSelect etiqueta="Vehículo" value={vehiculo} onChange={setVehiculo} todos="Todos" options={placas.map((p) => ({ value: p, label: p }))} />
+              ) : undefined
+            }
+          />
         </>
       )}
       {nuevo && op.datos && datos && <FormCosto op={op.datos} d0={datos} onClose={() => setNuevo(false)} onListo={() => { setNuevo(false); recargar(); }} />}

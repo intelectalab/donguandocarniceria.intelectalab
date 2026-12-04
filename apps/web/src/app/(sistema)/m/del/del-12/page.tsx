@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
-import { Alert, Badge, Button, Checkbox, Field, Input, Modal, PageHeader, Select, Textarea, toast } from "@/components/ui";
+import { Alert, Badge, Button, Checkbox, Cifra, DataTable, Field, FiltroSelect, Input, Modal, PageHeader, Select, Textarea, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, soles } from "@/lib/formato";
+import { usePaginaLocal } from "@/lib/paginas";
 import { useSesion } from "@/lib/sesion";
-import { Dato, Seccion, Vacio, useDatos, useOpciones } from "@/modulos/del/comunes";
+import { useDatos, useOpciones } from "@/modulos/del/comunes";
 import { DOC_TONO, lista, type Opciones } from "@/modulos/del/tipos";
 
 type Vehiculo = {
@@ -20,43 +21,112 @@ type Proveedor = { id: string; trade_name: string | null; legal_name: string; su
 const ESTADOS = { ACTIVE: "Activo", MAINTENANCE: "En mantenimiento", INACTIVE: "De baja" };
 const PROPIEDAD = { OWN: "Propio", RENTED: "Alquilado" };
 
-/** DEL-12 Vehículos propios y alquilados, con SOAT, revisión técnica y kilometraje (RN-DEL-03). */
+/** Vehículos propios y alquilados, con SOAT, revisión técnica y kilometraje. */
 export default function Vehiculos() {
   const { can } = useSesion();
   const op = useOpciones();
   const { datos, error, cargando, recargar } = useDatos<{ data: Vehiculo[]; proveedores: Proveedor[] }>("/v1/del/vehiculos");
   const [editar, setEditar] = useState<Vehiculo | "nuevo" | null>(null);
+  const [buscar, setBuscar] = useState("");
+  const [propiedad, setPropiedad] = useState("");
+  const [estado, setEstado] = useState("");
   const gestiona = can("del.vehicle.manage");
+
+  const todos = useMemo(() => datos?.data ?? [], [datos]);
+  const filtrados = useMemo(() => {
+    const q = buscar.trim().toLowerCase();
+    return todos.filter((v) => {
+      if (propiedad && v.ownership !== propiedad) return false;
+      if (estado && v.status !== estado) return false;
+      if (!q) return true;
+      return `${v.plate} ${v.local ?? ""} ${v.proveedor ?? ""} ${op.datos?.tipos_vehiculo[v.vehicle_type] ?? v.vehicle_type}`.toLowerCase().includes(q);
+    });
+  }, [todos, propiedad, estado, buscar, op.datos]);
+  const pag = usePaginaLocal(filtrados, `${propiedad}|${estado}|${buscar}`, 15);
+
+  const activos = useMemo(() => todos.filter((v) => v.status === "ACTIVE").length, [todos]);
+  const conAlertas = useMemo(() => todos.filter((v) => v.avisos.length > 0).length, [todos]);
+  const mantMes = useMemo(() => todos.reduce((s, v) => s + v.mantenimiento_mes, 0), [todos]);
+
+  const cols: Column<Vehiculo>[] = [
+    {
+      key: "placa",
+      header: "Vehículo",
+      render: (v) => (
+        <div>
+          <span className="font-semibold text-ink">{v.plate}</span>
+          <span className="block text-[12px] text-muted">
+            {op.datos?.tipos_vehiculo[v.vehicle_type] ?? v.vehicle_type} · {PROPIEDAD[v.ownership as keyof typeof PROPIEDAD]}{v.proveedor ? ` (${v.proveedor})` : ""}
+          </span>
+          <span className="block text-[11.5px] text-muted">{v.local ?? "—"}{v.capacity_kg ? ` · ${v.capacity_kg} kg` : ""}{v.refrigerated ? " · refrigerado" : ""}</span>
+        </div>
+      ),
+    },
+    {
+      key: "docs",
+      header: "SOAT / Rev. técnica",
+      render: (v) => (
+        <div className="space-y-1 text-[12px]">
+          <span className="block">SOAT: {v.soat_expires_on ? fecha(v.soat_expires_on) : "—"}</span>
+          <span className="block">Rev. téc.: {v.tech_inspection_expires_on ? fecha(v.tech_inspection_expires_on) : "—"}</span>
+          {v.avisos.length > 0 && <div className="flex flex-wrap gap-1">{v.avisos.map((a) => <Badge key={a.msg} tone={DOC_TONO(a.level)}>{a.msg}</Badge>)}</div>}
+        </div>
+      ),
+    },
+    { key: "km", header: "Odómetro", align: "right", render: (v) => `${Number(v.odometer_km).toLocaleString("es-PE")} km` },
+    {
+      key: "mes",
+      header: "Mes actual",
+      align: "right",
+      render: (v) => (
+        <div className="text-right text-[12.5px]">
+          <span className="block text-ink">{v.rutas_mes} ruta(s)</span>
+          <span className="block text-muted">Mant. {soles(v.mantenimiento_mes)}</span>
+        </div>
+      ),
+    },
+    {
+      key: "estado",
+      header: "Estado",
+      render: (v) => <Badge tone={v.status === "ACTIVE" ? "ok" : v.status === "MAINTENANCE" ? "warn" : "neutral"}>{ESTADOS[v.status as keyof typeof ESTADOS] ?? v.status}</Badge>,
+    },
+    {
+      key: "accion",
+      header: "",
+      align: "right",
+      render: (v) => gestiona ? <Button size="sm" variant="ghost" onClick={() => setEditar(v)}>Editar</Button> : null,
+    },
+  ];
+
   return (
     <div className="space-y-5">
       <PageHeader description="Un vehículo con el SOAT o la revisión técnica vencidos no puede salir a ruta. El aviso aparece días antes del vencimiento."
         actions={gestiona && <Button variant="primary" icon={Plus} onClick={() => setEditar("nuevo")}>Vehículo</Button>} />
       {error && <Alert tone="bad">{error}</Alert>}
-      {cargando ? <Vacio>Cargando…</Vacio> : !datos?.data.length ? <Vacio>No hay vehículos registrados.</Vacio> : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {datos.data.map((v) => (
-            <Seccion key={v.id} titulo={v.plate} acciones={
-              <span className="flex items-center gap-1">
-                <Badge tone={v.status === "ACTIVE" ? "ok" : v.status === "MAINTENANCE" ? "warn" : "neutral"}>{ESTADOS[v.status as keyof typeof ESTADOS] ?? v.status}</Badge>
-                {gestiona && <Button size="sm" variant="ghost" onClick={() => setEditar(v)}>Editar</Button>}
-              </span>
-            }>
-              <p className="text-[12.5px] text-muted">
-                {op.datos?.tipos_vehiculo[v.vehicle_type] ?? v.vehicle_type} · {PROPIEDAD[v.ownership as keyof typeof PROPIEDAD]}{v.proveedor ? ` (${v.proveedor})` : ""} · {v.local ?? "—"}
-              </p>
-              {v.avisos.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{v.avisos.map((a) => <Badge key={a.msg} tone={DOC_TONO(a.level)}>{a.msg}</Badge>)}</div>}
-              <div className="mt-2">
-                <Dato label="SOAT">{v.soat_expires_on ? `vence ${fecha(v.soat_expires_on)}` : "—"}</Dato>
-                <Dato label="Revisión técnica">{v.tech_inspection_expires_on ? `vence ${fecha(v.tech_inspection_expires_on)}` : "—"}</Dato>
-                <Dato label="Kilometraje">{Number(v.odometer_km).toLocaleString("es-PE")} km</Dato>
-                <Dato label="Capacidad">{v.capacity_kg ? `${v.capacity_kg} kg` : "—"}{v.refrigerated ? " · refrigerado" : ""}</Dato>
-                {v.ownership === "RENTED" && <Dato label="Alquiler por día">{v.rental_daily_rate != null ? soles(v.rental_daily_rate) : "—"}</Dato>}
-                <Dato label="Este mes">{v.rutas_mes} ruta(s) · mantenimiento {soles(v.mantenimiento_mes)}</Dato>
-              </div>
-            </Seccion>
-          ))}
-        </div>
-      )}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Cifra titulo="Flota total" valor={String(todos.length)} detalle={`${todos.filter((v) => v.ownership === "OWN").length} propios · ${todos.filter((v) => v.ownership === "RENTED").length} alquilados`} destacada />
+        <Cifra titulo="Activos" valor={String(activos)} tono="ok" />
+        <Cifra titulo="Con alertas de documentos" valor={String(conAlertas)} tono={conAlertas > 0 ? "warn" : "ok"} />
+        <Cifra titulo="Mantenimiento del mes" valor={soles(mantMes)} />
+      </div>
+
+      <DataTable
+        rows={pag.filas}
+        rowKey={(v) => v.id}
+        columns={cols}
+        loading={cargando}
+        empty="No hay vehículos registrados."
+        pagination={pag.props}
+        search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar placa, tipo, local o proveedor..." }}
+        toolbar={
+          <>
+            <FiltroSelect etiqueta="Propiedad" value={propiedad} onChange={setPropiedad} todos="Todas" options={lista(PROPIEDAD)} />
+            <FiltroSelect etiqueta="Estado" value={estado} onChange={setEstado} todos="Todos" options={lista(ESTADOS)} />
+          </>
+        }
+      />
+
       {editar && op.datos && datos && (
         <FormVehiculo v={editar === "nuevo" ? null : editar} op={op.datos} proveedores={datos.proveedores}
           onClose={() => setEditar(null)} onListo={() => { setEditar(null); recargar(); }} />

@@ -8,6 +8,7 @@ use App\Modulos\Del\Services\Base;
 use App\Modulos\Del\Services\Consultas;
 use App\Modulos\Del\Services\Extras;
 use App\Modulos\Del\Services\Liquidaciones;
+use App\Modulos\Del\Services\Pdf;
 use App\Modulos\Del\Services\Rutas;
 use App\Support\RuleError;
 use Illuminate\Http\Request;
@@ -126,6 +127,20 @@ class AppController extends Controller
 
         return response()->json(Extras::ticket($o) + ['stop_id' => $s->id, 'route_id' => $s->route_id, 'seq' => $s->seq, 'status' => $s->status,
             'telefono' => $tel !== '' ? (strlen($tel) === 9 ? '51'.$tel : $tel) : null]);
+    }
+
+    public function ticketPdf(Request $request, string $id)
+    {
+        $s = Rutas::parada($id);
+        Base::rutaVisible($s->route_id, $request->user());
+        $o = DB::table('sales_orders')->where('id', $s->order_id)->first();
+        $t = Extras::ticket($o);
+        $num = preg_replace('/[^A-Za-z0-9_-]/', '-', (string) ($t['pedido'] ?? 'ticket'));
+
+        return response(Pdf::ticketEntrega($t), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="ticket-'.$num.'.pdf"',
+        ]);
     }
 
     public function ticketEntregado(Request $request, string $id)

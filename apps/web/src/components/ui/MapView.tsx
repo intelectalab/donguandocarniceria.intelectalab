@@ -13,14 +13,22 @@ export type MapPoint = LatLng & {
   title?: string;
   /** Punto apagado (inactivo): se dibuja gris. */
   muted?: boolean;
+  /** Color personalizado en #RRGGBB (p. ej. verde entregado, ámbar atrasado, rojo fuera de radio). */
+  color?: string;
+};
+
+export type MapRoute = {
+  id: string;
+  color?: string;
+  points: LatLng[];
 };
 
 /**
- * Mapa de solo lectura con varios puntos (todos los locales, las paradas de una ruta…), encuadrados
- * para que se vean todos. Con onSelect, un clic en un punto lo abre.
+ * Mapa de solo lectura con varios puntos (todos los locales, las paradas de una ruta…) y recorridos opcionales,
+ * encuadrados para que se vean todos. Con onSelect, un clic en un punto lo abre.
  *   <MapView points={locales.map((l) => ({ id: l.id, lat: l.lat, lng: l.lng, label: l.code }))} onSelect={editar} />
  */
-export function MapView({ points, onSelect, height = 320 }: { points: MapPoint[]; onSelect?: (id: string) => void; height?: number }) {
+export function MapView({ points, routes, onSelect, height = 320 }: { points: MapPoint[]; routes?: MapRoute[]; onSelect?: (id: string) => void; height?: number }) {
   const holder = useRef<HTMLDivElement>(null);
   const elegir = useRef(onSelect);
   const [fallo, setFallo] = useState(false);
@@ -29,27 +37,39 @@ export function MapView({ points, onSelect, height = 320 }: { points: MapPoint[]
     elegir.current = onSelect;
   });
 
-  // Se redibuja cuando cambian los puntos (filtros, un local nuevo…).
-  const clave = JSON.stringify(points);
+  // Se redibuja cuando cambian los puntos o recorridos (filtros, un local nuevo…).
+  const clave = JSON.stringify({ points, routes: routes ?? [] });
 
   useEffect(() => {
     let cancelado = false;
     let quitar = () => {};
     import("leaflet").then(({ default: L }) => {
       if (cancelado || !holder.current) return;
-      const puntos: MapPoint[] = JSON.parse(clave);
+      const { points: puntos, routes: rutas }: { points: MapPoint[]; routes: MapRoute[] } = JSON.parse(clave);
+      const todos = [...puntos, ...rutas.flatMap((r) => r.points)];
       // Mientras la persona no lo haya movido, al cambiar de tamaño se vuelve a encuadrar todo.
       let movido = false;
-      const m = crearMapa(L, holder.current, () => { if (!movido) encuadrar(L, m, puntos); });
+      const m = crearMapa(L, holder.current, () => { if (!movido) encuadrar(L, m, todos); });
       capaOsm(L, () => { if (!cancelado) setFallo(true); }).addTo(m);
       const color = colorPrimario();
+      for (const r of rutas) {
+        if (r.points.length >= 2) {
+          L.polyline(r.points.map((p) => [p.lat, p.lng] as [number, number]), {
+            color: r.color ?? color,
+            weight: 3.5,
+            opacity: 0.8,
+            dashArray: "6 5",
+          }).addTo(m);
+        }
+      }
       for (const p of puntos) {
-        const marcador = L.marker([p.lat, p.lng], { icon: iconoPin(L, p.muted ? "#8a8a8a" : color), title: p.title ?? p.label, keyboard: false })
+        const pinColor = p.muted ? "#8a8a8a" : (p.color ?? color);
+        const marcador = L.marker([p.lat, p.lng], { icon: iconoPin(L, pinColor), title: p.title ?? p.label, keyboard: false })
           .addTo(m);
         if (elegir.current) marcador.on("click", () => elegir.current?.(p.id));
         L.marker([p.lat, p.lng], { icon: iconoEtiqueta(L, p.label, { encimaDePin: true }), interactive: false, keyboard: false }).addTo(m);
       }
-      encuadrar(L, m, puntos);
+      encuadrar(L, m, todos);
       m.on("dragstart zoomstart", (e) => { if ((e as { originalEvent?: Event }).originalEvent) movido = true; });
       quitar = () => m.remove();
     }).catch(() => { if (!cancelado) setFallo(true); });

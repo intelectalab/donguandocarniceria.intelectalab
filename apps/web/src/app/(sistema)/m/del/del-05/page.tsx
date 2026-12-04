@@ -6,11 +6,11 @@ import { AlertTriangle, ArrowLeft, Banknote, CheckCircle2, MapPin, MessageCircle
 import { Alert, Badge, Button, Field, Input, Modal, Select, StatusBadge, Tabs, Textarea, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fechaHora, soles } from "@/lib/formato";
-import { BarraCola, posicionActual, usePosicion } from "@/modulos/del/App";
+import { BarraApp, BarraCola, posicionActual, usePosicion } from "@/modulos/del/App";
 import { Firma, Foto } from "@/modulos/del/Captura";
 import { enviar, nuevoId } from "@/modulos/del/cola";
-import { Seccion, Vacio, useDatos, useOpciones } from "@/modulos/del/comunes";
-import { PARADA, R, hora, lista, navegar, type Hoja, type Opciones, type Parada } from "@/modulos/del/tipos";
+import { Seccion, Vacio, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
+import { PARADA, R, hora, lista, navegar, type Hoja, type Opciones, type Parada, type RutaResumen } from "@/modulos/del/tipos";
 import { RechazoParcial } from "@/modulos/del/RechazoParcial";
 
 /** DEL-05 App: parada. Navegar, «Llegué», llamar o escribir, cobro contra entrega, entrega con foto y código o firma, entrega con rechazo parcial, no entregado e incidencias. */
@@ -22,8 +22,36 @@ function Pantalla() {
   const q = useSearchParams();
   const id = q.get("id");
   const ruta = q.get("ruta");
-  if (!id || !ruta) return <Alert tone="info">Abre la parada desde Mis rutas.</Alert>;
+  if (!id || !ruta) return <AutoParada rutaParam={ruta} />;
   return <Detalle id={id} ruta={ruta} />;
+}
+
+/** Si se entra directo a «App: parada», abre automáticamente la siguiente parada pendiente de la ruta activa. */
+function AutoParada({ rutaParam }: { rutaParam: string | null }) {
+  const { datos, error, cargando } = useDatos<{ data: RutaResumen[] }>(rutaParam ? null : `/v1/del/app/rutas?fecha=${hoyLima()}`);
+  const rutaId = rutaParam ?? datos?.data.find((r) => r.status === "IN_ROUTE")?.id ?? datos?.data[0]?.id ?? null;
+  const hoja = useDatos<Hoja>(rutaId ? `/v1/del/app/rutas/${rutaId}` : null);
+
+  if (cargando || hoja.cargando) return <div className="mx-auto max-w-[640px] pb-20"><Vacio>Buscando tu siguiente parada…</Vacio><BarraApp activa="parada" rutaId={rutaId} /></div>;
+  if (error || hoja.error) return <div className="mx-auto max-w-[640px] pb-20"><Alert tone="bad">{error || hoja.error}</Alert><BarraApp activa="parada" rutaId={rutaId} /></div>;
+  if (!rutaId || !hoja.datos) {
+    return (
+      <div className="mx-auto max-w-[640px] space-y-4 pb-20">
+        <Alert tone="info">No tienes una ruta activa hoy. Revisa tus rutas para elegir una parada.</Alert>
+        <BarraApp activa="parada" />
+      </div>
+    );
+  }
+  const parada = hoja.datos.paradas.find((p) => ["PENDING", "ARRIVED"].includes(p.status)) ?? hoja.datos.paradas[0];
+  if (!parada) {
+    return (
+      <div className="mx-auto max-w-[640px] space-y-4 pb-20">
+        <Alert tone="info">La ruta {hoja.datos.ruta.code} no tiene paradas asignadas.</Alert>
+        <BarraApp activa="parada" rutaId={rutaId} />
+      </div>
+    );
+  }
+  return <Detalle id={parada.id} ruta={rutaId} />;
 }
 
 type Modo = null | "cobro" | "entrega" | "rechazo" | "falla" | "incidencia" | "derivar";
@@ -67,7 +95,7 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-[640px] space-y-4">
+    <div className="mx-auto max-w-[640px] space-y-4 pb-20 md:pb-6">
       <Button variant="ghost" icon={ArrowLeft} onClick={() => router.push(`${R.app}?ruta=${ruta}`)}>Paradas</Button>
       <BarraCola onSincronizado={() => { setLocal({}); recargar(); }} />
       <Seccion>
@@ -114,9 +142,7 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
       {!abierta && h.ruta.status === "IN_ROUTE" && siguiente && (
         <Button className="w-full" variant="primary" onClick={() => router.push(`${R.parada}?id=${siguiente.id}&ruta=${ruta}`)}>Siguiente parada: {siguiente.seq}. {siguiente.cliente}</Button>
       )}
-      {["DELIVERED", "HANDED_OFF"].includes(p.status) && (
-        <Button className="w-full" icon={Receipt} onClick={() => router.push(`${R.ticket}?parada=${p.id}`)}>Ticket de entrega</Button>
-      )}
+      <Button className="w-full" icon={Receipt} onClick={() => router.push(`${R.ticket}?parada=${p.id}`)}>Ticket de entrega (mostrar antes de cobrar)</Button>
       {h.ruta.status !== "IN_ROUTE" && ["PENDING"].includes(p.status) && <Alert tone="info">La ruta aún no sale: las acciones se habilitan con la ruta EN RUTA.</Alert>}
 
       {modo === "cobro" && <Cobro p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => hecho(p.status, s, "Cobro registrado.")} />}
@@ -125,6 +151,7 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
       {modo === "falla" && <Falla p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => hecho("FAILED", s, "No entregado registrado.")} />}
       {modo === "incidencia" && <Incidencia p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => hecho(p.status, s, "Incidencia enviada a control.")} />}
       {modo === "derivar" && <Derivar p={p} op={op.datos} onClose={() => setModo(null)} onListo={() => hecho("HANDED_OFF", false, "Pedido derivado al motorizado externo.")} />}
+      <BarraApp activa="parada" rutaId={ruta} />
     </div>
   );
 }

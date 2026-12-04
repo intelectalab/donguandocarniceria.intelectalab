@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Archivo, JetBrains_Mono, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 import { SCRIPT_TEMA } from "@/lib/temaMarca";
@@ -10,6 +10,19 @@ const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["lati
 export const metadata: Metadata = {
   title: "GestionCarnica · Comercial",
   description: "Pedidos, reparto, producción y comprobantes en un solo lugar",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "GestionCarnica",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#7c1d38",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 // Aplica el tema guardado antes de pintar, para que no parpadee al cargar.

@@ -3,13 +3,13 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowUp, MessageCircle, Printer, Save, Shuffle, Trash2, Truck, Undo2 } from "lucide-react";
-import { Alert, Badge, Button, Field, FiltroFecha, MapView, Modal, PageHeader, Select, StatusBadge, confirmAction, toast } from "@/components/ui";
-import { ApiError, api, mensajeDe } from "@/lib/api";
+import { Alert, Badge, Button, Cifra, Field, FiltroFecha, MapView, Modal, PageHeader, Select, StatusBadge, confirmAction, toast } from "@/components/ui";
+import { ApiError, api, apiVerPdf, mensajeDe } from "@/lib/api";
 import { fechaHora, kg, soles } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
 import { Escaner, sonar } from "@/modulos/pre/Escaner";
 import { Avance, Seccion, TarjetaRuta, Vacio, hoyLima, useDatos } from "@/modulos/del/comunes";
-import { PARADA, PEDIDO, R, hora, type Hoja, type Parada, type RutaResumen } from "@/modulos/del/tipos";
+import { EVENTOS_RUTA, PARADA, PEDIDO, R, hora, type Hoja, type Parada, type RutaResumen } from "@/modulos/del/tipos";
 
 /** DEL-03 Hoja de ruta: paradas en orden (editable), bolsas, cobro y teléfono enmascarado; carga por escaneo, salida y vuelta. */
 export default function HojaDeRuta() {
@@ -106,7 +106,7 @@ function Detalle({ id }: { id: string }) {
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Button variant="ghost" icon={ArrowLeft} onClick={() => router.push(R.hoja)}>Rutas</Button>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" icon={Printer} onClick={() => window.print()}>Imprimir</Button>
+          <Button size="sm" icon={Printer} onClick={() => void apiVerPdf(`/v1/del/rutas/${r.id}/pdf`, `hoja-de-ruta-${r.code}.pdf`).catch((e) => toast.error(mensajeDe(e)))}>Imprimir PDF</Button>
           {["IN_ROUTE", "RETURNED", "SETTLED"].includes(r.status) && <Button size="sm" onClick={() => router.push(`${R.mapa}?fecha=${r.route_date}`)}>Ver en el mapa</Button>}
           {r.status === "RETURNED" && r.mode !== "THIRD_PARTY" && <Button size="sm" variant="primary" onClick={() => router.push(`${R.liquidacion}?ruta=${r.id}`)}>Liquidar</Button>}
         </div>
@@ -121,8 +121,11 @@ function Detalle({ id }: { id: string }) {
           </div>
           <StatusBadge status={r.status} labels={{ PLANNED: ["Planificada", "neutral"], LOADING: ["Cargando", "info"], IN_ROUTE: ["En ruta", "primary"], RETURNED: ["De vuelta", "warn"], SETTLED: ["Liquidada", "ok"], CANCELLED: ["Cancelada", "bad"] }} />
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2 text-[13px] sm:grid-cols-4">
-          <span><b>{r.paradas}</b> paradas</span><span><b>{kg(r.kg)}</b></span><span>{r.planned_km.toFixed(1)} km</span><span>Cobrar <b>{soles(r.cobrar)}</b></span>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Cifra titulo="Paradas" valor={String(r.paradas)} detalle={`${r.entregadas} entregada(s)`} />
+          <Cifra titulo="Peso total" valor={kg(r.kg)} detalle={r.capacity_kg ? `Cap. ${kg(r.capacity_kg)}` : undefined} />
+          <Cifra titulo="Distancia" valor={`${r.planned_km.toFixed(1)} km`} detalle="Recorrido estimado" />
+          <Cifra titulo="Por cobrar" valor={soles(r.cobrar)} destacada={r.cobrar > 0} />
         </div>
         {r.avisos.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{r.avisos.map((a) => <Badge key={a.msg} tone={a.level === "bad" ? "bad" : "warn"}>{a.msg}</Badge>)}</div>}
       </Seccion>
@@ -171,7 +174,13 @@ function Detalle({ id }: { id: string }) {
                     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-[13px] font-bold text-ink">{i >= 0 && orden ? i + 1 + cerradas.length : p.seq}</span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[14px] font-semibold text-ink">{p.pedido}</span>
+                        <button
+                          type="button"
+                          onClick={() => router.push(`/m/ped/ped-03?id=${p.order_id}`)}
+                          className="cursor-pointer font-mono text-[14px] font-semibold text-primary underline underline-offset-2"
+                        >
+                          {p.pedido}
+                        </button>
                         <StatusBadge status={p.status} labels={PARADA} />
                         {editable && !["READY", "NOT_DELIVERED"].includes(p.order_status) && <StatusBadge status={p.order_status} labels={PEDIDO} />}
                       </div>
@@ -214,14 +223,33 @@ function Detalle({ id }: { id: string }) {
 
       {h.paradas.length > 0 && (
         <Seccion titulo="Mapa de la ruta">
-          <MapView height={260} points={[{ id: "local", lat: h.local[0], lng: h.local[1], label: "Local" }, ...h.paradas.map((p) => ({ id: p.id, lat: p.lat, lng: p.lng, label: String(p.seq), title: `${p.pedido} · ${p.cliente ?? ""}`, muted: !["PENDING", "ARRIVED"].includes(p.status) }))]} />
+          <MapView
+            height={280}
+            routes={[{ id: r.id, color: "#7c1d38", points: [{ lat: h.local[0], lng: h.local[1] }, ...h.paradas.map((p) => ({ lat: p.lat, lng: p.lng }))] }]}
+            points={[
+              { id: "local", lat: h.local[0], lng: h.local[1], label: "Local", color: "#1d4ed8" },
+              ...h.paradas.map((p) => ({
+                id: p.id,
+                lat: p.lat,
+                lng: p.lng,
+                label: String(p.seq),
+                title: `${p.pedido} · ${p.cliente ?? ""}`,
+                color: p.status === "DELIVERED" ? "#15803d" : p.status === "NOT_DELIVERED" ? "#dc2626" : "#7c1d38",
+                muted: !["PENDING", "ARRIVED"].includes(p.status),
+              })),
+            ]}
+          />
         </Seccion>
       )}
 
       {h.eventos.length > 0 && (
         <Seccion titulo="Bitácora de la ruta">
           <ul className="space-y-1 text-[12.5px]">
-            {h.eventos.map((e) => <li key={e.id} className="text-muted"><span className="text-ink">{fechaHora(e.occurred_at)}</span> · {e.event_type}{e.notes ? ` · ${e.notes}` : ""}{e.usuario ? ` · ${e.usuario}` : ""}</li>)}
+            {h.eventos.map((e) => (
+              <li key={e.id} className="text-muted">
+                <span className="text-ink">{fechaHora(e.occurred_at)}</span> · {EVENTOS_RUTA[e.event_type] ?? e.event_type}{e.notes ? ` · ${e.notes}` : ""}{e.usuario ? ` · ${e.usuario}` : ""}
+              </li>
+            ))}
           </ul>
         </Seccion>
       )}

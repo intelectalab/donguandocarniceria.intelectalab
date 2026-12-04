@@ -6,7 +6,7 @@ import { ArrowLeft, ChevronRight, LifeBuoy, MessageSquare, Navigation, Receipt, 
 import { Alert, Button, Checkbox, Field, Input, Modal, PageHeader, StatusBadge, Textarea, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { soles } from "@/lib/formato";
-import { BarraCola, usePosicion } from "@/modulos/del/App";
+import { BarraApp, BarraCola, usePosicion } from "@/modulos/del/App";
 import { nuevoId } from "@/modulos/del/cola";
 import { Avance, Seccion, Vacio, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
 import { PARADA, R, RUTA, hora, navegar, type Hoja, type RutaResumen } from "@/modulos/del/tipos";
@@ -25,7 +25,7 @@ function Lista() {
   const router = useRouter();
   const { datos, error, cargando, recargar } = useDatos<{ data: RutaResumen[] }>(`/v1/del/app/rutas?fecha=${hoyLima()}`);
   return (
-    <div className="mx-auto max-w-[640px] space-y-4">
+    <div className="mx-auto max-w-[640px] space-y-4 pb-20 md:pb-6">
       <PageHeader description="Tus rutas de hoy. Abre una para ver sus paradas en orden." />
       <BarraCola onSincronizado={recargar} />
       {error && <Alert tone="bad">{error}</Alert>}
@@ -46,6 +46,7 @@ function Lista() {
           ))}
         </ul>
       )}
+      <BarraApp activa="rutas" rutaId={datos?.data.find((r) => r.status === "IN_ROUTE")?.id ?? datos?.data[0]?.id} />
     </div>
   );
 }
@@ -64,7 +65,7 @@ function Ruta({ id }: { id: string }) {
   const sig = pendientes[0];
 
   return (
-    <div className="mx-auto max-w-[640px] space-y-4">
+    <div className="mx-auto max-w-[640px] space-y-4 pb-20 md:pb-6">
       <Button variant="ghost" icon={ArrowLeft} onClick={() => router.push(R.app)}>Mis rutas</Button>
       <BarraCola onSincronizado={recargar} />
       <Seccion>
@@ -108,6 +109,7 @@ function Ruta({ id }: { id: string }) {
         </ol>
       </Seccion>
       {apoyo && <PedirApoyo h={h} onClose={() => setApoyo(false)} onListo={() => { setApoyo(false); recargar(); }} />}
+      <BarraApp activa="rutas" rutaId={r.id} />
     </div>
   );
 }
