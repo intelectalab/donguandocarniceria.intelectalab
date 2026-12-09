@@ -145,7 +145,9 @@ final class Push
         if (! is_string($href) || ! preg_match('#^/[A-Za-z0-9/_\-?=&.%]*$#', $href) || str_starts_with($href, '//')) {
             return null;
         }
-        $web = rtrim((string) (config('app.frontend_url') ?: config('app.url')), '/');
+        // El dominio propio de la empresa si lo tiene; si no, la dirección de la web.
+        $base = \App\Modulos\Plt\Services\Dominios::base();
+        $web = $base !== rtrim((string) config('app.url'), '/') ? $base : rtrim((string) (config('app.frontend_url') ?: config('app.url')), '/');
 
         return $web.$href;
     }

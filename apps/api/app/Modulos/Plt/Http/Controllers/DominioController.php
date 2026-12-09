@@ -21,6 +21,9 @@ class DominioController extends Controller
             'empresa' => ['name' => $t['name'] ?? null, 'short' => $t['short'] ?? null, 'plan' => $t['plan'] ?? null, 'status' => $t['status'] ?? null],
             'dominios' => $dominios,
             'por_dominio' => (bool) config('aycha.tenant_por_dominio'),
+            // Lo que la empresa pone en su DNS: el CNAME hacia la plataforma y el TXT al lado.
+            'cname' => Dominios::destinoCname(),
+            'prefijo_txt' => Dominios::PREFIJO_TXT,
         ]);
     }
 

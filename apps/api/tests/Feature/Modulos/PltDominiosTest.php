@@ -64,7 +64,8 @@ class PltDominiosTest extends TestCase
         Dominios::$resolverTxt = fn () => ['v=spf1 -all'];
         $this->gerente()->postJson("/api/v1/plt/dominios/{$nuevo['id']}/verificar")->assertUnprocessable()->assertJsonPath('code', 'RN-PLT-19');
 
-        Dominios::$resolverTxt = fn (string $h) => $h === 'pedidos.donguando.pe' ? [$nuevo['verify_token']] : [];
+        // El TXT va en «_gestioncarnica.<dominio>», porque el dominio mismo lleva el CNAME.
+        Dominios::$resolverTxt = fn (string $h) => $h === '_gestioncarnica.pedidos.donguando.pe' ? [$nuevo['verify_token']] : [];
         $this->gerente()->postJson("/api/v1/plt/dominios/{$nuevo['id']}/verificar", ['primary' => true])->assertOk()
             ->assertJsonPath('status', 'ACTIVE')->assertJsonPath('is_primary', true);
 
@@ -89,5 +90,55 @@ class PltDominiosTest extends TestCase
         $admin = $this->desde(self::DG, $this->ingresar(self::DG, 'chuaman@donguando.pe'));
         $admin->getJson('/api/v1/plt/dominios')->assertOk();
         $admin->postJson('/api/v1/plt/dominios', ['hostname' => 'pedidos.donguando.pe'])->assertForbidden();
+    }
+
+    public function test_mixto_el_dominio_propio_decide_la_empresa_y_lo_demas_sigue_por_el_ingreso_general(): void
+    {
+        DB::table('tenant_hostnames')->where('hostname', 'sistema.donguando.com')->update(['status' => 'ACTIVE', 'verified_at' => now()]);
+        // Por el dominio propio verificado de Don Guando, la pantalla de ingreso ya es de Don Guando.
+        $this->desde('sistema.donguando.com')->getJson('/api/v1/tenant')->assertOk()->assertJsonPath('short', fn ($v) => $v !== null);
+        // Su gente ingresa por ahí; alguien de otra empresa no, aunque su clave sea correcta.
+        $token = $this->ingresar('sistema.donguando.com', 'rquispe@donguando.pe');
+        $this->desde('sistema.donguando.com')->postJson('/api/v1/auth/login', ['email' => 'hsalas@carnesselectas.pe', 'password' => self::CLAVE])
+            ->assertClientError();
+        $this->desde('sistema.donguando.com', $token)->getJson('/api/v1/me')->assertOk();
+
+        // Una sesión de otra empresa no sirve en el dominio de Don Guando.
+        $otra = $this->ingresar(self::CS, 'hsalas@carnesselectas.pe');
+        $this->desde('sistema.donguando.com', $otra)->getJson('/api/v1/me')->assertUnauthorized()->assertJsonPath('code', 'TENANT_MISMATCH');
+
+        // Por la dirección general (un dominio sin registrar), todo sigue como siempre: la empresa sale del token.
+        $this->desde('gestioncarnica.example', $otra)->getJson('/api/v1/me')->assertOk()->assertJsonPath('tenant.short', 'Carnes Selectas');
+        $this->desde('gestioncarnica.example', $token)->getJson('/api/v1/me')->assertOk()->assertJsonPath('tenant.short', fn ($v) => $v !== 'Carnes Selectas');
+    }
+
+    public function test_un_dominio_desactivado_ya_no_identifica_a_la_empresa(): void
+    {
+        DB::table('tenant_hostnames')->where('hostname', 'sistema.donguando.com')->update(['status' => 'INACTIVE']);
+        // Sin dominio registrado es la dirección general: sin token no hay empresa.
+        $this->desde('sistema.donguando.com')->getJson('/api/v1/tenant/logo')->assertNotFound();
+    }
+
+    public function test_los_enlaces_de_los_correos_usan_el_dominio_principal_propio(): void
+    {
+        $this->gerente()->getJson('/api/v1/me')->assertOk();
+        $dg = DB::table('tenant_hostnames')->where('hostname', 'sistema.donguando.com')->value('tenant_id');
+        DB::table('tenant_hostnames')->where('tenant_id', $dg)->update(['is_primary' => false]);
+        $this->assertSame(rtrim((string) config('app.url'), '/'), Dominios::base($dg));
+
+        DB::table('tenant_hostnames')->where('hostname', 'sistema.donguando.com')->update(['is_primary' => true, 'status' => 'ACTIVE']);
+        $this->assertSame('https://sistema.donguando.com', Dominios::base($dg));
+
+        // Uno de la plataforma como principal no cambia la dirección de los enlaces.
+        DB::table('tenant_hostnames')->where('tenant_id', $dg)->update(['is_primary' => false]);
+        DB::table('tenant_hostnames')->where('hostname', 'donguando.aycha.pe')->update(['is_primary' => true]);
+        $this->assertSame(rtrim((string) config('app.url'), '/'), Dominios::base($dg));
+    }
+
+    public function test_la_direccion_general_no_se_puede_registrar(): void
+    {
+        config(['aycha.hosts_plataforma' => ['gestioncarnica.intelectalab.com']]);
+        $this->gerente()->postJson('/api/v1/plt/dominios', ['hostname' => 'gestioncarnica.intelectalab.com'])->assertUnprocessable();
+        $this->assertSame('gestioncarnica.intelectalab.com', $this->gerente()->getJson('/api/v1/plt/dominios')->json('cname'));
     }
 }

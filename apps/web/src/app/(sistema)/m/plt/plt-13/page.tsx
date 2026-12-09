@@ -8,7 +8,7 @@ import { fecha, numero } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
 
 type Dominio = { id: string; hostname: string; is_primary: boolean; status: "ACTIVE" | "PENDING_DNS" | "INACTIVE"; verified_at: string | null; verify_token: string | null; plataforma: boolean };
-type Respuesta = { empresa: { name: string; short: string; plan: string; status: string }; dominios: Dominio[]; por_dominio: boolean };
+type Respuesta = { empresa: { name: string; short: string; plan: string; status: string }; dominios: Dominio[]; por_dominio: boolean; cname: string | null; prefijo_txt: string };
 
 const ESTADO_EMPRESA: Record<string, string> = { ACTIVE: "Activa", TRIAL: "En prueba", PAST_DUE: "Pago vencido", READ_ONLY: "Solo lectura", SUSPENDED: "Suspendida", CANCELLED: "Cerrada" };
 
@@ -71,7 +71,7 @@ export default function DominioDeAcceso() {
 
   return (
     <div className="space-y-5">
-      <PageHeader description={`La dirección web con la que entran los usuarios de ${datos?.empresa.short ?? "tu negocio"}, para todas sus empresas (RUC) y marcas. Cada dominio es de un solo cliente. Un dominio propio se verifica con un registro TXT en su DNS; los de aycha.pe los asigna Intelectalab.`}
+      <PageHeader description={`La dirección web con la que entran los usuarios de ${datos?.empresa.short ?? "tu negocio"}, para todas sus empresas (RUC) y marcas. Cada dominio es de un solo cliente. Un dominio propio se conecta con dos registros en su DNS (un CNAME y un TXT) y, verificado, tus usuarios entran por él.`}
         actions={puede && <Button variant="primary" icon={Plus} onClick={() => setAgregando(true)}>Agregar dominio propio</Button>} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -83,14 +83,14 @@ export default function DominioDeAcceso() {
         <Cifra titulo="Dominios" valor={datos ? numero(visibles.length) : undefined} detalle={datos ? (() => { const n = ds.filter((d) => d.status === "PENDING_DNS").length; return n === 1 ? "1 pendiente de DNS" : `${n} pendientes de DNS`; })() : ""} icono={Globe} />
       </div>
 
-      {datos && !datos.por_dominio && (
-        <Alert tone="info">Por ahora se entra por el ingreso general (el cliente sale del correo del usuario). Los dominios quedan listos para cuando se active el ingreso por dominio.</Alert>
-      )}
+      <Alert tone="info">
+        Tus usuarios pueden entrar por la dirección general o por tu dominio propio verificado. Por tu dominio solo entra la gente de {datos?.empresa.short ?? "tu negocio"}, y los correos (invitaciones, recuperar contraseña) llevan la dirección de tu dominio principal. Usa un subdominio, como <b>sistema.tunegocio.pe</b>: el dominio raíz suele tener ya tu página web.
+      </Alert>
 
       <DataTable columns={columnas} rows={visibles} rowKey={(d) => d.id} loading={!datos} empty="No hay dominios registrados." />
 
       {agregando && <AgregarDominio onClose={() => setAgregando(false)} onAgregado={(d) => { setAgregando(false); recargar(); setVerificando(d); }} />}
-      {verificando && <VerificarDominio d={verificando} onClose={() => setVerificando(null)} onVerificado={() => { setVerificando(null); recargar(); }} />}
+      {verificando && <VerificarDominio d={verificando} cname={datos?.cname ?? null} prefijo={datos?.prefijo_txt ?? "_gestioncarnica"} onClose={() => setVerificando(null)} onVerificado={() => { setVerificando(null); recargar(); }} />}
     </div>
   );
 }
@@ -105,7 +105,7 @@ function AgregarDominio({ onClose, onAgregado }: { onClose: () => void; onAgrega
     setError("");
     try {
       const d = await api<Dominio>("/v1/plt/dominios", { method: "POST", body: { hostname: host } });
-      toast.ok("Dominio agregado: falta crear el registro TXT");
+      toast.ok("Dominio agregado: falta crear los registros en tu DNS");
       onAgregado(d);
     } catch (err) {
       setError(erroresDe(err).hostname ?? mensajeDe(err));
@@ -120,14 +120,14 @@ function AgregarDominio({ onClose, onAgregado }: { onClose: () => void; onAgrega
         <Button onClick={onClose} disabled={guardando}>Cancelar</Button>
         <Button variant="primary" loading={guardando} disabled={!host.trim()} onClick={guardar}>Agregar</Button>
       </>}>
-      <Field label="Dominio" required error={error || undefined} hint="Un dominio propio de tu negocio, por ejemplo sistema.donguando.com. Después se verifica con un registro TXT.">
+      <Field label="Dominio" required error={error || undefined} hint="Un subdominio de tu negocio, por ejemplo sistema.donguando.com. Después lo conectas con dos registros en tu DNS.">
         <Input value={host} onChange={(e) => setHost(e.target.value.trim().toLowerCase())} maxLength={253} placeholder="sistema.donguando.com" className="font-mono" />
       </Field>
     </Modal>
   );
 }
 
-function VerificarDominio({ d, onClose, onVerificado }: { d: Dominio; onClose: () => void; onVerificado: () => void }) {
+function VerificarDominio({ d, cname, prefijo, onClose, onVerificado }: { d: Dominio; cname: string | null; prefijo: string; onClose: () => void; onVerificado: () => void }) {
   const [principal, setPrincipal] = useState(false);
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -154,18 +154,30 @@ function VerificarDominio({ d, onClose, onVerificado }: { d: Dominio; onClose: (
         <Button variant="primary" icon={ShieldCheck} loading={guardando} onClick={verificar}>Verificar ahora</Button>
       </>}>
       <div className="grid gap-4 text-[13.5px]">
-        <p>Para probar que el dominio es tuyo, crea este registro en el DNS de <b>{d.hostname}</b> (en el panel de quien te vende el dominio):</p>
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-[10px] border border-line bg-surface-2/60 p-3">
-          <dt className="text-[12px] text-muted">Tipo</dt><dd className="font-mono">TXT</dd><span />
-          <dt className="text-[12px] text-muted">Nombre</dt><dd className="break-all font-mono">{d.hostname}</dd>
-          <button type="button" onClick={() => copiar(d.hostname)} aria-label="Copiar el nombre" className="cursor-pointer text-muted hover:text-ink"><Copy size={15} /></button>
-          <dt className="text-[12px] text-muted">Valor</dt><dd className="break-all font-mono">{d.verify_token}</dd>
-          <button type="button" onClick={() => copiar(d.verify_token ?? "")} aria-label="Copiar el valor" className="cursor-pointer text-muted hover:text-ink"><Copy size={15} /></button>
-        </dl>
-        <p className="text-[12.5px] text-muted">Los cambios de DNS pueden tardar unas horas. Después de verificarlo, Intelectalab lo publica en el servidor con su certificado.</p>
+        <p>Crea estos dos registros en el DNS de tu dominio (en el panel de quien te vende el dominio):</p>
+        <Registro n={1} titulo="Para que tu dominio llegue al sistema" tipo="CNAME" nombre={d.hostname} valor={cname ?? "la dirección general del sistema"} copiar={copiar} />
+        <Registro n={2} titulo="Para probar que el dominio es tuyo" tipo="TXT" nombre={`${prefijo}.${d.hostname}`} valor={d.verify_token ?? ""} copiar={copiar} />
+        <p className="text-[12.5px] text-muted">
+          Algunos paneles piden el nombre sin el dominio final (por ejemplo, solo «{d.hostname.split(".")[0]}» y «{prefijo}.{d.hostname.split(".")[0]}»). Los cambios de DNS pueden tardar unas horas. Al verificarse, el candado de seguridad (https) de tu dominio se activa en unos minutos.
+        </p>
         <Checkbox checked={principal} onChange={setPrincipal} label="Usarlo como dominio principal al verificarse" />
         {error && <Alert tone="warn">{error}</Alert>}
       </div>
     </Modal>
+  );
+}
+
+function Registro({ n, titulo, tipo, nombre, valor, copiar }: { n: number; titulo: string; tipo: string; nombre: string; valor: string; copiar: (t: string) => void }) {
+  return (
+    <div className="grid gap-2">
+      <p className="text-[12.5px] font-semibold text-ink">{n}. {titulo}</p>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-[10px] border border-line bg-surface-2/60 p-3">
+        <dt className="text-[12px] text-muted">Tipo</dt><dd className="font-mono">{tipo}</dd><span />
+        <dt className="text-[12px] text-muted">Nombre</dt><dd className="break-all font-mono">{nombre}</dd>
+        <button type="button" onClick={() => copiar(nombre)} aria-label={`Copiar el nombre del ${tipo}`} className="cursor-pointer text-muted hover:text-ink"><Copy size={15} /></button>
+        <dt className="text-[12px] text-muted">Valor</dt><dd className="break-all font-mono">{valor}</dd>
+        <button type="button" onClick={() => copiar(valor)} aria-label={`Copiar el valor del ${tipo}`} className="cursor-pointer text-muted hover:text-ink"><Copy size={15} /></button>
+      </dl>
+    </div>
   );
 }

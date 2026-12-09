@@ -58,8 +58,9 @@ class Correo
         Mail::send($vistas, $datos, $armar);
     }
 
+    /** Los enlaces de los correos llevan el dominio propio de la empresa si lo tiene (si no, la dirección general). */
     private static function url(string $ruta): string
     {
-        return rtrim((string) config('app.url'), '/').'/'.ltrim($ruta, '/');
+        return \App\Modulos\Plt\Services\Dominios::base().'/'.ltrim($ruta, '/');
     }
 }

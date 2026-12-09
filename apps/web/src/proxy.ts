@@ -26,6 +26,17 @@ const SITE_HOST = hostOf(SITE_URL);
 const APP_HOST = hostOf(APP_URL);
 const DOS_DOMINIOS = Boolean(SITE_HOST && APP_HOST && SITE_HOST !== APP_HOST);
 
+// Dominio propio de una empresa (p. ej. sistema.donguando.pe): solo el sistema de esa empresa, sin la página
+// comercial ni la consola de GestionCarnica. Se activa al definir PLATAFORMA_HOSTS (las direcciones de la
+// plataforma, separadas por coma); cualquier otro dominio que llegue al servidor es el de una empresa.
+const PLATAFORMA_HOSTS = (process.env.PLATAFORMA_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+const esDominioPropio = (host: string | null) => {
+  if (!host || PLATAFORMA_HOSTS.length === 0) return false;
+  const h = host.replace(/:\d+$/, "");
+  if (h === "localhost" || h.endsWith(".localhost") || /^[\d.]+$/.test(h)) return false;
+  return ![...PLATAFORMA_HOSTS, SITE_HOST, APP_HOST].includes(h);
+};
+
 const coincide = (pathname: string, rutas: string[]) => rutas.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 const esPagina = (pathname: string) => PAGINAS.includes(pathname) || coincide(pathname, PAGINAS_CON_HIJAS);
 
@@ -45,6 +56,12 @@ export function proxy(request: NextRequest) {
   }
   if (DOS_DOMINIOS && host === APP_HOST && esPagina(pathname)) {
     return NextResponse.redirect(new URL(`${pathname}${search}`, SITE_URL));
+  }
+  // En el dominio propio de una empresa: la raíz es el ingreso o el inicio, y la página comercial y la consola no se abren.
+  if (esDominioPropio(request.headers.get("host")?.toLowerCase() ?? null)) {
+    if (pathname === "/" || esPagina(pathname) || coincide(pathname, ["/consola"])) {
+      return NextResponse.redirect(new URL(conSesion ? INICIO : "/login", request.url));
+    }
   }
   // Consola de Intelectalab: su propia sesión (otra cookie), sin relación con la de las empresas.
   if (coincide(pathname, ["/consola"])) {

@@ -21,6 +21,9 @@ final class Dominios
     /** Dominios que solo asigna la plataforma. */
     public const DE_LA_PLATAFORMA = ['aycha.pe', 'localhost', 'test'];
 
+    /** El TXT de verificación va en «_gestioncarnica.<dominio>». */
+    public const PREFIJO_TXT = '_gestioncarnica';
+
     /** Para las pruebas: reemplaza la consulta DNS real. fn (string $host): string[] (los TXT). */
     public static ?Closure $resolverTxt = null;
 
@@ -65,9 +68,10 @@ final class Dominios
         if ($d->status !== 'PENDING_DNS') {
             RuleError::fail('RN-PLT-19', "{$d->hostname} ya está verificado.");
         }
-        $txt = self::txt($d->hostname);
+        // Se busca en «_gestioncarnica.<dominio>» (lo que se indica ahora) y, por las solicitudes anteriores, en el mismo dominio.
+        $txt = [...self::txt(self::nombreTxt($d->hostname)), ...self::txt($d->hostname)];
         if (! in_array($d->verify_token, $txt, true)) {
-            RuleError::fail('RN-PLT-19', "Todavía no se encuentra el registro TXT «{$d->verify_token}» en {$d->hostname}. "
+            RuleError::fail('RN-PLT-19', "Todavía no se encuentra el registro TXT «{$d->verify_token}» en ".self::nombreTxt($d->hostname).'. '
                 .'Los cambios de DNS pueden tardar unas horas en verse.');
         }
 
@@ -109,13 +113,49 @@ final class Dominios
 
     public static function esDeLaPlataforma(string $hostname): bool
     {
-        foreach (self::DE_LA_PLATAFORMA as $base) {
+        foreach ([...self::DE_LA_PLATAFORMA, ...self::hostsPlataforma()] as $base) {
             if ($hostname === $base || str_ends_with($hostname, ".{$base}")) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /** Direcciones generales de la plataforma: las de PLATAFORMA_HOSTS y la de APP_URL. */
+    public static function hostsPlataforma(): array
+    {
+        $app = parse_url((string) config('app.url'), PHP_URL_HOST);
+
+        return array_values(array_unique(array_filter([...config('aycha.hosts_plataforma', []), $app ? strtolower($app) : null],
+            fn ($h) => $h && ! in_array($h, ['localhost', '127.0.0.1'], true))));
+    }
+
+    /** A dónde apunta el CNAME de un dominio propio: la dirección general de la plataforma. */
+    public static function destinoCname(): ?string
+    {
+        return self::hostsPlataforma()[0] ?? null;
+    }
+
+    /** Nombre del registro TXT que prueba que el dominio es de la empresa (al lado del CNAME, que no admite otros registros). */
+    public static function nombreTxt(string $hostname): string
+    {
+        return self::PREFIJO_TXT.'.'.$hostname;
+    }
+
+    /**
+     * Dirección base para los enlaces de una empresa (correos, avisos): su dominio propio principal y activo;
+     * si no tiene, la general (APP_URL).
+     */
+    public static function base(?string $tenantId = null): string
+    {
+        $tenantId ??= TenantContext::id();
+        $host = $tenantId ? DB::table('tenant_hostnames')->where('tenant_id', $tenantId)->where('status', 'ACTIVE')->where('is_primary', true)->value('hostname') : null;
+        if ($host && ! self::esDeLaPlataforma($host)) {
+            return 'https://'.$host;
+        }
+
+        return rtrim((string) config('app.url'), '/');
     }
 
     private static function empresa(): string
