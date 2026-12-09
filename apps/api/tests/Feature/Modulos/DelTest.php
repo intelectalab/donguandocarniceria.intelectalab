@@ -309,7 +309,20 @@ class DelTest extends TestCase
         $this->flushHeaders();
         $pub = $this->getJson("/api/v1/publico/seguimiento/{$token}")->assertOk()->assertJsonPath('estado', 'IN_ROUTE')->assertJsonPath('paso', 3)->json();
         $this->assertSame(explode(' ', User::where('email', 'pcondori@donguando.pe')->value('name'))[0], $pub['repartidor']);
-        $this->assertEqualsCanonicalizing(['pedido', 'marca', 'estado', 'paso', 'franja', 'fecha', 'hora_estimada', 'entregado_a_las', 'no_entregado', 'repartidor', 'paradas_antes', 'vence'], array_keys($pub));
+        $this->assertEqualsCanonicalizing(['pedido', 'marca', 'estado', 'paso', 'franja', 'fecha', 'hora_estimada', 'entregado_a_las', 'no_entregado', 'repartidor', 'paradas_antes', 'ubicacion', 'vence'], array_keys($pub));
+        $this->assertNotNull($pub['ubicacion']); // al salir ya hay posición: la del local
+        // Con la posición del celular del repartidor, el cliente ve dónde va y a dónde llega (redondeado).
+        $this->repartidor()->postJson("/api/v1/del/app/rutas/{$id}/posicion", ['lat' => -12.1234567, 'lng' => -77.0123456, 'client_event_id' => 'pos-'.$id])->assertOk()->assertJsonPath('ok', true);
+        $this->flushHeaders();
+        $pub = $this->getJson("/api/v1/publico/seguimiento/{$token}")->assertOk()->json();
+        $this->assertSame(['lat' => -12.1235, 'lng' => -77.0123], $pub['ubicacion']['repartidor']);
+        $this->assertSame(0, $pub['ubicacion']['hace_min']);
+        $this->assertArrayHasKey('destino', $pub['ubicacion']);
+        // Una posición vieja ya no se muestra.
+        $this->travel(1)->hours();
+        $this->flushHeaders();
+        $this->assertNull($this->getJson("/api/v1/publico/seguimiento/{$token}")->assertOk()->json('ubicacion'));
+        $this->travelBack();
         $this->getJson('/api/v1/publico/seguimiento/NOEXISTE0000000000000000')->assertUnprocessable()->assertJsonPath('code', 'RN-DEL-08');
     }
 

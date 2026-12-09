@@ -88,7 +88,29 @@ final class Seguimiento
             'no_entregado' => $o->status === 'NOT_DELIVERED',
             'repartidor' => $o->status === 'IN_ROUTE' || $entregado ? $repartidor : null,
             'paradas_antes' => $antes,
+            'ubicacion' => $antes !== null ? self::ubicacionParaElCliente($r->id, $o) : null,
             'vence' => $t->expires_at,
+        ];
+    }
+
+    /**
+     * Mapa del enlace público: dónde va el repartidor y a dónde llega, solo mientras el pedido va en camino
+     * (la parada sigue abierta y la ruta en calle) y si la posición es reciente. Coordenadas a 4 decimales
+     * (unos 10 m); nunca el recorrido ni las otras paradas.
+     */
+    private static function ubicacionParaElCliente(string $routeId, object $o): ?array
+    {
+        $p = self::ultimaPosicion($routeId);
+        $minutos = (int) Base::num('del_tracking_position_max_minutes', 20);
+        if (! $p || CarbonImmutable::parse($p['at'])->lessThan(now()->subMinutes($minutos))) {
+            return null;
+        }
+        $destino = $o->address_id ? DB::table('customer_addresses')->where('id', $o->address_id)->first(['lat', 'lng']) : null;
+
+        return [
+            'repartidor' => ['lat' => round($p['lat'], 4), 'lng' => round($p['lng'], 4)],
+            'destino' => $destino && $destino->lat !== null ? ['lat' => round((float) $destino->lat, 4), 'lng' => round((float) $destino->lng, 4)] : null,
+            'hace_min' => max(0, (int) CarbonImmutable::parse($p['at'])->diffInMinutes(now())),
         ];
     }
 

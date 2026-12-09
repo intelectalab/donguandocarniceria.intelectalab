@@ -57,7 +57,7 @@ Route::prefix('v1/publico')->group(function () {
     Route::post('/boletin', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'suscribir'])->middleware('throttle:5,10,boletin');
     Route::post('/boletin/baja', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'baja'])->middleware('throttle:20,10,boletin-baja');
     // DEL-08: enlace público de seguimiento del reparto (sin sesión, RN-DEL-08).
-    Route::get('/seguimiento/{token}', [\App\Modulos\Del\Http\Controllers\SeguimientoController::class, 'publico'])->middleware('throttle:60,1')->where('token', '[A-Za-z0-9]{16,64}');
+    Route::get('/seguimiento/{token}', [\App\Modulos\Del\Http\Controllers\SeguimientoController::class, 'publico'])->middleware('throttle:60,1,del-seguimiento-publico')->where('token', '[A-Za-z0-9]{16,64}');
 });
 
 // API · la API pública v1 para los sistemas de los clientes (/api/publica/v1), con su clave de API y sin sesión.

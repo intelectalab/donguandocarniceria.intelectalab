@@ -2,12 +2,14 @@
 
 import { use, useEffect, useState } from "react";
 import { CheckCircle2, Clock, PackageCheck, Truck, XCircle } from "lucide-react";
-import { Alert } from "@/components/ui";
+import { Alert, MapView } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 
 type Seguimiento = {
   pedido: string; marca: string | null; estado: string; paso: number; franja: string | null; fecha: string | null; hora_estimada: string | null;
   entregado_a_las: string | null; no_entregado: boolean; repartidor: string | null; paradas_antes: number | null; vence: string;
+  /** Solo mientras va en camino y con posición reciente del repartidor. */
+  ubicacion: { repartidor: { lat: number; lng: number }; destino: { lat: number; lng: number } | null; hace_min: number } | null;
 };
 
 const PASOS = [
@@ -17,7 +19,7 @@ const PASOS = [
   { n: 4, texto: "Entregado", Icono: CheckCircle2 },
 ];
 
-/** DEL-08 Enlace de seguimiento (público, sin cuenta): estado, hora estimada y nombre de pila del repartidor (RN-DEL-08). */
+/** DEL-08 Enlace de seguimiento (público, sin cuenta): estado, hora estimada, nombre de pila del repartidor y, en camino, dónde va. */
 export default function SeguirPedido({ params }: PageProps<"/s/[token]">) {
   const { token } = use(params);
   const [r, setR] = useState<{ token: string; d?: Seguimiento; error?: string } | null>(null);
@@ -28,7 +30,8 @@ export default function SeguirPedido({ params }: PageProps<"/s/[token]">) {
       .then((d) => vigente && setR({ token, d }))
       .catch((e) => vigente && setR({ token, error: mensajeDe(e, "No se pudo abrir el enlace.") }));
     void cargar();
-    const t = window.setInterval(cargar, 60000);
+    // Cada 30 s: la ubicación del repartidor se mueve; lo demás cambia poco.
+    const t = window.setInterval(cargar, 30000);
     return () => { vigente = false; window.clearInterval(t); };
   }, [token]);
 
@@ -61,6 +64,7 @@ export default function SeguirPedido({ params }: PageProps<"/s/[token]">) {
                 <span>{d.repartidor ? `${d.repartidor} va en camino` : "Tu pedido va en camino"}{d.hora_estimada ? `. Llega cerca de las ${d.hora_estimada}` : ""}{d.paradas_antes ? ` (${d.paradas_antes} entrega(s) antes)` : ""}.</span>
               </div>
             ) : null}
+            {d.paso === 3 && d.ubicacion && <MapaEnCamino u={d.ubicacion} repartidor={d.repartidor} />}
             <ol className="space-y-2">
               {PASOS.map(({ n, texto, Icono }) => (
                 <li key={n} className={`flex items-center gap-3 text-[14px] ${d.paso >= n ? "text-ink" : "text-muted"}`}>
@@ -73,5 +77,21 @@ export default function SeguirPedido({ params }: PageProps<"/s/[token]">) {
         )}
       </div>
     </main>
+  );
+}
+
+/** Dónde va el repartidor y a dónde llega; se actualiza solo cada 30 segundos. */
+function MapaEnCamino({ u, repartidor }: { u: NonNullable<Seguimiento["ubicacion"]>; repartidor: string | null }) {
+  const puntos = [
+    { id: "repartidor", ...u.repartidor, label: repartidor ?? "Repartidor", title: repartidor ? `${repartidor} (repartidor)` : "Repartidor" },
+    ...(u.destino ? [{ id: "destino", ...u.destino, label: "Tu entrega", title: "Lugar de entrega", color: "#2f7d4f" }] : []),
+  ];
+  return (
+    <div className="space-y-1.5">
+      <MapView points={puntos} height={260} />
+      <p className="text-[12px] text-muted">
+        {u.hace_min < 1 ? "Ubicación de hace un momento" : `Ubicación de hace ${u.hace_min} min`} · se actualiza sola.
+      </p>
+    </div>
   );
 }
