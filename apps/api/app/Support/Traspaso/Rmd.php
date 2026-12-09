@@ -591,8 +591,21 @@ class Rmd
      * Los dos locales y sus almacenes toman los nombres de los almacenes de RMD (Lima y Lunahuaná). La dirección
      * de la demostración se quita: queda «Por confirmar» hasta tener la real.
      */
+    /** Almacenes que eran solo de la demostración: vehículos con placas inventadas y consignaciones de clientes de ejemplo. */
+    private const ALMACENES_DEMO = ['VEH-BXR-871', 'VEH-MTA-123', 'VEH-MTB-456', 'CSG-B009', 'CSG-B010', 'CSG-B011'];
+
     private function nombrarLocales(): void
     {
+        foreach ($this->db->table('warehouses')->where('tenant_id', $this->tenantId)->whereIn('code', self::ALMACENES_DEMO)->get(['id', 'code']) as $w) {
+            try {
+                $this->db->transaction(fn () => $this->db->table('warehouses')->where('id', $w->id)->delete());
+                $this->contar('almacenes de demostración quitados');
+            } catch (\Illuminate\Database\QueryException) {
+                // Algo lo usa: no se borra, se desactiva.
+                $this->db->table('warehouses')->where('id', $w->id)->update(['status' => 'INACTIVE', 'updated_at' => now()]);
+                $this->contar('almacenes de demostración desactivados');
+            }
+        }
         foreach ($this->locales() as $alm => $id) {
             $nombre = (string) $alm === '1' ? 'Lima' : 'Lunahuaná';
             $antes = $this->db->table('establishments')->where('id', $id)->value('short');
