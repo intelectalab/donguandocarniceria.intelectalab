@@ -85,6 +85,7 @@ class Rmd
             if ($vaciar) {
                 $this->vaciar();
             }
+            $this->nombrarLocales();
             if (in_array('catalogo', $partes, true)) {
                 $this->catalogo();
             }
@@ -586,6 +587,28 @@ class Rmd
     ];
 
     /** Almacén de RMD (1 Lima, 3 Lunahuaná) → local de la empresa (el primero y el segundo). */
+    /**
+     * Los dos locales y sus almacenes toman los nombres de los almacenes de RMD (Lima y Lunahuaná). La dirección
+     * de la demostración se quita: queda «Por confirmar» hasta tener la real.
+     */
+    private function nombrarLocales(): void
+    {
+        foreach ($this->locales() as $alm => $id) {
+            $nombre = (string) $alm === '1' ? 'Lima' : 'Lunahuaná';
+            $antes = $this->db->table('establishments')->where('id', $id)->value('short');
+            if ($this->db->table('establishments')->where('id', $id)->value('name') !== $nombre) {
+                $this->db->table('establishments')->where('id', $id)->update(['name' => $nombre, 'short' => $nombre,
+                    'address' => 'Por confirmar', 'ubigeo' => null, 'lat' => null, 'lng' => null, 'updated_at' => now()]);
+            }
+            foreach ($this->db->table('warehouses')->where('establishment_id', $id)->get(['id', 'name']) as $w) {
+                $nuevo = str_replace(['Almacén principal '.$antes, $antes], ['Almacén '.$nombre, $nombre], $w->name);
+                if ($nuevo !== $w->name) {
+                    $this->db->table('warehouses')->where('id', $w->id)->update(['name' => $nuevo, 'updated_at' => now()]);
+                }
+            }
+        }
+    }
+
     private function locales(): array
     {
         $ids = $this->db->table('establishments')->where('tenant_id', $this->tenantId)->orderBy('code')->pluck('id')->all();
