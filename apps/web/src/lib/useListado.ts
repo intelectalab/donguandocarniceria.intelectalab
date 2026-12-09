@@ -51,6 +51,14 @@ export function useListado<T>(ruta: string, { porPagina = 25, orden = "", filtro
   const [version, setVersion] = useState(0);
   const [resultado, setResultado] = useState<{ clave: string; datos?: Pagina<T>; error?: string } | null>(null);
 
+  // Al cambiar un filtro se vuelve a la página 1: la página en que se estaba puede no existir con el filtro nuevo.
+  const claveFiltros = `${ruta}|${JSON.stringify(Object.entries(filtros).filter(([, v]) => v !== null && v !== undefined && v !== ""))}`;
+  const [filtrosPrevios, setFiltrosPrevios] = useState(claveFiltros);
+  if (filtrosPrevios !== claveFiltros) {
+    setFiltrosPrevios(claveFiltros);
+    setPagina(1);
+  }
+
   // La búsqueda espera a que se deje de escribir.
   useEffect(() => {
     const t = setTimeout(() => setQ(busqueda.trim()), 300);
