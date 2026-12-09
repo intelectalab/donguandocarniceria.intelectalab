@@ -17,7 +17,7 @@ class TraspasoRmd extends Command
 {
     protected $signature = 'traspaso:rmd {archivo : Respaldo MySQL de RMD (.sql)} {--empresa= : Id de la empresa (tenant)}
         {--base= : Nombre de la base de destino, para confirmar} {--vaciar : Borrar antes los datos de demostración}
-        {--solo=catalogo,clientes,pedidos : Partes a pasar, separadas por coma}';
+        {--solo=catalogo,clientes,usuarios,pedidos,caja : Partes a pasar, separadas por coma}';
 
     protected $description = 'Traspasa los datos del sistema de RMD (respaldo MySQL) a una empresa';
 
@@ -35,7 +35,7 @@ class TraspasoRmd extends Command
 
             return self::FAILURE;
         }
-        $partes = array_values(array_intersect(array_map('trim', explode(',', (string) $this->option('solo'))), ['catalogo', 'clientes', 'pedidos']));
+        $partes = array_values(array_intersect(array_map('trim', explode(',', (string) $this->option('solo'))), ['catalogo', 'clientes', 'usuarios', 'pedidos', 'caja']));
 
         $this->info("Base: {$base} · Empresa: {$empresa->name}".($this->option('vaciar') ? ' · se borran antes sus datos de demostración' : ''));
         $inicio = microtime(true);

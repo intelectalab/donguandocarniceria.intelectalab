@@ -76,7 +76,7 @@ class Rmd
         return Uuid::uuid5(self::NS, "rmd:{$tabla}:{$id}")->toString();
     }
 
-    /** @param list<string> $partes catalogo, clientes, pedidos */
+    /** @param list<string> $partes catalogo, clientes, usuarios, pedidos, caja */
     public function ejecutar(array $partes, bool $vaciar): void
     {
         $this->db->transaction(function () use ($partes, $vaciar) {
@@ -91,8 +91,14 @@ class Rmd
             if (in_array('clientes', $partes, true)) {
                 $this->clientes();
             }
+            if (in_array('usuarios', $partes, true)) {
+                $this->usuarios();
+            }
             if (in_array('pedidos', $partes, true)) {
                 $this->pedidos();
+            }
+            if (in_array('caja', $partes, true)) {
+                $this->caja();
             }
         });
     }
@@ -404,7 +410,10 @@ class Rmd
      */
     private function pedidos(): void
     {
-        $local = $this->db->table('establishments')->where('tenant_id', $this->tenantId)->orderBy('code')->value('id');
+        $local = $this->locales()['1'];
+        $locales = $this->locales();
+        $usuarios = array_flip($this->db->table('users')->where('tenant_id', $this->tenantId)->pluck('id')->all());
+        $usuario = fn ($rmd) => $rmd !== null && isset($usuarios[self::id('users', $rmd)]) ? self::id('users', $rmd) : null;
         $metodos = $this->db->table('payment_methods')->where('tenant_id', $this->tenantId)->pluck('id', 'code');
         $cuentas = [];
         foreach (self::CUENTAS as $code => [$nombre, $tipo]) {
@@ -508,7 +517,8 @@ class Rmd
                     'created_at' => $l['created_at'] ?? $creado, 'updated_at' => $l['updated_at']];
             }
             $ordenes[] = ['id' => $id, 'tenant_id' => $this->tenantId, 'number' => mb_substr($numero, 0, 40), 'brand_id' => $marcas[$rmdMarca],
-                'establishment_id' => $local, 'channel' => 'WHATSAPP', 'customer_id' => $cliente, 'billing_customer_id' => $cliente,
+                'establishment_id' => $locales[$o['id_almacen']] ?? $local, 'channel' => 'WHATSAPP', 'customer_id' => $cliente, 'billing_customer_id' => $cliente,
+                'seller_id' => $usuario($o['id_usuario']), 'driver_user_id' => $usuario($o['delivery']),
                 'address_id' => $direccion, 'fulfillment' => 'DELIVERY', 'delivery_date' => substr((string) $o['fecha_entrega'], 0, 10),
                 'requested_doc_type' => 'RECEIPT', 'payment_method_id' => $metodos[$metodo] ?? null, 'status' => $estado,
                 'estimated_total' => max(0, $suma), 'final_total' => $total,
@@ -528,7 +538,8 @@ class Rmd
                 $idPago = self::id('pago', $o['id']);
                 $pagos[] = ['id' => $idPago, 'tenant_id' => $this->tenantId, 'number' => "RMD-{$o['id']}", 'customer_id' => $cliente,
                     'payment_method_id' => $metodos[$metodo] ?? $metodos['CASH'], 'cash_account_id' => $cuentas[$cuenta], 'amount' => $pagado,
-                    'paid_at' => $cambio, 'status' => 'CONFIRMED', 'brand_id' => $marcas[$rmdMarca], 'establishment_id' => $local,
+                    'paid_at' => $cambio, 'status' => 'CONFIRMED', 'brand_id' => $marcas[$rmdMarca], 'establishment_id' => $locales[$o['id_almacen']] ?? $local,
+                    'received_by' => $usuario($o['id_usuario']),
                     'fee_amount' => max(0, (float) $o['comision_banco']), 'reconciliation_status' => 'NOT_APPLICABLE', 'source' => 'RMD',
                     'notes' => "Pago del pedido {$numero} en el sistema anterior.", 'created_at' => $cambio, 'updated_at' => $cambio];
                 $aplicaciones[] = ['id' => self::id('aplicacion', $o['id']), 'tenant_id' => $this->tenantId, 'payment_id' => $idPago, 'line_no' => 1,
@@ -537,7 +548,8 @@ class Rmd
         }
 
         foreach (array_chunk($ordenes, 300) as $lote) {
-            $this->db->table('sales_orders')->upsert($lote, ['id'], ['status', 'final_total', 'paid_amount', 'notes', 'updated_at', 'delivered_at', 'closed_at', 'cancelled_at']);
+            $this->db->table('sales_orders')->upsert($lote, ['id'], ['status', 'final_total', 'paid_amount', 'notes', 'seller_id', 'driver_user_id', 'establishment_id',
+                'updated_at', 'delivered_at', 'closed_at', 'cancelled_at']);
         }
         foreach (array_chunk($filas, 500) as $lote) {
             $this->db->table('sales_order_lines')->upsert($lote, ['id'], ['qty', 'unit_price', 'est_amount', 'final_amount', 'updated_at']);
@@ -560,6 +572,199 @@ class Rmd
         foreach (array_count_values(array_column($ordenes, 'status')) as $st => $n) {
             $this->conteo["pedidos {$st}"] = $n;
         }
+    }
+
+    /** Rol de RMD → rol de GestionCarnica. */
+    private const ROLES = [
+        'ADMINISTRADOR' => 'GERENTE', 'VENTAS' => 'VENDEDORA', 'SUPERVISION COMERCIAL' => 'SUPERVISORA_VENTAS',
+        'ALMACEN' => 'ALMACENERO', 'DELIVERY' => 'REPARTIDOR', 'COMPRAS' => 'COMPRAS', 'MATANZA' => 'OPERARIO_PRODUCCION',
+    ];
+
+    /** Concepto de egreso de RMD → categoría de gasto de GestionCarnica. */
+    private const GASTOS = [
+        'PUBLICIDAD' => 'PUB-ANUN', 'ENVIO' => 'DEL-EMP', 'ALQUILER' => 'ALQ-LOC', 'COMPRA' => 'PRO-INS',
+    ];
+
+    /** Almacén de RMD (1 Lima, 3 Lunahuaná) → local de la empresa (el primero y el segundo). */
+    private function locales(): array
+    {
+        $ids = $this->db->table('establishments')->where('tenant_id', $this->tenantId)->orderBy('code')->pluck('id')->all();
+
+        return ['1' => $ids[0], '3' => $ids[1] ?? $ids[0]];
+    }
+
+    /**
+     * Usuarios de RMD con su rol. Entran como «invitados» sin contraseña utilizable y SIN mandar ningún correo:
+     * la invitación se manda después, desde Seguridad › Usuarios. Los inactivos en RMD quedan inactivos.
+     */
+    private function usuarios(): void
+    {
+        $roles = $this->db->table('roles')->where('tenant_id', $this->tenantId)->pluck('id', 'code');
+        $nombresRol = [];
+        foreach ($this->dump->filas('roles') as $r) {
+            $nombresRol[$r['id']] = strtoupper(\Illuminate\Support\Str::ascii(trim($r['rol_name'])));
+        }
+        $rolesDe = [];
+        foreach ($this->dump->filas('users_roles') as $ur) {
+            if ($ur['active'] === '1' && isset(self::ROLES[$nombresRol[$ur['role']] ?? ''])) {
+                $rolesDe[$ur['user']][] = self::ROLES[$nombresRol[$ur['role']]];
+            }
+        }
+        $existentes = $this->db->table('users')->where('tenant_id', $this->tenantId)->pluck('id', 'email');
+        $usuarios = $asignaciones = [];
+        foreach ($this->dump->filas('users') as $u) {
+            $email = mb_strtolower(trim((string) $u['user_email']));
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $this->contar('usuarios sin correo válido (omitidos)');
+
+                continue;
+            }
+            $id = self::id('users', $u['id']);
+            if (isset($existentes[$email]) && $existentes[$email] !== $id) {
+                $this->contar('usuarios que ya existían con ese correo (omitidos)');
+
+                continue;
+            }
+            $codigos = array_values(array_unique($rolesDe[$u['id']] ?? ['VENDEDORA']));
+            $activo = $u['user_status'] === '1';
+            $usuarios[] = ['id' => $id, 'tenant_id' => $this->tenantId, 'name' => self::texto(trim($u['user_name'].' '.$u['user_last_name']), 120),
+                'email' => $email, 'role' => $codigos[0], 'status' => $activo ? 'INVITED' : 'INACTIVE',
+                // Contraseña al azar que nadie conoce: entra solo con el código de su invitación.
+                'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(48)),
+                'must_change_password' => true, 'twofa_enabled' => false, 'failed_logins' => 0, 'menu_favs' => '[]',
+                'deactivated_at' => $activo ? null : now(), 'deactivated_reason' => $activo ? null : 'Inactivo en el sistema anterior',
+                'created_at' => $u['created_at'] ?? now(), 'updated_at' => $u['updated_at']];
+            foreach ($codigos as $code) {
+                if (isset($roles[$code])) {
+                    $asignaciones[] = ['id' => self::id('users_roles', "{$u['id']}:{$code}"), 'tenant_id' => $this->tenantId, 'user_id' => $id, 'role_id' => $roles[$code]];
+                }
+            }
+            $this->contar($activo ? 'usuarios activos (invitados, sin correo enviado)' : 'usuarios inactivos');
+        }
+        if ($usuarios) {
+            $this->db->table('users')->upsert($usuarios, ['id'], ['name', 'role', 'updated_at']);
+            $this->db->table('user_roles')->upsert($asignaciones, ['id'], ['role_id']);
+        }
+    }
+
+    /**
+     * Caja de RMD: los egresos como gastos pagados; cada sesión de caja como un turno cerrado de una caja
+     * «del sistema anterior» (inactiva), con sus ingresos, egresos y cuadres de pedidos como movimientos.
+     */
+    private function caja(): void
+    {
+        $locales = $this->locales();
+        $usuarios = array_flip($this->db->table('users')->where('tenant_id', $this->tenantId)->pluck('id')->all());
+        $nombres = $this->db->table('users')->where('tenant_id', $this->tenantId)->pluck('name', 'id');
+        $usuario = fn ($rmd) => $rmd !== null && isset($usuarios[self::id('users', $rmd)]) ? self::id('users', $rmd) : null;
+        $gerentes = $this->db->table('users')->where('tenant_id', $this->tenantId)->where('role', 'GERENTE')->orderBy('created_at')->pluck('id')->all();
+        $respaldo = $gerentes[0] ?? null;
+        $empresa = $this->db->table('brands')->where('tenant_id', $this->tenantId)->where('code', 'DG')->value('company_id');
+        $cuentaCaja = $this->db->table('cash_accounts')->where('tenant_id', $this->tenantId)->where('code', 'CAJA')->value('id')
+            ?? throw new \RuntimeException('Falta la cuenta «CAJA»: pasa antes los pedidos.');
+        $metodoEfectivo = $this->db->table('payment_methods')->where('tenant_id', $this->tenantId)->where('code', 'CASH')->value('id');
+        $marcas = [];
+        foreach (self::MARCAS as $rmd => [$code]) {
+            $marcas[$rmd] = $this->db->table('brands')->where('tenant_id', $this->tenantId)->where('code', $code)->value('id');
+        }
+        $categorias = $this->db->table('expense_categories')->where('tenant_id', $this->tenantId)->get(['id', 'code', 'default_cost_center_id'])->keyBy('code');
+        $otros = $categorias['OTR'] ?? $categorias->first() ?? throw new \RuntimeException('La empresa no tiene categorías de gasto.');
+
+        // Egresos → gastos pagados desde la caja.
+        $gastos = [];
+        foreach ($this->dump->filas('tb_egreso_caja') as $e) {
+            $monto = round((float) $e['monto'], 2);
+            if ($monto <= 0) {
+                $this->contar('egresos en cero (omitidos)');
+
+                continue;
+            }
+            $cat = $categorias[self::GASTOS[$e['concepto']] ?? 'OTR'] ?? $otros;
+            $desc = self::texto(implode(' · ', array_filter([$e['descripcion'], $e['observacion']])), 500) ?: 'Egreso de caja';
+            $fecha = $e['created_at'] ?? $e['fecha'];
+            $gastos[] = ['id' => self::id('tb_egreso_caja', $e['id']), 'tenant_id' => $this->tenantId, 'number' => "RMD-G{$e['id']}",
+                'company_id' => $empresa, 'establishment_id' => $locales[$e['id_almacen']] ?? $locales['1'], 'cost_center_id' => $cat->default_cost_center_id,
+                'brand_id' => $marcas[$e['id_empresa'] ?? '1'] ?? $marcas['1'], 'category_id' => $cat->id, 'category_code' => $cat->code,
+                'doc_type' => 'NONE', 'issue_date' => $e['fecha'], 'currency' => 'PEN', 'exchange_rate' => 1, 'subtotal' => $monto, 'igv' => 0,
+                'other_taxes' => 0, 'total' => $monto, 'withholding_amount' => 0, 'amount_pen' => $monto, 'net_pen' => $monto,
+                'description' => $desc.' ('.mb_strtolower(str_replace('_', ' ', $e['concepto'])).')', 'status' => 'PAID', 'source_module' => 'RMD',
+                'payment_method_id' => $metodoEfectivo, 'created_by' => $usuario($e['id_usuario']), 'submitted_at' => $fecha, 'approved_at' => $fecha,
+                'paid_at' => $fecha, 'paid_from_account_id' => $cuentaCaja, 'paid_amount' => $monto, 'created_at' => $fecha, 'updated_at' => $e['updated_at']];
+        }
+        foreach (array_chunk($gastos, 300) as $lote) {
+            $this->db->table('expenses')->upsert($lote, ['id'], ['description', 'total', 'subtotal', 'amount_pen', 'net_pen', 'paid_amount', 'updated_at']);
+        }
+        $this->conteo['gastos'] = count($gastos);
+
+        // Una caja «del sistema anterior» por local, inactiva: solo guarda el historial de turnos.
+        $terminales = [];
+        foreach (['1' => 'Lima', '3' => 'Lunahuaná'] as $alm => $nombre) {
+            $local = $locales[$alm];
+            $serie = $this->db->table('document_series')->where('tenant_id', $this->tenantId)->where('doc_type', 'RECEIPT')
+                ->orderByRaw('establishment_id = ? desc nulls last', [$local])->value('id')
+                ?? $this->db->table('document_series')->where('tenant_id', $this->tenantId)->value('id');
+            $almacen = $this->db->table('warehouses')->where('tenant_id', $this->tenantId)->where('establishment_id', $local)->orderBy('code')->value('id')
+                ?? $this->db->table('warehouses')->where('tenant_id', $this->tenantId)->orderBy('code')->value('id');
+            $terminales[$alm] = self::id('terminal', $alm);
+            $this->db->table('pos_terminals')->upsert([['id' => $terminales[$alm], 'tenant_id' => $this->tenantId, 'code' => "RMD-{$alm}",
+                'name' => "Caja {$nombre} (sistema anterior)", 'establishment_id' => $local, 'warehouse_id' => $almacen, 'cash_account_id' => $cuentaCaja,
+                'receipt_series_id' => $serie, 'status' => 'INACTIVE']], ['id'], ['name', 'updated_at' => now()]);
+        }
+
+        $turnos = [];
+        foreach ($this->dump->filas('tb_sesion_caja') as $t) {
+            $cajera = $usuario($t['id_usuario_apertura']) ?? $respaldo;
+            $cierre = $usuario($t['id_usuario_cierre']);
+            $abierta = $t['estado'] !== 'cerrada';
+            $saldo = round((float) $t['saldo_final'], 2);
+            $id = self::id('tb_sesion_caja', $t['id']);
+            $turnos[$t['id']] = ['id' => $id, 'tenant_id' => $this->tenantId, 'number' => "RMD-S{$t['id']}", 'terminal_id' => $terminales[$t['id_almacen']] ?? $terminales['1'],
+                'establishment_id' => $locales[$t['id_almacen']] ?? $locales['1'], 'cashier_user_id' => $cajera, 'cashier_name' => mb_substr($nombres[$cajera] ?? 'Usuario', 0, 80),
+                'opened_at' => $t['created_at'] ?? $t['fecha'], 'opening_float' => max(0, (float) $t['monto_apertura']),
+                // Ya no se puede contar el efectivo de entonces: el turno cierra con el saldo que calculó RMD.
+                'status' => 'APPROVED', 'closed_at' => $t['updated_at'] ?? $t['created_at'] ?? $t['fecha'], 'expected_cash' => $saldo, 'counted_cash' => $saldo,
+                'difference' => 0, 'total_difference' => 0, 'closed_by' => $cierre, 'closed_by_name' => $cierre ? mb_substr($nombres[$cierre] ?? '', 0, 80) : null,
+                'difference_reason' => $abierta ? 'Quedó abierta en el sistema anterior' : null,
+                // Ya se cerró allá: entra aprobado (por alguien distinto de la cajera) para no llenar la bandeja de cierres.
+                'approved_by' => $cierre !== null && $cierre !== $cajera ? $cierre : (array_values(array_diff($gerentes, [$cajera]))[0] ?? null),
+                'approved_at' => $t['updated_at'] ?? $t['created_at'] ?? $t['fecha'], 'approval_note' => 'Cerrado en el sistema anterior', 'created_at' => $t['created_at'] ?? now(), 'updated_at' => $t['updated_at']];
+        }
+        if ($turnos) {
+            $this->db->table('pos_shifts')->upsert(array_values($turnos), ['id'], ['status', 'expected_cash', 'counted_cash', 'closed_at', 'approved_by', 'approved_at', 'approval_note', 'updated_at']);
+        }
+
+        // Movimientos de cada sesión (el libro de caja de RMD); la apertura ya es el fondo inicial del turno.
+        $movs = [];
+        $enLibro = [];
+        $etiqueta = ['INGRESO_MANUAL' => 'Ingreso', 'EGRESO_MANUAL' => 'Egreso', 'CUADRE' => 'Cuadre de pedidos'];
+        foreach ($this->dump->filas('tb_caja_transaccion') as $m) {
+            if ($m['concepto'] === 'INGRESO_MANUAL') {
+                $enLibro[$m['referencia_id']] = true;
+            }
+            $monto = round((float) $m['monto'], 2);
+            if (! isset($etiqueta[$m['concepto']]) || ! isset($turnos[$m['id_sesion']]) || $monto <= 0) {
+                continue;
+            }
+            $quien = $usuario($m['id_usuario']) ?? $turnos[$m['id_sesion']]['cashier_user_id'];
+            $movs[] = ['id' => self::id('tb_caja_transaccion', $m['id']), 'tenant_id' => $this->tenantId, 'shift_id' => $turnos[$m['id_sesion']]['id'],
+                'moved_at' => $m['created_at'] ?? $m['fecha'], 'user_id' => $quien, 'user_name' => mb_substr($nombres[$quien] ?? 'Usuario', 0, 80),
+                'movement_type' => $m['tipo'] === 'EGRESO' ? 'CASH_OUT' : 'CASH_IN', 'amount' => $monto,
+                'reason' => mb_substr($etiqueta[$m['concepto']].': '.(self::texto($m['descripcion'], 200) ?: ($m['referencia_cod'] ?? '')), 0, 250),
+                'created_at' => $m['created_at'] ?? now()];
+        }
+        // Los ingresos que RMD registró fuera de toda sesión no entraron en el saldo de ninguna: no se inventa un
+        // turno para ellos. Se cuentan para revisarlos aparte.
+        foreach ($this->dump->filas('tb_ingreso_caja') as $i) {
+            if (! isset($enLibro[$i['id']]) && (float) $i['monto'] > 0) {
+                $this->contar('ingresos fuera de las sesiones (no pasados)');
+                $this->conteo['monto de ingresos fuera de las sesiones'] = ($this->conteo['monto de ingresos fuera de las sesiones'] ?? 0) + (int) round((float) $i['monto']);
+            }
+        }
+        foreach (array_chunk($movs, 500) as $lote) {
+            $this->db->table('pos_cash_movements')->upsert($lote, ['id'], ['amount', 'reason']);
+        }
+        $this->conteo['turnos de caja'] = count($turnos);
+        $this->conteo['movimientos de caja'] = count($movs);
     }
 
     /** Id nuevo de cada cliente de RMD (los repetidos por documento apuntan al primero, como en clientes()). */
