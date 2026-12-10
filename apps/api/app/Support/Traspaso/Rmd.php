@@ -66,6 +66,9 @@ class Rmd
     /** @var array<string, int> */
     public array $conteo = [];
 
+    /** Carpeta con los archivos bajados de RMD (vouchers/ y productos/), para la parte «archivos». */
+    public ?string $carpetaArchivos = null;
+
     public function __construct(private DumpMysql $dump, private string $tenantId)
     {
         $this->db = DB::connection('pgsql_owner');
@@ -76,7 +79,7 @@ class Rmd
         return Uuid::uuid5(self::NS, "rmd:{$tabla}:{$id}")->toString();
     }
 
-    /** @param list<string> $partes catalogo, clientes, usuarios, pedidos, caja */
+    /** @param list<string> $partes catalogo, clientes, usuarios, pedidos, caja, recetas, archivos, limpieza */
     public function ejecutar(array $partes, bool $vaciar): void
     {
         $this->db->transaction(function () use ($partes, $vaciar) {
@@ -100,6 +103,15 @@ class Rmd
             }
             if (in_array('caja', $partes, true)) {
                 $this->caja();
+            }
+            if (in_array('recetas', $partes, true)) {
+                $this->recetas();
+            }
+            if (in_array('archivos', $partes, true)) {
+                $this->archivos();
+            }
+            if (in_array('limpieza', $partes, true)) {
+                $this->limpiarPruebas();
             }
         });
     }
@@ -792,8 +804,8 @@ class Rmd
         // turno para ellos. Se cuentan para revisarlos aparte.
         foreach ($this->dump->filas('tb_ingreso_caja') as $i) {
             if (! isset($enLibro[$i['id']]) && (float) $i['monto'] > 0) {
-                $this->contar('ingresos fuera de las sesiones (no pasados)');
-                $this->conteo['monto de ingresos fuera de las sesiones'] = ($this->conteo['monto de ingresos fuera de las sesiones'] ?? 0) + (int) round((float) $i['monto']);
+                $this->contar('ingresos fuera de las sesiones (repiten los cuadres, no se pasan)');
+                $this->conteo['monto de esos ingresos repetidos'] = ($this->conteo['monto de ingresos fuera de las sesiones'] ?? 0) + (int) round((float) $i['monto']);
             }
         }
         foreach (array_chunk($movs, 500) as $lote) {
@@ -801,6 +813,269 @@ class Rmd
         }
         $this->conteo['turnos de caja'] = count($turnos);
         $this->conteo['movimientos de caja'] = count($movs);
+    }
+
+    /** Ficha técnica de RMD → producto que produce (por su nombre en RMD). */
+    private const RECETAS = ['CHORIZO' => 'Chorizo de Carne de Cuy', 'HAMBURGUESA' => 'Hamburguesa de Cuy - 4 unidades', 'NUGGETS' => 'Nuggets de Cuy - 10 Unidades'];
+
+    /** Insumos de RMD que son empaque (van aparte en la receta, por unidad). */
+    private const EMPAQUES = ['BOLSA', 'PAPEL MANTECA ( SEPARADOR)', 'PABILO'];
+
+    /**
+     * Fichas técnicas de RMD → recetas (una versión aprobada cada una), con sus insumos como productos de tipo insumo o
+     * empaque. Las cantidades en g, ml o l pasan a kg (los líquidos, 1 l = 1 kg); los empaques van por unidad.
+     */
+    private function recetas(): void
+    {
+        $marca = $this->db->table('brands')->where('tenant_id', $this->tenantId)->where('code', 'DG')->first(['id']);
+        $uom = $this->db->table('units_of_measure')->pluck('id', 'code');
+        $gerentes = $this->db->table('users')->where('tenant_id', $this->tenantId)->where('role', 'GERENTE')->orderBy('created_at')->pluck('id')->all();
+        $usuarios = array_flip($this->db->table('users')->where('tenant_id', $this->tenantId)->pluck('id')->all());
+        $categoria = self::id('tb_categoria', 'insumos');
+        $this->db->table('product_categories')->upsert([['id' => $categoria, 'tenant_id' => $this->tenantId, 'code' => 'INSUMOS-PRODUCCION',
+            'name' => 'Insumos de producción', 'line' => 'OTROS', 'sort_order' => 990, 'status' => 'ACTIVE', 'source' => 'RMD']], ['id'], ['name', 'updated_at' => now()]);
+
+        // Insumos → productos de tipo insumo (o empaque), con su costo.
+        $insumos = [];
+        foreach ($this->dump->filas('tb_insumo') as $i) {
+            $nombre = self::texto($i['nombre'], 255);
+            $empaque = in_array(mb_strtoupper(trim($i['nombre'])), self::EMPAQUES, true);
+            $unidad = mb_strtolower(trim($i['unidad']));
+            $porKilo = ! $empaque && in_array($unidad, ['kg', 'g', 'l', 'ml'], true);
+            $carne = str_contains(mb_strtoupper($nombre), 'CARNE') || str_contains(mb_strtoupper($nombre), 'PIERNA');
+            $idP = self::id('tb_insumo', $i['id']);
+            $idV = self::id('tb_insumo:variante', $i['id']);
+            $codigo = sprintf('IN-%03d', $i['id']);
+            // El costo de RMD es por su unidad; en g o ml se pasa a kg.
+            $costo = (float) $i['costo_unitario'] * (in_array($unidad, ['g', 'ml'], true) ? 1000 : 1);
+            $this->db->table('products')->upsert([['id' => $idP, 'tenant_id' => $this->tenantId, 'brand_id' => $marca->id, 'category_id' => $categoria,
+                'code' => $codigo, 'name' => $nombre, 'line' => 'OTROS', 'product_type' => $empaque ? 'PACKAGING' : 'INPUT', 'origin' => 'RAW_MATERIAL',
+                'storage' => $carne ? 'CHILLED' : 'AMBIENT', 'shelf_life_days' => $carne ? 5 : 180, 'igv_affectation' => '10', 'requires_lot' => false,
+                'status' => $i['activo'] === '1' ? 'ACTIVE' : 'INACTIVE', 'source' => 'RMD', 'created_at' => $i['created_at'] ?? now(), 'updated_at' => $i['updated_at']]],
+                ['id'], ['name', 'product_type', 'status', 'updated_at']);
+            $this->db->table('product_variants')->upsert([['id' => $idV, 'tenant_id' => $this->tenantId, 'product_id' => $idP, 'brand_id' => $marca->id,
+                'sku' => $codigo, 'name' => $nombre, 'uom_id' => $porKilo ? $uom['KGM'] : $uom['NIU'], 'sale_mode' => $porKilo ? 'KG' : 'UNIT',
+                'qty_step' => $porKilo ? 0.001 : 1, 'min_order_qty' => $porKilo ? 0.001 : 1, 'std_cost' => round($costo, 4), 'sellable' => false, 'line' => 'OTROS',
+                'status' => 'ACTIVE', 'created_at' => $i['created_at'] ?? now(), 'updated_at' => $i['updated_at']]], ['id'], ['name', 'std_cost', 'updated_at']);
+            $insumos[$i['id']] = ['variante' => $idV, 'empaque' => $empaque];
+            $this->contar('insumos');
+        }
+
+        $productos = [];
+        foreach ($this->dump->filas('tb_producto') as $p) {
+            $productos[trim($p['nombre'])] = self::id('tb_producto', $p['id']);
+        }
+        $ingredientes = $pasos = [];
+        foreach ($this->dump->filas('tb_ficha_ingrediente') as $g) {
+            $ingredientes[$g['id_ficha']][] = $g;
+        }
+        foreach ($this->dump->filas('tb_ficha_paso') as $x) {
+            $pasos[$x['id_ficha']][] = $x;
+        }
+        foreach ($this->dump->filas('tb_ficha_tecnica') as $f) {
+            $clave = strtoupper(strtok(trim($f['nombre']), ' '));
+            $producto = isset(self::RECETAS[$clave]) ? ($productos[self::RECETAS[$clave]] ?? null) : null;
+            $p = $producto ? $this->db->table('products')->where('id', $producto)->first(['id', 'brand_id', 'line', 'shelf_life_days']) : null;
+            if (! $p) {
+                $this->contar('fichas sin producto que producir (no pasadas)');
+
+                continue;
+            }
+            // Una versión aprobada ya no cambia (la regla del sistema pide una versión nueva): si ya se pasó, se deja como está.
+            if ($this->db->table('recipe_versions')->where('id', self::id('tb_ficha_tecnica:version', $f['id']))->exists()) {
+                $this->contar('recetas que ya estaban');
+
+                continue;
+            }
+            $kg = $empaques = $lineas = [];
+            foreach ($ingredientes[$f['id']] ?? [] as $n => $g) {
+                $ins = $insumos[$g['id_insumo']] ?? null;
+                if (! $ins) {
+                    continue;
+                }
+                $cant = (float) $g['cantidad'];
+                $unidad = mb_strtolower(trim($g['unidad']));
+                if ($ins['empaque'] || ! in_array($unidad, ['kg', 'g', 'l', 'ml'], true)) {
+                    $empaques[] = ['variant_id' => $ins['variante'], 'per' => 'UNIT', 'qty' => (string) $cant];
+
+                    continue;
+                }
+                $q = round($cant / (in_array($unidad, ['g', 'ml'], true) ? 1000 : 1), 6);
+                $kg[] = $q;
+                $lineas[] = ['id' => self::id('tb_ficha_ingrediente', $g['id']), 'tenant_id' => $this->tenantId, 'seq' => count($lineas) + 1,
+                    'variant_id' => $ins['variante'], 'qty_kg' => $q, 'weighing_tolerance_pct' => 2, 'is_additive' => false];
+            }
+            $base = round(array_sum($kg), 3);
+            if ($base <= 0) {
+                $this->contar('fichas sin ingredientes en kg (no pasadas)');
+
+                continue;
+            }
+            $autor = isset($usuarios[self::id('users', $f['created_by'])]) ? self::id('users', $f['created_by']) : ($gerentes[0] ?? null);
+            $aprueba = array_values(array_diff($gerentes, [$autor]))[0] ?? $autor;
+            $idR = self::id('tb_ficha_tecnica', $f['id']);
+            $idVer = self::id('tb_ficha_tecnica:version', $f['id']);
+            $variante = $this->db->table('product_variants')->where('product_id', $p->id)->orderBy('sku')->value('id');
+            $this->db->table('recipes')->upsert([['id' => $idR, 'tenant_id' => $this->tenantId, 'product_id' => $p->id, 'code' => "REC-RMD-{$f['id']}",
+                'name' => self::texto(rtrim(trim($f['nombre']), ' -'), 80), 'recipe_type' => $clave === 'CHORIZO' ? 'SAUSAGE' : 'OTHER', 'brand_id' => $p->brand_id,
+                'status' => $f['activo'] === '1' ? 'ACTIVE' : 'INACTIVE', 'output_variant_id' => $variante, 'line_code' => $p->line, 'source' => 'RMD',
+                'created_at' => $f['created_at'] ?? now(), 'updated_at' => $f['updated_at']]], ['id'], ['name', 'status', 'updated_at']);
+            $nota = self::texto(trim($f['descripcion'].' · '.$f['porciones'].' '.$f['unidad_porcion'].' por tanda'), 2000);
+            $this->db->table('recipe_versions')->upsert([['id' => $idVer, 'tenant_id' => $this->tenantId, 'recipe_id' => $idR, 'version' => 1,
+                'base_output_kg' => $base, 'shelf_life_days' => $p->shelf_life_days ?: null, 'storage' => 'CHILLED', 'allergens' => '[]',
+                'standard_cost_per_kg' => round((float) $f['costo_estimado'] / $base, 4), 'status' => 'APPROVED', 'notes' => $nota,
+                'packaging' => json_encode($empaques), 'created_by' => $autor, 'approved_by' => $aprueba, 'approved_at' => $f['updated_at'] ?? now(),
+                'history' => json_encode([['at' => now('America/Lima')->format('Y-m-d\TH:i'), 'action' => 'Traída del sistema anterior', 'user' => 'Traspaso']]),
+                'created_at' => $f['created_at'] ?? now(), 'updated_at' => $f['updated_at']]],
+                ['id'], ['base_output_kg', 'standard_cost_per_kg', 'notes', 'packaging', 'updated_at']);
+            $this->db->table('recipe_ingredients')->where('version_id', $idVer)->delete();
+            $this->db->table('recipe_ingredients')->insert(array_map(fn ($l) => $l + ['version_id' => $idVer], $lineas));
+            $this->db->table('recipe_steps')->where('version_id', $idVer)->delete();
+            $orden = 1;
+            foreach ($pasos[$f['id']] ?? [] as $x) {
+                $detalle = trim(preg_replace('/^\?\s*/u', '', (string) $x['duracion']));
+                $this->db->table('recipe_steps')->insert(['id' => self::id('tb_ficha_paso', $x['id']), 'tenant_id' => $this->tenantId, 'version_id' => $idVer,
+                    'seq' => $orden++, 'description' => self::texto($x['descripcion'].($detalle !== '' && $detalle !== 'NULL' ? " ({$detalle})" : ''), 1000)]);
+            }
+            $this->contar('recetas');
+        }
+    }
+
+    /**
+     * Vouchers de pago de los pedidos (enlazados al cobro del pedido, o al pedido si no tiene cobro) e imágenes de
+     * productos. Los archivos se bajan antes de RMD a una carpeta (--archivos): vouchers/ y productos/.
+     */
+    private function archivos(): void
+    {
+        $dir = rtrim((string) $this->carpetaArchivos, '/\\');
+        if ($dir === '' || ! is_dir($dir)) {
+            throw new \RuntimeException('Para la parte «archivos» indica la carpeta con --archivos.');
+        }
+        $guardar = function (string $local, string $entidad, string $idEntidad, string $clase, string $id): ?string {
+            $mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($local);
+            $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'application/pdf' => 'pdf', 'image/webp' => 'webp'][$mime] ?? null;
+            if (! $ext) {
+                $this->contar('archivos de tipo no permitido (omitidos)');
+
+                return null;
+            }
+            $existente = $this->db->table('file_attachments')->where('id', $id)->value('storage_key');
+            $clave = $existente ?: \App\Support\Almacen::guardar("adjuntos/{$this->tenantId}/rmd/{$id}.{$ext}", $local, $mime);
+            $this->db->table('file_attachments')->upsert([['id' => $id, 'tenant_id' => $this->tenantId, 'entity' => $entidad, 'entity_id' => $idEntidad,
+                'file_name' => mb_substr(basename($local), 0, 255), 'ext' => strtoupper($ext), 'mime' => $mime, 'size_bytes' => filesize($local),
+                'sha256' => hash_file('sha256', $local), 'classification' => $clase, 'storage_key' => $clave, 'status' => 'ACTIVE',
+                'uploaded_by' => 'Traspaso desde RMD', 'uploaded_at' => now(), 'links' => '[]', 'module_code' => 'RMD']], ['id'], ['entity', 'entity_id', 'updated_at' => now()]);
+
+            return $clave;
+        };
+
+        foreach ($this->dump->filas('pedido_vouchers') as $v) {
+            $local = $dir.'/vouchers/'.basename(parse_url($v['url_voucher'], PHP_URL_PATH) ?: $v['url_voucher']);
+            if (! is_file($local)) {
+                $this->contar('vouchers que ya no existen en RMD');
+
+                continue;
+            }
+            $pedido = self::id('tb_pedido', $v['pedido_id']);
+            $pago = self::id('pago', $v['pedido_id']);
+            $hayPago = $this->db->table('payments')->where('id', $pago)->exists();
+            if (! $hayPago && ! $this->db->table('sales_orders')->where('id', $pedido)->exists()) {
+                $this->contar('vouchers de pedidos que no se pasaron');
+
+                continue;
+            }
+            $id = self::id('pedido_vouchers', $v['id']);
+            if ($guardar($local, $hayPago ? 'payments' : 'sales_orders', $hayPago ? $pago : $pedido, 'INTERNAL', $id) === null) {
+                continue;
+            }
+            if ($hayPago) {
+                $this->db->table('payments')->where('id', $pago)->whereNull('voucher_file_id')->update(['voucher_file_id' => $id]);
+            }
+            $this->contar('vouchers');
+        }
+
+        foreach ($this->dump->filas('tb_producto') as $p) {
+            $url = (string) $p['imagen'];
+            $local = $url !== '' ? $dir.'/productos/'.basename((string) parse_url($url, PHP_URL_PATH)) : '';
+            if ($url === '' || $url === 'NULL') {
+                continue;
+            }
+            if (! is_file($local)) {
+                $this->contar('imágenes que ya no existen en RMD');
+
+                continue;
+            }
+            $producto = self::id('tb_producto', $p['id']);
+            $clave = $guardar($local, 'products', $producto, 'PUBLIC', self::id('tb_producto:imagen', $p['id']));
+            if ($clave) {
+                $this->db->table('products')->where('id', $producto)->update(['image_url' => mb_substr($clave, 0, 500)]);
+                $this->contar('imágenes de productos');
+            }
+        }
+    }
+
+    /** Registros de prueba de RMD. Se quitan solo si nada los usa; si algo los usa, se quedan. */
+    private const PRUEBAS = [
+        'usuarios' => ['ventas1234@gmail.com', 'delivery@gmail.com', 'admin@gmail.com'],
+        'productos' => ['ADELANTO', 'PRODUCTO PRUEBA', 'DELIVERY', 'COBRAR'],
+        'clientes' => ['prueba tener'],
+    ];
+
+    private function limpiarPruebas(): void
+    {
+        $quitar = function (callable $borrar, string $que): void {
+            try {
+                $this->db->transaction($borrar);
+                $this->contar("{$que} de prueba quitados");
+            } catch (\Illuminate\Database\QueryException) {
+                $this->contar("{$que} de prueba que se quedan (algo los usa)");
+            }
+        };
+        $usos = fn (string $tabla, array $columnas, string $id) => collect($columnas)->sum(fn ($c) => $this->db->table($tabla)->where($c, $id)->count());
+
+        foreach ($this->db->table('users')->where('tenant_id', $this->tenantId)->whereIn('email', self::PRUEBAS['usuarios'])->get(['id']) as $u) {
+            $n = $usos('sales_orders', ['seller_id', 'driver_user_id'], $u->id) + $usos('payments', ['received_by', 'collected_by_user_id'], $u->id)
+                + $usos('expenses', ['created_by'], $u->id) + $usos('pos_shifts', ['cashier_user_id', 'closed_by', 'approved_by'], $u->id)
+                + $usos('pos_cash_movements', ['user_id'], $u->id) + $usos('recipe_versions', ['created_by', 'approved_by'], $u->id);
+            if ($n > 0) {
+                $this->contar('usuarios de prueba que se quedan (algo los usa)');
+
+                continue;
+            }
+            $quitar(function () use ($u) {
+                $this->db->table('user_roles')->where('user_id', $u->id)->delete();
+                $this->db->table('user_scopes')->where('user_id', $u->id)->delete();
+                $this->db->table('users')->where('id', $u->id)->delete();
+            }, 'usuarios');
+        }
+
+        $productos = $this->db->table('products')->where('tenant_id', $this->tenantId)->where('source', 'RMD')
+            ->whereIn($this->db->raw('upper(trim(name))'), self::PRUEBAS['productos'])->get(['id']);
+        foreach ($productos as $p) {
+            $variantes = $this->db->table('product_variants')->where('product_id', $p->id)->pluck('id')->all();
+            if ($this->db->table('sales_order_lines')->whereIn('variant_id', $variantes)->exists()) {
+                $this->contar('productos de prueba que se quedan (algo los usa)');
+
+                continue;
+            }
+            $quitar(function () use ($p, $variantes) {
+                $this->db->table('price_list_items')->whereIn('variant_id', $variantes)->delete();
+                $this->db->table('product_variants')->whereIn('id', $variantes)->delete();
+                $this->db->table('products')->where('id', $p->id)->delete();
+            }, 'productos');
+        }
+
+        foreach ($this->db->table('customers')->where('tenant_id', $this->tenantId)->whereIn('full_name', self::PRUEBAS['clientes'])->get(['id']) as $c) {
+            if ($this->db->table('sales_orders')->where('customer_id', $c->id)->exists() || $this->db->table('payments')->where('customer_id', $c->id)->exists()) {
+                $this->contar('clientes de prueba que se quedan (algo los usa)');
+
+                continue;
+            }
+            $quitar(function () use ($c) {
+                $this->db->table('customer_addresses')->where('customer_id', $c->id)->delete();
+                $this->db->table('customers')->where('id', $c->id)->delete();
+            }, 'clientes');
+        }
     }
 
     /** Id nuevo de cada cliente de RMD (los repetidos por documento apuntan al primero, como en clientes()). */

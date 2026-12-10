@@ -17,7 +17,8 @@ class TraspasoRmd extends Command
 {
     protected $signature = 'traspaso:rmd {archivo : Respaldo MySQL de RMD (.sql)} {--empresa= : Id de la empresa (tenant)}
         {--base= : Nombre de la base de destino, para confirmar} {--vaciar : Borrar antes los datos de demostración}
-        {--solo=catalogo,clientes,usuarios,pedidos,caja : Partes a pasar, separadas por coma}';
+        {--solo=catalogo,clientes,usuarios,pedidos,caja,recetas,limpieza : Partes a pasar, separadas por coma (también «archivos» y «locales»)}
+        {--archivos= : Carpeta con los archivos bajados de RMD (vouchers/ y productos/); agrega la parte «archivos»}';
 
     protected $description = 'Traspasa los datos del sistema de RMD (respaldo MySQL) a una empresa';
 
@@ -35,11 +36,15 @@ class TraspasoRmd extends Command
 
             return self::FAILURE;
         }
-        $partes = array_values(array_intersect(array_map('trim', explode(',', (string) $this->option('solo'))), ['catalogo', 'clientes', 'usuarios', 'pedidos', 'caja']));
+        $partes = array_values(array_intersect(array_map('trim', explode(',', (string) $this->option('solo'))), ['catalogo', 'clientes', 'usuarios', 'pedidos', 'caja', 'recetas', 'archivos', 'limpieza']));
+        if ($this->option('archivos') && ! in_array('archivos', $partes, true)) {
+            $partes[] = 'archivos';
+        }
 
         $this->info("Base: {$base} · Empresa: {$empresa->name}".($this->option('vaciar') ? ' · se borran antes sus datos de demostración' : ''));
         $inicio = microtime(true);
         $traspaso = new Rmd(new DumpMysql($this->argument('archivo')), $empresa->id);
+        $traspaso->carpetaArchivos = $this->option('archivos') ?: null;
         try {
             $traspaso->ejecutar($partes, (bool) $this->option('vaciar'));
         } catch (\Throwable $e) {
