@@ -13,7 +13,10 @@ import { useEmpresa } from "@/lib/empresa";
 export default function ResetPasswordForm() {
   const router = useRouter();
   const { empresa, listo } = useEmpresa();
-  const [email, setEmail] = useState(useSearchParams().get("email") ?? "");
+  const params = useSearchParams();
+  const [email, setEmail] = useState(params.get("email") ?? "");
+  // Llega desde «Enviar código» (se acaba de mandar uno) o desde «Ya tengo un código» (el de la invitación o uno anterior).
+  const enviado = params.get("enviado") === "1";
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -49,11 +52,14 @@ export default function ResetPasswordForm() {
   }
 
   return (
-    <AuthShell empresa={empresa} pending={!listo} title="Crear nueva contraseña" subtitle="Escribe el código que te llegó al correo y tu nueva contraseña.">
+    <AuthShell empresa={empresa} pending={!listo} title="Crear nueva contraseña"
+      subtitle={enviado ? "Escribe el código que te llegó al correo y tu nueva contraseña." : "Escribe tu correo, el código de tu invitación (o el que te llegó al correo) y tu nueva contraseña."}>
       <form onSubmit={handleSubmit} noValidate className="grid gap-3.5">
-        <motion.p variants={item} className="rounded-[9px] bg-info-soft px-3 py-2.5 text-[12.5px] text-info">
-          Si el correo existe, enviamos un código de 6 caracteres.
-        </motion.p>
+        {enviado && (
+          <motion.p variants={item} className="rounded-[9px] bg-info-soft px-3 py-2.5 text-[12.5px] text-info">
+            Si el correo existe, enviamos un código de 6 caracteres.
+          </motion.p>
+        )}
 
         <motion.div variants={item}>
           <label htmlFor="email" className={authLabel}>Correo electrónico</label>

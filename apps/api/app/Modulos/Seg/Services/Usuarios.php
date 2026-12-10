@@ -282,8 +282,8 @@ final class Usuarios
             'parrafos' => ["{$quien->name} te invitó a GestionCarnica. Para entrar, primero crea tu contraseña con este código:"],
             'codigo' => $codigo,
             'vence' => "Vence en {$horas} horas.",
-            'pasos' => ['En el ingreso, entra a «Olvidé mi contraseña» y elige «Ya tengo un código».', "Escribe tu correo {$u->email} y el código, y crea tu contraseña."],
-            'boton' => ['texto' => 'Crear mi contraseña', 'ruta' => '/forgot-password'],
+            'pasos' => ['Pulsa «Crear mi contraseña» (o, en el ingreso, entra a «¿Olvidaste tu contraseña?» y elige «Ya tengo un código»).', "Escribe tu correo {$u->email}, este código y tu nueva contraseña."],
+            'boton' => ['texto' => 'Crear mi contraseña', 'ruta' => '/reset-password'],
             'nota' => 'Si no esperabas esta invitación, ignora este correo.',
         ]);
         Bitacora::registrar('USER_INVITED', ['user' => $quien, 'entity' => 'users', 'entity_id' => $u->id, 'detail' => "Invitó a {$u->email}"]);

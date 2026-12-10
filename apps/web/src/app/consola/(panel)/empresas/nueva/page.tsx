@@ -84,7 +84,7 @@ export default function NuevaEmpresa() {
         </div>
         <section className="rounded-xl border border-line bg-surface p-5 shadow-card">
           <h2 className="font-display text-[15px] font-bold text-ink">Código de la invitación</h2>
-          <p className="mt-1 text-[13px] text-muted">Por si el correo no le llega: en el ingreso del sistema elige «Olvidé mi contraseña», luego «Ya tengo un código», y usa este código con su correo. Vence en 48 horas y solo se muestra ahora.</p>
+          <p className="mt-1 text-[13px] text-muted">Por si el correo no le llega: en el ingreso del sistema elige «¿Olvidaste tu contraseña?», luego «Ya tengo un código», y usa este código con su correo. Vence en 48 horas y solo se muestra ahora.</p>
           <button type="button" onClick={() => { navigator.clipboard?.writeText(hecho.codigo); toast.ok("Código copiado"); }}
             className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 font-mono text-[20px] tracking-[.3em] text-ink hover:bg-line/40">
             {hecho.codigo} <Copy size={16} className="text-muted" />

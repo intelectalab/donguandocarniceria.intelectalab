@@ -231,8 +231,8 @@ final class Empresas
             'parrafos' => ["Tu empresa {$d['trade_name']} ya tiene su cuenta en GestionCarnica, con {$diasPrueba} días de prueba del plan {$plan->name}. Para entrar, primero crea tu contraseña con este código:"],
             'codigo' => $codigo,
             'vence' => "Vence en {$horas} horas.",
-            'pasos' => ['En el ingreso, entra a «Olvidé mi contraseña» y elige «Ya tengo un código».', "Escribe tu correo {$email} y el código, y crea tu contraseña.", 'Al ingresar, el asistente te guía para registrar tus marcas, locales y lo demás.'],
-            'boton' => ['texto' => 'Crear mi contraseña', 'ruta' => '/forgot-password'],
+            'pasos' => ['Pulsa «Crear mi contraseña» (o, en el ingreso, entra a «¿Olvidaste tu contraseña?» y elige «Ya tengo un código»).', "Escribe tu correo {$email}, este código y tu nueva contraseña.", 'Al ingresar, el asistente te guía para registrar tus marcas, locales y lo demás.'],
+            'boton' => ['texto' => 'Crear mi contraseña', 'ruta' => '/reset-password'],
         ]);
 
         return ['id' => $id, 'codigo' => $codigo, 'admin_email' => $email];

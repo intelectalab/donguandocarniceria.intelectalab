@@ -73,7 +73,7 @@ class AuthController extends Controller
             }
             if ($user->status !== 'ACTIVE') {
                 $motivo = $user->status === 'INVITED'
-                    ? 'Tu usuario aún no tiene contraseña: usa el código de tu invitación en «Olvidé mi contraseña».'
+                    ? 'Tu usuario aún no tiene contraseña: entra a «¿Olvidaste tu contraseña?», elige «Ya tengo un código» y usa el de tu invitación.'
                     : 'Tu usuario no está activo. Pide al administrador que lo revise.';
                 Bitacora::registrar('LOGIN_FAILED', ['user' => $user, 'email' => $data['email'], 'details' => ['reason' => $user->status]], denegado: true);
 

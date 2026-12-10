@@ -24,7 +24,7 @@ export default function ForgotPasswordForm() {
     try {
       await api("/v1/auth/forgot", { method: "POST", body: { email } });
       // Siguiente paso: el código recibido y la nueva contraseña.
-      router.push(`/reset-password?email=${encodeURIComponent(email)}`);
+      router.push(`/reset-password?email=${encodeURIComponent(email)}&enviado=1`);
     } catch (err) {
       setError(mensajeDe(err, "No se pudo enviar el código."));
       setLoading(false);
@@ -50,7 +50,15 @@ export default function ForgotPasswordForm() {
           {loading ? (<><Loader2 size={16} className="animate-spin" />Enviando…</>) : "Enviar código"}
         </motion.button>
         <motion.div variants={item}>
-          <Link href="/login" className={authGhostButton}>Volver al inicio de sesión</Link>
+          <Link href={email ? `/reset-password?email=${encodeURIComponent(email)}` : "/reset-password"} className={authGhostButton}>
+            Ya tengo un código
+          </Link>
+        </motion.div>
+        <motion.p variants={item} className="text-center text-[12.5px] text-muted">
+          ¿Te invitaron? Usa «Ya tengo un código» con el código de tu invitación: si pides uno nuevo, el de la invitación deja de servir.
+        </motion.p>
+        <motion.div variants={item} className="text-center">
+          <Link href="/login" className="text-[13px] font-medium text-primary hover:underline">Volver al inicio de sesión</Link>
         </motion.div>
       </form>
     </AuthShell>
