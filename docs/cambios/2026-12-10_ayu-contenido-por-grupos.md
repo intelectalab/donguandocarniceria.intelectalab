@@ -8,7 +8,7 @@ Siguiendo el «Manual y autoayuda» de erp-saas: allá está escrita la ayuda de
 | 2 | Finanzas e indicadores (Facturación, Caja, Gastos, Tablero) | Hecha |
 | 3 | Almacén y reparto (Almacenes, Preparación, Delivery) | Hecha |
 | 4 | Producción y calidad (Producción, Despiece, Recetas, Calidad, Equipos, Etiquetas) | Hecha |
-| 5 | Abastecimiento y contabilidad + Nuevos canales | Pendiente |
+| 5 | Abastecimiento y contabilidad + Nuevos canales (Compras, Granja, Contabilidad, Consignación, Clientes empresariales, Campañas) | Hecha |
 | 6 | Atención y marketing + Control fino | Pendiente |
 | 7 | Plataforma + Producto SaaS + manual de la consola | Pendiente |
 
@@ -127,3 +127,76 @@ Cómo se probó:
 - Navegador sobre aycha_test, como Administración del sistema:
   - 19 módulos en el orden del menú: 214 pantallas que puede abrir y 229 con «Todos».
   - El PDF completo se armó en 6 s (1,3 MB). Se capturó la descarga sin guardarla.
+
+## Tanda 5 · Abastecimiento y contabilidad + Nuevos canales
+
+- Se agregó la ayuda de 6 módulos. El manual pasa de 229 a 311 pantallas, en 25 módulos.
+
+  | Módulo | Pantallas |
+  |---|---|
+  | Compras y cuentas por pagar | 12 |
+  | Integración con la granja | 7 |
+  | Contabilidad | 16 |
+  | Consignación | 17 |
+  | Clientes empresariales | 17 |
+  | Campañas y fidelización | 13 |
+
+- Consignación y Clientes empresariales están en dos archivos cada uno (`csg.ts` y `csg-2.ts`, `b2b.ts` y `b2b-2.ts`), como Delivery.
+- Donde la pantalla y la API no coinciden, la ayuda sigue a la API.
+
+Para revisar con quien lleva cada módulo. Lo más importante va primero en cada uno.
+- Contabilidad:
+  - **Envíos SIRE: «Registrar respuesta» nunca aparece.** Al presentar, la API guarda el estado «SENT», pero la pantalla espera «SUBMITTED». Por eso la cifra «Presentados sin respuesta» se queda en 0. Revisado en el código.
+  - Cierre mensual:
+    - Para dispensar, la pantalla activa el botón con 5 letras de motivo, pero la API pide 10.
+    - Marcar, dispensar y desmarcar no piden los mismos permisos en la pantalla que en la API.
+  - Régimen y libros: la pantalla muestra «Cargar un año» con otro permiso que el que pide la API. Si la UIT se deja vacía, se borra el régimen del año.
+  - Bandeja de la contadora:
+    - La tarjeta «Vencidos» muestra todos los abiertos.
+    - El «Tratamiento» de un gasto sin comprobante no se usa al aprobar.
+  - Libros y PLE: «Generar» no deja descargar nada.
+  - Importación de planilla: no lee ningún archivo.
+  - En Reglas de asiento se ven subtipos crudos («INVOICE») y textos como «regla R-001».
+- Compras:
+  - **Comprobantes: registrar una nota de crédito siempre falla.** El formulario no tiene el campo del comprobante que corrige.
+  - **Recepción: pasar la tolerancia siempre da error.** No hay campo para el motivo.
+  - **Proveedores: es probable que la ficha falle con un cambio de cuenta pendiente.** La API lo manda como objeto y la pantalla lo espera como texto.
+  - Proveedores: el aviso dice «enviado a aprobación» aunque el cambio se aplicó al momento.
+  - Órdenes: la anulada (VOIDED) sale sin traducir y el filtro «Anulada» no encuentra nada.
+  - Pagos: la API no impide pagar un comprobante observado ni a un proveedor bloqueado por SUNAT; solo lo frena la pantalla.
+  - Evaluación de proveedores: la pantalla dice 0-100 y la API puntúa de 0 a 5.
+  - Catálogo: la pantalla dice 90 días y la API cuenta 60.
+- Granja:
+  - **Recepción de un envío: es probable que falle con un acuerdo.** La API lo manda como objeto y la pantalla lo espera como texto.
+  - Mapeo: la pantalla dice «Variante en Aycha».
+  - Envíos:
+    - El estado «Conciliado» sale sin traducir.
+    - El estado «Falta mapeo» nunca lo pone la API.
+- Consignación:
+  - Registro de consignaciones: exporta un CSV, no el Excel con diseño.
+  - Liquidaciones: no cuenta los sábados como días hábiles.
+  - Rentabilidad: el margen neto no resta el costo de lo vendido.
+  - Varios botones se muestran sin el permiso que pide la API, por ejemplo «Nueva entrega», «Anular» y «Crear entrega de reposición».
+  - Ficha del punto: muestra el código del almacén.
+- Clientes empresariales:
+  - Estado de cuenta: exporta un CSV, no el Excel con diseño.
+  - Portal: PDF, XML y CDR bajan un .txt de resumen.
+  - Precios del cliente:
+    - El margen mínimo se calcula distinto en la pantalla y en la API.
+    - Aprobar y Rechazar se le muestran a quien registró el precio.
+  - Promesa de pago: dice que avisa a la vendedora y no avisa.
+  - Pedidos recurrentes: no revisan el stock.
+- Campañas:
+  - **Las campañas programadas no salen solas en su fecha.**
+  - «Probar baja por palabra» registra una baja de verdad.
+  - El canje de puntos no se liga a ningún pedido.
+  - Los puntos se cargan con la tarea diaria, no al pagar.
+  - El código de campaña se ve en listas y títulos.
+
+Cómo se probó:
+- Tipos de la web sin errores y lint limpio en el manual.
+- Un script revisó los textos: sin códigos internos y dentro de los límites de la API.
+- Navegador sobre aycha_test:
+  - Como Administración del sistema: 25 módulos en el orden del menú, con 286 pantallas que puede abrir y 311 con «Todos».
+  - Como Marketing: 8 módulos.
+  - El PDF completo se armó en 20 s (1,7 MB). Se capturó la descarga sin guardarla.
