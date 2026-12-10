@@ -20,6 +20,8 @@ class RspVencerCopias extends Command
 
     public function handle(): int
     {
+        // Respaldos de la plataforma que quedaron a medias (el proceso murió): fallidos, para poder pedir otro.
+        \App\Modulos\Rsp\Services\RespaldosPlataforma::trabados();
         foreach (DB::select('SELECT id FROM tenants ORDER BY name') as $t) {
             $tenant = TenantContext::find($t->id);
             TenantContext::set($tenant);

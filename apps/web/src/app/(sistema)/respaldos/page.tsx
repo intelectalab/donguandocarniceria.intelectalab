@@ -11,7 +11,7 @@ import { ESTADOS_COPIA, PedirCopia, PedirRestauracion, descargarCopia, tamano, t
 
 type Resumen = {
   areas: { nombre: string; registros: number }[]; en_curso: Copia | null; lista: Copia | null; ultima_descarga: string | null;
-  horas_enlace: number; segundo_factor: boolean; puede: { pedir: boolean; aprobar: boolean; restauracion: boolean };
+  horas_enlace: number; respaldo_plataforma: string | null; segundo_factor: boolean; puede: { pedir: boolean; aprobar: boolean; restauracion: boolean };
 };
 
 /** Exportaciones rápidas en Excel: las mismas de cada pantalla, juntas aquí. Cada una con el acceso que pide su módulo. */
@@ -61,6 +61,9 @@ export default function Respaldos() {
 
       {r && (
         <>
+          {r.respaldo_plataforma && (
+            <Alert tone="ok" title="Tus datos están respaldados">El último respaldo de la plataforma se hizo el {fechaHora(r.respaldo_plataforma)}. Igual conviene guardar tu propia copia.</Alert>
+          )}
           {!r.ultima_descarga && !r.lista && !curso && (
             <Alert tone="warn" title="Todavía no hay una copia en tu equipo">
               GestionCarnica respalda los datos en sus servidores, pero conviene que la empresa guarde también su propia copia. Pide la copia completa y guárdala en un lugar seguro.

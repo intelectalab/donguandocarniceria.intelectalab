@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Activity, AlarmClock, BarChart3, Building2, ChevronDown, CreditCard, Database, Inbox, KeyRound, Layers, LifeBuoy, Loader2, LogOut, Megaphone, Menu, Newspaper, Moon, PackagePlus, ReceiptText, ScrollText, Settings2, ShieldCheck, Siren, Sun, Users, Wallet, type LucideIcon,
+  Activity, AlarmClock, BarChart3, Building2, ChevronDown, CreditCard, Database, DatabaseBackup, Inbox, KeyRound, Layers, LifeBuoy, Loader2, LogOut, Megaphone, Menu, Newspaper, Moon, PackagePlus, ReceiptText, ScrollText, Settings2, ShieldCheck, Siren, Sun, Users, Wallet, Wrench, type LucideIcon,
 } from "lucide-react";
 import { UiHost } from "@/components/ui";
 import { SesionConsola } from "@/components/consola/sesion";
@@ -43,6 +43,8 @@ const GRUPOS: { name: string; items: Item[] }[] = [
   { name: "Plataforma", items: [
     { href: "/consola/usuarios", label: "Usuarios de plataforma", icon: Users },
     { href: "/consola/parametros", label: "Parámetros de plataforma", icon: Settings2 },
+    { href: "/consola/respaldos", label: "Respaldos de la plataforma", icon: DatabaseBackup },
+    { href: "/consola/mantenimiento", label: "Mantenimiento", icon: Wrench },
     { href: "/consola/bitacora", label: "Bitácora de la consola", icon: ScrollText },
   ] },
 ];

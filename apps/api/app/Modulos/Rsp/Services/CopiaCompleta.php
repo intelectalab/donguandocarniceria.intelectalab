@@ -88,6 +88,8 @@ final class CopiaCompleta
             'lista' => $lista ? self::presentar($lista, $quien) : null,
             'ultima_descarga' => $ultimaDescargada ? (collect(json_decode($ultimaDescargada->downloads, true) ?: [])->last()['at'] ?? null) : null,
             'horas_enlace' => self::horasEnlace(),
+            // Solo la fecha del último respaldo correcto de la plataforma (nunca tamaños ni archivos de la base compartida).
+            'respaldo_plataforma' => RespaldosPlataforma::ultimoCorrecto(),
             'segundo_factor' => SegundoFactor::tiene($quien),
             'puede' => [
                 'pedir' => Access::can($quien, 'plt.full_copy.request'),
