@@ -41,7 +41,7 @@ class PerDemoSeeder extends Seeder
         ['GER', 'Gerente general', 'ADMIN', 'L1', 'GERENTE', ['Dirige la operación de las 5 marcas', 'Aprueba gastos de nivel 3 y presupuesto', 'Revisa indicadores semanales']],
         ['ADM', 'Jefa de administración', 'ADMIN', null, 'ADMINISTRACION', ['Paga proveedores y personal', 'Controla la caja chica y las rendiciones', 'Arma el presupuesto anual']],
         ['SIS', 'Administrador del sistema', 'ADMIN', null, 'ADMIN_SISTEMA', ['Usuarios, permisos y parámetros', 'Integraciones (WhatsApp, WooCommerce, OSE)']],
-        ['SUPV', 'Supervisora de ventas', 'SALES', 'L1', 'SUPERVISORA_VENTAS', ['Reasigna chats y revisa alertas de control', 'Aprueba descuentos y gastos de nivel 1', 'Capacita a las vendedoras']],
+        ['SUPV', 'Supervisión de ventas', 'SALES', 'L1', 'SUPERVISORA_VENTAS', ['Reasigna chats y revisa alertas de control', 'Aprueba descuentos y gastos de nivel 1', 'Capacita a las vendedoras']],
         ['VEN', 'Vendedora', 'SALES', 'L1', 'VENDEDORA', ['Atiende WhatsApp y redes de sus marcas', 'Registra pedidos con datos completos', 'Confirma el cobro y el comprobante']],
         ['CAJ', 'Cajero de mostrador', 'SALES', 'L1', 'CAJERO', ['Vende en mostrador con balanza', 'Arqueo de caja']],
         ['ALM', 'Almacenero', 'WAREHOUSE', null, 'ALMACENERO', ['Recepción con control de calidad mínimo', 'Transferencias y conteos', 'FEFO y mermas']],

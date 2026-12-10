@@ -66,7 +66,7 @@ class TelCentralTest extends TestCase
         // Las opciones de la demostración ya apuntan a la marca, su grupo y la supervisora reales.
         $m = $this->como(self::SUPERVISORA)->getJson('/api/v1/tel/menu')->assertOk();
         $op = collect($m->json('opciones'))->keyBy('digit');
-        $this->assertSame(['Don Guando', 'Vendedoras Don Guando', 'SUPERVISORA', 'Supervisora: Patricia León Vera'],
+        $this->assertSame(['Don Guando', 'Vendedoras Don Guando', 'SUPERVISORA', 'Supervisión: Patricia León Vera'],
             [$op[1]['etiqueta'], $op[1]['grupo'], $op[9]['tipo'], $op[9]['etiqueta']]);
         $this->assertSame(['08:00', '20:00'], $m->json('horario.lun_sab'));
         $this->assertSame(['+5117085500'], $m->json('numeros'));

@@ -29,7 +29,7 @@ final class Base
      * módulos cuyos demás indicadores van a la tabla. Es lo que siembra tab_seed_dashboards() en la base.
      */
     public const TABLEROS = [
-        'GERENCIA' => ['TAB-01', 'Tablero de gerencia'], 'VENTAS' => ['TAB-02', 'Tablero de ventas'], 'SUPERVISORA' => ['TAB-03', 'Tablero de la supervisora'],
+        'GERENCIA' => ['TAB-01', 'Tablero de gerencia'], 'VENTAS' => ['TAB-02', 'Tablero de ventas'], 'SUPERVISORA' => ['TAB-03', 'Tablero de supervisión de ventas'],
         'DELIVERY' => ['TAB-04', 'Tablero de delivery'], 'ALMACEN' => ['TAB-05', 'Tablero de almacén y preparación'], 'MARKETING' => ['TAB-06', 'Tablero de marketing'],
     ];
 

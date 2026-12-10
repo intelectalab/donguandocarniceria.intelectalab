@@ -148,7 +148,7 @@ function Devolver({ id }: { id: string }) {
   return (
     <div className="space-y-4">
       <Button variant="ghost" icon={ArrowLeft} onClick={() => router.push("/m/pos/pos-09")}>Otro comprobante</Button>
-      {ctx && !ctx.puede.devolver && <Alert tone="warn">Las devoluciones las registra la supervisora de ventas.</Alert>}
+      {ctx && !ctx.puede.devolver && <Alert tone="warn">Las devoluciones las registra Supervisión de ventas.</Alert>}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Seccion titulo={`${c.tipo} ${d.full_number}`}>
           <p className="mb-3 text-[12.5px] text-muted">{d.customer_name} · {fechaHora(d.issued_at)} · {soles(d.total)} · pagó con {c.cobros.map((p) => p.medio).join(" + ") || (c.saldo_a_favor ? "saldo a favor" : "—")}</p>

@@ -55,7 +55,7 @@ export default function MenuDeVoz() {
   const libres = DIGITOS.filter((x) => !d.opciones.some((o) => String(o.digit) === x.value));
   return (
     <div className="grid gap-5">
-      <PageHeader description="Lo que escucha el cliente al llamar a la central: el saludo con el aviso de grabación, una opción por marca y la supervisora. Fuera del horario de atención, la llamada deja una tarea de devolverla, va al buzón o se desvía a la supervisora."
+      <PageHeader description="Lo que escucha el cliente al llamar a la central: el saludo con el aviso de grabación, una opción por marca y Supervisión de ventas. Fuera del horario de atención, la llamada deja una tarea de devolverla, va al buzón o se desvía a Supervisión de ventas."
         actions={m.puede ? <Button variant="primary" loading={enviando} onClick={guardar}>Guardar menú</Button> : undefined} />
       {!m.puede && <Alert tone="warn">El menú lo cambia el administrador del sistema.</Alert>}
       {m.listas.sin_grupo.length > 0 && <Alert tone="info">Sin grupo de llamada todavía: {m.listas.sin_grupo.join(", ")}. Para ofrecerlas en el menú, créales su grupo en Grupos de llamada.</Alert>}
@@ -76,10 +76,10 @@ export default function MenuDeVoz() {
             {d.opciones.map((o, i) => (
               <div key={i} className="grid items-end gap-2 rounded-lg border border-line p-2 sm:grid-cols-[90px_160px_1fr_auto]">
                 <Field label="Dígito"><Select disabled={dis} value={String(o.digit)} onChange={(e) => op(i, { digit: Number(e.target.value) })} options={DIGITOS.filter((x) => x.value === String(o.digit) || libres.includes(x))} /></Field>
-                <Field label="Lleva a"><Select disabled={dis} value={o.tipo} onChange={(e) => op(i, { tipo: e.target.value as OpcionMenu["tipo"] })} options={[{ value: "MARCA", label: "Una marca" }, { value: "SUPERVISORA", label: "La supervisora" }]} /></Field>
+                <Field label="Lleva a"><Select disabled={dis} value={o.tipo} onChange={(e) => op(i, { tipo: e.target.value as OpcionMenu["tipo"] })} options={[{ value: "MARCA", label: "Una marca" }, { value: "SUPERVISORA", label: "Supervisión de ventas" }]} /></Field>
                 {o.tipo === "MARCA"
                   ? <Field label="Marca (suena su grupo)"><Select disabled={dis} value={o.brand_id ?? ""} onChange={(e) => op(i, { brand_id: e.target.value })} placeholder="Elige la marca" options={m.listas.marcas} /></Field>
-                  : <Field label="Supervisora"><Select disabled={dis} value={o.direct_user_id ?? ""} onChange={(e) => op(i, { direct_user_id: e.target.value })} placeholder="Elige" options={m.listas.supervisoras} /></Field>}
+                  : <Field label="Supervisión de ventas"><Select disabled={dis} value={o.direct_user_id ?? ""} onChange={(e) => op(i, { direct_user_id: e.target.value })} placeholder="Elige" options={m.listas.supervisoras} /></Field>}
                 {m.puede ? <Button size="sm" variant="ghost" icon={Trash2} aria-label={`Quitar la opción ${o.digit}`} title="Quitar" onClick={() => setD({ ...d, opciones: d.opciones.filter((_, j) => j !== i) })} /> : <span />}
               </div>
             ))}

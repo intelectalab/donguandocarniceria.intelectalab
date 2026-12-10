@@ -54,7 +54,7 @@ function Alertas() {
   }, [f, filtroMarca, pag.qs, permitido]);
   useEffect(() => cargar(), [cargar]);
 
-  if (!permitido) return <Alert tone="info">Las alertas de control las revisa la supervisora de ventas o la gerencia. Una vendedora no ve las alertas sobre ella.</Alert>;
+  if (!permitido) return <Alert tone="info">Las alertas de control las revisa Supervisión de ventas o la gerencia. Una vendedora no ve las alertas sobre ella.</Alert>;
   const c = lista?.cifras;
   const max = Math.max(1, ...(lista?.por_vendedora ?? []).map((v) => v.n));
   const columnas: Column<AlertaFila>[] = [

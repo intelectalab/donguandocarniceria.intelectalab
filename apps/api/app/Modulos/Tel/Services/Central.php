@@ -179,7 +179,7 @@ class Central
             'horario' => ['lun_sab' => $horas['mon_sat'] ?? ['08:00', '20:00'], 'dom' => $horas['sun'] ?? null],
             'opciones' => array_map(fn ($o) => [
                 'digit' => (int) $o['digit'], 'tipo' => ! empty($o['direct_user_id']) ? 'SUPERVISORA' : 'MARCA', 'brand_id' => $o['brand_id'] ?? null, 'direct_user_id' => $o['direct_user_id'] ?? null,
-                'etiqueta' => ! empty($o['direct_user_id']) ? 'Supervisora: '.($nombres[$o['direct_user_id']] ?? '—') : ($marcas[$o['brand_id'] ?? ''] ?? ($o['label'] ?? '—')),
+                'etiqueta' => ! empty($o['direct_user_id']) ? 'Supervisión: '.($nombres[$o['direct_user_id']] ?? '—') : ($marcas[$o['brand_id'] ?? ''] ?? ($o['label'] ?? '—')),
                 'grupo' => collect($grupos)->firstWhere('id', $o['ring_group_id'] ?? null)?->name,
             ], $ops),
             'numeros' => $m ? DB::table('tel_numbers')->where('menu_id', $m->id)->where('status', 'ACTIVE')->pluck('e164')->all() : [],
@@ -234,7 +234,7 @@ class Central
                 if (! $sup) {
                     RuleError::fail('RN-TEL-06', "En la opción {$dig}, elige una supervisora de ventas activa.");
                 }
-                $ops[] = ['digit' => $dig, 'label' => 'Supervisora', 'brand_id' => null, 'ring_group_id' => null, 'direct_user_id' => $sup->id];
+                $ops[] = ['digit' => $dig, 'label' => 'Supervisión de ventas', 'brand_id' => null, 'ring_group_id' => null, 'direct_user_id' => $sup->id];
 
                 continue;
             }

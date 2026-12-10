@@ -100,7 +100,7 @@ export default function PoliticasDeRetencion() {
           <Cifra titulo="Próxima corrida" valor={fecha(proximaCorrida())} icono={CalendarClock} detalle="Mantenimiento programado" />
         </div>
       )}
-      <Alert tone="info">Decisiones pendientes: los 5 años de cambios y accesos los confirma la contadora; las grabaciones de llamadas se guardan 12 meses (por validar con un abogado de datos personales) y solo las escuchan la supervisora de ventas y la gerencia.</Alert>
+      <Alert tone="info">Decisiones pendientes: los 5 años de cambios y accesos los confirma la contadora; las grabaciones de llamadas se guardan 12 meses (por validar con un abogado de datos personales) y solo las escuchan Supervisión de ventas y la gerencia.</Alert>
       <DataTable {...ord.orden} rowKey={(p) => p.category} onRowClick={datos?.puede ? setEditar : undefined} columns={columnas} rows={pagina.filas} pagination={pagina.props} loading={!datos && !error} error={error} onRetry={cargar}
         empty="Ninguna categoría coincide con la búsqueda."
         search={{ value: f.buscar, onChange: (v) => setF({ ...f, buscar: v }), placeholder: "Buscar categoría o motivo…" }}

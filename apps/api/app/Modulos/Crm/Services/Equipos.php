@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Equipos
 {
-    public const ROLES = ['AGENT' => 'Vendedora', 'SUPERVISOR' => 'Supervisora'];
+    public const ROLES = ['AGENT' => 'Vendedora', 'SUPERVISOR' => 'Supervisión'];
 
     public const ESTADOS_AGENTE = ['ONLINE' => 'En línea', 'AWAY' => 'Ausente', 'OFFLINE' => 'Desconectada'];
 
@@ -333,7 +333,7 @@ class Equipos
             ->get(['s.user_id', 's.brand_id', 'b.name'])->groupBy('user_id');
 
         return DB::table('users')->whereIn('id', $roles->keys())->where('status', 'ACTIVE')->orderBy('name')->get(['id', 'name'])
-            ->map(fn ($x) => ['value' => $x->id, 'label' => $x->name, 'rol' => $roles[$x->id] === 'VENDEDORA' ? 'Vendedora' : 'Supervisora',
+            ->map(fn ($x) => ['value' => $x->id, 'label' => $x->name, 'rol' => $roles[$x->id] === 'VENDEDORA' ? 'Vendedora' : 'Supervisión',
                 'marcas' => collect($marcas[$x->id] ?? [])->pluck('brand_id')->all(), 'marcas_texto' => collect($marcas[$x->id] ?? [])->pluck('name')->implode(', ') ?: 'Todas las marcas'])->all();
     }
 

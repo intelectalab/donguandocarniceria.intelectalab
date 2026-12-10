@@ -192,7 +192,7 @@ class CrmCanalesTest extends TestCase
         $this->assertStringContainsString('ya es miembro', $mal(self::SUPERVISORA));
         $this->como(self::SUPERVISORA)->postJson("/api/v1/crm/canales/{$canal}/miembros", ['user_id' => $this->id(self::VENDEDORA_A)])->assertForbidden();
         $e = collect($this->como(self::ADMIN)->getJson('/api/v1/crm/equipos')->json('data'))->firstWhere('id', $canal);
-        $this->assertSame(['Supervisora', 'Horario de atención'], [$e['miembros'][0]['role_name'], $e['miembros'][0]['turnos_texto']]);
+        $this->assertSame(['Supervisión', 'Horario de atención'], [$e['miembros'][0]['role_name'], $e['miembros'][0]['turnos_texto']]);
 
         // Turnos: un turno por día y que termine después de empezar.
         $this->como(self::ADMIN)->putJson("/api/v1/crm/miembros/{$sup}/turnos", ['turnos' => [['weekday' => 1, 'from' => '14:00', 'to' => '08:00']]])->assertStatus(422);

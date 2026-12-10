@@ -504,7 +504,7 @@ class Llamadas
             'central' => DB::table('tel_numbers')->where('status', 'ACTIVE')->orderByRaw('brand_id IS NOT NULL')->value('e164'),
             'numeros' => DB::table('tel_numbers')->where('status', 'ACTIVE')->orderByRaw('brand_id IS NOT NULL')->orderBy('e164')->get(['id', 'e164'])->map(fn ($n) => ['value' => $n->id, 'label' => $n->e164])->all(),
             'opciones' => collect($menu ? (json_decode((string) $menu->options, true) ?: []) : [])->map(fn ($o) => ['value' => (string) $o['digit'],
-                'label' => $o['digit'].' · '.(! empty($o['direct_user_id']) ? 'Supervisora' : (DB::table('brands')->where('id', $o['brand_id'] ?? null)->value('name') ?? ($o['label'] ?? '')))])->values()->all(),
+                'label' => $o['digit'].' · '.(! empty($o['direct_user_id']) ? 'Supervisión de ventas' : (DB::table('brands')->where('id', $o['brand_id'] ?? null)->value('name') ?? ($o['label'] ?? '')))])->values()->all(),
             'en_horario' => self::enHorario($menu, now()),
             'ultimas' => $ultimas,
             'simulador' => Simulador::disponible() && Access::can($u, 'tel.call.make'),

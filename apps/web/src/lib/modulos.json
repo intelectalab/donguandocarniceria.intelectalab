@@ -1106,7 +1106,7 @@
    },
    {
     "code": "TAB-03",
-    "name": "Tablero de la supervisora",
+    "name": "Tablero de supervisión de ventas",
     "desc": "Chats sin responder, primera respuesta por vendedora, alertas abiertas y confirmadas, chats sin pedido, ventas cobradas por vendedora y, si TEL está activo, llamadas atendidas, perdidas y devoluciones a tiempo",
     "roles": [
      "SUPERVISORA_VENTAS"

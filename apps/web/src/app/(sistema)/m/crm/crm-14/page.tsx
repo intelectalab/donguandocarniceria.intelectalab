@@ -54,7 +54,7 @@ export default function Muestreo() {
   }, [f, pag.qs, permitido]);
   useEffect(() => cargar(), [cargar]);
 
-  if (!permitido) return <Alert tone="warn">La revisión por muestreo la hace la supervisora de ventas.</Alert>;
+  if (!permitido) return <Alert tone="warn">La revisión por muestreo la hace Supervisión de ventas.</Alert>;
   const c = s?.cifras;
   const columnas: Column<Fila>[] = [
     { key: "contacto", sortable: true, header: "Contacto", cardTitle: true, render: (x) => <div><p className="font-semibold text-ink">{x.contacto}</p>{x.celular && <p className="font-mono text-[12px] text-muted">{x.celular}</p>}</div> },

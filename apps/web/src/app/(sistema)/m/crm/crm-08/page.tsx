@@ -29,7 +29,7 @@ const ESTADO: Record<string, [string, Tone]> = { ONLINE: ["En línea", "ok"], AW
 const DIAS = ["", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
 /**
- * CRM-08 Equipos y turnos: miembros por número (vendedora o supervisora), turnos por día, tope de chats abiertos y modo
+ * CRM-08 Equipos y turnos: miembros por número (vendedora o supervisión), turnos por día, tope de chats abiertos y modo
  * de asignación. Solo reciben chats las vendedoras en turno, en línea y bajo su tope.
  */
 export default function EquiposYTurnos() {
@@ -146,7 +146,7 @@ export default function EquiposYTurnos() {
         empty={canal?.miembros.length ? "Nadie coincide con estos filtros." : "Este número aún no tiene miembros."}
         search={{ value: f.buscar, onChange: (v) => setF({ ...f, buscar: v }), placeholder: "Buscar persona…" }}
         toolbar={<>
-          <FiltroSelect etiqueta="Rol" ancho={160} value={f.rol} onChange={(v) => setF({ ...f, rol: v })} options={[{ value: "AGENT", label: "Vendedora" }, { value: "SUPERVISOR", label: "Supervisora" }]} />
+          <FiltroSelect etiqueta="Rol" ancho={160} value={f.rol} onChange={(v) => setF({ ...f, rol: v })} options={[{ value: "AGENT", label: "Vendedora" }, { value: "SUPERVISOR", label: "Supervisión" }]} />
           <FiltroSelect etiqueta="Estado" ancho={170} value={f.estado} onChange={(v) => setF({ ...f, estado: v })} options={Object.entries(ESTADO).map(([value, [label]]) => ({ value, label }))} />
           <FiltroSelect etiqueta="En turno" ancho={150} value={f.turno} onChange={(v) => setF({ ...f, turno: v })} options={[{ value: "true", label: "En turno" }, { value: "false", label: "Fuera de turno" }]} />
           <FiltroSelect etiqueta="Miembros" vacio="Activos e inactivos" ancho={180} value={f.activos} onChange={(v) => setF({ ...f, activos: v })} options={[{ value: "si", label: "Solo activos" }]} />
@@ -218,7 +218,7 @@ function AgregarMiembro({ canal, datos, onClose, onListo }: { canal: Canal; dato
   const [d, setD] = useState({ user_id: "", tope: String(datos.tope) });
   return (
     <Dialogo titulo={`Agregar miembro · ${canal.display_name}`} boton="Agregar" onClose={onClose}
-      aviso="Solo vendedoras de la marca del número y supervisoras de ventas atienden chats."
+      aviso="Solo vendedoras de la marca del número y Supervisión de ventas atienden chats."
       enviar={async () => {
         await api(`/v1/crm/canales/${canal.id}/miembros`, { method: "POST", body: { user_id: d.user_id, max_open_conversations: Number(d.tope) } });
         toast.ok("Miembro agregado");

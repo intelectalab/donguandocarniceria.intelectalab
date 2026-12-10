@@ -54,7 +54,7 @@ function nombreRol(rol: string | null) {
     CONTADORA: "Contadora",
     GERENTE: "Gerente",
     MARKETING: "Marketing",
-    SUPERVISORA_VENTAS: "Supervisora de ventas",
+    SUPERVISORA_VENTAS: "Supervisión de ventas",
     VENDEDORA: "Vendedora",
   };
   return rol ? nombres[rol] ?? rol.toLocaleLowerCase().replace(/_/g, " ") : "—";

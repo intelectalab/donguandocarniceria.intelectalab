@@ -149,7 +149,7 @@ function Agregar({ g, onClose, onListo }: { g: Grupo; onClose: () => void; onLis
     }
   }
   return (
-    <Modal open onClose={onClose} title={`Agregar a ${g.name}`} description={`Vendedoras de ${g.marca} (o de todas las marcas) y supervisoras de ventas.`}
+    <Modal open onClose={onClose} title={`Agregar a ${g.name}`} description={`Vendedoras de ${g.marca} (o de todas las marcas) y Supervisión de ventas.`}
       footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button variant="primary" loading={enviando} disabled={!usuario} onClick={guardar}>Agregar</Button></>}>
       {candidatos === null ? <p className="text-[13px] text-muted">Cargando…</p> : candidatos.length === 0
         ? <Alert tone="info">No hay más vendedoras de esta marca para agregar. Para sumar a otra, primero dale la marca en Usuarios.</Alert>

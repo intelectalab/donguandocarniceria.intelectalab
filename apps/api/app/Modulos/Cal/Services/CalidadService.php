@@ -854,7 +854,7 @@ final class CalidadService
     /** RN-CAL-12. $d: status (RESOLVED|REJECTED|INVESTIGATING), resolution, credit_note_id, resolution_notes. */
     public static function resolverReclamo(string $id, array $d, User $quien): object
     {
-        self::exigir($quien, 'cal.claim.resolve', 'RN-CAL-12', 'Resolver reclamos lo hace Calidad o la supervisora de ventas.');
+        self::exigir($quien, 'cal.claim.resolve', 'RN-CAL-12', 'Resolver reclamos lo hace Calidad o Supervisión de ventas.');
 
         return Comun::base(fn () => DB::transaction(function () use ($id, $d, $quien) {
             $c = DB::table('quality_claims')->where('id', $id)->lockForUpdate()->first() ?? RuleError::fail('RN-CAL-12', 'Reclamo no encontrado.');

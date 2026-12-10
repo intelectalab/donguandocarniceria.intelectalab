@@ -46,7 +46,7 @@ export default function Supervision() {
     return () => clearInterval(t);
   }, []);
 
-  if (!permitido) return <Alert tone="warn">La supervisión en vivo es de la supervisora de ventas y la gerencia.</Alert>;
+  if (!permitido) return <Alert tone="warn">La supervisión en vivo la hacen Supervisión de ventas y la gerencia.</Alert>;
   const c = p?.cifras;
   const lim = p?.limites;
   const lenta = c && lim && c.primera_respuesta !== null && c.primera_respuesta > lim.meta;

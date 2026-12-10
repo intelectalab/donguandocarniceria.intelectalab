@@ -110,7 +110,7 @@ function FichaReclamo({ id, op, onClose, onCambio }: { id: string; op: Opciones;
           ...(cerrado ? [{ label: "Resolución", value: c.resolution ? RESOLUCION[c.resolution] : "No procede" }, { label: "Nota de crédito", value: c.credit_note_number ?? "—" },
             { label: "Cerrado", value: `${fechaHora(c.resolved_at)}${c.resolved_by_name ? ` · ${c.resolved_by_name}` : ""}` }, { label: "Notas", value: c.resolution_notes ?? "—" }] : []),
         ]} />
-        {!cerrado && !op.can.claim && <Alert tone="info">Resolver el reclamo lo hace Calidad o la supervisora de ventas.</Alert>}
+        {!cerrado && !op.can.claim && <Alert tone="info">Resolver el reclamo lo hace Calidad o Supervisión de ventas.</Alert>}
         {!cerrado && op.can.claim && <div className="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-2">
           <Field label="Decisión"><Select value={f.status} options={[{ value: "RESOLVED", label: "Resolver" }, { value: "INVESTIGATING", label: "Seguir investigando" }, { value: "REJECTED", label: "No procede" }]}
             onChange={(e) => setF((x) => ({ ...x, status: e.target.value }))} /></Field>

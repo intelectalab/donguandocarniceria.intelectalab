@@ -127,7 +127,7 @@ function Detalle({ id }: { id: string }) {
         <div className="space-y-4">
           {t.status === "CLOSED" && (
             <Seccion titulo="Aprobar el cierre">
-              {!ctx?.puede.aprobar ? <Alert tone="info">Aprueba la supervisora de ventas o la gerencia.</Alert>
+              {!ctx?.puede.aprobar ? <Alert tone="info">Aprueba Supervisión de ventas o la gerencia.</Alert>
                 : propio ? <Alert tone="warn">Es tu propio turno: lo aprueba otra persona.</Alert> : (
                   <div className="space-y-3">
                     <Field label="Nota (opcional)"><Textarea rows={2} maxLength={255} value={nota} onChange={(e) => setNota(e.target.value)} /></Field>
