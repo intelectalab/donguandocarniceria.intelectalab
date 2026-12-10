@@ -32,10 +32,19 @@ import { ayudaTel } from "./contenido/tel";
 import { ayudaFlo } from "./contenido/flo";
 import { ayudaPer } from "./contenido/per";
 import { ayudaPrs } from "./contenido/prs";
+import { ayudaPlt } from "./contenido/plt";
+import { ayudaMae } from "./contenido/mae";
+import { ayudaInt } from "./contenido/int";
+import { ayudaAud } from "./contenido/aud";
+import { ayudaSus } from "./contenido/sus";
+import { ayudaOnb } from "./contenido/onb";
+import { ayudaSep } from "./contenido/sep";
+import { ayudaOps } from "./contenido/ops";
+import { ayudaApi } from "./contenido/api";
 import { PREGUNTAS_GENERALES } from "./contenido/generales";
 
 /** Texto del sistema: módulos con ayuda escrita en el repositorio. Lo editado en la consola (AYU-04) manda sobre esto. */
-export const AYUDAS_DEL_SISTEMA: AyudaModulo[] = [ayudaSeg, ayudaCat, ayudaCli, ayudaPed, ayudaPos, ayudaWeb, ayudaAlm, ayudaPre, ayudaDel, ayudaFac, ayudaCaj, ayudaGas, ayudaTab, ayudaPro, ayudaDes, ayudaRec, ayudaCal, ayudaEqu, ayudaEtq, ayudaCom, ayudaGrj, ayudaCnt, ayudaCsg, ayudaB2b, ayudaCmp, ayudaCrm, ayudaAds, ayudaTel, ayudaFlo, ayudaPer, ayudaPrs];
+export const AYUDAS_DEL_SISTEMA: AyudaModulo[] = [ayudaSeg, ayudaCat, ayudaCli, ayudaPed, ayudaPos, ayudaWeb, ayudaAlm, ayudaPre, ayudaDel, ayudaFac, ayudaCaj, ayudaGas, ayudaTab, ayudaPro, ayudaDes, ayudaRec, ayudaCal, ayudaEqu, ayudaEtq, ayudaCom, ayudaGrj, ayudaCnt, ayudaCsg, ayudaB2b, ayudaCmp, ayudaCrm, ayudaAds, ayudaTel, ayudaFlo, ayudaPer, ayudaPrs, ayudaPlt, ayudaMae, ayudaInt, ayudaAud, ayudaSus, ayudaOnb, ayudaSep, ayudaOps, ayudaApi];
 export { PREGUNTAS_GENERALES };
 
 /** Lo editado en la consola, por clave: «PED-02» (pantalla), «MOD-PED» (resumen y preguntas del módulo), «GENERAL». */

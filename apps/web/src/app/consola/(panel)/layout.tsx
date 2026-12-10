@@ -4,59 +4,14 @@ import { useEffect, useRef, useState, type FocusEvent, type MouseEvent as Evento
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Activity, AlarmClock, BarChart3, BookOpen, Building2, ChevronDown, CreditCard, Database, DatabaseBackup, Inbox, KeyRound, Layers, LifeBuoy, Loader2, LogOut, Megaphone, Menu, Newspaper, Moon, PackagePlus, ReceiptText, ScrollText, Settings2, ShieldCheck, Siren, Sun, Users, Wallet, Wrench, type LucideIcon,
-} from "lucide-react";
+import { ChevronDown, Loader2, LogOut, Menu, Moon, ShieldCheck, Sun } from "lucide-react";
 import { UiHost } from "@/components/ui";
 import { SesionConsola } from "@/components/consola/sesion";
+import { GRUPOS, OTRAS } from "@/components/consola/menu";
+import { AyudaDeLaPantalla } from "@/modulos/ayu/consola-manual";
 import { iniciales } from "@/lib/empresa";
 import { apiConsola, clearTokenConsola, type UsuarioConsola } from "@/lib/consola";
 
-type Item = { href: string; label: string; icon: LucideIcon };
-
-// Menú de la consola por grupos, como el del sistema.
-const GRUPOS: { name: string; items: Item[] }[] = [
-  { name: "Clientes", items: [
-    { href: "/consola/metricas", label: "Métricas del negocio", icon: BarChart3 },
-    { href: "/consola/empresas", label: "Empresas", icon: Building2 },
-    { href: "/consola/suscripciones", label: "Suscripciones", icon: CreditCard },
-    { href: "/consola/registros", label: "Registros y demos", icon: Inbox },
-    { href: "/consola/tickets", label: "Bandeja de tickets", icon: LifeBuoy },
-    { href: "/consola/accesos", label: "Accesos de soporte", icon: KeyRound },
-  ] },
-  { name: "Cobranza", items: [
-    { href: "/consola/facturacion", label: "Facturación del SaaS", icon: ReceiptText },
-    { href: "/consola/cobros", label: "Cobros y conciliación", icon: Wallet },
-    { href: "/consola/mora", label: "Mora", icon: AlarmClock },
-  ] },
-  { name: "Operación", items: [
-    { href: "/consola/salud", label: "Salud de componentes", icon: Activity },
-    { href: "/consola/incidentes", label: "Incidentes", icon: Siren },
-    { href: "/consola/anuncios", label: "Anuncios", icon: Megaphone },
-    { href: "/consola/blog", label: "Blog de la página", icon: Newspaper },
-    { href: "/consola/ayuda", label: "Contenido del manual", icon: BookOpen },
-  ] },
-  { name: "Producto", items: [
-    { href: "/consola/planes", label: "Catálogo de planes", icon: Layers },
-    { href: "/consola/complementos", label: "Complementos", icon: PackagePlus },
-    { href: "/consola/catalogos", label: "Catálogos globales", icon: Database },
-  ] },
-  { name: "Plataforma", items: [
-    { href: "/consola/usuarios", label: "Usuarios de plataforma", icon: Users },
-    { href: "/consola/parametros", label: "Parámetros de plataforma", icon: Settings2 },
-    { href: "/consola/respaldos", label: "Respaldos de la plataforma", icon: DatabaseBackup },
-    { href: "/consola/mantenimiento", label: "Mantenimiento", icon: Wrench },
-    { href: "/consola/bitacora", label: "Bitácora de la consola", icon: ScrollText },
-  ] },
-];
-
-// Títulos de las páginas que no están en el menú.
-const OTRAS: Record<string, [string, string]> = {
-  "/consola/empresas/nueva": ["Nueva empresa", "Clientes"],
-  "/consola/empresas/ficha": ["Ficha de la empresa", "Clientes"],
-  "/consola/blog/editar": ["Artículo del blog", "Operación"],
-  "/consola/ayuda/editar": ["Ayuda de una pantalla", "Operación"],
-};
 
 // Fondo propio de la consola (distinto del vino de las empresas, para que nunca se confundan).
 const FONDO = "#1d1418";
@@ -122,7 +77,7 @@ export default function PanelConsola({ children }: { children: ReactNode }) {
           </div>
         )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <Cabecera abierta={abierta || movil} titulo={titulo} grupo={grupo} usuario={usuario} onAlternar={alternar} onSalir={salir} />
+          <Cabecera abierta={abierta || movil} ruta={ruta} titulo={titulo} grupo={grupo} usuario={usuario} onAlternar={alternar} onSalir={salir} />
           <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-10">{children}</main>
         </div>
       </div>
@@ -211,8 +166,8 @@ function BarraLateral({ compacta, ruta, usuario, saliendo, onSalir, onNavegar }:
 
 const BOTON_ICONO = "relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-primary transition-colors hover:bg-primary-soft active:scale-95";
 
-function Cabecera({ abierta, titulo, grupo, usuario, onAlternar, onSalir }: {
-  abierta: boolean; titulo: string; grupo: string; usuario: UsuarioConsola; onAlternar: () => void; onSalir: () => void;
+function Cabecera({ abierta, ruta, titulo, grupo, usuario, onAlternar, onSalir }: {
+  abierta: boolean; ruta: string; titulo: string; grupo: string; usuario: UsuarioConsola; onAlternar: () => void; onSalir: () => void;
 }) {
   const [menu, setMenu] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
@@ -251,6 +206,7 @@ function Cabecera({ abierta, titulo, grupo, usuario, onAlternar, onSalir }: {
         <h1 className="truncate text-[17px] leading-tight font-semibold tracking-[-0.01em] text-ink">{titulo}</h1>
       </div>
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+        <AyudaDeLaPantalla ruta={ruta} className={BOTON_ICONO} />
         <button type="button" onClick={tema} aria-label="Cambiar tema" title="Cambiar tema" className={BOTON_ICONO}>
           <Moon size={19} className="theme-moon-icon" />
           <Sun size={19} className="theme-sun-icon" />

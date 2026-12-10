@@ -42,6 +42,8 @@ class ManualController extends Controller
     public function pdf(Request $request)
     {
         $user = $request->user();
+        // El manual completo (40 módulos, ~480 pantallas) tarda más que el límite normal de PHP.
+        @set_time_limit(180);
         $pdf = ManualPdf::generar(ManualPdf::datos($request->all(), $user), $user);
 
         return response($pdf, 200, [

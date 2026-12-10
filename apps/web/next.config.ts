@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // Cada empresa entra por su subdominio: donguando.localhost:3000, cs.localhost:3000.
   allowedDevOrigins: ["*.localhost"],
+  // El PDF del manual completo tarda unos 40 s: el rewrite local corta a los 30 s por defecto.
+  experimental: { proxyTimeout: 120_000 },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_URL}/api/:path*` }];
   },

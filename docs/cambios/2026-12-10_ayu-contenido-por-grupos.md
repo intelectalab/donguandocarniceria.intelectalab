@@ -10,7 +10,7 @@ Siguiendo el «Manual y autoayuda» de erp-saas: allá está escrita la ayuda de
 | 4 | Producción y calidad (Producción, Despiece, Recetas, Calidad, Equipos, Etiquetas) | Hecha |
 | 5 | Abastecimiento y contabilidad + Nuevos canales (Compras, Granja, Contabilidad, Consignación, Clientes empresariales, Campañas) | Hecha |
 | 6 | Atención y marketing + Control fino (Bandeja omnicanal, Publicidad, Telefonía, Flota avanzada, Personal, Presupuesto) | Hecha |
-| 7 | Plataforma + Producto SaaS + manual de la consola | Pendiente |
+| 7 | Plataforma + Producto SaaS + manual de la consola | Hecha |
 
 ## Tanda 1
 
@@ -261,3 +261,99 @@ Cómo se probó:
 - Navegador sobre aycha_test, como Administración del sistema:
   - 31 módulos en el orden del menú: 353 pantallas que puede abrir y 391 con «Todos».
   - El PDF completo se armó en 13 s (2,2 MB). Se capturó la descarga sin guardarla.
+
+## Tanda 7 · Plataforma, Producto SaaS y manual de la consola
+
+- Se agregó la ayuda de 9 módulos. El manual del sistema queda completo: 40 módulos y 483 pantallas, todos los del menú.
+
+  | Módulo | Pantallas |
+  |---|---|
+  | Plataforma | 14 |
+  | Maestros comunes | 10 |
+  | Integraciones | 13 |
+  | Auditoría | 8 |
+  | Planes y suscripciones | 8 |
+  | Alta de empresas | 14 |
+  | Separación de marcas | 12 |
+  | Consola de plataforma y soporte (las 2 pantallas de la empresa) | 2 |
+  | API pública y webhooks | 11 |
+
+- Plataforma, Integraciones y Alta de empresas van en dos archivos cada uno (`plt-2.ts`, `int-2.ts`, `onb-2.ts`).
+- Seguridad ya tenía su ayuda desde la tanda 1.
+
+### Manual de la consola
+
+Como en erp-saas, la consola tiene su propio manual:
+
+- **Página «Manual de la consola»** (`/consola/manual`), en el grupo Operación del menú. Tiene buscador, los 6 grupos del menú y una ficha por pantalla con lo mismo que el manual del sistema: qué haces, botones, paso a paso y dudas. Abajo van las preguntas frecuentes de la consola.
+- **Botón «?» en la cabecera de cada pantalla.** Abre la ayuda de la pantalla donde estás, con un enlace a su ficha en el manual.
+- Cubre las 29 rutas de la consola, incluidas las internas (ficha de empresa, nueva empresa, cambio de estado, editores del blog y de la ayuda). Las internas no tienen «Ir a esta pantalla».
+- Los textos están en `apps/web/src/modulos/ayu/contenido/consola.ts` y `consola-2.ts`, por ruta. El menú de la consola pasó a `apps/web/src/components/consola/menu.ts` para que el manual lo comparta con el armazón.
+- Esta ayuda no se edita desde «Contenido del manual»: ese editor solo acepta pantallas de las empresas.
+
+### PDF del manual completo
+
+- Con 483 pantallas, el PDF tarda unos 36 s y pesa 2,7 MB. Pasaba el límite de 30 s de PHP en local, así que la acción del PDF ahora se da hasta 180 s.
+- En local, además, el rewrite de Next cortaba a los 30 s: se subió `proxyTimeout` a 120 s en `next.config.ts`, que solo afecta al desarrollo.
+- En el servidor, nginx manda `/api/` directo a PHP 8.4 (300 s) y corta a los 60 s por defecto. Hoy alcanza; si el manual crece mucho más, conviene armar el PDF en segundo plano.
+
+Para revisar con quien lleva cada módulo. En negrita, lo que es un riesgo o deja una función rota. Lo reportaron los redactores al leer el código y **aún no se verificó a mano**:
+
+- **Auditoría** (de Yadira):
+  - **Historia del registro pide cualquier tabla por nombre.** Solo bloquea las de seguridad. Devuelve campos del registro y el antes y el después de los cambios sin limitar por locales. En trabajadores saldría el sueldo, que Maestros promete no mostrar.
+  - Cualquiera que pueda pedir exportaciones saca la «Bitácora de cambios», sin valores.
+- **API pública** (de Yadira):
+  - **La consola de prueba (Documentación, Detalle de clave, Sandbox) ejecuta con cualquier clave de la lista, también en producción, sin conocer su secreto.** La IP de origen la escribe la persona y solo pide permiso de ver la documentación.
+  - «Procesar reintentos» y «Adelantar» solo piden ver las entregas.
+  - **Los webhooks no salen por internet: el intento simula la respuesta del receptor.**
+  - Solo publican eventos los pedidos y comprobantes creados por la propia API.
+  - Hay códigos de regla en la documentación y en las respuestas.
+- **Separación de marcas** (de Yadira):
+  - **Ver la lista, el detalle y el historial no pide permiso:** cualquier usuario ve celulares y documentos de clientes y cuentas por cobrar.
+  - «Mover al destino» no crea la cuenta en el destino; «Cancelar y avisar al cliente» no avisa.
+  - La nota de aceptación de advertencias se llena sola con un texto genérico.
+  - `fail_on` (fallos de prueba) queda disponible en producción.
+  - El paquete sale en ZIP con CSV, no en el Excel con diseño.
+- **Alta de empresas** (de Yadira):
+  - **«Aceptar invitación (simulado)» activa a un invitado y lo marca con el segundo factor activado sin que lo haya hecho.**
+  - **«Invitación enviada» no envía ningún correo.**
+  - **Si SUNAT deja el primer comprobante pendiente, el alta lo marca aceptado.**
+  - El comprobante de prueba del OSE y «Conectar» de WhatsApp son simulados.
+  - Las consultas del alta no piden permiso, y abrir cualquier pantalla del alta crea una si no había.
+  - El logo acepta 40 caracteres (en la marca se corta a 20).
+  - `fail_at_row` queda abierto a quien puede importar.
+- **Planes y suscripciones** (de Yadira):
+  - Solo existe la pasarela de prueba.
+  - Los comprobantes del servicio prometen XML y solo hay PDF.
+- **Integraciones** (de Yadira):
+  - La lista de Archivos adjuntos muestra los nombres de todos los archivos de la empresa a quien ve el módulo. La descarga sí pide permiso.
+  - Una credencial «Vencida» solo se pinta así en pantalla: se sigue usando.
+  - No hay forma de crear un conector, aunque exista el permiso.
+  - El correo de las notificaciones se guarda como preferencia, pero nada lo envía.
+- **Consola** (de Yadira):
+  - **Pedidos de demo: «Atendido» y «Reabrir» no revisan el rol, ni en la pantalla ni en la API.**
+  - **Blog, «Suscriptores»: cualquier rol, incluso «Solo consulta», ve la lista de correos.**
+  - «Guardar lectura de salud» en la ficha recalcula la salud de todas las empresas.
+  - En Mora, «Cobrar» toma el comprobante pendiente más antiguo aunque no haya vencido.
+  - Nueva suscripción deja escribir 90 días de prueba, y la API corta al tope (30).
+- **Plataforma:**
+  - Un rol que edita sin poder crear ve «Nueva empresa» y «Nueva marca» y recibe un rechazo.
+  - Revocar un acceso de soporte: la pantalla pide motivo y la API lo acepta vacío.
+  - Hay mensajes que nombran permisos (`plt.parameter.edit`) y uno que dice «aycha.pe».
+- **Maestros:**
+  - Crear o importar un trabajador no revisa que el local esté en el alcance de quien lo hace.
+  - La «Nota» del tipo de cambio se descarta en las altas.
+  - El «hoy» del tipo de cambio y de la baja usa la hora del servidor, no la de Lima.
+- En casi todos estos módulos se ven códigos internos: módulos, claves de parámetros, estados en inglés y nombres técnicos de campos.
+
+Cómo se probó:
+- Tipos de la web sin errores, lint limpio y un script de textos sin códigos internos ni largos de más.
+- `AyuTest`: 3 pruebas, OK.
+- Navegador sobre aycha_test:
+  - Como Administración del sistema: 40 módulos en el orden del menú, 445 pantallas que puede abrir y 483 con «Todos».
+  - El PDF completo se descargó en 36 s (2,7 MB). Se capturó la descarga sin guardarla.
+  - Con la cuenta de consola de prueba:
+    - el manual muestra 6 grupos y 29 pantallas;
+    - el buscador filtra («suspender» deja 2 grupos);
+    - el «?» de Mora abre su ayuda y el enlace lleva a su pestaña;
+    - se revisó a 375 px.
