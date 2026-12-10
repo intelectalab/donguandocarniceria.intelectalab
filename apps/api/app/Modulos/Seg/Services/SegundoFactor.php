@@ -189,6 +189,13 @@ final class SegundoFactor
 
     /* ------------------------------------------------------------------ apoyo */
 
+    /** Confirma que es la persona antes de una acción sensible (la copia completa de los datos): un código de la app. */
+    public static function confirmar(User $u, string $codigo): void
+    {
+        self::exigirActivo($u);
+        self::comprobar($u, $codigo, soloApp: true);
+    }
+
     /**
      * Comprueba un código de la app (6 dígitos, nunca el mismo paso dos veces) o uno de recuperación (se gasta).
      * Devuelve cómo pasó: APP o RECOVERY.
