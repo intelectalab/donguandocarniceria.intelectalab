@@ -220,7 +220,7 @@ Cómo se probó:
 Para revisar con quien lleva cada módulo (en negrita, lo que deja una función rota o un riesgo):
 
 - **Publicidad** (de Yadira):
-  - **Registrar gasto de creador: la API no revisa el permiso.** Lo revisé en el código. Cualquiera con acceso al módulo puede registrarlo llamando a la API, aunque la pantalla esconde el botón.
+  - Registrar gasto de creador: la API no revisaba el permiso. **Arreglado el 10/12/2026:** ahora la API pide administrar las cuentas publicitarias o poder crear gastos, lo mismo que ya revisaba la pantalla, y si no responde 403. La prueba usa la cuenta de Auditoría, que ve el módulo pero no puede registrar.
   - **Sin conector de la plataforma, la importación llena el gasto con cifras simuladas, también en producción.**
   - **Ninguna pantalla crea campañas ni anuncios: solo vienen de la carga inicial.**
   - **«Importar ayer» calcula el día con la hora universal.** Entre las 19:00 y las 24:00 de Lima pide el día de hoy y la API lo rechaza.

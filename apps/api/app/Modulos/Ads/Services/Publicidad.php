@@ -1923,13 +1923,23 @@ final class Publicidad
                 'campanas' => DB::table('ad_campaigns')->when($alcance, fn ($w) => $w->whereIn('brand_id', $alcance))->orderBy('name')->get(['id', 'name', 'platform'])->map(fn ($c) => ['value' => $c->id, 'label' => "{$c->name} · ".(self::PLATAFORMAS[$c->platform] ?? $c->platform)])->all(),
                 'marcas' => DB::table('brands')->where('status', 'ACTIVE')->when($alcance, fn ($w) => $w->whereIn('id', $alcance))->orderBy('name')->get(['id', 'name'])->map(fn ($b) => ['value' => $b->id, 'label' => $b->name])->all(),
             ],
-            'puede_registrar' => Access::can($u, 'ads.account.manage') || Access::module($u, 'GAS', 'C'),
+            'puede_registrar' => self::puedeRegistrarCreador($u),
         ];
     }
 
     /** Registra un gasto de creador de contenido en GAS con recibo por honorarios y campaña obligatoria (RN-ADS-10, RN-GAS-03). */
+    /** Quién registra el gasto de un creador: quien administra las cuentas publicitarias o quien puede crear gastos. */
+    public static function puedeRegistrarCreador(User $u): bool
+    {
+        return Access::can($u, 'ads.account.manage') || Access::module($u, 'GAS', 'C');
+    }
+
     public static function registrarGastoCreador(array $d, User $u): array
     {
+        // La pantalla esconde el botón; la API lo exige igual (no basta con ver el módulo).
+        if (! self::puedeRegistrarCreador($u)) {
+            abort(403, 'Registrar el gasto de un creador exige administrar las cuentas publicitarias o poder registrar gastos.');
+        }
         if (empty($d['ad_campaign_id'])) {
             RuleError::fail('RN-ADS-10', 'El gasto de un creador de contenido exige la campaña publicitaria.');
         }

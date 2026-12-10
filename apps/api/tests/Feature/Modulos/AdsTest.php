@@ -166,4 +166,19 @@ class AdsTest extends TestCase
         $comp = $this->como(self::GERENTE)->getJson('/api/v1/ads/comparativo?desde=2026-09-01&hasta=2026-09-30')->assertOk();
         $this->assertCount(3, $comp->json('plataformas'));
     }
+
+    /** El gasto de creador se registra solo con permiso: ver Publicidad no basta (la API lo exige aunque la pantalla esconda el botón). */
+    public function test_registrar_gasto_de_creador_exige_permiso_en_la_api(): void
+    {
+        $auditor = 'aexterno@donguando.pe';
+        $r = $this->como($auditor)->getJson('/api/v1/ads/creadores?desde=2026-09-01&hasta=2026-10-31')->assertOk();
+        $this->assertFalse($r->json('puede_registrar'));
+        $creador = $r->json('opciones.creadores.0.value');
+        $campana = $r->json('opciones.campanas.0.value');
+        $this->assertNotNull($creador);
+        $this->assertNotNull($campana);
+
+        $this->como($auditor)->postJson('/api/v1/ads/creadores', ['supplier_id' => $creador, 'ad_campaign_id' => $campana,
+            'doc_number' => 'E001-99', 'issue_date' => '2026-10-05', 'amount' => 150])->assertForbidden();
+    }
 }
