@@ -166,7 +166,7 @@ final class Base
     {
         return $id ? DB::table('product_variants as v')->leftJoin('products as p', 'p.id', '=', 'v.product_id')->where('v.id', $id)
             ->first(['v.id', 'v.sku', 'v.name', 'v.brand_id', 'v.status', 'v.sellable', 'v.sale_mode', 'v.nominal_weight_kg', 'v.web_publishable',
-                'v.product_id', 'p.web_publishable as producto_web', 'p.status as producto_estado', 'p.product_type']) : null;
+                'v.product_id', 'p.web_publishable as producto_web', 'p.status as producto_estado', 'p.product_type', 'p.web_title', 'p.web_description']) : null;
     }
 
     /** Activa y a la venta (RN-WEB-03). */

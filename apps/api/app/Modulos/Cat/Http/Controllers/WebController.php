@@ -82,8 +82,6 @@ class WebController extends Controller
 
     public function enviar(Request $request, string $id)
     {
-        Web::enviar(Web::delAlcance($request->user(), $id));
-
-        return response()->noContent();
+        return response()->json(Web::enviar(Web::delAlcance($request->user(), $id), $request->user()));
     }
 }

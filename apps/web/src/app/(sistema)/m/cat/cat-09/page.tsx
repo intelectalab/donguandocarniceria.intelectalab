@@ -46,8 +46,11 @@ export default function PublicacionWeb() {
         await api(`/v1/cat/web/${p.id}/publicar`, { method: "PUT", body: { web_publishable: !p.web_publishable } });
         toast.ok(p.web_publishable ? "Retirado de la web: pendiente de envío" : "Marcado para la web: pendiente de envío");
       } else {
-        await api(`/v1/cat/web/${p.id}/enviar`, { method: "POST" });
-        toast.ok("Enviado a la web");
+        // Corre el envío de catálogo en cada tienda donde el producto está vinculado (Mapeo de productos).
+        const r = await api<{ tiendas: { tienda: string; estado: string; detalle: string }[]; estado: string }>(`/v1/cat/web/${p.id}/enviar`, { method: "POST" });
+        const conError = r.tiendas.filter((t) => t.estado !== "COMPLETED");
+        if (conError.length === 0) toast.ok(`Enviado a ${r.tiendas.map((t) => t.tienda).join(", ")}`);
+        else toast.error(`No se pudo enviar a ${conError.map((t) => `${t.tienda}: ${t.detalle.replace(/\s*\([A-Z]{2,4}-\d{2}\)/g, "").replace(/[.\s]+$/, "")}`).join(" · ")}. Sigue pendiente; revisa Tienda web → Sincronización.`);
       }
       recargar();
     } catch (err) {
@@ -89,7 +92,7 @@ export default function PublicacionWeb() {
         <Cifra titulo="Bloqueados por registro vencido" icono={ShieldAlert} valor={r ? numero(r.bloqueados) : undefined} detalle="RN-CAT-09" />
       </div>
 
-      <Alert tone="info">El envío a WooCommerce lo hace WEB. Mientras tanto, «Enviar» marca el cambio como enviado con la fecha y hora.</Alert>
+      <Alert tone="info">Los cambios pendientes se envían solos a las tiendas donde el producto está vinculado (Tienda web → Mapeo de productos). «Enviar» los manda ahora con el título y la descripción; la imagen se sube en la tienda.</Alert>
 
       <DataTable columns={columnas} rows={visibles} rowKey={(p) => p.id} loading={!datos && !error} error={error} onRetry={recargar}
         search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar producto o título web…" }}

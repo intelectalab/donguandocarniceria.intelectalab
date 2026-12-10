@@ -25,7 +25,11 @@ final class Sincronizacion
      * Corre una sincronización. $skus: variantes o SKU a enviar (null = todos). Con trigger SALE y nada que enviar no
      * deja corrida (devuelve null).
      */
-    public static function correr(string $storeId, string $tipo, string $origen = 'MANUAL', ?array $skus = null, ?User $u = null): ?object
+    /**
+     * $conAlcance en false: la tienda no se filtra por las tiendas de la persona (envío desde Publicación web, CAT-09,
+     * acotado a las variantes del producto que la persona sí puede publicar).
+     */
+    public static function correr(string $storeId, string $tipo, string $origen = 'MANUAL', ?array $skus = null, ?User $u = null, bool $conAlcance = true): ?object
     {
         if (! isset(self::BANDERA[$tipo])) {
             RuleError::fail('RN-WEB-05', 'Elige qué sincronizar: catálogo, precios, stock o pedidos.');
@@ -33,7 +37,7 @@ final class Sincronizacion
         if (! isset(Base::ORIGENES[$origen])) {
             RuleError::fail('RN-WEB-05', 'Origen de la corrida no válido.');
         }
-        $s = $u && $u->id ? Base::tiendaDe($u, $storeId) : Base::tienda($storeId);
+        $s = $u && $u->id && $conAlcance ? Base::tiendaDe($u, $storeId) : Base::tienda($storeId);
         if (! in_array($s->status, ['ACTIVE', 'TESTING'], true)) {
             RuleError::fail('RN-WEB-05', "La tienda {$s->name} está «".Base::ESTADOS_TIENDA[$s->status].'»: prueba la conexión y actívala en Tiendas (WEB-01).');
         }
@@ -213,7 +217,13 @@ final class Sincronizacion
                 $m->woo_product_id = $ids[0];
                 $m->woo_variation_id = $ids[1] ?: null;
             }
-            $porEnviar[] = ['mapping_id' => $m->id, 'woo_product_id' => (int) $m->woo_product_id, 'woo_variation_id' => (int) ($m->woo_variation_id ?? 0), $i['campo'] => $i['new']];
+            $envio = ['mapping_id' => $m->id, 'woo_product_id' => (int) $m->woo_product_id, 'woo_variation_id' => (int) ($m->woo_variation_id ?? 0), $i['campo'] => $i['new']];
+            // CAT-09: en un envío a mano también van el título y la descripción web que se escribieron (si están vacíos, no se tocan).
+            if ($tipo === 'CATALOG' && $manual && ($v = Base::variante($m->variant_id))) {
+                $envio += array_filter(['name' => $v->web_title ? mb_substr($v->web_title, 0, 200) : null,
+                    'description' => $v->web_description ? self::descripcionWeb($v->web_description) : null], fn ($x) => $x !== null);
+            }
+            $porEnviar[] = $envio;
         }
         $errores = [];
         if (! $caida && $porEnviar) {
@@ -296,7 +306,8 @@ final class Sincronizacion
                         }
                     }
                 }
-                if ($s->sync_catalog && ($u = $ultima('CATALOG')) && ($vs = self::cambiosDeCatalogo($u))) {
+                // Sin corrida de catálogo previa, se miran los cambios del último día (antes no corría hasta una corrida a mano).
+                if ($s->sync_catalog && ($vs = self::cambiosDeCatalogo($ultima('CATALOG') ?? $ahora->subDay()->toDateTimeString()))) {
                     $r = self::correr($s->id, 'CATALOG', 'SCHEDULE', $vs);
                     if ($r) {
                         $hecho[] = "catálogo {$r->number}";
@@ -359,6 +370,12 @@ final class Sincronizacion
         }
 
         return array_keys($vs);
+    }
+
+    /** Descripción para WooCommerce: texto plano escapado (nada de HTML ni scripts escritos en el catálogo), con saltos de línea. */
+    public static function descripcionWeb(string $texto): string
+    {
+        return nl2br(htmlspecialchars(mb_substr($texto, 0, 5000), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false);
     }
 
     /** Variantes que CAT cambió (publicar, datos web, estado) desde la última corrida de catálogo (CAT-09: product.changed). */

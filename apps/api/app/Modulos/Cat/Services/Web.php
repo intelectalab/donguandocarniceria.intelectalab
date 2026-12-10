@@ -3,6 +3,7 @@
 namespace App\Modulos\Cat\Services;
 
 use App\Models\User;
+use App\Modulos\Web\Services\Sincronizacion;
 use App\Support\Access;
 use App\Support\Events;
 use App\Support\RuleError;
@@ -10,8 +11,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Publicación web (CAT-09). CAT marca qué productos y variantes van a la tienda de cada marca y con qué
- * título, descripción e imagen; el envío a WooCommerce lo hace WEB al escuchar product.changed.
- * Mientras WEB no exista, «Enviar a la web» deja el cambio como sincronizado con la fecha y hora.
+ * título, descripción e imagen; el envío a WooCommerce lo hace WEB: su corrida de catálogo programada recoge product.changed,
+ * y «Enviar» corre ya esa corrida en cada tienda donde el producto está vinculado (Mapeo de productos, WEB-02).
+ * La imagen no se envía: WooCommerce la descargaría de nuevo en cada envío; se sube en la tienda.
  * RN-CAT-09: no se publica un producto con el registro sanitario vencido o sin registro.
  */
 final class Web
@@ -71,11 +73,33 @@ final class Web
         Events::emit('product.changed', 'products', $p->id, ['product_id' => $p->id, 'web' => true]);
     }
 
-    /** Marca el cambio como enviado (hasta que WEB haga el envío real). */
-    public static function enviar(object $p): void
+    /**
+     * Envía el producto a la web ahora: una corrida de catálogo de Tienda web, solo con sus variantes, en cada tienda activa
+     * (o en prueba) que sincroniza catálogo y donde está vinculado. Publica o pasa a borrador según lo marcado, con su título
+     * y descripción. Si quedó al día en todas, la corrida lo deja «sincronizado»; si alguna falla, sigue pendiente.
+     *
+     * @return array{tiendas: list<array{tienda: string, corrida: string, estado: string, ok: int, errores: int, detalle: string}>, estado: string}
+     */
+    public static function enviar(object $p, User $u): array
     {
-        DB::table('products')->where('id', $p->id)->update([
-            'web_sync_status' => $p->web_publishable ? 'SYNCED' : 'NOT_PUBLISHED', 'web_synced_at' => now(), 'updated_at' => now(),
-        ]);
+        $variantes = DB::table('product_variants')->where('product_id', $p->id)->pluck('id')->all();
+        $tiendas = $variantes ? DB::table('web_product_mappings as m')->join('web_stores as s', 's.id', '=', 'm.store_id')
+            ->whereIn('m.variant_id', $variantes)->where('m.status', '<>', 'UNLINKED')
+            ->whereIn('s.status', ['ACTIVE', 'TESTING'])->where('s.sync_catalog', true)->whereNotNull('s.connector_id')
+            ->distinct()->orderBy('s.name')->get(['s.id', 's.name']) : collect();
+        if ($tiendas->isEmpty()) {
+            RuleError::fail('RN-WEB-05', "{$p->name} no está vinculado en ninguna tienda activa que sincronice el catálogo. Vincúlalo en Tienda web → Mapeo de productos y vuelve a enviarlo.");
+        }
+        $out = [];
+        foreach ($tiendas as $t) {
+            $r = Sincronizacion::correr($t->id, 'CATALOG', 'MANUAL', $variantes, $u, false);
+            $out[] = ['tienda' => $t->name, 'corrida' => $r->number, 'estado' => $r->status, 'ok' => (int) $r->items_ok, 'errores' => (int) $r->items_failed, 'detalle' => $r->detail];
+        }
+        // Una tienda al día no basta: si otra falló, el producto sigue pendiente (lo reintenta la corrida programada).
+        if (array_filter($out, fn ($x) => $x['estado'] !== 'COMPLETED')) {
+            DB::table('products')->where('id', $p->id)->update(['web_sync_status' => 'PENDING', 'updated_at' => now()]);
+        }
+
+        return ['tiendas' => $out, 'estado' => (string) DB::table('products')->where('id', $p->id)->value('web_sync_status')];
     }
 }

@@ -359,7 +359,7 @@ export const ayudaCat: AyudaModulo = {
         },
         {
           boton: "Enviar",
-          hace: "Aparece cuando hay cambios pendientes. Por ahora marca el cambio como enviado con la fecha y la hora.",
+          hace: "Aparece cuando hay cambios pendientes. Manda ahora el producto a cada tienda donde está vinculado: lo publica o lo pasa a borrador según lo marcado, con su título y su descripción. Si llega bien, queda «Sincronizado»; si alguna tienda falla, sigue pendiente y te dice por qué. La imagen se sube en la tienda.",
         },
         {
           boton: "Clic en un producto",
@@ -374,13 +374,17 @@ export const ayudaCat: AyudaModulo = {
         "Filtra por la tienda que vas a revisar.",
         "Haz clic en el producto y completa el título, la descripción, la imagen y las variantes que se publican; pulsa «Guardar».",
         "Pulsa «Publicar» en la fila del producto.",
-        "Cuando quieras enviar los cambios a la tienda, pulsa «Enviar».",
+        "Los cambios pendientes se envían solos en unos minutos. Si los quieres en la tienda ya, pulsa «Enviar».",
       ],
       dudas: [
         {
           pregunta: "¿Por qué no me deja publicar un producto?",
           respuesta:
             "El producto está inactivo, no tiene registro sanitario o lo tiene vencido. Renueva el registro en Registros sanitarios y vuelve a intentarlo.",
+        },
+        {
+          pregunta: "Pulso «Enviar» y dice que no está vinculado en ninguna tienda, ¿qué hago?",
+          respuesta: "El producto todavía no está unido a su producto de WooCommerce. Pide a quien maneja la tienda web que lo vincule en Tienda web → Mapeo de productos (o que lo cree en la web desde ahí) y vuelve a pulsar «Enviar».",
         },
         {
           pregunta: "¿Por qué no veo los botones «Publicar» y «Enviar»?",

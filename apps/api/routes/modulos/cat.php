@@ -69,7 +69,7 @@ Route::prefix('cat')->group(function () {
     Route::get('/web', [WebController::class, 'index'])->middleware('modulo:CAT');
     Route::put('/web/{id}/publicar', [WebController::class, 'publicar'])->middleware(['modulo:CAT,E', 'permiso:cat.product.publish_web'])->whereUuid('id');
     Route::put('/web/{id}', [WebController::class, 'datos'])->middleware(['modulo:CAT,E', 'permiso:cat.product.publish_web'])->whereUuid('id');
-    Route::post('/web/{id}/enviar', [WebController::class, 'enviar'])->middleware(['modulo:CAT,E', 'permiso:cat.product.publish_web'])->whereUuid('id');
+    Route::post('/web/{id}/enviar', [WebController::class, 'enviar'])->middleware(['modulo:CAT,E', 'permiso:cat.product.publish_web', 'throttle:20,1,cat-web-enviar'])->whereUuid('id');
 
     // CAT-10 Registros sanitarios
     Route::get('/sanitarios', [SanitarioController::class, 'index'])->middleware('modulo:CAT');

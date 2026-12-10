@@ -19,6 +19,9 @@ final class WooCommerce
 {
     public const TIEMPO = 15;
 
+    /** Lo último que se armó para enviar (solo para revisar en las pruebas). */
+    public static array $ultimoEnvio = [];
+
     public static function dePrueba(object $c): bool
     {
         return $c->environment === 'SANDBOX' || $c->adapter === 'FAKE';
@@ -50,24 +53,33 @@ final class WooCommerce
         if (! $items) {
             return $out;
         }
-        if (self::dePrueba($c)) {
-            if ($c->simulate_down) {
-                throw new \RuntimeException('HTTP 503 Service Unavailable: WooCommerce no respondió; se reintenta en la próxima corrida');
-            }
-
-            return $out;
-        }
         $grupos = [];
+        $padres = [];
         foreach ($items as $i) {
+            $variacion = (bool) $i['woo_variation_id'];
+            // Título y descripción (CAT-09) son del producto: en una variación van al producto padre, una sola vez.
+            $textos = array_filter(['name' => $i['name'] ?? null, 'description' => $i['description'] ?? null], fn ($v) => $v !== null);
             $cambio = array_filter([
                 'id' => (int) ($i['woo_variation_id'] ?: $i['woo_product_id']),
                 'regular_price' => isset($i['price']) ? number_format((float) $i['price'], 2, '.', '') : null,
                 'manage_stock' => isset($i['stock']) ? true : null,
                 'stock_quantity' => isset($i['stock']) ? (int) $i['stock'] : null,
                 'status' => $i['status'] ?? null,
-            ], fn ($v) => $v !== null);
-            $ruta = $i['woo_variation_id'] ? "/products/{$i['woo_product_id']}/variations/batch" : '/products/batch';
+            ], fn ($v) => $v !== null) + ($variacion ? [] : $textos);
+            $ruta = $variacion ? "/products/{$i['woo_product_id']}/variations/batch" : '/products/batch';
             $grupos[$ruta][] = ['m' => $i['mapping_id'], 'cambio' => $cambio];
+            if ($variacion && $textos && ! isset($padres[$i['woo_product_id']])) {
+                $padres[$i['woo_product_id']] = true;
+                $grupos['/products/batch'][] = ['m' => $i['mapping_id'], 'cambio' => ['id' => (int) $i['woo_product_id']] + $textos];
+            }
+        }
+        self::$ultimoEnvio = $grupos;
+        if (self::dePrueba($c)) {
+            if ($c->simulate_down) {
+                throw new \RuntimeException('HTTP 503 Service Unavailable: WooCommerce no respondió; se reintenta en la próxima corrida');
+            }
+
+            return $out;
         }
         foreach ($grupos as $ruta => $lista) {
             foreach (array_chunk($lista, 100) as $lote) {
