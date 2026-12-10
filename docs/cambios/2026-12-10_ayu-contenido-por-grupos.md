@@ -6,7 +6,7 @@ Siguiendo el «Manual y autoayuda» de erp-saas: allá está escrita la ayuda de
 |---|---|---|
 | 1 | Ventas y canales (Catálogo, Clientes, Pedidos, Mostrador, Tienda web) + perfiles y candado | Hecha |
 | 2 | Finanzas e indicadores (Facturación, Caja, Gastos, Tablero) | Hecha |
-| 3 | Almacén y reparto | Pendiente |
+| 3 | Almacén y reparto (Almacenes, Preparación, Delivery) | Hecha |
 | 4 | Producción y calidad | Pendiente |
 | 5 | Abastecimiento y contabilidad + Nuevos canales | Pendiente |
 | 6 | Atención y marketing + Control fino | Pendiente |
@@ -64,3 +64,30 @@ Cómo se probó:
   - 10 módulos y 111 pantallas en «Lo que puedo usar»; 117 en «Todos».
   - El orden sigue el menú.
   - El PDF completo se armó en 3 s. Se capturó la descarga sin guardarla.
+
+## Tanda 3 · Almacén y reparto
+
+- Se agregó la ayuda de Almacenes y lotes (13 pantallas), Preparación de pedidos (12) y Delivery (24). El manual pasa de 117 a 166 pantallas, en 13 módulos.
+- Delivery está en dos archivos: `contenido/del.ts` y `contenido/del-2.ts`, de Costos de reparto en adelante. Se unen en `ayudaDel`.
+- Aviso «va en camino»: la pantalla dice que los clientes lo reciben al salir la ruta, pero la API no lo envía sola. Hoy la coordinación lo manda desde la Hoja de ruta, con el botón de cada parada, que abre WhatsApp con el mensaje listo. La ayuda dice eso.
+
+Para revisar con quien lleva cada módulo:
+- Delivery:
+  - Hoja de ruta: el mensaje al marcar la salida promete un aviso automático que todavía no existe.
+  - Apoyo y derivaciones:
+    - La decisión «autorizar externo» se guarda con un estado que la etiqueta de la pantalla no reconoce.
+    - Pasa lo mismo con el nivel de atraso intermedio.
+    - La nota de «Rechazar» parece opcional, pero la API la exige.
+  - Gastos de la ruta y Costos de reparto: al anular, la pantalla acepta un motivo de 3 letras y la API pide al menos 5.
+  - Comparativo por zona: el filtro ofrece «Similar», pero la API nunca da esa sugerencia.
+- Preparación:
+  - Armado con escaneo y Verificación muestran códigos internos en sus textos (de pantallas y de reglas).
+  - Tablero de preparación muestra los códigos de sus indicadores en las cifras.
+- Almacén: la descripción de Recepción dice que los lotes se crean «en cuarentena o liberados», pero la API siempre los crea en cuarentena.
+
+Cómo se probó:
+- Tipos de la web sin errores, y lint limpio en el manual.
+- Un script revisó los textos: sin códigos internos y dentro de los límites de la API.
+- Navegador sobre aycha_test, como Administración del sistema:
+  - 13 módulos y 151 pantallas en el orden del menú.
+  - El PDF completo se armó en 9 s. Se capturó la descarga sin guardarla.
