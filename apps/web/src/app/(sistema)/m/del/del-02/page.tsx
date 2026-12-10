@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Alert, Badge, Button, Cifra, Field, FiltroFecha, FiltroSelect, Input, PageHeader, Select, confirmAction, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
@@ -115,6 +116,18 @@ function Formulario({ r, op, onListo }: { r: RutaResumen; op: Opciones; onListo:
             <Select value={vehiculo} onChange={(e) => setVehiculo(e.target.value)} placeholder="Elige el vehículo"
               options={vehiculos.map((x) => ({ value: x.id, label: `${x.plate} · ${op.tipos_vehiculo[x.vehicle_type] ?? x.vehicle_type}${x.capacity_kg ? ` · ${x.capacity_kg} kg` : ""}`, disabled: x.status !== "ACTIVE" }))} />
           </Field>
+          {/* Sin vehículos de esta modalidad en el local: lleva a crearlo y vuelve a esta asignación del mismo día. */}
+          {!vehiculos.length && (
+            <p className="-mt-1 text-[12.5px] text-muted">
+              No hay vehículos {modo === "RENTED" ? "alquilados" : "propios"} en {op.locales.find((l) => l.id === r.establishment_id)?.name ?? "este local"}.{" "}
+              {op.puede.vehiculos && (
+                <Link className="font-semibold text-primary underline underline-offset-2"
+                  href={`${R.vehiculos}?nuevo=1&local=${r.establishment_id}&propiedad=${modo === "RENTED" ? "RENTED" : "OWN"}&volver=${encodeURIComponent(`${R.asignacion}?fecha=${r.route_date}`)}`}>
+                  Agregar vehículo
+                </Link>
+              )}
+            </p>
+          )}
           {v && v.docs.length > 0 && <div className="flex flex-wrap gap-1">{v.docs.map((d) => <Badge key={d.msg} tone={DOC_TONO(d.level)}>{d.msg}</Badge>)}</div>}
           <Field label="Repartidor">
             <Select value={chofer} onChange={(e) => elegirChofer(e.target.value)} placeholder="Elige el repartidor" options={op.repartidores.map((x) => ({ value: x.id, label: x.name }))} />

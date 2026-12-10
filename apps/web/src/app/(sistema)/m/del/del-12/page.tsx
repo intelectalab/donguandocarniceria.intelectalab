@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Alert, Badge, Button, Checkbox, Cifra, DataTable, Field, FiltroSelect, Input, Modal, PageHeader, Select, Textarea, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, soles } from "@/lib/formato";
 import { usePaginaLocal } from "@/lib/paginas";
 import { useSesion } from "@/lib/sesion";
+import { useAlAbrir } from "@/modulos/alm/comunes";
 import { useDatos, useOpciones } from "@/modulos/del/comunes";
 import { DOC_TONO, lista, type Opciones } from "@/modulos/del/tipos";
 
@@ -31,6 +33,22 @@ export default function Vehiculos() {
   const [propiedad, setPropiedad] = useState("");
   const [estado, setEstado] = useState("");
   const gestiona = can("del.vehicle.manage");
+  const router = useRouter();
+  // ?nuevo=1 (desde la asignación de rutas): abre el alta con el local y la propiedad, y ?volver= regresa al terminar.
+  const [desde, setDesde] = useState<{ local: string; propiedad: string; volver: string } | null>(null);
+  useAlAbrir((p) => {
+    if (p.get("nuevo") !== "1") return;
+    const volver = p.get("volver") ?? "";
+    setDesde({ local: p.get("local") ?? "", propiedad: p.get("propiedad") === "RENTED" ? "RENTED" : "OWN",
+      volver: /^\/m\/[a-z0-9/-]+(\?fecha=\d{4}-\d{2}-\d{2})?$/.test(volver) ? volver : "" });
+    setEditar("nuevo");
+  });
+  const cerrar = (guardado: boolean) => {
+    setEditar(null);
+    if (desde?.volver) { router.push(desde.volver); return; }
+    setDesde(null);
+    if (guardado) recargar();
+  };
 
   const todos = useMemo(() => datos?.data ?? [], [datos]);
   const filtrados = useMemo(() => {
@@ -129,17 +147,20 @@ export default function Vehiculos() {
 
       {editar && op.datos && datos && (
         <FormVehiculo v={editar === "nuevo" ? null : editar} op={op.datos} proveedores={datos.proveedores}
-          onClose={() => setEditar(null)} onListo={() => { setEditar(null); recargar(); }} />
+          local={editar === "nuevo" ? desde?.local : undefined} propiedad={editar === "nuevo" ? desde?.propiedad : undefined}
+          onClose={() => cerrar(false)} onListo={() => cerrar(true)} />
       )}
     </div>
   );
 }
 
-function FormVehiculo({ v, op, proveedores, onClose, onListo }: { v: Vehiculo | null; op: Opciones; proveedores: Proveedor[]; onClose: () => void; onListo: () => void }) {
+function FormVehiculo({ v, op, proveedores, local, propiedad, onClose, onListo }: {
+  v: Vehiculo | null; op: Opciones; proveedores: Proveedor[]; local?: string; propiedad?: string; onClose: () => void; onListo: () => void;
+}) {
   const t = (x: unknown) => (x == null ? "" : String(x));
   const [d, setD] = useState({
-    plate: t(v?.plate), vehicle_type: v?.vehicle_type ?? "MOTO", ownership: v?.ownership ?? "OWN", provider_id: t(v?.provider_id),
-    establishment_id: v?.establishment_id ?? op.locales[0]?.id ?? "", capacity_kg: t(v?.capacity_kg), refrigerated: v?.refrigerated ?? false, status: v?.status ?? "ACTIVE",
+    plate: t(v?.plate), vehicle_type: v?.vehicle_type ?? "MOTO", ownership: v?.ownership ?? propiedad ?? "OWN", provider_id: t(v?.provider_id),
+    establishment_id: v?.establishment_id ?? (op.locales.some((l) => l.id === local) ? local : undefined) ?? op.locales[0]?.id ?? "", capacity_kg: t(v?.capacity_kg), refrigerated: v?.refrigerated ?? false, status: v?.status ?? "ACTIVE",
     fuel_type: t(v?.fuel_type), soat_policy_no: t(v?.soat_policy_no), soat_expires_on: t(v?.soat_expires_on), tech_inspection_expires_on: t(v?.tech_inspection_expires_on),
     odometer_km: t(v?.odometer_km), rental_daily_rate: t(v?.rental_daily_rate), notes: t(v?.notes),
   });
@@ -150,7 +171,7 @@ function FormVehiculo({ v, op, proveedores, onClose, onListo }: { v: Vehiculo | 
     <Modal open onClose={onClose} title={v ? `Editar ${v.plate}` : "Nuevo vehículo"} footer={
       <>
         <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-        <Button variant="primary" loading={ocupado} disabled={!d.plate.trim() || !d.establishment_id} onClick={async () => {
+        <Button variant="primary" loading={ocupado} disabled={!d.plate.trim() || !d.establishment_id || d.capacity_kg === ""} onClick={async () => {
           setOcupado(true);
           try {
             const body = { ...d, plate: d.plate.trim().toUpperCase(), provider_id: d.ownership === "RENTED" ? d.provider_id || null : null, fuel_type: d.fuel_type || null,
@@ -178,7 +199,7 @@ function FormVehiculo({ v, op, proveedores, onClose, onListo }: { v: Vehiculo | 
         )}
         <Field label="Local" required><Select value={d.establishment_id} onChange={set("establishment_id")} options={op.locales.map((l) => ({ value: l.id, label: l.name }))} /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Capacidad (kg)"><Input type="number" inputMode="decimal" min={0} value={d.capacity_kg} onChange={set("capacity_kg")} /></Field>
+          <Field label="Capacidad (kg)" required><Input type="number" inputMode="decimal" min={0} value={d.capacity_kg} onChange={set("capacity_kg")} /></Field>
           <Field label="Combustible"><Select value={d.fuel_type} onChange={set("fuel_type")} placeholder="—" options={lista(op.combustibles)} /></Field>
           <Field label="N.º de póliza SOAT"><Input value={d.soat_policy_no} onChange={set("soat_policy_no")} /></Field>
           <Field label="SOAT vence"><Input type="date" value={d.soat_expires_on} onChange={set("soat_expires_on")} /></Field>
