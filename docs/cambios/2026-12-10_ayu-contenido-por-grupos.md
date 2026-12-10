@@ -9,7 +9,7 @@ Siguiendo el «Manual y autoayuda» de erp-saas: allá está escrita la ayuda de
 | 3 | Almacén y reparto (Almacenes, Preparación, Delivery) | Hecha |
 | 4 | Producción y calidad (Producción, Despiece, Recetas, Calidad, Equipos, Etiquetas) | Hecha |
 | 5 | Abastecimiento y contabilidad + Nuevos canales (Compras, Granja, Contabilidad, Consignación, Clientes empresariales, Campañas) | Hecha |
-| 6 | Atención y marketing + Control fino | Pendiente |
+| 6 | Atención y marketing + Control fino (Bandeja omnicanal, Publicidad, Telefonía, Flota avanzada, Personal, Presupuesto) | Hecha |
 | 7 | Plataforma + Producto SaaS + manual de la consola | Pendiente |
 
 ## Tanda 1
@@ -200,3 +200,64 @@ Cómo se probó:
   - Como Administración del sistema: 25 módulos en el orden del menú, con 286 pantallas que puede abrir y 311 con «Todos».
   - Como Marketing: 8 módulos.
   - El PDF completo se armó en 20 s (1,7 MB). Se capturó la descarga sin guardarla.
+
+## Tanda 6 · Atención y marketing + Control fino
+
+- Se agregó la ayuda de 6 módulos. El manual pasa de 311 a 391 pantallas, en 31 módulos.
+
+  | Módulo | Pantallas |
+  |---|---|
+  | Bandeja omnicanal | 19 |
+  | Publicidad y atribución | 9 |
+  | Telefonía | 12 |
+  | Flota avanzada | 15 |
+  | Personal | 15 |
+  | Presupuesto | 10 |
+
+- Bandeja omnicanal, Flota avanzada y Personal van en dos archivos cada uno (`crm.ts`/`crm-2.ts`, `flo.ts`/`flo-2.ts`, `per.ts`/`per-2.ts`).
+- Donde la pantalla y la API no coinciden, la ayuda sigue a la API.
+
+Para revisar con quien lleva cada módulo (en negrita, lo que deja una función rota o un riesgo):
+
+- **Publicidad** (de Yadira):
+  - **Registrar gasto de creador: la API no revisa el permiso.** Lo revisé en el código. Cualquiera con acceso al módulo puede registrarlo llamando a la API, aunque la pantalla esconde el botón.
+  - **Sin conector de la plataforma, la importación llena el gasto con cifras simuladas, también en producción.**
+  - **Ninguna pantalla crea campañas ni anuncios: solo vienen de la carga inicial.**
+  - **«Importar ayer» calcula el día con la hora universal.** Entre las 19:00 y las 24:00 de Lima pide el día de hoy y la API lo rechaza.
+  - **Los pedidos web con UTM o con código no se atribuyen solos.** Solo se atribuyen los que nacen en el chat.
+  - La barra de período tiene atajos fijos a setiembre y octubre de 2026.
+  - Varias pantallas muestran estados crudos (ACTIVE, FAILED, WEB) y «GAS».
+- **Telefonía** (de Yadira):
+  - **«Transcribir» solo funciona con el proveedor de prueba.**
+  - El proveedor «Otro con números de Lima» no cursa llamadas.
+  - Las llamadas suenan en el celular de la ficha: no existe el teléfono en la app.
+- **Bandeja omnicanal** (de Yadira):
+  - **«Sincronizar con el catálogo» no publica nada en WhatsApp.**
+  - Sin proveedor, varios avisos dicen «enviada» aunque el mensaje quedó «No enviado»: plantilla, recompra, resumen y encuestas.
+  - «Nueva respuesta» y «Reabrir» se muestran a quien después recibe un error.
+- **Flota avanzada:**
+  - **Las alertas de documentos, mantenimiento y GPS silencioso solo se revisan con el Mapa en vivo abierto o con «Revisar ahora».**
+  - **El conductor no tiene dónde registrar la temperatura.**
+  - «Anular» aparece en órdenes hechas.
+  - Al anular, la pantalla pide 5 letras y la API 10.
+  - El checklist de cierre se guarda todo «bien».
+  - Muchos códigos de regla en pantalla.
+- **Personal:**
+  - **«Anular» un adelanto aprobado da error y no hay otra forma de anularlo.**
+  - **Al anular un pago, la pantalla pide 5 letras y la API 10.**
+  - La integración con Ayni HR no consulta ni envía nada.
+  - Las liquidaciones descuentan adelantos aún no pagados.
+  - Hay códigos de regla en pantalla y en los Excel.
+- **Presupuesto:**
+  - Las alertas de proyección no se generan solas.
+  - Una alerta cerrada no se reabre desde la pantalla.
+  - «Aprobar» se le muestra a quien elaboró la versión.
+  - Auditoría puede guardar proyecciones.
+  - Hay códigos de regla, permisos y siglas de módulos en pantalla.
+
+Cómo se probó:
+- Tipos de la web sin errores y lint limpio en el manual.
+- Un script revisó los textos: sin códigos internos y dentro de los límites de la API.
+- Navegador sobre aycha_test, como Administración del sistema:
+  - 31 módulos en el orden del menú: 353 pantallas que puede abrir y 391 con «Todos».
+  - El PDF completo se armó en 13 s (2,2 MB). Se capturó la descarga sin guardarla.
