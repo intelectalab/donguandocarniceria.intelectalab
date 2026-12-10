@@ -14,10 +14,16 @@ import { ayudaTab } from "./contenido/tab";
 import { ayudaAlm } from "./contenido/alm";
 import { ayudaPre } from "./contenido/pre";
 import { ayudaDel } from "./contenido/del";
+import { ayudaPro } from "./contenido/pro";
+import { ayudaDes } from "./contenido/des";
+import { ayudaRec } from "./contenido/rec";
+import { ayudaCal } from "./contenido/cal";
+import { ayudaEqu } from "./contenido/equ";
+import { ayudaEtq } from "./contenido/etq";
 import { PREGUNTAS_GENERALES } from "./contenido/generales";
 
 /** Texto del sistema: módulos con ayuda escrita en el repositorio. Lo editado en la consola (AYU-04) manda sobre esto. */
-export const AYUDAS_DEL_SISTEMA: AyudaModulo[] = [ayudaSeg, ayudaCat, ayudaCli, ayudaPed, ayudaPos, ayudaWeb, ayudaAlm, ayudaPre, ayudaDel, ayudaFac, ayudaCaj, ayudaGas, ayudaTab];
+export const AYUDAS_DEL_SISTEMA: AyudaModulo[] = [ayudaSeg, ayudaCat, ayudaCli, ayudaPed, ayudaPos, ayudaWeb, ayudaAlm, ayudaPre, ayudaDel, ayudaFac, ayudaCaj, ayudaGas, ayudaTab, ayudaPro, ayudaDes, ayudaRec, ayudaCal, ayudaEqu, ayudaEtq];
 export { PREGUNTAS_GENERALES };
 
 /** Lo editado en la consola, por clave: «PED-02» (pantalla), «MOD-PED» (resumen y preguntas del módulo), «GENERAL». */

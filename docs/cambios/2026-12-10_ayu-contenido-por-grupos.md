@@ -7,7 +7,7 @@ Siguiendo el «Manual y autoayuda» de erp-saas: allá está escrita la ayuda de
 | 1 | Ventas y canales (Catálogo, Clientes, Pedidos, Mostrador, Tienda web) + perfiles y candado | Hecha |
 | 2 | Finanzas e indicadores (Facturación, Caja, Gastos, Tablero) | Hecha |
 | 3 | Almacén y reparto (Almacenes, Preparación, Delivery) | Hecha |
-| 4 | Producción y calidad | Pendiente |
+| 4 | Producción y calidad (Producción, Despiece, Recetas, Calidad, Equipos, Etiquetas) | Hecha |
 | 5 | Abastecimiento y contabilidad + Nuevos canales | Pendiente |
 | 6 | Atención y marketing + Control fino | Pendiente |
 | 7 | Plataforma + Producto SaaS + manual de la consola | Pendiente |
@@ -17,7 +17,7 @@ Siguiendo el «Manual y autoayuda» de erp-saas: allá está escrita la ayuda de
 **Contenido.** Se agregó la ayuda de Catálogo y listas de precio (13 pantallas) y de Tienda web y Mercado Pago (9 pantallas), escrita a partir de las pantallas y las reglas de la API como están hoy. Clientes, Pedidos y Mostrador ya estaban completos. Ventas y canales queda con ayuda en sus 60 pantallas, y el manual pasa de 48 a 70 pantallas.
 
 Para revisar con quien lleva cada módulo:
-- Publicación web: «Enviar» solo marca el cambio como enviado. El envío real a la tienda lo hará otro módulo.
+- Publicación web: «Enviar» solo marcaba el cambio como enviado. Arreglado el 10/12/2026: ver [envío real a la tienda](2026-12-10_cat-web-envio-real.md).
 - Combos: el precio en las listas de la marca, con 10 % menos en B2B, sale del aviso de la pantalla.
 - Conexión con las tiendas enlaza a «Productos y mapeos», pero la pantalla se llama «Mapeo de productos».
 
@@ -30,7 +30,7 @@ Para revisar con quien lleva cada módulo:
 - Cada ficha dice «Aplica a» con los roles de la empresa que usan esa pantalla. Las de la cuenta dicen «Todos los roles».
 - Sin los perfiles, el centro de ayuda sigue como antes. El panel de cada pantalla y el PDF siguen trayendo solo lo que la persona abre, y el PDF lo vuelve a revisar la API.
 
-**Hallazgo (sin tocar, para quien lleve Catálogo y Tienda web):** Publicación web solo marca productos y variantes para la web (`products.web_publishable`) y su «Enviar» solo cambia el estado a enviado. Tienda web no lee esa marca: sincroniza con sus propios vínculos de Mapeo de productos. En el prototipo no hay una tienda propia (como el landing): la tienda es el WooCommerce de la empresa.
+**Hallazgo (arreglado después, ver [envío real a la tienda](2026-12-10_cat-web-envio-real.md)):** Publicación web solo marca productos y variantes para la web (`products.web_publishable`) y su «Enviar» solo cambia el estado a enviado. Tienda web no lee esa marca: sincroniza con sus propios vínculos de Mapeo de productos. En el prototipo no hay una tienda propia (como el landing): la tienda es el WooCommerce de la empresa.
 
 ## Cómo se probó
 
@@ -91,3 +91,39 @@ Cómo se probó:
 - Navegador sobre aycha_test, como Administración del sistema:
   - 13 módulos y 151 pantallas en el orden del menú.
   - El PDF completo se armó en 9 s. Se capturó la descarga sin guardarla.
+
+## Tanda 4 · Producción y calidad
+
+- Se agregó la ayuda de Producción (13 pantallas), Despiece (9), Recetas (10), Calidad (13), Equipos (9) y Etiquetas (9). El manual pasa de 166 a 229 pantallas, en 19 módulos.
+- Donde la pantalla y la API no coinciden, la ayuda sigue a la API (lo que de verdad pasa).
+
+Para revisar con quien lleva cada módulo:
+- Producción:
+  - Al liberar una orden, la pantalla dice que reserva los insumos con FEFO, y al anular dice que lo reservado vuelve al stock. La API solo cambia el estado.
+  - Puntos de control: el mensaje dice que siempre avisa al jefe y a Calidad, pero la API solo avisa en los puntos críticos.
+  - La casilla «Cerrar aunque el balance de masa no cuadre» se muestra a quien crea órdenes, pero la API pide el permiso de cerrar fuera de tolerancia.
+- Despiece:
+  - El campo «VNR por kg» es en realidad el costo de venta por kg que se resta al precio.
+  - Precios de referencia dice que por defecto toma la lista web, pero la API no la toma sola.
+- Recetas:
+  - Muestran códigos internos en tarjetas, ayudas de campo y validaciones (Recetas, Editor de versión, Puntos de control, Revisión, Costo de la receta). La API también los manda en el aviso de un aditivo sin límite.
+  - Revisión y aprobación deja aprobar un borrador sin pasar por revisión, y la API lo acepta.
+  - Escalado: la API dice que los operarios ven solo los kg, pero la pantalla pide acceso a la receta completa.
+  - La tarjeta «Lecturas fuera de rango» siempre muestra una raya.
+- Calidad:
+  - El texto de No conformidades dice que se cierra cuando todas sus acciones están verificadas. La API pide causa raíz, una acción no anulada y ninguna pendiente.
+  - En Historial de registros sanitarios, el archivo no se ve obligatorio, pero la API lo exige.
+  - La inspección no manda a qué programación pertenece, así que no marca como hecha la tarea de Limpieza y BPM.
+  - El cumplimiento de Limpieza y BPM y el del tablero se calculan distinto.
+- Equipos y Etiquetas:
+  - Impresión de etiquetas: sin impresora, la pantalla dice «La del local», pero la API guarda «PDF».
+  - Seguimiento del retiro: el nombre habla de una plantilla de WhatsApp del CRM, pero abre un chat de WhatsApp con el texto listo.
+  - Un retiro se puede cerrar con clientes solo «Contactado».
+  - El tablero de trazabilidad muestra los códigos de sus indicadores.
+
+Cómo se probó:
+- Tipos de la web sin errores, y lint limpio en el manual.
+- Un script revisó los textos: sin códigos internos y dentro de los límites de la API.
+- Navegador sobre aycha_test, como Administración del sistema:
+  - 19 módulos en el orden del menú: 214 pantallas que puede abrir y 229 con «Todos».
+  - El PDF completo se armó en 6 s (1,3 MB). Se capturó la descarga sin guardarla.
