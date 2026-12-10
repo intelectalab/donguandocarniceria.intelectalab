@@ -3,10 +3,10 @@
 import { Suspense, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, ChevronRight, LifeBuoy, Sparkles } from "lucide-react";
-import { PageHeader, Tabs } from "@/components/ui";
-import { BotonPdf, BuscadorAyuda, FichaPantalla, Preguntas, SinResultados, useAyuda } from "@/modulos/ayu/componentes";
-import { DESTACADAS, ayudaDePantalla, filtrarAyuda, preguntasFrecuentes } from "@/modulos/ayu/manual";
+import { ArrowRight, ChevronRight, LifeBuoy, Lock, Sparkles } from "lucide-react";
+import { PageHeader, Select, Tabs } from "@/components/ui";
+import { BotonPdf, BuscadorAyuda, FichaPantalla, Preguntas, SinResultados, useAyuda, usePerfilesAyuda } from "@/modulos/ayu/componentes";
+import { DESTACADAS, PERFIL_MIO, PERFIL_TODOS, ayudaDePantalla, ayudaPorPerfil, filtrarAyuda, preguntasFrecuentes } from "@/modulos/ayu/manual";
 
 /** Manual y autoayuda: el centro de ayuda con los módulos que usa la persona, su ayuda por pantalla y las preguntas frecuentes. */
 export default function CentroDeAyuda() {
@@ -16,11 +16,17 @@ export default function CentroDeAyuda() {
 function Centro() {
   const router = useRouter();
   const params = useSearchParams();
-  const { modulos, generales, soporte } = useAyuda();
+  const { modulos, menu, manual, generales, soporte } = useAyuda();
+  const perfiles = usePerfilesAyuda();
   const [q, setQ] = useState("");
+  // Perfil: lo que la persona puede usar, todo el manual o lo de un rol (solo quien administra usuarios o roles).
+  const [perfil, setPerfil] = useState(PERFIL_MIO);
+  const vistos = useMemo(() => ayudaPorPerfil(menu, perfiles, perfil, manual), [menu, perfiles, perfil, manual]);
 
-  const filtrados = useMemo(() => filtrarAyuda(modulos, q), [modulos, q]);
-  const preguntas = useMemo(() => preguntasFrecuentes(modulos, q, generales), [modulos, q, generales]);
+  const filtrados = useMemo(() => filtrarAyuda(vistos, q), [vistos, q]);
+  const preguntas = useMemo(() => preguntasFrecuentes(vistos, q, generales), [vistos, q, generales]);
+  const totalPantallas = filtrados.reduce((n, m) => n + m.pantallas.length, 0);
+  const rolElegido = perfil !== PERFIL_MIO && perfil !== PERFIL_TODOS ? perfil : "";
   const destacadas = DESTACADAS.filter((d) => ayudaDePantalla(modulos, d.pantalla));
 
   // La pantalla elegida va en la dirección (?pantalla=…), para volver o compartir el enlace. Si la búsqueda la deja
@@ -42,7 +48,25 @@ function Centro() {
       <PageHeader description="Guía de los módulos que usas: qué hace cada pantalla, sus botones, el paso a paso y las dudas más comunes."
         actions={<BotonPdf modulos={modulos} generales={generales} />} />
 
-      <BuscadorAyuda value={q} onChange={setQ} placeholder="¿Qué necesitas hacer? Busca por acción, pantalla o palabra (ej.: franja, cobro, pin, contraseña)" />
+      <div className="grid gap-3">
+        <BuscadorAyuda value={q} onChange={setQ} placeholder="¿Qué necesitas hacer? Busca por acción, pantalla o palabra (ej.: franja, cobro, pin, contraseña)" />
+        {perfiles.completo && (
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Perfil">
+            <span className="mr-1 text-[12px] text-muted">Perfil:</span>
+            {([[PERFIL_MIO, "Lo que puedo usar"], [PERFIL_TODOS, "Todos"]] as const).map(([clave, texto]) => (
+              <button key={clave} type="button" aria-pressed={perfil === clave} onClick={() => setPerfil(clave)}
+                className={`cursor-pointer rounded-full border px-3 py-1 text-[12.5px] font-medium transition-colors ${
+                  perfil === clave ? "border-primary bg-primary text-white" : "border-line bg-surface text-ink hover:border-primary"}`}>
+                {texto}
+              </button>
+            ))}
+            <div className="w-full sm:w-60">
+              <Select aria-label="Ver la ayuda de un rol" value={rolElegido} onChange={(e) => setPerfil(e.target.value || PERFIL_MIO)}
+                placeholder="Ver como un rol…" options={perfiles.roles.map((r) => ({ value: r.code, label: r.name }))} />
+            </div>
+          </div>
+        )}
+      </div>
 
       {!q.trim() && destacadas.length > 0 && (
         <section className="grid gap-2.5" aria-label="Áreas de ayuda destacadas">
@@ -61,16 +85,18 @@ function Centro() {
         </section>
       )}
 
-      {modulos.length === 0 ? (
+      {vistos.length === 0 ? (
         <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-[14px] text-muted">
-          Todavía no hay ayuda escrita para los módulos que usas. La estamos preparando por grupos; mientras tanto, revisa las preguntas frecuentes.
+          {perfil === PERFIL_MIO
+            ? "Todavía no hay ayuda escrita para los módulos que usas. La estamos preparando por grupos; mientras tanto, revisa las preguntas frecuentes."
+            : "Todavía no hay ayuda escrita para los módulos de este perfil."}
         </div>
       ) : filtrados.length === 0 ? (
         <SinResultados q={q.trim()} />
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
           <nav aria-label="Módulos con ayuda" className="grid gap-1.5">
-            <h2 className="px-1 text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">Módulos ({filtrados.length})</h2>
+            <h2 className="px-1 text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">Módulos ({filtrados.length}) · {totalPantallas === 1 ? "1 pantalla" : `${totalPantallas} pantallas`}</h2>
             {filtrados.map((m) => {
               const activo = m.code === modulo?.code;
               return (
@@ -94,9 +120,16 @@ function Centro() {
                   <h2 className="text-[18px] font-semibold text-ink">{modulo.name}</h2>
                   <p className="mt-0.5 text-[13px] text-muted">{modulo.pantallas.length === 1 ? "1 pantalla con ayuda" : `${modulo.pantallas.length} pantallas con ayuda`}</p>
                 </div>
-                <Link href={pantalla.href} className="inline-flex items-center gap-1.5 rounded-[9px] border border-line px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-surface-2">
-                  Ir a esta pantalla <ArrowRight size={14} aria-hidden="true" />
-                </Link>
+                {pantalla.bloqueo ? (
+                  <span title={pantalla.bloqueo} aria-disabled="true"
+                    className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-[9px] border border-line px-3 py-1.5 text-[13px] font-medium text-muted">
+                    <Lock size={14} aria-hidden="true" /> Ir a esta pantalla
+                  </span>
+                ) : (
+                  <Link href={pantalla.href} className="inline-flex items-center gap-1.5 rounded-[9px] border border-line px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-surface-2">
+                    Ir a esta pantalla <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+                )}
               </div>
               <Tabs value={pantalla.code} onChange={elegir} tabs={modulo.pantallas.map((p) => ({ key: p.code, label: p.name }))} />
               <FichaPantalla pantalla={pantalla} />

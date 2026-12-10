@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, CircleHelp, FileDown, ListChecks, MousePointerClick, Search, X } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ChevronDown, CircleHelp, FileDown, ListChecks, Lock, MousePointerClick, Search, Users, X } from "lucide-react";
 import { Button, Field, Modal, Select, toast } from "@/components/ui";
-import { mensajeDe } from "@/lib/api";
+import { api, mensajeDe } from "@/lib/api";
 import { menuDe } from "@/lib/modulos";
 import { useSesion } from "@/lib/sesion";
-import { ayudaDeLaPersona, type ModuloConAyuda, type PantallaConAyuda } from "./manual";
+import { SIN_PERFILES, ayudaDeLaPersona, type ModuloConAyuda, type PantallaConAyuda, type PerfilesAyuda } from "./manual";
 import { descargarManualPdf, useManual } from "./ediciones";
 import type { DudaAyuda } from "./tipos";
 
@@ -18,11 +18,23 @@ export function useAyuda() {
   const sesion = useSesion();
   const { me } = sesion;
   const manual = useManual();
-  const modulos = useMemo(
-    () => ayudaDeLaPersona(menuDe(me.modules, me.roles, me.permissions, me.pantallas_ocultas), manual),
-    [me.modules, me.roles, me.permissions, me.pantallas_ocultas, manual],
-  );
-  return { modulos, generales: manual.generales, soporte: PERMISOS_SOPORTE.some((p) => sesion.can(p)) };
+  const menu = useMemo(() => menuDe(me.modules, me.roles, me.permissions, me.pantallas_ocultas), [me.modules, me.roles, me.permissions, me.pantallas_ocultas]);
+  const modulos = useMemo(() => ayudaDeLaPersona(menu, manual), [menu, manual]);
+  return { modulos, menu, manual, generales: manual.generales, soporte: PERMISOS_SOPORTE.some((p) => sesion.can(p)) };
+}
+
+/**
+ * Perfiles del centro de ayuda (manual entero, por rol y «Aplica a»). La API solo los da a quien administra
+ * usuarios o roles; si no llegan, el centro muestra lo que la persona puede usar, como siempre.
+ */
+export function usePerfilesAyuda(): PerfilesAyuda {
+  const [perfiles, setPerfiles] = useState<PerfilesAyuda>(SIN_PERFILES);
+  useEffect(() => {
+    let vivo = true;
+    api<PerfilesAyuda>("/v1/ayuda/perfiles").then((r) => { if (vivo && r?.completo) setPerfiles(r); }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
+  return perfiles;
 }
 
 /** Abre el panel «Ayuda de esta pantalla» desde cualquier lugar (cabecera, título de la pantalla). */
@@ -46,6 +58,25 @@ export function FichaPantalla({ pantalla, compacta = false }: { pantalla: Pantal
   const { ayuda } = pantalla;
   return (
     <div className="grid gap-6">
+      {(pantalla.bloqueo || (pantalla.aplicaA && pantalla.aplicaA.length > 0)) && (
+        <div className="grid gap-2">
+          {pantalla.bloqueo && (
+            <p className="flex items-start gap-2 rounded-[10px] border border-line bg-surface-2 px-3.5 py-2.5 text-[13px] text-muted">
+              <Lock size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{pantalla.bloqueo} Puedes leer su ayuda, pero no abrirla.</span>
+            </p>
+          )}
+          {pantalla.aplicaA && pantalla.aplicaA.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 flex items-center gap-1.5 text-[12px] text-muted"><Users size={14} aria-hidden="true" /> Aplica a:</span>
+              {pantalla.aplicaA.map((r) => (
+                <span key={r} className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[12px] text-ink">{r}</span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="rounded-[10px] border border-primary/25 bg-primary-soft px-4 py-3">
         <p className="text-[13px] font-semibold text-primary">¿Qué estás haciendo en «{pantalla.name}»?</p>
         <p className="mt-1 text-[14px] leading-relaxed text-ink">{ayuda.queHaces}</p>

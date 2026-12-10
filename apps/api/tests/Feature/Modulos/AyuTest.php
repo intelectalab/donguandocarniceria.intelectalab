@@ -13,6 +13,8 @@ class AyuTest extends TestCase
 {
     private const VENDEDORA = 'ana.torres@donguando.pe';
 
+    private const GERENTE = 'rquispe@donguando.pe';
+
     private const CLAVE_CONSOLA = 'Consola#Segura2026';
 
     private array $secretos = [];
@@ -149,5 +151,21 @@ class AyuTest extends TestCase
 
         $this->desde(self::DG, $this->ingresar(self::DG, self::VENDEDORA))->postJson('/api/v1/ayuda/pdf', ['alcance' => 'x', 'modulos' => [['codigo' => 'ped', 'nombre' => 'P', 'pantallas' => []]]])
             ->assertStatus(422);
+    }
+
+    public function test_perfiles_del_manual_solo_para_quien_administra_usuarios_o_roles(): void
+    {
+        // La gerencia ve el manual entero: módulos encendidos y lo que usa cada rol (para «Aplica a» y los chips).
+        $r = $this->desde(self::DG, $this->ingresar(self::DG, self::GERENTE))->getJson('/api/v1/ayuda/perfiles')->assertOk();
+        $this->assertTrue($r->json('completo'));
+        $this->assertContains('PED', $r->json('encendidos'));
+        $roles = collect($r->json('roles'))->keyBy('code');
+        $this->assertContains('PED', $roles['VENDEDORA']['modulos']);
+        $this->assertNotContains('AUD', $roles['VENDEDORA']['modulos']);
+        $this->assertSame(['code', 'name', 'modulos'], array_keys($roles['GERENTE']));
+
+        // La vendedora no administra usuarios ni roles: no recibe nada.
+        $this->desde(self::DG, $this->ingresar(self::DG, self::VENDEDORA))->getJson('/api/v1/ayuda/perfiles')->assertOk()
+            ->assertExactJson(['completo' => false, 'encendidos' => [], 'roles' => []]);
     }
 }

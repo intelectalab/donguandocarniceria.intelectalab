@@ -1,14 +1,16 @@
 // Manual y autoayuda (AYU): índice del contenido, búsqueda y qué ayuda ve cada persona.
-import { MODULOS, rutaPantalla, type GrupoDelMenu } from "@/lib/modulos";
+import { MODULOS, pantallaVisible, rutaPantalla, type GrupoDelMenu } from "@/lib/modulos";
 import type { AreaDestacada, AyudaModulo, AyudaPantalla, DudaAyuda } from "./tipos";
 import { ayudaPed } from "./contenido/ped";
 import { ayudaPos } from "./contenido/pos";
 import { ayudaCli } from "./contenido/cli";
 import { ayudaSeg } from "./contenido/seg";
+import { ayudaCat } from "./contenido/cat";
+import { ayudaWeb } from "./contenido/web";
 import { PREGUNTAS_GENERALES } from "./contenido/generales";
 
 /** Texto del sistema: módulos con ayuda escrita en el repositorio. Lo editado en la consola (AYU-04) manda sobre esto. */
-export const AYUDAS_DEL_SISTEMA: AyudaModulo[] = [ayudaSeg, ayudaCli, ayudaPed, ayudaPos];
+export const AYUDAS_DEL_SISTEMA: AyudaModulo[] = [ayudaSeg, ayudaCat, ayudaCli, ayudaPed, ayudaPos, ayudaWeb];
 export { PREGUNTAS_GENERALES };
 
 /** Lo editado en la consola, por clave: «PED-02» (pantalla), «MOD-PED» (resumen y preguntas del módulo), «GENERAL». */
@@ -61,7 +63,13 @@ export const DESTACADAS: AreaDestacada[] = [
   { pantalla: "SEG-08", titulo: "Usuarios y accesos", texto: "Alta de usuarios, roles, marcas y locales que puede ver cada uno." },
 ];
 
-export type PantallaConAyuda = { code: string; name: string; href: string; modulo: string; moduloNombre: string; ayuda: AyudaPantalla };
+export type PantallaConAyuda = {
+  code: string; name: string; href: string; modulo: string; moduloNombre: string; ayuda: AyudaPantalla;
+  /** Por qué la persona no puede abrirla (solo al ver el manual entero o el de otro rol). */
+  bloqueo?: string;
+  /** Roles de la empresa que usan la pantalla (solo para quien ve el manual entero). */
+  aplicaA?: string[];
+};
 export type ModuloConAyuda = { code: string; name: string; resumen: string; pantallas: PantallaConAyuda[]; preguntas: DudaAyuda[] };
 
 /** Dirección real de una pantalla: las de la cuenta viven en /perfil. */
@@ -130,4 +138,64 @@ export function preguntasFrecuentes(modulos: ModuloConAyuda[], q: string, genera
   const todas: (DudaAyuda & { modulo?: string })[] = [...generales, ...modulos.flatMap((m) => m.preguntas.map((p) => ({ ...p, modulo: m.name })))];
   const ps = palabras(q);
   return ps.length ? todas.filter((p) => contiene(`${p.pregunta} ${p.respuesta} ${p.modulo ?? ""}`, ps)) : todas;
+}
+
+/**
+ * Perfiles del centro de ayuda (los da la API solo a quien administra usuarios o roles): los módulos encendidos en
+ * la empresa y los que usa cada rol. Con ellos se ve el manual entero o el de un rol, y «Aplica a» en cada pantalla.
+ */
+export type PerfilAyuda = { code: string; name: string; modulos: string[] };
+export type PerfilesAyuda = { completo: boolean; encendidos: string[]; roles: PerfilAyuda[] };
+export const SIN_PERFILES: PerfilesAyuda = { completo: false, encendidos: [], roles: [] };
+
+/** Filtros de perfil: lo que la persona puede usar, todo el manual o el código de un rol. */
+export const PERFIL_MIO = "MIO";
+export const PERFIL_TODOS = "TODOS";
+
+const esDeLaCuenta = (codigo: string) => codigo in DE_LA_CUENTA;
+
+/** Roles que usan una pantalla: el módulo encendido, con acceso del rol y la pantalla en su menú. */
+function aplicaA(modulo: string, codigo: string, perfiles: PerfilesAyuda): string[] {
+  if (esDeLaCuenta(codigo)) return ["Todos los roles"];
+  if (!perfiles.encendidos.includes(modulo)) return [];
+  const p = MODULOS.find((m) => m.code === modulo)?.screens.find((s) => s.code === codigo);
+  if (!p) return [];
+  return perfiles.roles.filter((r) => r.modulos.includes(modulo) && pantallaVisible(modulo, p, [r.code])).map((r) => r.name);
+}
+
+/**
+ * La ayuda según el perfil elegido en el centro de ayuda:
+ * - «Lo que puedo usar»: lo de su menú (como siempre).
+ * - «Todos»: todo lo escrito; lo que la persona no puede abrir sale con candado y su motivo.
+ * - Un rol: lo que ese rol usa en la empresa, también con candado lo que la persona no abre.
+ * Sin perfiles (quien no administra usuarios ni roles) siempre es «Lo que puedo usar».
+ */
+export function ayudaPorPerfil(menu: GrupoDelMenu[], perfiles: PerfilesAyuda, perfil: string, manual: ManualEfectivo = DEL_SISTEMA): ModuloConAyuda[] {
+  const conRoles = (ms: ModuloConAyuda[]) => perfiles.completo
+    ? ms.map((m) => ({ ...m, pantallas: m.pantallas.map((p) => ({ ...p, aplicaA: aplicaA(m.code, p.code, perfiles) })) }))
+    : ms;
+  if (!perfiles.completo || perfil === PERFIL_MIO) return conRoles(ayudaDeLaPersona(menu, manual));
+
+  const mias = new Set(menu.flatMap((g) => g.modulos.filter((m) => m.enabled).flatMap((m) => m.visibles.map((p) => p.code))));
+  Object.keys(DE_LA_CUENTA).forEach((c) => mias.add(c));
+  const rol = perfil === PERFIL_TODOS ? null : perfiles.roles.find((r) => r.code === perfil);
+  if (perfil !== PERFIL_TODOS && !rol) return conRoles(ayudaDeLaPersona(menu, manual));
+
+  return conRoles(manual.ayudas.flatMap((a) => {
+    const modulo = MODULOS.find((m) => m.code === a.modulo);
+    if (!modulo) return [];
+    const encendido = perfiles.encendidos.includes(modulo.code);
+    const pantallas = modulo.screens
+      .filter((p) => a.pantallas[p.code])
+      .filter((p) => rol
+        ? esDeLaCuenta(p.code) || (encendido && rol.modulos.includes(modulo.code) && pantallaVisible(modulo.code, p, [rol.code]))
+        : esDeLaCuenta(p.code) || pantallaVisible(modulo.code, p, ["GERENTE"]))
+      .map((p): PantallaConAyuda => ({
+        code: p.code, name: p.name, href: hrefDe(p.code), modulo: modulo.code, moduloNombre: modulo.name, ayuda: a.pantallas[p.code],
+        bloqueo: mias.has(p.code) ? undefined
+          : !encendido ? "Este módulo no está encendido en tu empresa."
+          : "Tu rol no puede abrir esta pantalla.",
+      }));
+    return pantallas.length ? [{ code: modulo.code, name: modulo.name, resumen: a.resumen, pantallas, preguntas: a.preguntas ?? [] }] : [];
+  }));
 }

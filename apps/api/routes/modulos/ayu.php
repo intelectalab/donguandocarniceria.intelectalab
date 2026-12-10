@@ -7,5 +7,6 @@ use Illuminate\Support\Facades\Route;
 // que la persona puede abrir (el PDF lo vuelve a revisar aquí).
 Route::prefix('ayuda')->group(function () {
     Route::get('/ediciones', [ManualController::class, 'ediciones'])->middleware('throttle:60,1,ayuda-ediciones');
+    Route::get('/perfiles', [ManualController::class, 'perfiles'])->middleware('throttle:30,1,ayuda-perfiles');
     Route::post('/pdf', [ManualController::class, 'pdf'])->middleware('throttle:6,1,ayuda-pdf');
 });
