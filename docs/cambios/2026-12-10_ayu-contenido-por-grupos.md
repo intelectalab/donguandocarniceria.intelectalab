@@ -5,7 +5,7 @@ Siguiendo el «Manual y autoayuda» de erp-saas: allá está escrita la ayuda de
 | Tanda | Grupo | Estado |
 |---|---|---|
 | 1 | Ventas y canales (Catálogo, Clientes, Pedidos, Mostrador, Tienda web) + perfiles y candado | Hecha |
-| 2 | Finanzas e indicadores (Facturación, Caja, Gastos, Tablero) | Pendiente |
+| 2 | Finanzas e indicadores (Facturación, Caja, Gastos, Tablero) | Hecha |
 | 3 | Almacén y reparto | Pendiente |
 | 4 | Producción y calidad | Pendiente |
 | 5 | Abastecimiento y contabilidad + Nuevos canales | Pendiente |
@@ -30,6 +30,8 @@ Para revisar con quien lleva cada módulo:
 - Cada ficha dice «Aplica a» con los roles de la empresa que usan esa pantalla. Las de la cuenta dicen «Todos los roles».
 - Sin los perfiles, el centro de ayuda sigue como antes. El panel de cada pantalla y el PDF siguen trayendo solo lo que la persona abre, y el PDF lo vuelve a revisar la API.
 
+**Hallazgo (sin tocar, para quien lleve Catálogo y Tienda web):** Publicación web solo marca productos y variantes para la web (`products.web_publishable`) y su «Enviar» solo cambia el estado a enviado. Tienda web no lee esa marca: sincroniza con sus propios vínculos de Mapeo de productos. En el prototipo no hay una tienda propia (como el landing): la tienda es el WooCommerce de la empresa.
+
 ## Cómo se probó
 
 - `AyuTest`: 3 pruebas, 65 comprobaciones.
@@ -41,3 +43,24 @@ Para revisar con quien lleva cada módulo:
   - «Ver como» Vendedora: 5 módulos y 43 pantallas, sin Mostrador, y de Tienda web solo lo suyo.
   - «Aplica a» con los roles de la empresa.
   - Para ver el candado se le quitó un momento Mostrador a Administrador del sistema. Con «Todos», Mostrador sale con el motivo y el botón bloqueado. Después se le devolvió el acceso.
+
+## Tanda 2 · Finanzas e indicadores
+
+- Se agregó la ayuda de Comprobantes y guías (12 pantallas), Cajas, cobros y conciliación (13), Gastos (11) y Tablero e indicadores (11), escrita a partir de las pantallas y las reglas de la API. El manual pasa de 70 a 117 pantallas, en 10 módulos.
+- Los módulos del centro de ayuda y del PDF siguen ahora el orden del menú, grupo por grupo. Antes seguían el orden del catálogo de módulos.
+- Pie legal de las plantillas: la API exige que el texto diga «RUC». La ayuda pide escribir la razón social y el RUC.
+- En Tablero, quién edita el catálogo, define metas, congela o exporta coincide con los permisos de la base de prueba. La ayuda dice «normalmente», porque cada empresa puede cambiar sus roles.
+
+Para revisar con quien lleva cada módulo:
+- Catálogo de indicadores y Cierre de indicadores muestran en pantalla códigos internos: el código de cada indicador, «KPI-TAB-01», «KPI-TAB-02», «RN-TAB-07» y la pista de «Pantalla de detalle». La ayuda no los usa.
+- Bandeja de la contadora: la pantalla dice que se puede corregir la categoría o el centro de costo, y la API lo permite, pero la ficha no tiene esos campos.
+- Emitir desde el pedido: la lista trae pedidos listos, en ruta, entregados y cerrados, pero la API solo factura los listos o entregados.
+- Tablero de gerencia, de ventas y de supervisión: la especificación menciona indicadores de publicidad y de chats que las pantallas todavía no muestran.
+
+Cómo se probó:
+- Tipos de la web sin errores, y lint limpio en el manual.
+- Un script revisó los textos: sin códigos internos y dentro de los límites de la API.
+- Navegador sobre aycha_test, como Administración del sistema:
+  - 10 módulos y 111 pantallas en «Lo que puedo usar»; 117 en «Todos».
+  - El orden sigue el menú.
+  - El PDF completo se armó en 3 s. Se capturó la descarga sin guardarla.

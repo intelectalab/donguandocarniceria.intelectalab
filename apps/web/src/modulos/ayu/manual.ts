@@ -1,5 +1,5 @@
 // Manual y autoayuda (AYU): índice del contenido, búsqueda y qué ayuda ve cada persona.
-import { MODULOS, pantallaVisible, rutaPantalla, type GrupoDelMenu } from "@/lib/modulos";
+import { GRUPOS, MODULOS, pantallaVisible, rutaPantalla, type GrupoDelMenu } from "@/lib/modulos";
 import type { AreaDestacada, AyudaModulo, AyudaPantalla, DudaAyuda } from "./tipos";
 import { ayudaPed } from "./contenido/ped";
 import { ayudaPos } from "./contenido/pos";
@@ -7,10 +7,14 @@ import { ayudaCli } from "./contenido/cli";
 import { ayudaSeg } from "./contenido/seg";
 import { ayudaCat } from "./contenido/cat";
 import { ayudaWeb } from "./contenido/web";
+import { ayudaFac } from "./contenido/fac";
+import { ayudaCaj } from "./contenido/caj";
+import { ayudaGas } from "./contenido/gas";
+import { ayudaTab } from "./contenido/tab";
 import { PREGUNTAS_GENERALES } from "./contenido/generales";
 
 /** Texto del sistema: módulos con ayuda escrita en el repositorio. Lo editado en la consola (AYU-04) manda sobre esto. */
-export const AYUDAS_DEL_SISTEMA: AyudaModulo[] = [ayudaSeg, ayudaCat, ayudaCli, ayudaPed, ayudaPos, ayudaWeb];
+export const AYUDAS_DEL_SISTEMA: AyudaModulo[] = [ayudaSeg, ayudaCat, ayudaCli, ayudaPed, ayudaPos, ayudaWeb, ayudaFac, ayudaCaj, ayudaGas, ayudaTab];
 export { PREGUNTAS_GENERALES };
 
 /** Lo editado en la consola, por clave: «PED-02» (pantalla), «MOD-PED» (resumen y preguntas del módulo), «GENERAL». */
@@ -18,7 +22,8 @@ export type Ediciones = Record<string, unknown>;
 /** El manual que se muestra: el texto del sistema con lo editado encima. */
 export type ManualEfectivo = { ayudas: AyudaModulo[]; generales: DudaAyuda[] };
 
-const ORDEN = new Map(MODULOS.map((m, i) => [m.code, i]));
+/** Orden del menú: grupo por grupo, cada uno con sus módulos en orden. */
+const ORDEN = new Map(GRUPOS.flatMap((g) => g.mods).map((code, i) => [code, i]));
 
 /** Junta el texto del sistema con lo editado en la consola (lo editado manda), en el orden del menú. */
 export function manualEfectivo(ediciones: Ediciones = {}): ManualEfectivo {
