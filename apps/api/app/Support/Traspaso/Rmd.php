@@ -1014,6 +1014,42 @@ class Rmd
         }
     }
 
+    /**
+     * Empresas (RUC) que nada usa, como las de la demostración: RMD no tiene empresas, todo lo traspasado va a la de
+     * las marcas. Se quitan con sus locales vacíos; si algo las usa (series, gastos, un alta en curso…), se quedan.
+     */
+    private function quitarEmpresasSinUso(): void
+    {
+        $principal = $this->db->table('brands')->where('tenant_id', $this->tenantId)->where('code', 'DG')->value('company_id');
+        $refs = fn (string $tabla) => collect($this->db->select("select cl.relname tabla, a.attname col from pg_constraint k join pg_class cl on cl.oid = k.conrelid
+            join pg_attribute a on a.attrelid = k.conrelid and a.attnum = any(k.conkey) where k.contype = 'f' and k.confrelid = ?::regclass", [$tabla]))
+            ->merge($tabla === 'companies' ? $this->db->select("select c.table_name tabla, c.column_name col from information_schema.columns c
+                join information_schema.tables t on t.table_name = c.table_name and t.table_schema = c.table_schema
+                where c.table_schema = 'public' and c.column_name = 'company_id' and t.table_type = 'BASE TABLE'") : [])
+            ->map(fn ($r) => [$r->tabla, $r->col])->unique(fn ($r) => $r[0].'.'.$r[1])->values();
+        $deEmpresa = $refs('companies');
+        $deLocal = $refs('establishments');
+        $usado = fn ($lista, string $id, array $salvo = []) => $lista->contains(fn ($r) => ! in_array($r[0], $salvo, true) && $this->db->table($r[0])->where($r[1], $id)->exists());
+
+        foreach ($this->db->table('companies')->where('tenant_id', $this->tenantId)->where('id', '!=', $principal)->get(['id']) as $c) {
+            $locales = $this->db->table('establishments')->where('company_id', $c->id)->pluck('id')->all();
+            if ($usado($deEmpresa, $c->id, ['establishments']) || collect($locales)->contains(fn ($l) => $usado($deLocal, $l))) {
+                $this->contar('empresas que se quedan (algo las usa)');
+
+                continue;
+            }
+            try {
+                $this->db->transaction(function () use ($c, $locales) {
+                    $this->db->table('establishments')->whereIn('id', $locales)->delete();
+                    $this->db->table('companies')->where('id', $c->id)->delete();
+                });
+                $this->contar('empresas sin uso quitadas');
+            } catch (\Illuminate\Database\QueryException) {
+                $this->contar('empresas que se quedan (algo las usa)');
+            }
+        }
+    }
+
     /** Registros de prueba de RMD. Se quitan solo si nada los usa; si algo los usa, se quedan. */
     private const PRUEBAS = [
         'usuarios' => ['ventas1234@gmail.com', 'delivery@gmail.com', 'admin@gmail.com'],
@@ -1023,6 +1059,7 @@ class Rmd
 
     private function limpiarPruebas(): void
     {
+        $this->quitarEmpresasSinUso();
         $quitar = function (callable $borrar, string $que): void {
             try {
                 $this->db->transaction($borrar);
