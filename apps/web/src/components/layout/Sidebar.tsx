@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
-import { Building2, ChevronRight, Layers, Lock, LogOut, Star, UserRound, X } from "lucide-react";
+import { BookOpen, Building2, ChevronRight, Layers, Lock, LogOut, Star, UserRound, X } from "lucide-react";
 import { iniciales } from "@/lib/empresa";
 import type { PantallaDelDia } from "@/lib/menuDia";
 
@@ -475,6 +475,14 @@ export default function Sidebar({
           <UserRound size={18} className="shrink-0 opacity-90" />
           {!compact && "Mi perfil"}
           {compact && <HoverTip>Mi perfil</HoverTip>}
+        </Link>
+        <Link href="/ayuda" onClick={onNavigate} aria-label={compact ? "Manual y autoayuda" : undefined} aria-current={isActive("/ayuda") ? "page" : undefined}
+          className={`group relative flex w-full items-center text-[13.5px] font-medium transition-colors hover:text-white ${compact ? "h-10 justify-center rounded-lg" : "gap-3 px-[22px] py-2"} ${
+            isActive("/ayuda") ? "bg-[var(--side-active)] text-white" : "text-white/85 hover:bg-white/[.07]"}`}>
+          {isActive("/ayuda") && !compact && <span className="absolute inset-y-0 left-0 w-1 bg-white" />}
+          <BookOpen size={18} className="shrink-0 opacity-90" />
+          {!compact && "Manual y autoayuda"}
+          {compact && <HoverTip>Manual y autoayuda</HoverTip>}
         </Link>
         <button onClick={onLogout} disabled={loggingOut} aria-label={compact ? "Salir" : undefined}
           className={`group relative flex w-full cursor-pointer items-center text-[13.5px] font-medium text-white/85 transition-colors hover:bg-white/[.07] hover:text-white disabled:opacity-60 ${compact ? "h-10 justify-center rounded-lg" : "gap-3 px-[22px] py-2"}`}>

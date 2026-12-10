@@ -2,7 +2,8 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CreditCard, KeyRound, LifeBuoy, LogOut, Menu, Moon, RotateCcw, Sun, User as UserIcon } from "lucide-react";
+import { abrirAyuda } from "@/modulos/ayu/componentes";
+import { CircleHelp, CreditCard, KeyRound, LifeBuoy, LogOut, Menu, Moon, RotateCcw, Sun, User as UserIcon } from "lucide-react";
 import GlobalSearch, { type SearchScreen } from "./GlobalSearch";
 import ChangePasswordModal from "./ChangePasswordModal";
 import { api } from "@/lib/api";
@@ -104,6 +105,12 @@ export default function Header({ open, onToggle, user, onLogout, tenantName, scr
         {ready && <EscanearGlobal className={ICON_BUTTON} />}
 
         {ready && <NotificationBell className={ICON_BUTTON} modulosDelDia={modulosDelDia} />}
+
+        {ready && (
+          <button type="button" onClick={() => abrirAyuda()} aria-label="Manual de uso y autoayuda" title="Ayuda de esta pantalla" className={ICON_BUTTON}>
+            <CircleHelp size={18} />
+          </button>
+        )}
 
         <button type="button" onClick={toggleTheme} aria-label="Cambiar tema" title="Cambiar tema claro u oscuro" className={ICON_BUTTON}>
           <Moon size={17} className="theme-moon-icon" />

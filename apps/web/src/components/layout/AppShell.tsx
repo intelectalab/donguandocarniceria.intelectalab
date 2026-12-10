@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Cloud, Coins, Factory, Gauge, Home, Lock, Megaphone, ShieldCheck, ShoppingCart, Store, Truck } from "lucide-react";
+import { BookOpen, CircleHelp, Cloud, Coins, Factory, Gauge, Home, Lock, Megaphone, ShieldCheck, ShoppingCart, Store, Truck } from "lucide-react";
+import { abrirAyuda } from "@/modulos/ayu/componentes";
+import { PanelAyuda } from "@/modulos/ayu/PanelAyuda";
+import { pantallaDeRuta, tieneAyuda } from "@/modulos/ayu/manual";
 import Header from "./Header";
 import { FranjaSoporte } from "@/components/soporte/FranjaSoporte";
 import { FranjaAnuncios } from "@/components/soporte/FranjaAnuncios";
@@ -40,8 +43,10 @@ const CUENTA = [
   { href: "/soporte", label: "Soporte" },
   { href: "/suscripcion", label: "Mi suscripción" },
 ];
-// Páginas fuera del menú y del buscador, solo para el título de la cabecera.
-const OTRAS = [...CUENTA, { href: "/componentes", label: "Componentes" }];
+// Manual y autoayuda: lo ve todo el que entra, con la ayuda de los módulos de su menú.
+const AYUDA = { href: "/ayuda", label: "Manual y autoayuda" };
+// Páginas fuera del menú, solo para el título de la cabecera.
+const OTRAS = [...CUENTA, AYUDA, { href: "/componentes", label: "Componentes" }];
 
 // Barra desplegada o en modo íconos: se recuerda en el navegador.
 const SIDEBAR_KEY = "aycha-sidebar-abierta";
@@ -196,7 +201,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
       ...(it.children ?? []).map((p) => ({ label: p.label, href: p.href, group: it.label, code: p.code })),
     ]),
     ...CUENTA.map((c) => ({ ...c, group: "Cuenta" })),
+    { ...AYUDA, group: "Ayuda" },
   ];
+  // «Ayuda» junto al título, solo si la pantalla abierta tiene ayuda escrita.
+  const pantallaAbierta = pantallaDeRuta(pathname);
+  const conAyuda = tieneAyuda(pantallaAbierta);
 
   const user = sesion ? { name: sesion.me.user.name, email: sesion.me.user.email, role: sesion.me.soporte ? "Soporte GestionCarnica" : sesion.me.roles.join(", ") } : null;
   // La pantalla de Módulos (con la lista de activación de Telefonía), no la portada de Plataforma.
@@ -268,7 +277,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
                       </span>
                     ))}
                   </nav>
-                  <h1 className="mt-1 font-display text-[1.7rem] leading-tight font-bold tracking-[-0.01em] text-ink">{currentSection}</h1>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h1 className="font-display text-[1.7rem] leading-tight font-bold tracking-[-0.01em] text-ink">{currentSection}</h1>
+                    {conAyuda && (
+                      <button type="button" onClick={() => abrirAyuda(pantallaAbierta ?? undefined)} title={`Ver la ayuda de «${currentSection}»`}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[12.5px] font-medium text-muted transition-colors hover:border-primary hover:text-primary">
+                        <CircleHelp size={14} aria-hidden="true" />
+                        Ayuda
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
               {children}
@@ -276,6 +294,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           )}
         </main>
       </div>
+      {sesion && <PanelAyuda />}
       <UiHost />
     </div>
   );
