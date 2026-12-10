@@ -7,11 +7,12 @@ import { Alert, Badge, Button, Checkbox, Cifra, DataTable, Field, FiltroFecha, F
 import { api, mensajeDe } from "@/lib/api";
 import { kg, soles } from "@/lib/formato";
 import { usePaginaLocal } from "@/lib/paginas";
+import { useAlAbrir } from "@/modulos/alm/comunes";
 import { Avance, Seccion, TarjetaRuta, Vacio, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
 import { PEDIDO, R, type RutaResumen } from "@/modulos/del/tipos";
 
 type PedidoPlan = {
-  id: string; number: string; status: string; cliente: string | null; establishment_id: string; zona: string | null; franja: string | null; slot_id: string | null;
+  id: string; number: string; status: string; cliente: string | null; customer_id: string | null; address_id: string | null; establishment_id: string; zona: string | null; franja: string | null; slot_id: string | null;
   direccion: string | null; distrito: string | null; lat: number; lng: number; con_pin: boolean; kg: number; cobrar: number; preparacion: string | null;
   ruta: { id: string; code: string; seq: number } | null;
 };
@@ -23,6 +24,8 @@ const PALETA_RUTAS = ["#7c1d38", "#1d4ed8", "#15803d", "#b45309", "#6d28d9", "#0
 export default function Planificador() {
   const router = useRouter();
   const [dia, setDia] = useState(hoyLima());
+  // ?fecha= al volver del mapa de la dirección («Poner pin»), para seguir en el mismo día.
+  useAlAbrir((p) => { const f = p.get("fecha"); if (f && /^\d{4}-\d{2}-\d{2}$/.test(f)) setDia(f); });
   const op = useOpciones(dia);
   const [local, setLocal] = useState("");
   const localId = local || op.datos?.locales[0]?.id || "";
@@ -103,7 +106,13 @@ export default function Planificador() {
               {p.number}
             </button>
             <StatusBadge status={p.status} labels={PEDIDO} />
-            {!p.con_pin && <Badge tone="warn">Sin pin</Badge>}
+            {!p.con_pin && (p.address_id
+              ? <button type="button" title="Marcar en el mapa la ubicación de esta dirección del cliente"
+                  onClick={() => router.push(`/m/cli/cli-06?direccion=${p.address_id}&volver=${encodeURIComponent(`/m/del/del-01?fecha=${dia}`)}`)}
+                  className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-warn-soft px-2 py-0.5 text-[12px] font-semibold text-warn underline-offset-2 hover:underline">
+                  <MapPin size={12} aria-hidden /> Poner pin
+                </button>
+              : <Badge tone="warn">Sin pin</Badge>)}
           </span>
           <span className="block text-[12px] text-muted">{p.cliente ?? "—"}</span>
         </div>

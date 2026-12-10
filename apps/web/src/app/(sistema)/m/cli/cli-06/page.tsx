@@ -64,6 +64,9 @@ function Pantalla() {
 
 function Formulario({ carga }: { carga: Carga }) {
   const router = useRouter();
+  // ?volver= lleva de regreso a la pantalla que abrió el mapa (p. ej. el planificador de rutas); solo rutas internas del sistema.
+  const volverA = useSearchParams().get("volver") ?? "";
+  const volver = /^\/m\/[a-z0-9/-]+(\?fecha=\d{4}-\d{2}-\d{2})?$/.test(volverA) ? volverA : "";
   const { can } = useSesion();
   const { cliente, direccion: a, otras, distritos } = carga;
   const [v, setV] = useState({
@@ -129,7 +132,7 @@ function Formulario({ carga }: { carga: Carga }) {
     try {
       await api(a ? `/v1/cli/direcciones/${a.id}` : `/v1/cli/clientes/${cliente.id}/direcciones`, { method: a ? "PUT" : "POST", body });
       toast.ok(a ? "Dirección actualizada" : "Dirección guardada");
-      router.push(`/m/cli/cli-05?cliente=${cliente.id}`);
+      router.push(volver || `/m/cli/cli-05?cliente=${cliente.id}`);
     } catch (err) {
       const porCampo = erroresDe(err);
       setErrores(porCampo);

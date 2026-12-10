@@ -7,7 +7,7 @@ import { FileSpreadsheet, Lock, LockOpen, Pencil, Tags, Users } from "lucide-rea
 import { Alert, Button, Checkbox, DataTable, DetailList, Field, Input, PageHeader, Select, StatusBadge, toast, type Column } from "@/components/ui";
 import { api } from "@/lib/api";
 import { fecha, fechaHora, soles } from "@/lib/formato";
-import { Cifras, CifraLink, DiasMora, Panel, Sub, accion, num, useAlAbrir, useDatos, useOpcionesDe } from "@/modulos/canales/comunes";
+import { Cifras, CifraLink, DiasMora, Panel, Sub, accion, num, olvidarOpcionesDe, useAlAbrir, useDatos, useOpcionesDe } from "@/modulos/canales/comunes";
 import { Dialogo } from "@/modulos/cat/Dialogo";
 import { ESTADO_CREDITO, ESTADO_EXCEPCION, TIPO_CLIENTE, TIPO_EXCEPCION, type Opciones, type Resumen } from "@/modulos/b2b/tipos";
 
@@ -108,6 +108,8 @@ function EditarCredito({ op, id, p, onClose, onHecho }: { op: Opciones; id: stri
       enviar={async () => {
         await api(`/v1/b2b/clientes/${id}/credito`, { method: "PUT", body: { ...f, credit_limit: num(f.credit_limit), term_days: Number(f.term_days), grace_days: Number(f.grace_days),
           review_on: f.review_on || null, seller_user_id: f.seller_user_id || null } });
+        // La lista de clientes con crédito (Accesos al portal y demás pantallas B2B) se vuelve a leer.
+        olvidarOpcionesDe("/v1/b2b/opciones");
         toast.ok("Crédito guardado"); onHecho();
       }}>
       {(e) => <>

@@ -73,6 +73,7 @@ final class Consultas
             $p = Rutas::punto($o);
 
             return ['id' => $o->id, 'number' => $o->number, 'status' => $o->status, 'estado' => Estados::nombre($o->status), 'cliente' => Base::cliente($o->customer_id),
+                'customer_id' => $o->customer_id, 'address_id' => $o->address_id,
                 'establishment_id' => $o->establishment_id, 'zone_id' => $o->zone_id, 'zona' => $o->zona, 'slot_id' => $o->slot_id,
                 'franja' => $o->slot_from ? substr($o->slot_from, 0, 5).'–'.substr((string) $o->slot_to, 0, 5) : null,
                 'direccion' => $o->address_line, 'distrito' => $o->district, 'referencia' => $o->reference,
