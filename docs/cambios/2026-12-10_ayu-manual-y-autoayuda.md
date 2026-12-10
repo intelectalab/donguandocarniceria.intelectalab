@@ -9,7 +9,7 @@ Módulo nuevo, tomado de la sección «Manual y autoayuda» del gestor de eggp. 
 | 1 | AYU-01 Centro de ayuda, AYU-02 Ayuda de esta pantalla. Contenido de Seguridad, Clientes, Pedidos y Mostrador. | Hecha |
 | 2 | RSP-01 Respaldos y exportaciones, RSP-02 Copias descargadas (empresa) | Hecha: [nota](2026-12-10_rsp-respaldos-de-la-empresa.md) |
 | 3 | RSP-03 Respaldos de la plataforma, RSP-04 Mantenimiento (consola) | Hecha: [nota](2026-12-10_rsp-respaldos-de-la-plataforma.md) |
-| 4 | AYU-03 Manual en PDF, AYU-04 Contenido del manual en la consola | Pendiente |
+| 4 | AYU-03 Manual en PDF, AYU-04 Contenido del manual en la consola | Hecha: [nota](2026-12-10_ayu-manual-pdf-y-contenido.md) |
 
 Decisiones de la tanda 1 (aprobadas con el plan):
 - El contenido del manual vive en el repositorio, un archivo por módulo. Pasará a la consola en la tanda 4.
@@ -49,4 +49,3 @@ En esta tanda tienen contenido Seguridad (de «Mi cuenta» en adelante), Cliente
 
 ## Pendiente
 - Ayuda del resto de los módulos, por grupos, revisada por cada dueño de módulo.
-- Las tandas 2 a 4 de arriba.

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowRight, BookOpen, LifeBuoy } from "lucide-react";
 import { Modal, Tabs } from "@/components/ui";
 import { ayudaDePantalla, filtrarAyuda, pantallaDeRuta } from "./manual";
-import { BuscadorAyuda, EVENTO_AYUDA, FichaPantalla, SinResultados, useAyuda } from "./componentes";
+import { BotonPdf, BuscadorAyuda, EVENTO_AYUDA, FichaPantalla, SinResultados, useAyuda } from "./componentes";
 
 type Vista = "pantalla" | "explorar";
 
@@ -49,7 +49,7 @@ export function PanelAyuda() {
 function Contenido({ actual, elegida, onElegir, vista, onVista, onCerrar }: {
   actual: string | null; elegida: string | null; onElegir: (c: string) => void; vista: Vista; onVista: (v: Vista) => void; onCerrar: () => void;
 }) {
-  const { modulos, soporte } = useAyuda();
+  const { modulos, generales, soporte } = useAyuda();
   const [q, setQ] = useState("");
   const codigo = elegida ?? actual;
   const pantalla = ayudaDePantalla(modulos, codigo);
@@ -120,6 +120,7 @@ function Contenido({ actual, elegida, onElegir, vista, onVista, onCerrar }: {
           className="inline-flex items-center gap-2 rounded-[9px] border border-line bg-surface px-3.5 py-2 text-[13px] font-medium text-ink hover:bg-surface-2">
           <BookOpen size={15} aria-hidden="true" /> Ver el manual completo
         </Link>
+        <BotonPdf modulos={modulos} generales={generales} compacto />
         {soporte && (
           <Link href="/soporte" onClick={onCerrar}
             className="inline-flex items-center gap-2 rounded-[9px] border border-line bg-surface px-3.5 py-2 text-[13px] font-medium text-ink hover:bg-surface-2">

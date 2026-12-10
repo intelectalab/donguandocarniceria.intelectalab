@@ -1,10 +1,13 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
-import { ChevronDown, CircleHelp, ListChecks, MousePointerClick, Search, X } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { ChevronDown, CircleHelp, FileDown, ListChecks, MousePointerClick, Search, X } from "lucide-react";
+import { Button, Field, Modal, Select, toast } from "@/components/ui";
+import { mensajeDe } from "@/lib/api";
 import { menuDe } from "@/lib/modulos";
 import { useSesion } from "@/lib/sesion";
-import { ayudaDeLaPersona, type PantallaConAyuda } from "./manual";
+import { ayudaDeLaPersona, type ModuloConAyuda, type PantallaConAyuda } from "./manual";
+import { descargarManualPdf, useManual } from "./ediciones";
 import type { DudaAyuda } from "./tipos";
 
 /** Permisos con los que la persona puede pedir ayuda a soporte (los mismos del menú «Ayuda y soporte»). */
@@ -14,11 +17,12 @@ const PERMISOS_SOPORTE = ["ops.ticket.create", "ops.ticket.view_all"];
 export function useAyuda() {
   const sesion = useSesion();
   const { me } = sesion;
+  const manual = useManual();
   const modulos = useMemo(
-    () => ayudaDeLaPersona(menuDe(me.modules, me.roles, me.permissions, me.pantallas_ocultas)),
-    [me.modules, me.roles, me.permissions, me.pantallas_ocultas],
+    () => ayudaDeLaPersona(menuDe(me.modules, me.roles, me.permissions, me.pantallas_ocultas), manual),
+    [me.modules, me.roles, me.permissions, me.pantallas_ocultas, manual],
   );
-  return { modulos, soporte: PERMISOS_SOPORTE.some((p) => sesion.can(p)) };
+  return { modulos, generales: manual.generales, soporte: PERMISOS_SOPORTE.some((p) => sesion.can(p)) };
 }
 
 /** Abre el panel «Ayuda de esta pantalla» desde cualquier lugar (cabecera, título de la pantalla). */
@@ -130,5 +134,48 @@ export function SinResultados({ q }: { q: string }) {
     <div className="rounded-[10px] border border-dashed border-line px-4 py-6 text-center text-[13.5px] text-muted">
       No encontramos ayuda para «{q}». Prueba con otra palabra, por ejemplo el nombre de un botón o de la pantalla.
     </div>
+  );
+}
+
+/**
+ * AYU-03 · Manual en PDF: todo lo que la persona ve o un módulo elegido, con el diseño de los PDF del sistema.
+ * `todo` descarga sin preguntar (desde el panel lateral).
+ */
+export function BotonPdf({ modulos, generales, compacto = false }: { modulos: ModuloConAyuda[]; generales: DudaAyuda[]; compacto?: boolean }) {
+  const [abierto, setAbierto] = useState(false);
+  const [alcance, setAlcance] = useState("");
+  const [bajando, setBajando] = useState(false);
+
+  async function bajar() {
+    setBajando(true);
+    try {
+      const uno = modulos.find((m) => m.code === alcance);
+      await descargarManualPdf(uno ? [uno] : modulos, uno ? [] : generales, uno ? `Módulo ${uno.name}` : "Todos los módulos que usas");
+      setAbierto(false);
+    } catch (e) {
+      toast.error(mensajeDe(e, "No se pudo armar el PDF."));
+    } finally {
+      setBajando(false);
+    }
+  }
+
+  return (
+    <>
+      <Button variant="secondary" size={compacto ? "sm" : undefined} onClick={() => setAbierto(true)} disabled={modulos.length === 0}>
+        <FileDown size={15} aria-hidden="true" /> Descargar en PDF
+      </Button>
+      <Modal open={abierto} onClose={() => setAbierto(false)} title="Manual en PDF" description="Trae solo los módulos y pantallas que puedes abrir."
+        footer={<>
+          <Button variant="secondary" onClick={() => setAbierto(false)}>Cancelar</Button>
+          <Button onClick={bajar} loading={bajando}><FileDown size={15} aria-hidden="true" /> Descargar</Button>
+        </>}>
+        <Field label="Qué incluir">
+          <Select value={alcance} onChange={(e) => setAlcance(e.target.value)}>
+            <option value="">Todo el manual ({modulos.length} {modulos.length === 1 ? "módulo" : "módulos"} y las preguntas frecuentes)</option>
+            {modulos.map((m) => <option key={m.code} value={m.code}>Solo {m.name}</option>)}
+          </Select>
+        </Field>
+      </Modal>
+    </>
   );
 }

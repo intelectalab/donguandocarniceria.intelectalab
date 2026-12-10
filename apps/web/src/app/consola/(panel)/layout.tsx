@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Activity, AlarmClock, BarChart3, Building2, ChevronDown, CreditCard, Database, DatabaseBackup, Inbox, KeyRound, Layers, LifeBuoy, Loader2, LogOut, Megaphone, Menu, Newspaper, Moon, PackagePlus, ReceiptText, ScrollText, Settings2, ShieldCheck, Siren, Sun, Users, Wallet, Wrench, type LucideIcon,
+  Activity, AlarmClock, BarChart3, BookOpen, Building2, ChevronDown, CreditCard, Database, DatabaseBackup, Inbox, KeyRound, Layers, LifeBuoy, Loader2, LogOut, Megaphone, Menu, Newspaper, Moon, PackagePlus, ReceiptText, ScrollText, Settings2, ShieldCheck, Siren, Sun, Users, Wallet, Wrench, type LucideIcon,
 } from "lucide-react";
 import { UiHost } from "@/components/ui";
 import { SesionConsola } from "@/components/consola/sesion";
@@ -34,6 +34,7 @@ const GRUPOS: { name: string; items: Item[] }[] = [
     { href: "/consola/incidentes", label: "Incidentes", icon: Siren },
     { href: "/consola/anuncios", label: "Anuncios", icon: Megaphone },
     { href: "/consola/blog", label: "Blog de la página", icon: Newspaper },
+    { href: "/consola/ayuda", label: "Contenido del manual", icon: BookOpen },
   ] },
   { name: "Producto", items: [
     { href: "/consola/planes", label: "Catálogo de planes", icon: Layers },
@@ -54,6 +55,7 @@ const OTRAS: Record<string, [string, string]> = {
   "/consola/empresas/nueva": ["Nueva empresa", "Clientes"],
   "/consola/empresas/ficha": ["Ficha de la empresa", "Clientes"],
   "/consola/blog/editar": ["Artículo del blog", "Operación"],
+  "/consola/ayuda/editar": ["Ayuda de una pantalla", "Operación"],
 };
 
 // Fondo propio de la consola (distinto del vino de las empresas, para que nunca se confundan).

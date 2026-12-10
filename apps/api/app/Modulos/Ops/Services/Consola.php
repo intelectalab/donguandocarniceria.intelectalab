@@ -28,9 +28,9 @@ final class Consola
         'PLATFORM_ADMIN' => ['*'],
         'BILLING' => ['tenant.status', 'plans.manage', 'metrics.freeze', 'billing.manage', 'health.recompute'],
         'SUPPORT_L1' => ['ticket.manage', 'access.request_ro'],
-        'SUPPORT_L2' => ['ticket.manage', 'access.request_ro', 'access.request_rw', 'reprocess', 'health.recompute'],
+        'SUPPORT_L2' => ['ticket.manage', 'access.request_ro', 'access.request_rw', 'reprocess', 'health.recompute', 'help.manage'],
         'ENGINEER' => ['health.record', 'incident.manage', 'access.request_ro', 'access.request_rw', 'announce.manage', 'ticket.manage', 'health.recompute',
-            'backup.manage', 'maintenance.manage'],
+            'backup.manage', 'maintenance.manage', 'help.manage'],
         'READ_ONLY' => [],
     ];
 
@@ -42,13 +42,13 @@ final class Consola
         'billing.manage' => 'facturar, cobrar ni gestionar la mora', 'metrics.freeze' => 'congelar métricas del negocio',
         'health.recompute' => 'recalcular la salud de las empresas', 'blog.manage' => 'escribir ni publicar artículos del blog',
         'backup.manage' => 'hacer ni probar respaldos de la plataforma', 'backup.download' => 'descargar respaldos de la plataforma',
-        'maintenance.manage' => 'limpiar la caché ni manejar los trabajos de la cola'];
+        'maintenance.manage' => 'limpiar la caché ni manejar los trabajos de la cola', 'help.manage' => 'editar el contenido del manual'];
 
     /** Qué hace cada rol, en palabras (para la tarjeta de Usuarios de plataforma). Las frases de ACCION son de los avisos «No puedes…», por eso «ni» pasa a «y». */
     public static function capacidades(): array
     {
         return collect(self::ROLES)->map(fn ($nombre, $rol) => ['code' => $rol, 'name' => $nombre, 'puede' => in_array('*', self::PUEDE[$rol] ?? [], true)
-            ? ['Todo: usuarios, parámetros, empresas, planes, cobranza, soporte, salud, incidentes, anuncios, blog, respaldos y mantenimiento']
+            ? ['Todo: usuarios, parámetros, empresas, planes, cobranza, soporte, salud, incidentes, anuncios, blog, respaldos, mantenimiento y manual']
             : array_values(array_map(fn ($a) => str_replace(' ni ', ' y ', self::ACCION[$a]), array_filter(self::PUEDE[$rol] ?? [], fn ($a) => isset(self::ACCION[$a]))))])->values()->all();
     }
 

@@ -7,6 +7,7 @@ import { BookOpen, CircleHelp, Cloud, Coins, Factory, Gauge, Home, Lock, Megapho
 import { abrirAyuda } from "@/modulos/ayu/componentes";
 import { PanelAyuda } from "@/modulos/ayu/PanelAyuda";
 import { pantallaDeRuta, tieneAyuda } from "@/modulos/ayu/manual";
+import { useManual } from "@/modulos/ayu/ediciones";
 import Header from "./Header";
 import { FranjaSoporte } from "@/components/soporte/FranjaSoporte";
 import { FranjaAnuncios } from "@/components/soporte/FranjaAnuncios";
@@ -209,7 +210,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
   ];
   // «Ayuda» junto al título, solo si la pantalla abierta tiene ayuda escrita.
   const pantallaAbierta = pantallaDeRuta(pathname);
-  const conAyuda = tieneAyuda(pantallaAbierta);
+  const manualAyuda = useManual();
+  const conAyuda = tieneAyuda(pantallaAbierta, manualAyuda);
 
   const user = sesion ? { name: sesion.me.user.name, email: sesion.me.user.email, role: sesion.me.soporte ? "Soporte GestionCarnica" : sesion.me.roles.join(", ") } : null;
   // La pantalla de Módulos (con la lista de activación de Telefonía), no la portada de Plataforma.

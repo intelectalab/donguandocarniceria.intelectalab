@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, ChevronRight, LifeBuoy, Sparkles } from "lucide-react";
 import { PageHeader, Tabs } from "@/components/ui";
-import { BuscadorAyuda, FichaPantalla, Preguntas, SinResultados, useAyuda } from "@/modulos/ayu/componentes";
+import { BotonPdf, BuscadorAyuda, FichaPantalla, Preguntas, SinResultados, useAyuda } from "@/modulos/ayu/componentes";
 import { DESTACADAS, ayudaDePantalla, filtrarAyuda, preguntasFrecuentes } from "@/modulos/ayu/manual";
 
 /** Manual y autoayuda: el centro de ayuda con los módulos que usa la persona, su ayuda por pantalla y las preguntas frecuentes. */
@@ -16,11 +16,11 @@ export default function CentroDeAyuda() {
 function Centro() {
   const router = useRouter();
   const params = useSearchParams();
-  const { modulos, soporte } = useAyuda();
+  const { modulos, generales, soporte } = useAyuda();
   const [q, setQ] = useState("");
 
   const filtrados = useMemo(() => filtrarAyuda(modulos, q), [modulos, q]);
-  const preguntas = useMemo(() => preguntasFrecuentes(modulos, q), [modulos, q]);
+  const preguntas = useMemo(() => preguntasFrecuentes(modulos, q, generales), [modulos, q, generales]);
   const destacadas = DESTACADAS.filter((d) => ayudaDePantalla(modulos, d.pantalla));
 
   // La pantalla elegida va en la dirección (?pantalla=…), para volver o compartir el enlace. Si la búsqueda la deja
@@ -39,7 +39,8 @@ function Centro() {
 
   return (
     <div className="grid gap-6">
-      <PageHeader description="Guía de los módulos que usas: qué hace cada pantalla, sus botones, el paso a paso y las dudas más comunes." />
+      <PageHeader description="Guía de los módulos que usas: qué hace cada pantalla, sus botones, el paso a paso y las dudas más comunes."
+        actions={<BotonPdf modulos={modulos} generales={generales} />} />
 
       <BuscadorAyuda value={q} onChange={setQ} placeholder="¿Qué necesitas hacer? Busca por acción, pantalla o palabra (ej.: franja, cobro, pin, contraseña)" />
 

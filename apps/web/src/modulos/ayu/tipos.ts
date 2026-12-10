@@ -1,5 +1,5 @@
 // Manual y autoayuda (AYU): formato del contenido de la ayuda.
-// El contenido vive en el repositorio, un archivo por módulo en ./contenido, versionado con el código.
+// El texto del sistema vive en el repositorio, un archivo por módulo en ./contenido; lo editado en la consola (AYU-04) manda sobre él.
 // Los nombres de módulos y pantallas NO se repiten aquí: salen de lib/modulos.json por su código.
 // En los textos nunca van códigos internos (PED-02, RN-…, permisos): solo nombres como los ve la persona.
 

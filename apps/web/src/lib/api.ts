@@ -85,10 +85,15 @@ export async function apiImagen(path: string): Promise<string | null> {
  * sale del encabezado Content-Disposition de la API; si no viene, el de respaldo.
  *   await apiDescargar("/v1/seg/matriz/exportar", "matriz.xlsx");
  */
-export async function apiDescargar(path: string, respaldo = "exportacion.xlsx"): Promise<void> {
+export async function apiDescargar(path: string, respaldo = "exportacion.xlsx", body?: unknown): Promise<void> {
   const token = getToken();
+  // Con body va por POST (el manual en PDF manda lo que la persona ve).
   const res = await fetch(`/api${path}`, {
-    headers: { Accept: "application/json, application/octet-stream", "X-Tenant-Host": window.location.host, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    ...(body !== undefined ? { method: "POST", body: JSON.stringify(body) } : {}),
+    headers: {
+      Accept: "application/json, application/octet-stream", "X-Tenant-Host": window.location.host, ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+    },
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
