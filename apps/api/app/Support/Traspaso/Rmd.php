@@ -756,7 +756,7 @@ class Rmd
             $terminales[$alm] = self::id('terminal', $alm);
             $this->db->table('pos_terminals')->upsert([['id' => $terminales[$alm], 'tenant_id' => $this->tenantId, 'code' => "RMD-{$alm}",
                 'name' => "Caja {$nombre} (sistema anterior)", 'establishment_id' => $local, 'warehouse_id' => $almacen, 'cash_account_id' => $cuentaCaja,
-                'receipt_series_id' => $serie, 'status' => 'INACTIVE']], ['id'], ['name', 'updated_at' => now()]);
+                'receipt_series_id' => $serie, 'status' => 'INACTIVE']], ['id'], ['updated_at']); // si ya existe no se toca: la empresa puede activarla y renombrarla
         }
 
         $turnos = [];
