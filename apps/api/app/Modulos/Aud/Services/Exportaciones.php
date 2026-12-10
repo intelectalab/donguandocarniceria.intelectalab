@@ -3,6 +3,7 @@
 namespace App\Modulos\Aud\Services;
 
 use App\Models\User;
+use App\Modulos\Rsp\Services\CopiaCompleta;
 use App\Modulos\Seg\Services\Bitacora;
 use App\Support\Access;
 use App\Support\Events;
@@ -29,7 +30,8 @@ use Illuminate\Support\Facades\URL;
  */
 final class Exportaciones
 {
-    public const ESTADOS = ['PENDING_APPROVAL' => 'Por aprobar', 'READY' => 'Lista', 'REJECTED' => 'Rechazada', 'EXPIRED' => 'Enlace vencido'];
+    public const ESTADOS = ['PENDING_APPROVAL' => 'Por aprobar', 'GENERATING' => 'Preparando', 'READY' => 'Lista', 'REJECTED' => 'Rechazada', 'EXPIRED' => 'Enlace vencido',
+        'FAILED' => 'No se pudo preparar'];
 
     /** Quién descarga las de otros y ve todas. */
     public const VEN_TODAS = ['GERENTE', 'ADMIN_SISTEMA', 'AUDITOR'];
@@ -95,6 +97,10 @@ final class Exportaciones
         DB::table('data_exports')->where('id', $id)->update(['approved_by' => mb_substr($quien->name, 0, 120), 'approved_by_id' => $quien->id, 'approved_at' => now(), 'updated_at' => now()]);
         self::dejarLista($id);
         Events::emit('export.approved', 'data_exports', $id, ['by' => $quien->id, 'number' => $x->number]);
+        if ($x->source_module === CopiaCompleta::ORIGEN) {
+            // La copia completa se arma en la cola: avisa a quien la pidió cuando queda lista.
+            return self::ver($id, $quien);
+        }
         $vence = Carbon::parse(DB::table('data_exports')->where('id', $id)->value('link_expires_at'))->setTimezone('America/Lima')->format('d/m/Y H:i');
         DB::table('notifications')->insert(['user_id' => $x->requested_by_id, 'module' => 'AUD', 'tone' => 'ok', 'severity' => 'OK', 'type' => 'EXPORTS', 'at' => now(),
             'title' => "Exportación {$x->number} aprobada", 'body' => "Descárgala antes del {$vence}.", 'ref' => json_encode(['href' => '/m/aud/aud-05'])]);
@@ -263,6 +269,11 @@ final class Exportaciones
     private static function dejarLista(string $id): void
     {
         $x = self::fila($id);
+        if ($x->source_module === CopiaCompleta::ORIGEN) {
+            CopiaCompleta::encolar($id);
+
+            return;
+        }
         $f = json_decode($x->filters ?? '{}', true) ?: [];
         [$columnas, $filas] = self::filas($x->report, $f);
         $quien = User::find($x->requested_by_id);

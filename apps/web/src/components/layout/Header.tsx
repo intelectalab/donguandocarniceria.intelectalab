@@ -2,7 +2,8 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CreditCard, KeyRound, LifeBuoy, LogOut, Menu, Moon, RotateCcw, Sun, User as UserIcon } from "lucide-react";
+import { abrirAyuda } from "@/modulos/ayu/componentes";
+import { CircleHelp, CreditCard, KeyRound, LifeBuoy, LogOut, Menu, Moon, RotateCcw, Sun, User as UserIcon, DatabaseBackup } from "lucide-react";
 import GlobalSearch, { type SearchScreen } from "./GlobalSearch";
 import ChangePasswordModal from "./ChangePasswordModal";
 import { api } from "@/lib/api";
@@ -36,6 +37,8 @@ type HeaderProps = {
   soporte?: boolean;
   /** Puede ver su suscripción: muestra «Mi suscripción» en su menú. */
   suscripcion?: boolean;
+  /** Pide la copia completa o aprueba exportaciones: muestra «Respaldos y exportaciones». */
+  respaldos?: boolean;
 };
 
 // Botón de ícono de la barra, como el prototipo 2.5: cuadrado con borde, sobre la superficie.
@@ -49,7 +52,7 @@ function useHoy() {
   return useSyncExternalStore(sinCambios, fechaLima, () => "");
 }
 
-export default function Header({ open, onToggle, user, onLogout, tenantName, screens, ready, modulosDelDia = [], soporte, suscripcion }: HeaderProps) {
+export default function Header({ open, onToggle, user, onLogout, tenantName, screens, ready, modulosDelDia = [], soporte, suscripcion, respaldos }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const hoy = useHoy();
   const [changingPassword, setChangingPassword] = useState(false);
@@ -105,6 +108,12 @@ export default function Header({ open, onToggle, user, onLogout, tenantName, scr
 
         {ready && <NotificationBell className={ICON_BUTTON} modulosDelDia={modulosDelDia} />}
 
+        {ready && (
+          <button type="button" onClick={() => abrirAyuda()} aria-label="Manual de uso y autoayuda" title="Ayuda de esta pantalla" className={ICON_BUTTON}>
+            <CircleHelp size={18} />
+          </button>
+        )}
+
         <button type="button" onClick={toggleTheme} aria-label="Cambiar tema" title="Cambiar tema claro u oscuro" className={ICON_BUTTON}>
           <Moon size={17} className="theme-moon-icon" />
           <Sun size={17} className="theme-sun-icon" />
@@ -155,6 +164,12 @@ export default function Header({ open, onToggle, user, onLogout, tenantName, scr
               <Link href="/suscripcion" onClick={() => setMenuOpen(false)} className={menuItem}>
                 <CreditCard size={16} className="shrink-0" />
                 Mi suscripción
+              </Link>
+            )}
+            {respaldos && (
+              <Link href="/respaldos" onClick={() => setMenuOpen(false)} className={menuItem}>
+                <DatabaseBackup size={16} className="shrink-0" />
+                Respaldos y exportaciones
               </Link>
             )}
             <button type="button" onClick={() => { setMenuOpen(false); setChangingPassword(true); }} className={menuItem}>

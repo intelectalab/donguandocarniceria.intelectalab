@@ -13,6 +13,10 @@ Schedule::command('alm:alertas-vencimiento')->dailyAt('06:00')->timezone('Americ
 
 // SEG · RN-SEG-09: cierra cada hora las sesiones vencidas que nadie volvió a usar (quedan en la bitácora).
 Schedule::command('seg:vencer-sesiones')->hourly()->withoutOverlapping();
+// RSP: las copias completas vencidas se borran del servidor; las trabadas en la cola quedan como fallidas.
+Schedule::command('rsp:vencer-copias')->hourly()->withoutOverlapping();
+// RSP-03: respaldo diario de la plataforma (base y archivos subidos), de madrugada en Lima.
+Schedule::command('rsp:respaldar')->dailyAt('03:30')->timezone('America/Lima')->withoutOverlapping(120);
 
 // MAE · RN-MAE-14: tipo de cambio del día desde el conector FX (09:00 Lima, mae_fx_load_time); si falla tres veces avisa.
 Schedule::command('mae:cargar-tipo-cambio')->dailyAt('09:00')->timezone('America/Lima')->weekdays()->withoutOverlapping();

@@ -15,4 +15,13 @@ return [
     | puede registrar como suyas, y es a donde apunta el CNAME de un dominio propio (la primera).
     */
     'hosts_plataforma' => array_values(array_filter(array_map('trim', explode(',', (string) env('PLATAFORMA_HOSTS', ''))))),
+
+    /*
+    | RSP-03 · Respaldos de la plataforma: programas de PostgreSQL (con ruta si no están en el PATH) y la base aparte
+    | donde se prueba restaurar un respaldo. Esa base la crea una vez el administrador del servidor, vacía y con dueño
+    | aycha_owner; sin ella, la prueba solo revisa las huellas y el contenido del respaldo. Nunca la base principal.
+    */
+    'pg_dump' => env('RSP_PG_DUMP', 'pg_dump'),
+    'pg_restore' => env('RSP_PG_RESTORE', 'pg_restore'),
+    'rsp_base_prueba' => env('RSP_BASE_PRUEBA'),
 ];

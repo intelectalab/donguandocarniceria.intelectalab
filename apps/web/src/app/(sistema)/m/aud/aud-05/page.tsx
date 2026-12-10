@@ -26,7 +26,7 @@ type Lista = Pagina<Exportacion> & {
   estados: Record<string, string>; reportes: Reporte[]; marcas: Opcion[];
 };
 
-const ESTADOS: Record<string, [string, Tone]> = { PENDING_APPROVAL: ["Por aprobar", "warn"], READY: ["Lista", "ok"], REJECTED: ["Rechazada", "bad"], EXPIRED: ["Enlace vencido", "neutral"] };
+const ESTADOS: Record<string, [string, Tone]> = { PENDING_APPROVAL: ["Por aprobar", "warn"], GENERATING: ["Preparando", "info"], FAILED: ["No se pudo preparar", "bad"], READY: ["Lista", "ok"], REJECTED: ["Rechazada", "bad"], EXPIRED: ["Enlace vencido", "neutral"] };
 
 /** Pide el enlace firmado y descarga el archivo. */
 async function descargar(x: Pick<Exportacion, "id">) {

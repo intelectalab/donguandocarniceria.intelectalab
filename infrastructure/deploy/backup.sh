@@ -38,7 +38,8 @@ echo "  configuración  ${#config[@]} archivos"
 
 # 3. Archivos subidos por los usuarios (logos, etc.).
 if [ -d "$APP_DIR/apps/api/storage/app" ]; then
-  tar -czf "$DEST/archivos_subidos.tar.gz" -C "$APP_DIR/apps/api/storage" app
+  # Sin los respaldos que hace la propia aplicación (RSP-03): ya son copias y duplicarían el tamaño.
+  tar -czf "$DEST/archivos_subidos.tar.gz" --exclude=app/private/respaldos-plataforma -C "$APP_DIR/apps/api/storage" app
   echo "  archivos       $(du -h "$DEST/archivos_subidos.tar.gz" | cut -f1)"
 fi
 

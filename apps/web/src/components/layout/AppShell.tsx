@@ -3,7 +3,11 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, Cloud, Coins, Factory, Gauge, Home, Lock, Megaphone, ShieldCheck, ShoppingCart, Store, Truck } from "lucide-react";
+import { BookOpen, CircleHelp, Cloud, Coins, Factory, Gauge, Home, Lock, Megaphone, ShieldCheck, ShoppingCart, Store, Truck } from "lucide-react";
+import { abrirAyuda } from "@/modulos/ayu/componentes";
+import { PanelAyuda } from "@/modulos/ayu/PanelAyuda";
+import { pantallaDeRuta, tieneAyuda } from "@/modulos/ayu/manual";
+import { useManual } from "@/modulos/ayu/ediciones";
 import Header from "./Header";
 import { FranjaSoporte } from "@/components/soporte/FranjaSoporte";
 import { FranjaAnuncios } from "@/components/soporte/FranjaAnuncios";
@@ -40,8 +44,12 @@ const CUENTA = [
   { href: "/soporte", label: "Soporte" },
   { href: "/suscripcion", label: "Mi suscripción" },
 ];
-// Páginas fuera del menú y del buscador, solo para el título de la cabecera.
-const OTRAS = [...CUENTA, { href: "/componentes", label: "Componentes" }];
+// Manual y autoayuda: lo ve todo el que entra, con la ayuda de los módulos de su menú.
+const AYUDA = { href: "/ayuda", label: "Manual y autoayuda" };
+// Páginas fuera del menú, solo para el título de la cabecera.
+// Respaldos: quien pide la copia completa de los datos o aprueba exportaciones.
+const RESPALDOS = [{ href: "/respaldos/copias", label: "Copias descargadas" }, { href: "/respaldos", label: "Respaldos y exportaciones" }];
+const OTRAS = [...CUENTA, AYUDA, ...RESPALDOS, { href: "/componentes", label: "Componentes" }];
 
 // Barra desplegada o en modo íconos: se recuerda en el navegador.
 const SIDEBAR_KEY = "aycha-sidebar-abierta";
@@ -161,7 +169,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const crumbs = currentItem && currentItem.group !== "Inicio"
     // Si el módulo se llama igual que su grupo (Plataforma · Plataforma), va una sola vez.
     ? currentScreen && currentItem.label !== currentItem.group ? [currentItem.group, currentItem.label] : [currentItem.group]
-    : cuenta && CUENTA.includes(cuenta) ? ["Cuenta"] : [];
+    : cuenta && (CUENTA.includes(cuenta) || RESPALDOS.includes(cuenta)) ? ["Cuenta"] : [];
   const tenantName = sesion?.me.tenant.short;
   // Logo del cliente: la imagen pide sesión, así que se trae con el token y se muestra como URL local.
   const urlLogo = sesion?.me.tenant.logo_url;
@@ -189,6 +197,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     ? !itemRuta || pantallaDenegada ? "rol" : itemRuta.locked ? "apagado" : null
     : null;
 
+  const respaldos = Boolean(sesion && (sesion.can("plt.full_copy.request") || sesion.can("aud.export.approve")));
   // Buscador: módulos y sus pantallas (por nombre o código, p. ej. «PED-02»).
   const searchScreens = [
     ...items.filter((it) => !it.locked).flatMap((it) => [
@@ -196,7 +205,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
       ...(it.children ?? []).map((p) => ({ label: p.label, href: p.href, group: it.label, code: p.code })),
     ]),
     ...CUENTA.map((c) => ({ ...c, group: "Cuenta" })),
+    { ...AYUDA, group: "Ayuda" },
+    ...(respaldos ? RESPALDOS.map((c) => ({ ...c, group: "Cuenta" })) : []),
   ];
+  // «Ayuda» junto al título, solo si la pantalla abierta tiene ayuda escrita.
+  const pantallaAbierta = pantallaDeRuta(pathname);
+  const manualAyuda = useManual();
+  const conAyuda = tieneAyuda(pantallaAbierta, manualAyuda);
 
   const user = sesion ? { name: sesion.me.user.name, email: sesion.me.user.email, role: sesion.me.soporte ? "Soporte GestionCarnica" : sesion.me.roles.join(", ") } : null;
   // La pantalla de Módulos (con la lista de activación de Telefonía), no la portada de Plataforma.
@@ -205,7 +220,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   // Marca y local van en la barra de arriba, como el prototipo 2.5; en pantallas angostas, bajo la empresa en el menú.
   const sidebar = (compact: boolean, celular = false) => (
     <Sidebar items={items} compact={compact} loading={cargando} onNavigate={() => setMobileOpen(false)} onLogout={handleLogout}
-      loggingOut={loggingOut} groupIcons={GROUP_ICONS} user={user} tenantName={tenantName} tenantLogo={tenantLogo} modulesHref={modulesHref}
+      loggingOut={loggingOut} groupIcons={GROUP_ICONS} user={user} tenantName={tenantName} tenantLogo={tenantLogo} modulesHref={modulesHref} respaldos={respaldos}
       delDia={delDia} fijadas={misFijadas} onFijar={fijar} menuCorto={menuCorto} onCambiarMenu={hayCorto ? cambiarMenu : undefined}
       context={sesion ? <div className={`grid gap-1.5 ${celular ? "" : "lg:hidden"}`}><ContextSelectors variant="sidebar" /></div> : undefined} />
   );
@@ -228,7 +243,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <Header open={sidebarOpen || mobileOpen} currentSection={currentSection} crumbs={crumbs} onToggle={toggleSidebar}
           user={user} onLogout={handleLogout} tenantName={tenantName} screens={searchScreens} ready={Boolean(sesion)} modulosDelDia={modulosDelDia}
           soporte={Boolean(sesion && ["ops.ticket.create", "ops.ticket.view_all", "ops.support_access.approve", "ops.support_access.revoke", "ops.support_access.view_log"].some((p) => sesion.can(p)))}
-          suscripcion={Boolean(sesion && ["sus.subscription.view", "sus.invoice.view", "sus.payment_method.manage", "sus.subscription.cancel"].some((p) => sesion.can(p)))} />
+          suscripcion={Boolean(sesion && ["sus.subscription.view", "sus.invoice.view", "sus.payment_method.manage", "sus.subscription.cancel"].some((p) => sesion.can(p)))}
+          respaldos={respaldos} />
 
         {/* relative: los elementos ocultos con posición absoluta (casillas, archivos) quedan dentro del área que se desplaza y no alargan la página. */}
         <main className="relative min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-10">
@@ -268,7 +284,16 @@ export default function AppShell({ children }: { children: ReactNode }) {
                       </span>
                     ))}
                   </nav>
-                  <h1 className="mt-1 font-display text-[1.7rem] leading-tight font-bold tracking-[-0.01em] text-ink">{currentSection}</h1>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h1 className="font-display text-[1.7rem] leading-tight font-bold tracking-[-0.01em] text-ink">{currentSection}</h1>
+                    {conAyuda && (
+                      <button type="button" onClick={() => abrirAyuda(pantallaAbierta ?? undefined)} title={`Ver la ayuda de «${currentSection}»`}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[12.5px] font-medium text-muted transition-colors hover:border-primary hover:text-primary">
+                        <CircleHelp size={14} aria-hidden="true" />
+                        Ayuda
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
               {children}
@@ -276,6 +301,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           )}
         </main>
       </div>
+      {sesion && <PanelAyuda />}
       <UiHost />
     </div>
   );

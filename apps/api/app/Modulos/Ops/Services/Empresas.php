@@ -3,6 +3,7 @@
 namespace App\Modulos\Ops\Services;
 
 use App\Modulos\Equ\Permisos as PermisosEqu;
+use App\Modulos\Rsp\Permisos as PermisosRsp;
 use App\Modulos\Plt\Services\Ruc;
 use App\Modulos\Seg\Services\Usuarios;
 use App\Support\RuleError;
@@ -398,10 +399,11 @@ final class Empresas
         foreach (array_chunk($filas, 500) as $lote) {
             $db->table('role_module_access')->insert($lote);
         }
-        // Permisos que los módulos agregaron después de la plantilla (por ahora, los propios de EQU).
-        foreach (PermisosEqu::NUEVOS as $codigo => [$descripcion, $paraRoles]) {
+        // Permisos que los módulos agregaron después de la plantilla (los propios de EQU y de Respaldos).
+        $nuevos = [...array_map(fn ($p) => [...$p, 'EQU'], PermisosEqu::NUEVOS), ...array_map(fn ($p) => [...$p, PermisosRsp::MODULO], PermisosRsp::NUEVOS)];
+        foreach ($nuevos as $codigo => [$descripcion, $paraRoles, $moduloPermiso]) {
             $pid = (string) Uuid::uuid4();
-            $db->table('permissions')->insert(['id' => $pid, 'tenant_id' => $tenant, 'code' => $codigo, 'module_code' => 'EQU', 'description' => $descripcion, 'created_at' => $ahora]);
+            $db->table('permissions')->insert(['id' => $pid, 'tenant_id' => $tenant, 'code' => $codigo, 'module_code' => $moduloPermiso, 'description' => $descripcion, 'created_at' => $ahora]);
             foreach ($paraRoles as $rol) {
                 if (isset($porCodigo[$rol])) {
                     $db->table('role_permissions')->insert(['tenant_id' => $tenant, 'role_id' => $porCodigo[$rol], 'permission_id' => $pid, 'created_at' => $ahora]);

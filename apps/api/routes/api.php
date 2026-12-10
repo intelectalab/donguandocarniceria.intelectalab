@@ -1,5 +1,7 @@
 <?php
 
+use App\Modulos\Rsp\Http\Controllers\ConsolaRespaldoController;
+use App\Modulos\Ayu\Http\Controllers\ConsolaManualController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\MeController;
@@ -212,7 +214,30 @@ Route::prefix('v1/consola')->group(function () {
         Route::post('/mora/{sub}/recordatorio', [CobroController::class, 'recordatorio'])->middleware('throttle:20,1')->whereUuid('sub');
         Route::post('/mora/{sub}/prorroga', [CobroController::class, 'prorroga'])->whereUuid('sub');
         Route::post('/mora/{sub}/cobrar', [CobroController::class, 'cobrarAhora'])->middleware('throttle:20,1')->whereUuid('sub');
+        // RSP-03 Respaldos de la plataforma y RSP-04 Mantenimiento (hacer y probar: ingeniería y administración; descargar: solo
+        // administración con el código de su app; lo valida el servicio)
+        Route::get('/respaldos', [ConsolaRespaldoController::class, 'tablero']);
+        Route::get('/respaldos/lista', [ConsolaRespaldoController::class, 'lista']);
+        Route::get('/respaldos/{id}', [ConsolaRespaldoController::class, 'ver'])->whereUuid('id');
+        Route::post('/respaldos', [ConsolaRespaldoController::class, 'pedir'])->middleware('throttle:6,60,consola-respaldo-pedir');
+        Route::post('/respaldos/{id}/probar', [ConsolaRespaldoController::class, 'probar'])->middleware('throttle:6,60,consola-respaldo-probar')->whereUuid('id');
+        Route::post('/respaldos/{id}/enlace', [ConsolaRespaldoController::class, 'enlace'])->middleware('throttle:10,10,consola-respaldo-enlace')->whereUuid('id');
+        Route::get('/mantenimiento', [ConsolaRespaldoController::class, 'mantenimiento']);
+        Route::get('/mantenimiento/fallidos', [ConsolaRespaldoController::class, 'fallidos']);
+        Route::get('/mantenimiento/fallidos/{uuid}', [ConsolaRespaldoController::class, 'fallido'])->whereUuid('uuid');
+        Route::post('/mantenimiento/cache', [ConsolaRespaldoController::class, 'limpiarCache'])->middleware('throttle:6,10,consola-mant-cache');
+        Route::post('/mantenimiento/reintentar', [ConsolaRespaldoController::class, 'reintentar'])->middleware('throttle:20,1,consola-mant-reintentar');
+        Route::post('/mantenimiento/fallidos/{uuid}/descartar', [ConsolaRespaldoController::class, 'descartar'])->middleware('throttle:30,1,consola-mant-descartar')->whereUuid('uuid');
+        // AYU-04 · Contenido del manual: lo ven todos los roles; editar pide help.manage (en el servicio).
+        Route::get('/ayuda', [ConsolaManualController::class, 'lista']);
+        Route::get('/ayuda/{clave}', [ConsolaManualController::class, 'ver'])->where('clave', '[A-Z0-9-]{3,10}');
+        Route::put('/ayuda/{clave}', [ConsolaManualController::class, 'guardar'])->middleware('throttle:60,1,consola-ayuda-guardar')->where('clave', '[A-Z0-9-]{3,10}');
+        Route::post('/ayuda/{clave}/quitar', [ConsolaManualController::class, 'quitar'])->middleware('throttle:30,1,consola-ayuda-quitar')->where('clave', '[A-Z0-9-]{3,10}');
     });
+    // RSP-03 · descarga de un respaldo de la plataforma con su enlace firmado (minutos): sin sesión; la firma lleva el
+    // respaldo, la parte y quién lo pidió (debe seguir siendo administración de plataforma).
+    Route::get('/respaldos/{id}/descargar/{parte}', [ConsolaRespaldoController::class, 'descargar'])->name('consola.respaldo')
+        ->middleware(['signed:relative', 'throttle:10,1,consola-respaldo-bajar'])->whereUuid('id')->where('parte', 'base|archivos');
 });
 
 Route::prefix('v1')->middleware('tenant')->group(function () {
