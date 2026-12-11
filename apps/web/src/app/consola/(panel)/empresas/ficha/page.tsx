@@ -137,7 +137,7 @@ function FichaEmpresa() {
       <PageHeader description={`${f.name}${f.ruc ? ` · RUC ${f.ruc}` : ""}. La consola ve su suscripción, su uso y los módulos encendidos; sus datos de negocio, solo con un acceso de soporte (el de solo lectura queda vigente al pedirlo y la empresa recibe el aviso; el resto lo aprueba ella).`}
         actions={<div className="flex flex-wrap gap-2">
           {s && s.status !== "CANCELLED" && yo.puede["tenant.status"] && <Button icon={Power} onClick={() => router.push(`/consola/empresas/estado?empresa=${id}`)}>Suspender o reactivar</Button>}
-          {(yo.puede["access.request_ro"] || yo.puede["access.request_rw"]) && <Button variant="primary" icon={KeyRound} onClick={() => setPedir(true)}>Solicitar acceso de soporte</Button>}
+          {(yo.puede["access.request_ro"] || yo.puede["access.request_rw"]) && <Button variant="primary" icon={KeyRound} onClick={() => setPedir(true)}>Entrar como supervisor</Button>}
         </div>} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
