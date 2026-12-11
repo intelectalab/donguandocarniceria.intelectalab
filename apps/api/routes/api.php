@@ -233,6 +233,9 @@ Route::prefix('v1/consola')->group(function () {
         Route::get('/ayuda/{clave}', [ConsolaManualController::class, 'ver'])->where('clave', '[A-Z0-9-]{3,10}');
         Route::put('/ayuda/{clave}', [ConsolaManualController::class, 'guardar'])->middleware('throttle:60,1,consola-ayuda-guardar')->where('clave', '[A-Z0-9-]{3,10}');
         Route::post('/ayuda/{clave}/quitar', [ConsolaManualController::class, 'quitar'])->middleware('throttle:30,1,consola-ayuda-quitar')->where('clave', '[A-Z0-9-]{3,10}');
+        // AYU · Ayudante de la consola (Alt+K): solo consulta datos de control; lo ven todos los roles, como sus pantallas.
+        Route::get('/asistente', [\App\Modulos\Ayu\Http\Controllers\ConsolaAsistenteController::class, 'inicio'])->middleware('throttle:30,1,consola-asistente-inicio');
+        Route::post('/asistente/preguntar', [\App\Modulos\Ayu\Http\Controllers\ConsolaAsistenteController::class, 'preguntar'])->middleware('throttle:30,1,consola-asistente-preguntar');
     });
     // RSP-03 · descarga de un respaldo de la plataforma con su enlace firmado (minutos): sin sesión; la firma lleva el
     // respaldo, la parte y quién lo pidió (debe seguir siendo administración de plataforma).

@@ -17,4 +17,8 @@ Route::prefix('asistente')->group(function () {
     Route::get('/', [AsistenteController::class, 'inicio'])->middleware('throttle:30,1,asistente-inicio');
     Route::post('/preguntar', [AsistenteController::class, 'preguntar'])->middleware('throttle:30,1,asistente-preguntar');
     Route::post('/preguntas/{pregunta}/opinion', [AsistenteController::class, 'opinion'])->middleware('throttle:30,1,asistente-opinion')->whereUuid('pregunta');
+    // Palabras propias de la empresa y lo que no se encontró: quien administra usuarios o roles (en el controlador).
+    Route::get('/ensenar', [AsistenteController::class, 'ensenar'])->middleware('throttle:30,1,asistente-ensenar');
+    Route::post('/sinonimos', [AsistenteController::class, 'guardarSinonimo'])->middleware('throttle:20,1,asistente-sinonimo-nuevo');
+    Route::delete('/sinonimos/{sinonimo}', [AsistenteController::class, 'quitarSinonimo'])->middleware('throttle:20,1,asistente-sinonimo-quitar')->whereUuid('sinonimo');
 });

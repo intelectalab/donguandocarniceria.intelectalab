@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowUpRight, BookOpen, Bot, ChevronRight, LifeBuoy, Lock, SendHorizontal, ThumbsDown, ThumbsUp, Trash2, X } from "lucide-react";
-import { ApiError, api } from "@/lib/api";
-import { pantallaDeRuta } from "./manual";
+import { ArrowUpRight, BookOpen, Bot, ChevronRight, GraduationCap, LifeBuoy, Lock, SendHorizontal, ThumbsDown, ThumbsUp, Trash2, X } from "lucide-react";
+import { ApiError, api, mensajeDe } from "@/lib/api";
+import { pantallaDeRuta, type ModuloConAyuda, type PantallaConAyuda } from "./manual";
 import { useAyuda } from "./componentes";
+import type { DudaAyuda } from "./tipos";
 import { buscarEnElManual, sugerenciasDelManual } from "./buscarEnManual";
 
 type Tono = "info" | "ok" | "alerta" | "peligro" | null;
@@ -32,18 +33,55 @@ const TONOS: Record<Exclude<Tono, null>, string> = {
   peligro: "border-bad/30 bg-bad-soft text-bad",
 };
 
-/** La conversación vive solo en esta pestaña del navegador (no se guarda en el servidor). */
-const GUARDADO = "gc-ayudante";
+type Llamar = <T>(ruta: string, opciones?: { method?: string; body?: unknown }) => Promise<T>;
+
+/** De dónde sale cada cosa: en el sistema, la API de la empresa y su manual; en la consola, los de la consola. */
+export type FuenteAyudante = {
+  /** Llama a la API del ayudante: «» (inicio), «/preguntar», «/ensenar»… */
+  llamar: Llamar;
+  modulos: ModuloConAyuda[];
+  generales: DudaAyuda[];
+  /** La pantalla abierta según la dirección, para «¿qué hago aquí?». */
+  pantallaDe: (ruta: string) => string | null;
+  /** Dónde está una pantalla en el manual, y el manual entero. */
+  enElManual: (p: PantallaConAyuda) => string;
+  manual: string;
+  /** Pedir ayuda a soporte, si la persona puede. */
+  soporte: string | null;
+  subtitulo: string;
+  bienvenida: string;
+  ejemplo: string;
+  /** Clave de la conversación en esta pestaña (no se guarda en el servidor). */
+  guardado: string;
+};
+
+/** Ayudante del sistema: datos con los permisos y el alcance de la persona; lo demás, el manual de lo que usa. */
+export function Ayudante() {
+  const { modulos, generales, soporte } = useAyuda();
+  const fuente = useMemo<FuenteAyudante>(() => ({
+    llamar: (ruta, opciones) => api(`/v1/asistente${ruta}`, opciones),
+    modulos, generales, pantallaDe: pantallaDeRuta,
+    enElManual: (p) => `/ayuda?pantalla=${p.code.toLowerCase()}`, manual: "/ayuda", soporte: soporte ? "/soporte" : null,
+    subtitulo: "Responde con los datos que puedes ver · Alt+K",
+    bienvenida: "Pregúntame por tus pedidos, un pedido por su número o cómo hacer algo en el sistema.",
+    ejemplo: "Por ejemplo: ¿cuántos pedidos tenemos hoy?",
+    guardado: "gc-ayudante",
+  }), [modulos, generales, soporte]);
+  return <PanelAyudante fuente={fuente} />;
+}
 
 /**
  * Ayudante (botón redondo abajo a la derecha, Alt+K): preguntas con palabras propias. Los «¿cómo hago…?» los
- * responde el manual de la persona (solo lo de su menú); las consultas con datos, la API con sus permisos y alcance.
+ * responde el manual de la persona (solo lo suyo); las consultas con datos, la API con sus permisos y alcance.
+ * Quien administra usuarios o roles le enseña palabras propias de la empresa y ve lo que no encontró.
  */
-export function Ayudante() {
+export function PanelAyudante({ fuente }: { fuente: FuenteAyudante }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { modulos, generales, soporte } = useAyuda();
+  const { modulos, generales, llamar, guardado: GUARDADO } = fuente;
   const [abierto, setAbierto] = useState(false);
+  const [vista, setVista] = useState<"chat" | "ensenar">("chat");
+  const [puedeEnsenar, setPuedeEnsenar] = useState(false);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [deDatos, setDeDatos] = useState<string[]>([]);
   const [texto, setTexto] = useState("");
@@ -64,10 +102,10 @@ export function Ayudante() {
         siguiente.current = Math.max(0, ...l.map((m) => m.id)) + 1;
       }
     } catch { /* sin conversación guardada */ }
-  }, []);
+  }, [GUARDADO]);
   useEffect(() => {
     try { sessionStorage.setItem(GUARDADO, JSON.stringify(mensajes.slice(-40))); } catch { /* almacenamiento lleno o bloqueado */ }
-  }, [mensajes]);
+  }, [mensajes, GUARDADO]);
 
   const alternar = useCallback(() => setAbierto((v) => !v), []);
   useEffect(() => {
@@ -88,23 +126,24 @@ export function Ayudante() {
     setTimeout(() => campo.current?.focus(), 50);
     if (cargado.current) return;
     cargado.current = true;
-    api<{ sugerencias: string[] }>("/v1/asistente").then((r) => setDeDatos(r.sugerencias ?? [])).catch(() => setDeDatos([]));
-  }, [abierto]);
+    llamar<{ sugerencias: string[]; puede_ensenar?: boolean }>("").then((r) => { setDeDatos(r.sugerencias ?? []); setPuedeEnsenar(Boolean(r.puede_ensenar)); })
+      .catch(() => setDeDatos([]));
+  }, [abierto, llamar]);
 
   useEffect(() => {
     if (abierto && lista.current) lista.current.scrollTop = lista.current.scrollHeight;
-  }, [mensajes, pensando, abierto]);
+  }, [mensajes, pensando, abierto, vista]);
 
   async function preguntar(pregunta: string) {
     const valor = pregunta.trim();
     if (!valor || pensando) return;
-    const pantalla = pantallaDeRuta(pathname);
+    const pantalla = fuente.pantallaDe(pathname);
     setTexto("");
     setMensajes((l) => [...l, { id: siguiente.current++, de: "persona", texto: valor }]);
     setPensando(true);
     try {
       const enManual = buscarEnElManual(modulos, generales, valor, pantalla).length;
-      const respuesta = await api<Respuesta>("/v1/asistente/preguntar", { method: "POST", body: { pregunta: valor, en_manual: enManual } });
+      const respuesta = await llamar<Respuesta>("/preguntar", { method: "POST", body: { pregunta: valor, en_manual: enManual } });
       setMensajes((l) => [...l, { id: siguiente.current++, de: "ayudante", pregunta: valor, pantalla, respuesta }]);
     } catch (err) {
       const texto = err instanceof ApiError && err.status === 429
@@ -120,7 +159,7 @@ export function Ayudante() {
     setMensajes((l) => l.map((x) => (x.id === m.id ? { ...x, util } : x)));
     if (!m.respuesta.id) return;
     try {
-      await api(`/v1/asistente/preguntas/${m.respuesta.id}/opinion`, { method: "POST", body: { util } });
+      await llamar(`/preguntas/${m.respuesta.id}/opinion`, { method: "POST", body: { util } });
     } catch { /* la marca es opcional */ }
   }
 
@@ -153,10 +192,17 @@ export function Ayudante() {
               <Bot size={17} aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-semibold">Ayudante</span>
-              <span className="block text-[11.5px] text-muted">Responde con los datos que puedes ver · Alt+K</span>
+              <span className="block text-[14px] font-semibold">{vista === "ensenar" ? "Enseñar al ayudante" : "Ayudante"}</span>
+              <span className="block text-[11.5px] text-muted">{vista === "ensenar" ? "Palabras propias de tu empresa" : fuente.subtitulo}</span>
             </span>
-            {mensajes.length > 0 && (
+            {puedeEnsenar && (
+              <button type="button" onClick={() => setVista(vista === "ensenar" ? "chat" : "ensenar")} aria-pressed={vista === "ensenar"}
+                title={vista === "ensenar" ? "Volver a las preguntas" : "Enseñar palabras y ver lo que no encontró"}
+                aria-label={vista === "ensenar" ? "Volver a las preguntas" : "Enseñar palabras y ver lo que no encontró"} className={icono}>
+                <GraduationCap size={17} />
+              </button>
+            )}
+            {vista === "chat" && mensajes.length > 0 && (
               <button type="button" onClick={() => setMensajes([])} title="Borrar la conversación" aria-label="Borrar la conversación" className={icono}>
                 <Trash2 size={16} />
               </button>
@@ -166,11 +212,14 @@ export function Ayudante() {
             </button>
           </header>
 
+          {vista === "ensenar" ? (
+            <Ensenar llamar={llamar} onProbar={(q) => { setVista("chat"); void preguntar(q); }} />
+          ) : (<>
           <div ref={lista} className="flex-1 space-y-3 overflow-y-auto p-3" aria-live="polite">
             {mensajes.length === 0 && (
               <div className="rounded-xl border border-dashed border-line bg-surface p-3">
                 <p className="font-semibold">Hola, ¿en qué te ayudo?</p>
-                <p className="mt-0.5 text-[12.5px] text-muted">Pregúntame por tus pedidos, un pedido por su número o cómo hacer algo en el sistema.</p>
+                <p className="mt-0.5 text-[12.5px] text-muted">{fuente.bienvenida}</p>
                 <Sugerencias lista={sugerencias} onElegir={preguntar} />
               </div>
             )}
@@ -186,7 +235,7 @@ export function Ayudante() {
                 return <p key={m.id} role="alert" className="rounded-xl border border-bad/30 bg-bad-soft px-3 py-2 text-[12.5px] text-bad">{m.texto}</p>;
               }
               return (
-                <RespuestaDelAyudante key={m.id} mensaje={m} modulos={modulos} generales={generales} soporte={soporte} sugerencias={sugerencias}
+                <RespuestaDelAyudante key={m.id} mensaje={m} fuente={fuente} sugerencias={sugerencias}
                   onIr={ir} onElegir={preguntar} onOpinar={(util) => opinar(m, util)} />
               );
             })}
@@ -206,7 +255,7 @@ export function Ayudante() {
             <label className="min-w-0 flex-1">
               <span className="sr-only">Escribe tu pregunta</span>
               <input ref={campo} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={200}
-                placeholder="Por ejemplo: ¿cuántos pedidos tenemos hoy?"
+                placeholder={fuente.ejemplo}
                 className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-primary" />
             </label>
             <button type="submit" disabled={!texto.trim() || pensando} aria-label="Enviar pregunta"
@@ -214,6 +263,7 @@ export function Ayudante() {
               <SendHorizontal size={17} />
             </button>
           </form>
+          </>)}
         </section>
       )}
     </>
@@ -234,17 +284,16 @@ function Sugerencias({ lista, onElegir }: { lista: string[]; onElegir: (pregunta
   );
 }
 
-function RespuestaDelAyudante({ mensaje, modulos, generales, soporte, sugerencias, onIr, onElegir, onOpinar }: {
+function RespuestaDelAyudante({ mensaje, fuente, sugerencias, onIr, onElegir, onOpinar }: {
   mensaje: Extract<Mensaje, { de: "ayudante" }>;
-  modulos: ReturnType<typeof useAyuda>["modulos"];
-  generales: ReturnType<typeof useAyuda>["generales"];
-  soporte: boolean;
+  fuente: FuenteAyudante;
   sugerencias: string[];
   onIr: (href: string) => void;
   onElegir: (pregunta: string) => void;
   onOpinar: (util: boolean) => void;
 }) {
   const { respuesta, pregunta, pantalla } = mensaje;
+  const { modulos, generales } = fuente;
   // Lo que no es una consulta de datos se busca en el manual de la persona.
   const hallados = useMemo(() => (respuesta.tipo === "manual" ? buscarEnElManual(modulos, generales, pregunta, pantalla) : []),
     [respuesta.tipo, modulos, generales, pregunta, pantalla]);
@@ -278,7 +327,7 @@ function RespuestaDelAyudante({ mensaje, modulos, generales, soporte, sugerencia
                 )}
                 <div className="mt-2 flex flex-wrap items-center gap-3">
                   <button type="button" onClick={() => onIr(h.pantalla.href)} className={enlace}>Ir a la pantalla <ArrowUpRight size={13} /></button>
-                  <button type="button" onClick={() => onIr(`/ayuda?pantalla=${h.pantalla.code.toLowerCase()}`)} className={enlace}>Ver en el manual <ArrowUpRight size={13} /></button>
+                  <button type="button" onClick={() => onIr(fuente.enElManual(h.pantalla))} className={enlace}>Ver en el manual <ArrowUpRight size={13} /></button>
                 </div>
               </div>
             ) : (
@@ -295,8 +344,8 @@ function RespuestaDelAyudante({ mensaje, modulos, generales, soporte, sugerencia
           <p className="text-[13px]">No encontré eso en el manual de lo que usas. Prueba con otras palabras o con una de estas:</p>
           <Sugerencias lista={sugerencias} onElegir={onElegir} />
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => onIr("/ayuda")} className={enlace}>Buscar en el manual <ArrowUpRight size={13} /></button>
-            {soporte && <button type="button" onClick={() => onIr("/soporte")} className={enlace}><LifeBuoy size={13} aria-hidden="true" /> Pedir ayuda a soporte</button>}
+            <button type="button" onClick={() => onIr(fuente.manual)} className={enlace}>Buscar en el manual <ArrowUpRight size={13} /></button>
+            {fuente.soporte && <button type="button" onClick={() => onIr(fuente.soporte as string)} className={enlace}><LifeBuoy size={13} aria-hidden="true" /> Pedir ayuda a soporte</button>}
           </div>
         </div>
       ))}
@@ -355,6 +404,111 @@ function TarjetaDeRespuesta({ tarjeta, bloqueada, onIr }: { tarjeta: Tarjeta; bl
         <button type="button" onClick={() => onIr(tarjeta.enlace as string)} className="mt-2 inline-flex cursor-pointer items-center gap-1 text-[12px] font-medium text-primary hover:underline">
           {tarjeta.enlace_texto ?? "Ver en el módulo"} <ArrowUpRight size={13} />
         </button>
+      )}
+    </div>
+  );
+}
+
+type Sinonimo = { id: string; term: string; meaning: string; por: string | null };
+type DatosEnsenar = {
+  sinonimos: Sinonimo[];
+  no_encontradas: { question: string; veces: number }[];
+  resumen: { total: number; respondidas: number; no_encontradas: number; utiles: number; no_utiles: number };
+};
+
+/** Palabras propias de la empresa y lo que el ayudante no encontró en 30 días (sin números). */
+function Ensenar({ llamar, onProbar }: { llamar: Llamar; onProbar: (pregunta: string) => void }) {
+  const [datos, setDatos] = useState<DatosEnsenar | null>(null);
+  const [fallo, setFallo] = useState(false);
+  const [termino, setTermino] = useState("");
+  const [significa, setSignifica] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+
+  const cargar = useCallback(() => {
+    llamar<DatosEnsenar>("/ensenar").then((d) => { setDatos(d); setFallo(false); }).catch(() => setFallo(true));
+  }, [llamar]);
+  useEffect(() => { cargar(); }, [cargar]);
+
+  async function agregar(e: FormEvent) {
+    e.preventDefault();
+    setGuardando(true);
+    setError(null);
+    try {
+      await llamar("/sinonimos", { method: "POST", body: { termino, significa } });
+      setTermino("");
+      setSignifica("");
+      cargar();
+    } catch (err) {
+      setError(mensajeDe(err, "No se pudo guardar."));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  async function quitar(s: Sinonimo) {
+    setError(null);
+    try {
+      await llamar(`/sinonimos/${s.id}`, { method: "DELETE" });
+      cargar();
+    } catch (err) {
+      setError(mensajeDe(err, "No se pudo quitar."));
+    }
+  }
+
+  const campo = "w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-primary";
+  const r = datos?.resumen;
+
+  return (
+    <div className="flex-1 space-y-3 overflow-y-auto p-3">
+      <div className="rounded-xl border border-line bg-surface p-3">
+        <p className="text-[13px] font-semibold">Palabras propias</p>
+        <p className="mt-0.5 text-[12px] text-muted">Si en tu empresa al pedido le dicen «guía», escribe «guía» = «pedido». Vale para todos los usuarios de tu empresa y queda en la auditoría.</p>
+        <form onSubmit={agregar} className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
+          <label><span className="sr-only">Palabra</span><input className={campo} value={termino} onChange={(e) => setTermino(e.target.value)} placeholder="guía" maxLength={60} required /></label>
+          <span className="text-[12px] text-muted">=</span>
+          <label><span className="sr-only">Significa</span><input className={campo} value={significa} onChange={(e) => setSignifica(e.target.value)} placeholder="pedido" maxLength={80} required /></label>
+          <button type="submit" disabled={guardando || termino.trim().length < 2 || significa.trim().length < 2}
+            className="col-span-3 mt-1 cursor-pointer rounded-lg bg-primary px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">
+            {guardando ? "Guardando…" : "Enseñar"}
+          </button>
+        </form>
+        {error && <p className="mt-1.5 text-[12px] text-bad" role="alert">{error}</p>}
+        {fallo && <p className="mt-1.5 text-[12px] text-bad" role="alert">No se pudo cargar.</p>}
+        {datos && datos.sinonimos.length > 0 && (
+          <ul className="mt-2.5 space-y-1">
+            {datos.sinonimos.map((s) => (
+              <li key={s.id} className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-[12.5px]">
+                <span className="min-w-0 flex-1 truncate" title={s.por ? `Lo enseñó ${s.por}` : undefined}><strong>{s.term}</strong> <span className="text-muted">=</span> {s.meaning}</span>
+                <button type="button" onClick={() => quitar(s)} aria-label={`Quitar ${s.term}`} title="Quitar"
+                  className="grid size-6 cursor-pointer place-items-center rounded-md text-muted hover:text-bad"><Trash2 size={13} /></button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {datos && r && (
+        <div className="rounded-xl border border-line bg-surface p-3">
+          <p className="text-[13px] font-semibold">Lo que no encontró (30 días)</p>
+          <p className="mt-0.5 text-[12px] text-muted">
+            {r.total
+              ? `${r.respondidas} de ${r.total} preguntas respondidas · ${r.utiles} útiles · ${r.no_utiles} no útiles. Los números se ocultan con «#».`
+              : "Todavía no hay preguntas."}
+          </p>
+          {datos.no_encontradas.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {datos.no_encontradas.map((q) => (
+                <li key={q.question} className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-[12.5px]">
+                  <span className="min-w-0 flex-1">{q.question}</span>
+                  {q.veces > 1 && <span className="shrink-0 text-[11px] text-muted">{q.veces} veces</span>}
+                  <button type="button" onClick={() => onProbar(q.question.replace(/#/g, ""))} title="Volver a preguntar" aria-label="Volver a preguntar"
+                    className="grid size-6 cursor-pointer place-items-center rounded-md text-muted hover:text-primary"><SendHorizontal size={13} /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </div>
   );

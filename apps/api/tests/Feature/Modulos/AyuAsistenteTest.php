@@ -279,6 +279,79 @@ class AyuAsistenteTest extends TestCase
         $r->assertJson(['tipo' => 'sin_permiso', 'bloqueo' => 'plan']);
         $this->assertSame([], $r->json('tarjeta.filas'));
     }
+
+    public function test_palabras_propias_solo_las_ensena_quien_administra_y_valen_para_su_empresa(): void
+    {
+        $gerente = $this->ingresar(self::DG, self::GERENTE);
+        $vendedora = $this->ingresar(self::DG, self::VENDEDORA);
+
+        // La vendedora no administra usuarios ni roles: no enseña ni ve lo no encontrado.
+        $this->desde(self::DG, $vendedora)->getJson('/api/v1/asistente')->assertOk()->assertJson(['puede_ensenar' => false]);
+        $this->desde(self::DG, $vendedora)->getJson('/api/v1/asistente/ensenar')->assertForbidden();
+        $this->desde(self::DG, $vendedora)->postJson('/api/v1/asistente/sinonimos', ['termino' => 'chamba', 'significa' => 'pedidos de hoy'])->assertForbidden();
+
+        $this->desde(self::DG, $gerente)->getJson('/api/v1/asistente')->assertOk()->assertJson(['puede_ensenar' => true]);
+        $id = $this->desde(self::DG, $gerente)->postJson('/api/v1/asistente/sinonimos', ['termino' => '  Chamba ', 'significa' => 'pedidos de hoy'])
+            ->assertCreated()->assertJson(['term' => 'Chamba'])->json('id');
+        // Repetida (aunque cambien las mayúsculas), igual a su significado o sin letras: no.
+        $this->desde(self::DG, $gerente)->postJson('/api/v1/asistente/sinonimos', ['termino' => 'CHAMBA', 'significa' => 'otra cosa'])->assertStatus(422);
+        $this->desde(self::DG, $gerente)->postJson('/api/v1/asistente/sinonimos', ['termino' => 'Pedido', 'significa' => 'pedido'])->assertStatus(422);
+        $this->desde(self::DG, $gerente)->postJson('/api/v1/asistente/sinonimos', ['termino' => '%%', 'significa' => 'pedidos'])->assertStatus(422);
+
+        // La palabra vale para toda la empresa: la vendedora la usa.
+        $this->desde(self::DG, $vendedora)->postJson('/api/v1/asistente/preguntar', ['pregunta' => '¿cuánta chamba tenemos?'])->assertOk()
+            ->assertJson(['tipo' => 'respuesta', 'consulta' => 'pedidos_hoy']);
+
+        // Lo no encontrado sale sin números y agrupado.
+        $this->desde(self::DG, $vendedora)->postJson('/api/v1/asistente/preguntar', ['pregunta' => 'xyz raro 123', 'en_manual' => 0])->assertOk();
+        $this->desde(self::DG, $vendedora)->postJson('/api/v1/asistente/preguntar', ['pregunta' => 'xyz raro 456', 'en_manual' => 0])->assertOk();
+        $e = $this->desde(self::DG, $gerente)->getJson('/api/v1/asistente/ensenar')->assertOk();
+        $this->assertContains(['question' => 'xyz raro ###', 'veces' => 2], collect($e->json('no_encontradas'))->map(fn ($q) => ['question' => $q['question'], 'veces' => $q['veces']])->all());
+        $this->assertSame(['Chamba'], array_column($e->json('sinonimos'), 'term'));
+
+        // Otra empresa no la ve (RLS).
+        $owner = DB::connection('pgsql_owner');
+        $dg = $owner->table('tenants')->where('short', 'Don Guando')->value('id');
+        TenantContext::set(TenantContext::find($owner->table('tenants')->where('id', '<>', $dg)->value('id')));
+        $this->assertSame(0, DB::table('assistant_aliases')->count());
+        TenantContext::set(null);
+
+        // Se quita; una que no existe da 404.
+        $this->desde(self::DG, $gerente)->deleteJson("/api/v1/asistente/sinonimos/{$id}")->assertOk();
+        $this->desde(self::DG, $gerente)->deleteJson("/api/v1/asistente/sinonimos/{$id}")->assertNotFound();
+        $this->desde(self::DG, $vendedora)->postJson('/api/v1/asistente/preguntar', ['pregunta' => '¿cuánta chamba tenemos?'])->assertOk()->assertJson(['tipo' => 'manual']);
+    }
+
+    public function test_ayudante_de_la_consola_responde_datos_de_control_solo_con_su_sesion(): void
+    {
+        $email = 'ana.rios@intelectalab.com';
+        $clave = 'Consola#Segura2026';
+        $codigo = \App\Modulos\Ops\Services\UsuariosPlataforma::primeraCuenta($email, 'Ana Ríos Paredes');
+        $consola = fn (?string $t = null) => $this->desde('localhost', null)->withHeaders($t ? ['Authorization' => "Bearer {$t}"] : []);
+        $prep = $consola()->postJson('/api/v1/consola/activar/preparar', ['email' => $email, 'codigo' => $codigo, 'password' => $clave, 'password_confirmation' => $clave])->assertOk();
+        $secreto = $prep->json('secreto');
+        $consola()->postJson('/api/v1/consola/activar', ['email' => $email, 'codigo' => $codigo, 'password' => $clave, 'password_confirmation' => $clave,
+            'totp' => \App\Support\Totp::codigo($secreto, \App\Support\Totp::pasoActual())])->assertOk();
+        $this->travel(31)->seconds();
+        $token = $consola()->postJson('/api/v1/consola/ingreso', ['email' => $email, 'password' => $clave,
+            'codigo' => \App\Support\Totp::codigo($secreto, \App\Support\Totp::pasoActual())])->assertOk()->json('token');
+
+        $this->assertCount(4, $consola($token)->getJson('/api/v1/consola/asistente')->assertOk()->json('sugerencias'));
+        // Cada ejemplo llega a su consulta y responde sin error.
+        foreach (\App\Modulos\Ayu\Services\Asistente\ConsultasConsola::todas() as $c) {
+            $r = $consola($token)->postJson('/api/v1/consola/asistente/preguntar', ['pregunta' => $c->ejemplos[0]])->assertOk();
+            $this->assertSame('respuesta', $r->json('tipo'), $c->ejemplos[0]);
+            $this->assertSame($c->clave, $r->json('consulta'), $c->ejemplos[0]);
+            $this->assertNull($r->json('id'), 'la consola no guarda preguntas');
+        }
+        // Una empresa sin suscripción (el piloto) también se encuentra.
+        $consola($token)->postJson('/api/v1/consola/asistente/preguntar', ['pregunta' => '¿Cómo está la empresa Don Guando?'])->assertOk()
+            ->assertJsonPath('tarjeta.filas.0.texto', 'Don Guando');
+
+        // Sin sesión de consola, o con la de una empresa, no entra.
+        $consola()->getJson('/api/v1/consola/asistente')->assertUnauthorized();
+        $this->desde(self::DG, $this->ingresar(self::DG, self::GERENTE))->postJson('/api/v1/consola/asistente/preguntar', ['pregunta' => 'mora'])->assertUnauthorized();
+    }
 }
 
 final class MotorDePrueba implements Motor

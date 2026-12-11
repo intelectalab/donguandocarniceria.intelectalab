@@ -303,6 +303,10 @@ export const AYUDA_CONSOLA: Record<string, AyudaPantalla> = {
 
 export const PREGUNTAS_CONSOLA: DudaAyuda[] = [
   {
+    pregunta: "¿Qué es el ayudante del botón redondo de abajo?",
+    respuesta: "Un ayudante al que le preguntas con tus palabras por tickets abiertos, pruebas por vencer, empresas en mora o en riesgo, facturas por cobrar, accesos de soporte, incidentes o los datos de una empresa, y también cómo hacer algo en la consola. Se abre con Alt + K. Solo consulta datos de control, como el resto de la consola, y no guarda tus preguntas.",
+  },
+  {
     pregunta: "¿Quién puede hacer qué en la consola?",
     respuesta:
       "Depende del rol. Administración de plataforma puede todo y es la única que crea usuarios de la consola, cambia parámetros, da de alta empresas, rechaza registros, importa catálogos, escribe el blog y descarga respaldos. Cobranza cambia estados de suscripción, planes, pruebas, descuentos, factura, cobra, maneja la mora y congela métricas. Soporte nivel 1 responde tickets y pide accesos de solo lectura; soporte nivel 2 además pide lectura y escritura y edita el manual. Ingeniería registra la salud, maneja incidentes, anuncios, respaldos y mantenimiento. Solo consulta ve todo sin cambiar nada.",

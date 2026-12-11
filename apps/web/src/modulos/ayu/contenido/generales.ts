@@ -8,7 +8,7 @@ export const PREGUNTAS_GENERALES: DudaAyuda[] = [
   },
   {
     pregunta: "¿Qué es el ayudante del botón redondo de abajo?",
-    respuesta: "Es un ayudante al que le preguntas con tus palabras, por ejemplo «¿cuántos pedidos tenemos hoy?», «¿cómo va el pedido P-000123?» o «¿cómo anulo un pedido?». Responde con los datos que tu usuario puede ver (los mismos de tus pantallas) y con el manual de lo que usas, y te lleva a la pantalla. Si algo no está en tu rol, te lo dice sin mostrar cifras. Se abre también con las teclas Alt + K y se cierra con Esc. La conversación se borra al cerrar la pestaña. Solo se guarda si encontró respuesta y, cuando no encontró nada, el texto de la pregunta sin números, por 90 días, para mejorar el manual.",
+    respuesta: "Es un ayudante al que le preguntas con tus palabras, por ejemplo «¿cuántos pedidos tenemos hoy?», «¿cómo va el pedido P-000123?» o «¿cómo anulo un pedido?». Responde con los datos que tu usuario puede ver (los mismos de tus pantallas) y con el manual de lo que usas, y te lleva a la pantalla. Si algo no está en tu rol, te lo dice sin mostrar cifras. Quien administra los usuarios de tu empresa puede enseñarle palabras propias (por ejemplo, si al pedido le dicen «guía») con el birrete del panel. Se abre también con las teclas Alt + K y se cierra con Esc. La conversación se borra al cerrar la pestaña. Solo se guarda si encontró respuesta y, cuando no encontró nada, el texto de la pregunta sin números, por 90 días, para mejorar el manual.",
   },
   {
     pregunta: "¿Cómo encuentro rápido una pantalla, un cliente o un pedido?",
