@@ -748,8 +748,12 @@ class OpsTest extends TestCase
     {
         [$admin] = $this->admin();
         [, $soporte] = $this->cuenta($admin, 'luis.soporte@intelectalab.com', 'SUPPORT_L1');
-        $a = $this->pedirAcceso($soporte, ['can_export' => false, 'hours' => 6])->assertCreated()->json();
+        // Supervisor: no pide horas (las que mande no cuentan) y dura 30 minutos.
+        $a = $this->pedirAcceso($soporte, ['can_export' => false, 'hours' => null])->assertCreated()->json();
         $this->assertSame(['ACTIVE', 'Aprobación automática (solo lectura)'], [$a['status'], DB::table('support_accesses')->where('id', $a['id'])->value('decided_by_name')]);
+        $this->assertNull($a['hours']);
+        $this->assertEqualsWithDelta(now()->addMinutes(30)->timestamp, strtotime($a['expires_at']), 5);
+        $this->assertSame(30, $this->consola($soporte)->getJson('/api/v1/consola/accesos/opciones')->assertOk()->json('minutos_supervisor'));
 
         // Entra en el momento, como usuario técnico de solo lectura: mira, pero no cambia.
         $token = $this->consola($soporte)->postJson("/api/v1/consola/accesos/{$a['id']}/entrar")->assertOk()->json('token');
@@ -759,7 +763,7 @@ class OpsTest extends TestCase
         // La empresa recibe el aviso aunque no haya aprobado nada, y lo puede revocar.
         $tenant = $this->dg();
         TenantContext::set(TenantContext::find($tenant));
-        $this->assertTrue(DB::table('notifications')->where('title', 'GestionCarnica tiene acceso de solo lectura')->exists());
+        $this->assertStringContainsString('por 30 minutos', (string) DB::table('notifications')->where('title', 'GestionCarnica tiene acceso de solo lectura')->value('body'));
         TenantContext::set(null);
         $gerente = $this->ingresar(self::DG, 'rquispe@donguando.pe');
         $this->desde(self::DG, $gerente)->postJson("/api/v1/soporte/accesos/{$a['id']}/revocar", ['reason' => 'No lo pedimos'])->assertOk()->assertJsonPath('status', 'REVOKED');
@@ -768,6 +772,7 @@ class OpsTest extends TestCase
         // Lectura y escritura sigue esperando a la empresa.
         $rw = $this->pedirAcceso($admin, ['level' => 'RW', 'can_export' => false])->assertCreated()->json();
         $this->assertSame('PENDING', $rw['status']);
+        $this->pedirAcceso($admin, ['level' => 'RW', 'can_export' => false, 'hours' => null])->assertStatus(422)->assertJsonPath('code', 'RN-OPS-02');
     }
 
     public function test_acceso_de_soporte_se_pide_se_aprueba_y_se_revoca(): void

@@ -49,10 +49,17 @@ final class Accesos
         if (! $tenant || $tenant->status !== 'ACTIVE') {
             RuleError::fail('RN-OPS-03', 'La empresa no está activa: no se le puede pedir acceso.');
         }
+        // El de supervisor (solo lectura sin exportar) dura siempre los minutos de la plataforma; el resto, las horas pedidas.
+        $supervisor = self::seApruebaSolo($d['level'], (bool) ($d['can_export'] ?? false));
         $max = self::maximo();
-        if ($d['hours'] > $max) {
+        if (! $supervisor && empty($d['hours'])) {
+            RuleError::fail('RN-OPS-02', 'Indica cuántas horas necesitas el acceso.');
+        }
+        if (! $supervisor && $d['hours'] > $max) {
             RuleError::fail('RN-OPS-02', "Un acceso dura como máximo {$max} horas.");
         }
+        $minutos = self::minutosSupervisor();
+        $duracion = $supervisor ? "{$minutos} min" : "{$d['hours']} h";
         if (! empty($d['ticket_id']) && ! DB::table('support_tickets')->where('id', $d['ticket_id'])->where('tenant_id', $tenant->id)->exists()) {
             RuleError::fail('RN-OPS-03', 'El ticket no es de esa empresa.');
         }
@@ -68,13 +75,13 @@ final class Accesos
         $id = DB::table('support_accesses')->insertGetId([
             'tenant_id' => $tenant->id, 'ticket_id' => $d['ticket_id'] ?? null, 'platform_user_id' => $quien['id'], 'platform_user_name' => $quien['full_name'],
             'reason' => trim($d['reason']), 'level' => $d['level'], 'modules' => json_encode($modulos), 'can_export' => (bool) ($d['can_export'] ?? false),
-            'suggested_hours' => $d['hours'], 'created_at' => now(), 'updated_at' => now(),
+            'suggested_hours' => $supervisor ? (int) ceil($minutos / 60) : $d['hours'], 'created_at' => now(), 'updated_at' => now(),
         ], 'id');
         self::evento($id, $tenant->id, 'REQUESTED', $quien['full_name'], detalle: mb_substr(trim($d['reason']), 0, 300));
         Consola::bitacora('ACCESS_REQUESTED', $quien, ['tenant' => $tenant->id, 'entity' => 'support_accesses', 'entity_id' => $id,
-            'reason' => trim($d['reason']), 'detail' => ['nivel' => $d['level'], 'horas' => $d['hours'], 'exportar' => (bool) ($d['can_export'] ?? false), 'modulos' => $modulos]]);
-        if (self::seApruebaSolo($d['level'], (bool) ($d['can_export'] ?? false))) {
-            self::aprobarSolo($id, (int) $d['hours'], $quien);
+            'reason' => trim($d['reason']), 'detail' => ['nivel' => $d['level'], 'duracion' => $duracion, 'exportar' => (bool) ($d['can_export'] ?? false), 'modulos' => $modulos]]);
+        if ($supervisor) {
+            self::aprobarSolo($id, $minutos, $quien);
         } else {
             self::avisar($tenant->id, 'GestionCarnica pide acceso de soporte', "{$quien['full_name']} pide acceso de ".mb_strtolower(self::NIVELES[$d['level']])." por {$d['hours']} h: ".trim($d['reason']), solicitud: true);
         }
@@ -86,23 +93,25 @@ final class Accesos
      * Decisión de gerencia (10/12/2026): el acceso de solo lectura y sin exportación no espera a la empresa, queda vigente
      * al pedirse. Sigue siendo personal, con tiempo máximo, sin cambios ni exportación, con cada consulta registrada; la
      * empresa recibe el aviso siempre y puede revocarlo. Lectura y escritura, o con exportación, sigue pidiendo aprobación.
+     * Desde el 11/12/2026 dura ops_support_supervisor_minutes (30), como el modo supervisor de erp-saas; se vuelve a entrar
+     * pidiendo otro.
      */
     public static function seApruebaSolo(string $nivel, bool $exportar): bool
     {
         return $nivel === 'RO' && ! $exportar;
     }
 
-    private static function aprobarSolo(string $id, int $horas, array $quien): void
+    private static function aprobarSolo(string $id, int $minutos, array $quien): void
     {
         $a = self::fila($id);
         $tecnico = self::usuarioTecnico($a);
         DB::table('support_accesses')->where('id', $id)->update([
-            'status' => 'ACTIVE', 'hours' => $horas, 'expires_at' => now()->addHours($horas), 'decided_by' => null,
+            'status' => 'ACTIVE', 'hours' => null, 'expires_at' => now()->addMinutes($minutos), 'decided_by' => null,
             'decided_by_name' => 'Aprobación automática (solo lectura)', 'decided_at' => now(), 'tech_user_id' => $tecnico, 'updated_at' => now(),
         ]);
-        self::evento($id, $a->tenant_id, 'APPROVED', 'Aprobación automática (solo lectura)', detalle: "Por {$horas} h, sin esperar a la empresa");
+        self::evento($id, $a->tenant_id, 'APPROVED', 'Aprobación automática (solo lectura)', detalle: "Por {$minutos} min, sin esperar a la empresa");
         // Se avisa siempre (aunque la empresa haya apagado los avisos del soporte): es la forma de enterarse y revocarlo.
-        self::avisar($a->tenant_id, 'GestionCarnica tiene acceso de solo lectura', "{$quien['full_name']} tiene acceso de solo lectura por {$horas} h, sin cambios ni exportación: "
+        self::avisar($a->tenant_id, 'GestionCarnica tiene acceso de solo lectura', "{$quien['full_name']} tiene acceso de solo lectura por {$minutos} minutos, sin cambios ni exportación: "
             .trim((string) $a->reason).'. Puedes revocarlo en Soporte › Accesos.', solicitud: true);
     }
 
@@ -189,6 +198,7 @@ final class Accesos
             'modulos' => $tenant ? self::modulosDe($tenant) : [],
             'tickets' => $tenant ? DB::table('support_tickets')->where('tenant_id', $tenant)->whereNotIn('status', ['CLOSED'])->orderByDesc('opened_at')->limit(50)->get(['id', 'number', 'subject']) : [],
             'max_horas' => self::maximo(),
+            'minutos_supervisor' => self::minutosSupervisor(),
             'niveles' => self::NIVELES,
         ];
     }
@@ -509,6 +519,11 @@ final class Accesos
     private static function maximo(): int
     {
         return (int) Consola::param('ops_support_max_hours', 72);
+    }
+
+    private static function minutosSupervisor(): int
+    {
+        return min(max((int) Consola::param('ops_support_supervisor_minutes', 30), 5), 240);
     }
 
     private static function porDefecto(): int

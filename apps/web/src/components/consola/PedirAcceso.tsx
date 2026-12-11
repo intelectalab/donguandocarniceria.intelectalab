@@ -9,11 +9,12 @@ import { apiConsola } from "@/lib/consola";
 import { setToken } from "@/lib/auth";
 import { MODULOS } from "@/lib/modulos";
 
-type Opciones = { empresas: { id: string; short: string }[]; modulos: string[]; tickets: { id: string; number: string; subject: string }[]; max_horas: number };
+type Opciones = { empresas: { id: string; short: string }[]; modulos: string[]; tickets: { id: string; number: string; subject: string }[]; max_horas: number; minutos_supervisor?: number };
 
 /**
- * OPS-05 Solicitar acceso de soporte: empresa, ticket, motivo, nivel, módulos, exportación y horas sugeridas. Queda
- * pendiente hasta que la empresa lo apruebe. Nivel 1 de soporte pide solo lectura; lectura y escritura, nivel 2,
+ * OPS-05 Entrar como supervisor o pedir acceso de soporte: empresa, ticket, motivo, nivel, módulos, exportación y horas.
+ * Solo lectura sin exportar (supervisor) queda vigente al pedirlo y dura 30 minutos (parámetro de la plataforma); lo
+ * demás queda pendiente hasta que la empresa lo apruebe. Nivel 1 de soporte pide solo lectura; lectura y escritura, nivel 2,
  * ingeniería y administración.
  */
 export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: string; ticket?: string; onClose: () => void; onPedido: () => void }) {
@@ -28,6 +29,8 @@ export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: 
   }, [f.tenant_id]);
 
   const rw = Boolean(yo.puede["access.request_rw"]);
+  const supervisor = f.level === "RO" && !f.can_export;
+  const minutos = op?.minutos_supervisor ?? 30;
   const nombre = (c: string) => MODULOS.find((m) => m.code === c)?.name ?? c;
   const marcar = (c: string) => setF({ ...f, modules: f.modules.includes(c) ? f.modules.filter((m) => m !== c) : [...f.modules, c] });
 
@@ -35,8 +38,10 @@ export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: 
     e.preventDefault();
     setGuardando(true);
     try {
-      const r = await apiConsola<{ status?: string }>("/accesos", { method: "POST", body: { ...f, ticket_id: f.ticket_id || null, hours: Number(f.hours) } });
-      toast.ok(r?.status === "ACTIVE" ? "Acceso de solo lectura vigente: ya puedes entrar" : "Acceso pedido: queda por aprobar en la empresa");
+      const r = await apiConsola<{ id: string; status?: string }>("/accesos", { method: "POST", body: { ...f, ticket_id: f.ticket_id || null, hours: supervisor ? null : Number(f.hours) } });
+      // Supervisor: queda vigente al pedirlo, así que se entra de una vez (en otra pestaña).
+      if (r?.status === "ACTIVE") await entrarConAcceso(r.id);
+      toast.ok(r?.status === "ACTIVE" ? `Entraste como supervisor por ${minutos} minutos (se abrió en otra pestaña)` : "Acceso pedido: queda por aprobar en la empresa");
       onPedido();
     } catch (err) {
       setErrores(erroresDe(err));
@@ -47,9 +52,11 @@ export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: 
   }
 
   return (
-    <Modal open onClose={onClose} dismissable={!guardando} title="Pedir acceso de soporte"
-      description="La empresa lo aprueba o lo rechaza. Es personal: entra solo quien lo pide, por el tiempo que la empresa apruebe."
-      footer={<><Button onClick={onClose} disabled={guardando}>Cancelar</Button><Button variant="primary" type="submit" form="f-acceso" icon={KeyRound} loading={guardando}>Pedir acceso</Button></>}>
+    <Modal open onClose={onClose} dismissable={!guardando} title={supervisor ? "Entrar como supervisor" : "Pedir acceso de soporte"}
+      description={supervisor
+        ? `Solo lectura y sin exportar, por ${minutos} minutos, sin esperar a la empresa. Es personal y la empresa recibe el aviso.`
+        : "La empresa lo aprueba o lo rechaza. Es personal: entra solo quien lo pide, por el tiempo que la empresa apruebe."}
+      footer={<><Button onClick={onClose} disabled={guardando}>Cancelar</Button><Button variant="primary" type="submit" form="f-acceso" icon={KeyRound} loading={guardando}>{supervisor ? "Entrar" : "Pedir acceso"}</Button></>}>
       <form id="f-acceso" onSubmit={enviar} className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Empresa" required error={errores.tenant_id}>
@@ -70,9 +77,13 @@ export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: 
               { value: "RO", label: "Solo lectura" }, { value: "RW", label: "Lectura y escritura", disabled: !rw },
             ]} />
           </Field>
-          <Field label="Horas sugeridas" required error={errores.hours} hint={op ? `Máximo ${op.max_horas} h` : undefined}>
-            <Input type="number" min={1} max={op?.max_horas ?? 72} value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} />
-          </Field>
+          {supervisor ? (
+            <Field label="Duración"><p className="py-2 text-[13.5px]">{minutos} minutos <span className="text-muted">· para más, se vuelve a entrar</span></p></Field>
+          ) : (
+            <Field label="Horas sugeridas" required error={errores.hours} hint={op ? `Máximo ${op.max_horas} h` : undefined}>
+              <Input type="number" min={1} max={op?.max_horas ?? 72} value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} />
+            </Field>
+          )}
         </div>
         <Checkbox checked={f.can_export} onChange={(v) => setF({ ...f, can_export: v })} label="Necesito exportar (descargar archivos)" />
         <Field label="Módulos" error={errores.modules} hint="Sin marcar ninguno: todos los módulos de la empresa.">
@@ -82,8 +93,8 @@ export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: 
             </div>
           )}
         </Field>
-        <Alert tone="info">{f.level === "RO" && !f.can_export
-          ? "Solo lectura sin exportar: queda vigente al pedirlo, sin esperar a la empresa. La empresa recibe el aviso y puede revocarlo."
+        <Alert tone="info">{supervisor
+          ? `Solo lectura sin exportar: queda vigente al pedirlo por ${minutos} minutos, sin esperar a la empresa. La empresa recibe el aviso y puede sacarte en cualquier momento.`
           : "Lectura y escritura, o con exportación: queda por aprobar en la empresa."}</Alert>
         {!rw && <Alert tone="info">Tu rol pide accesos de solo lectura.</Alert>}
       </form>
