@@ -166,6 +166,119 @@ class AyuAsistenteTest extends TestCase
         $this->desde(self::DG, $token)->postJson('/api/v1/cli/clientes', ['name' => 'Prueba'])->assertStatus(402);
         $this->desde(self::DG, $token)->postJson('/api/v1/asistente/preguntar', ['pregunta' => '¿Dónde veo mis ventas?', 'en_manual' => 1])->assertOk();
     }
+
+    /** Las consultas de la empresa con la sesión de alguien (el contexto se limpia al terminar). */
+    private function conSesion(string $email, callable $f): mixed
+    {
+        $dg = DB::connection('pgsql_owner')->table('tenants')->where('short', 'Don Guando')->value('id');
+        TenantContext::set(TenantContext::find($dg));
+        try {
+            return $f(\App\Models\User::where('email', $email)->first());
+        } finally {
+            TenantContext::set(null);
+        }
+    }
+
+    public function test_preguntas_reales_llegan_a_la_consulta_correcta(): void
+    {
+        $preguntas = [
+            '¿Cuántos pedidos tenemos hoy?' => 'pedidos_hoy',
+            'pedidos de hoy' => 'pedidos_hoy',
+            '¿Qué pedidos faltan confirmar?' => 'pedidos_borradores',
+            'borradores' => 'pedidos_borradores',
+            '¿Qué pedidos tienen algo pendiente?' => 'pedidos_alertas',
+            '¿Cómo va el pedido P-000123?' => 'pedido',
+            'estado del p-45' => 'pedido',
+            '¿Cuánto tenemos vencido por cobrar?' => 'por_cobrar',
+            'cuentas por cobrar' => 'por_cobrar',
+            '¿Cuánto debe Carnes Lima?' => 'saldo_cliente',
+            'saldo de Bodega San Juan' => 'saldo_cliente',
+            '¿Cuál es el celular de Carnes Lima?' => 'cliente',
+            'ruc de Restaurante El Buen Sabor' => 'cliente',
+            '¿Cuánto gastamos este mes?' => 'gastos_mes',
+            '¿Qué gastos tengo por aprobar?' => 'gastos_por_aprobar',
+            '¿Qué lotes están por vencer?' => 'lotes_por_vencer',
+            '¿Cómo van las rutas de hoy?' => 'rutas_hoy',
+            '¿Hay comprobantes rechazados por SUNAT?' => 'comprobantes_sunat',
+            '¿Qué cajas están abiertas?' => 'turnos_abiertos',
+        ];
+        $this->conSesion(self::GERENTE, function ($u) use ($preguntas) {
+            $consultas = \App\Modulos\Ayu\Services\Asistente\Consultas::de($u);
+            $m = new MotorDeReglas;
+            foreach ($preguntas as $pregunta => $clave) {
+                $this->assertSame($clave, $m->interpretar($pregunta, $consultas)['consulta'] ?? null, $pregunta);
+            }
+            $this->assertSame('carnes lima', $m->interpretar('¿Cuánto debe Carnes Lima?', $consultas)['nombre']);
+            // Cada ejemplo del catálogo lleva a su propia consulta.
+            foreach ($consultas as $c) {
+                foreach ($c->ejemplos as $e) {
+                    $this->assertSame($c->clave, $m->interpretar($e, $consultas)['consulta'] ?? null, $e);
+                }
+            }
+        });
+    }
+
+    public function test_todas_las_consultas_corren_con_el_gerente(): void
+    {
+        $this->conSesion(self::GERENTE, function ($u) {
+            $consultas = \App\Modulos\Ayu\Services\Asistente\Consultas::de($u);
+            $this->assertCount(13, $consultas);
+            $pedido = DB::table('sales_orders')->value('number');
+            $cliente = DB::table('customers')->whereNull('merged_into_id')->value('full_name');
+            foreach ($consultas as $c) {
+                $this->assertNull($c->bloqueo, $c->clave);
+                $t = ($c->responder)(['codigo' => $pedido, 'nombre' => mb_substr((string) $cliente, 0, 6)]);
+                $this->assertNotSame('', $t['titulo'], $c->clave);
+                $this->assertIsArray($t['filas'], $c->clave);
+            }
+            // Un pedido real responde con su ficha; un comodín de búsqueda no trae a todos los clientes.
+            $ficha = collect($consultas)->firstWhere('clave', 'pedido');
+            $this->assertStringContainsString('/m/ped/ped-03?id=', ($ficha->responder)(['codigo' => $pedido, 'nombre' => null])['enlace']);
+            $comodin = (collect($consultas)->firstWhere('clave', 'cliente')->responder)(['codigo' => null, 'nombre' => '%']);
+            $this->assertSame([], $comodin['filas']);
+            $this->assertStringStartsWith('Escribe el nombre', $comodin['texto']);
+        });
+    }
+
+    public function test_la_vendedora_recibe_candado_sin_cifras_y_solo_sus_pedidos(): void
+    {
+        $vendedora = $this->ingresar(self::DG, self::VENDEDORA);
+
+        // No tiene Gastos: candado de rol, sin ninguna fila ni monto.
+        $r = $this->desde(self::DG, $vendedora)->postJson('/api/v1/asistente/preguntar', ['pregunta' => '¿Cuánto gastamos este mes?'])->assertOk();
+        $r->assertJson(['tipo' => 'sin_permiso', 'bloqueo' => 'rol', 'consulta' => 'gastos_mes']);
+        $this->assertSame([], $r->json('tarjeta.filas'));
+        $this->assertStringNotContainsString('S/', json_encode($r->json()));
+
+        // Sus sugerencias no traen lo que no puede usar.
+        $sug = $this->desde(self::DG, $vendedora)->getJson('/api/v1/asistente')->assertOk()->json('sugerencias');
+        $this->assertNotContains('¿Cuánto gastamos este mes?', $sug);
+        $this->assertContains('¿Cuántos pedidos tenemos hoy?', $sug);
+
+        // El pedido de otra vendedora responde como si no existiera.
+        $ana = DB::connection('pgsql_owner')->table('users')->where('email', self::VENDEDORA)->value('id');
+        $ajeno = DB::connection('pgsql_owner')->table('sales_orders')->whereNotNull('seller_id')->where('seller_id', '<>', $ana)->value('number');
+        $r = $this->desde(self::DG, $vendedora)->postJson('/api/v1/asistente/preguntar', ['pregunta' => "¿Cómo va el pedido {$ajeno}?"])->assertOk();
+        $r->assertJson(['tipo' => 'respuesta', 'consulta' => 'pedido']);
+        $this->assertSame('No encontré ese pedido entre los que puedes ver.', $r->json('tarjeta.texto'));
+        $this->assertSame([], $r->json('tarjeta.filas'));
+        // Y el gerente sí lo ve.
+        $this->desde(self::DG, $this->ingresar(self::DG, self::GERENTE))->postJson('/api/v1/asistente/preguntar', ['pregunta' => "¿Cómo va el pedido {$ajeno}?"])
+            ->assertOk()->assertJsonPath('tarjeta.titulo', "Pedido {$ajeno}")->assertJsonCount(5, 'tarjeta.filas');
+
+        // Sin «ver todas las cuentas por cobrar», solo cuenta sus ventas.
+        $this->desde(self::DG, $vendedora)->postJson('/api/v1/asistente/preguntar', ['pregunta' => 'cuentas por cobrar'])->assertOk()
+            ->assertJson(['tipo' => 'respuesta'])->assertJsonPath('tarjeta.texto', fn ($t) => str_contains($t, 'Solo tus ventas.'));
+    }
+
+    public function test_con_el_modulo_apagado_el_candado_es_del_plan(): void
+    {
+        $this->conSesion(self::GERENTE, fn () => DB::table('tenant_modules')->where('module_code', 'DEL')->update(['enabled' => false]));
+        \App\Support\Access::forget();
+        $r = $this->desde(self::DG, $this->ingresar(self::DG, self::GERENTE))->postJson('/api/v1/asistente/preguntar', ['pregunta' => '¿Cómo van las rutas de hoy?'])->assertOk();
+        $r->assertJson(['tipo' => 'sin_permiso', 'bloqueo' => 'plan']);
+        $this->assertSame([], $r->json('tarjeta.filas'));
+    }
 }
 
 final class MotorDePrueba implements Motor

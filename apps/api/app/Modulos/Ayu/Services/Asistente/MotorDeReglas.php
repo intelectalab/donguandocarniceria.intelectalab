@@ -65,7 +65,7 @@ final class MotorDeReglas implements Motor
     /** El primer código de documento de la pregunta, en mayúsculas («ped-000123» → «PED-000123»). */
     public static function codigo(string $texto): ?string
     {
-        return preg_match('/\b([A-Za-z]{1,4})-(\d[\d-]{2,})\b/', $texto, $m) ? strtoupper($m[1]).'-'.$m[2] : null;
+        return preg_match('/\b([A-Za-z]{1,4})-(\d+(?:-\d+)*)\b/', $texto, $m) ? strtoupper($m[1]).'-'.$m[2] : null;
     }
 
     /** Cambia los términos propios de la empresa por lo que significan (palabra completa). */

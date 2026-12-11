@@ -154,7 +154,7 @@ export function Ayudante() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[14px] font-semibold">Ayudante</span>
-              <span className="block text-[11.5px] text-muted">Responde con el manual de lo que usas · Alt+K</span>
+              <span className="block text-[11.5px] text-muted">Responde con los datos que puedes ver · Alt+K</span>
             </span>
             {mensajes.length > 0 && (
               <button type="button" onClick={() => setMensajes([])} title="Borrar la conversación" aria-label="Borrar la conversación" className={icono}>
@@ -170,7 +170,7 @@ export function Ayudante() {
             {mensajes.length === 0 && (
               <div className="rounded-xl border border-dashed border-line bg-surface p-3">
                 <p className="font-semibold">Hola, ¿en qué te ayudo?</p>
-                <p className="mt-0.5 text-[12.5px] text-muted">Pregúntame con tus palabras cómo hacer algo en el sistema. Te respondo con el manual de las pantallas que usas.</p>
+                <p className="mt-0.5 text-[12.5px] text-muted">Pregúntame por tus pedidos, un pedido por su número o cómo hacer algo en el sistema.</p>
                 <Sugerencias lista={sugerencias} onElegir={preguntar} />
               </div>
             )}
@@ -206,7 +206,7 @@ export function Ayudante() {
             <label className="min-w-0 flex-1">
               <span className="sr-only">Escribe tu pregunta</span>
               <input ref={campo} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={200}
-                placeholder="Por ejemplo: ¿cómo anulo un pedido?"
+                placeholder="Por ejemplo: ¿cuántos pedidos tenemos hoy?"
                 className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-[13px] text-ink outline-none focus:border-primary" />
             </label>
             <button type="submit" disabled={!texto.trim() || pensando} aria-label="Enviar pregunta"
