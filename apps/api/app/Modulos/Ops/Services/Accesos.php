@@ -68,7 +68,7 @@ final class Accesos
         if ($fuera = array_diff($modulos, $encendidos)) {
             RuleError::fail('RN-OPS-03', 'La empresa no tiene esos módulos: '.implode(', ', $fuera).'.');
         }
-        if (DB::table('support_accesses')->where('tenant_id', $tenant->id)->where('platform_user_id', $quien['id'])->whereIn('status', ['PENDING', 'ACTIVE'])->exists()) {
+        if (DB::table('support_accesses as a')->where('a.tenant_id', $tenant->id)->where('a.platform_user_id', $quien['id'])->where(fn ($w) => self::abiertos($w))->exists()) {
             RuleError::fail('RN-OPS-03', 'Ya tienes un acceso pendiente o vigente en esa empresa.');
         }
 
@@ -178,12 +178,17 @@ final class Accesos
         $q = DB::table('support_accesses as a')->join('tenants as t', 't.id', '=', 'a.tenant_id')->leftJoin('support_tickets as k', 'k.id', '=', 'a.ticket_id')
             ->select('a.*', 't.short as tenant_short', 'k.number as ticket_number', 'k.subject as ticket_subject');
         if (! empty($f['status'])) {
-            $f['status'] === 'ABIERTOS' ? $q->whereIn('a.status', ['PENDING', 'ACTIVE']) : $q->where('a.status', $f['status']);
+            match ($f['status']) {
+                'ABIERTOS' => $q->where(fn ($w) => self::abiertos($w)),
+                'ACTIVE' => $q->whereRaw(self::VIGENTE, [now()]),
+                'EXPIRED' => $q->where(fn ($w) => $w->where('a.status', 'EXPIRED')->orWhereRaw(self::YA_VENCIO, [now()])),
+                default => $q->where('a.status', $f['status']),
+            };
         }
         if (! empty($f['tenant'])) {
             $q->where('a.tenant_id', $f['tenant']);
         }
-        $q->orderByRaw("CASE a.status WHEN 'ACTIVE' THEN 0 WHEN 'PENDING' THEN 1 ELSE 2 END")->orderByDesc('a.created_at')->orderBy('a.id');
+        $q->orderByRaw('CASE WHEN '.self::VIGENTE." THEN 0 WHEN a.status = 'PENDING' THEN 1 ELSE 2 END", [now()])->orderByDesc('a.created_at')->orderBy('a.id');
         Paginas::ordenar($q, ['tenant_short' => 't.short', 'platform_user_name' => 'a.platform_user_name', 'level' => 'a.level', 'status' => 'a.status',
             'expires_at' => 'a.expires_at', 'created_at' => 'a.created_at'], 'a.id', $f);
 
@@ -222,8 +227,9 @@ final class Accesos
         $q = DB::table('support_accesses as a')->leftJoin('support_tickets as k', 'k.id', '=', 'a.ticket_id')
             ->select('a.*', 'k.number as ticket_number', 'k.subject as ticket_subject');
         match ($f['grupo'] ?? null) {
-            'PENDING', 'ACTIVE' => $q->where('a.status', $f['grupo']),
-            'HISTORIAL' => $q->whereNotIn('a.status', ['PENDING', 'ACTIVE']),
+            'PENDING' => $q->where('a.status', 'PENDING'),
+            'ACTIVE' => $q->whereRaw(self::VIGENTE, [now()]),
+            'HISTORIAL' => $q->whereNot(fn ($w) => self::abiertos($w)),
             default => null,
         };
         if (! empty($f['search'])) {
@@ -231,9 +237,9 @@ final class Accesos
             $q->where(fn ($w) => $w->whereRaw('lower(a.platform_user_name) LIKE ?', [$texto])->orWhereRaw('lower(a.reason) LIKE ?', [$texto])
                 ->orWhereRaw('lower(k.number) LIKE ?', [$texto]));
         }
-        $q->orderByRaw("CASE a.status WHEN 'PENDING' THEN 0 WHEN 'ACTIVE' THEN 1 ELSE 2 END")->orderByDesc('a.created_at')->orderBy('a.id');
-        $c = DB::table('support_accesses')->selectRaw("count(*) FILTER (WHERE status = 'PENDING') AS pendientes, count(*) FILTER (WHERE status = 'ACTIVE') AS vigentes,
-            min(expires_at) FILTER (WHERE status = 'ACTIVE') AS proximo")->first();
+        $q->orderByRaw("CASE WHEN a.status = 'PENDING' THEN 0 WHEN ".self::VIGENTE.' THEN 1 ELSE 2 END', [now()])->orderByDesc('a.created_at')->orderBy('a.id');
+        $c = DB::table('support_accesses')->selectRaw("count(*) FILTER (WHERE status = 'PENDING') AS pendientes, count(*) FILTER (WHERE status = 'ACTIVE' AND expires_at > ?) AS vigentes,
+            min(expires_at) FILTER (WHERE status = 'ACTIVE' AND expires_at > ?) AS proximo", [now(), now()])->first();
         $mes = now('America/Lima')->startOfMonth();
         // Horas de soporte del mes: desde el primer uso hasta que terminó (o vence, o ahora), dentro del mes.
         $horas = (float) DB::table('support_accesses')->whereNotNull('first_used_at')->selectRaw(<<<'SQL'
@@ -496,14 +502,34 @@ final class Accesos
         ];
     }
 
+    /** Vigente de verdad: la tarea de cada minuto (ops:vencer-accesos) lo cierra después, pero lo que se muestra no la espera. */
+    /** Con la hora de la aplicación como parámetro (la misma que usan vencer() y entrar()). */
+    private const VIGENTE = "a.status = 'ACTIVE' AND a.expires_at > ?";
+
+    private const YA_VENCIO = "a.status = 'ACTIVE' AND a.expires_at <= ?";
+
+    /** Por aprobar o vigentes (los ACTIVE con la hora ya pasada cuentan como vencidos). */
+    private static function abiertos($w): void
+    {
+        $w->where('a.status', 'PENDING')->orWhereRaw(self::VIGENTE, [now()]);
+    }
+
+    /** El estado que se muestra: un ACTIVE cuya hora ya pasó es «Vencido» aunque la tarea todavía no lo haya cerrado. */
+    private static function estado(object $a): string
+    {
+        return $a->status === 'ACTIVE' && $a->expires_at && now()->greaterThanOrEqualTo(Carbon::parse($a->expires_at)) ? 'EXPIRED' : $a->status;
+    }
+
     private static function presentar(object $a): array
     {
+        $estado = self::estado($a);
+
         return [
             'id' => $a->id, 'tenant_id' => $a->tenant_id, 'tenant_short' => $a->tenant_short ?? null, 'ticket_id' => $a->ticket_id,
             'ticket_number' => $a->ticket_number ?? null, 'ticket_subject' => $a->ticket_subject ?? null,
             'platform_user_id' => $a->platform_user_id, 'platform_user_name' => $a->platform_user_name, 'reason' => $a->reason,
             'level' => $a->level, 'level_name' => self::NIVELES[$a->level], 'modules' => json_decode($a->modules, true), 'can_export' => (bool) $a->can_export,
-            'suggested_hours' => $a->suggested_hours, 'hours' => $a->hours, 'status' => $a->status, 'status_name' => self::ESTADOS[$a->status],
+            'suggested_hours' => $a->suggested_hours, 'hours' => $a->hours, 'status' => $estado, 'status_name' => self::ESTADOS[$estado],
             'decided_by_name' => $a->decided_by_name, 'decided_at' => $a->decided_at, 'decision_reason' => $a->decision_reason,
             'expires_at' => $a->expires_at, 'first_used_at' => $a->first_used_at, 'ended_at' => $a->ended_at, 'ended_by_name' => $a->ended_by_name,
             'end_reason' => $a->end_reason, 'created_at' => $a->created_at,

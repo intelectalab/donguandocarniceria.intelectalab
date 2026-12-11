@@ -3,6 +3,7 @@
 namespace Tests\Feature\Modulos;
 
 use App\Models\User;
+use App\Modulos\Ops\Services\Accesos;
 use App\Modulos\Ops\Services\Planes;
 use App\Modulos\Ops\Services\Tickets;
 use App\Modulos\Ops\Services\UsuariosPlataforma;
@@ -785,6 +786,39 @@ class OpsTest extends TestCase
         $rw = $this->pedirAcceso($admin, ['level' => 'RW', 'can_export' => false])->assertCreated()->json();
         $this->assertSame('PENDING', $rw['status']);
         $this->pedirAcceso($admin, ['level' => 'RW', 'can_export' => false, 'hours' => null])->assertStatus(422)->assertJsonPath('code', 'RN-OPS-02');
+    }
+
+    public function test_acceso_con_la_hora_pasada_se_ve_vencido_aunque_la_tarea_de_cada_minuto_no_haya_corrido(): void
+    {
+        [$admin] = $this->admin();
+        [, $soporte] = $this->cuenta($admin, 'luis.soporte@intelectalab.com', 'SUPPORT_L1');
+        $a = $this->pedirAcceso($soporte, ['can_export' => false, 'hours' => null])->assertCreated()->json();
+        // Pasó su hora, pero ops:vencer-accesos todavía no lo cerró: en la base sigue ACTIVE.
+        TenantContext::platform();
+        DB::table('support_accesses')->where('id', $a['id'])->update(['expires_at' => now()->subMinutes(5)]);
+        TenantContext::set(null);
+
+        $ids = fn (string $filtro) => array_column($this->consola($soporte)->getJson("/api/v1/consola/accesos?status={$filtro}")->assertOk()->json('data'), 'id');
+        $this->assertNotContains($a['id'], $ids('ABIERTOS'));
+        $this->assertNotContains($a['id'], $ids('ACTIVE'));
+        $this->assertContains($a['id'], $ids('EXPIRED'));
+        $fila = collect($this->consola($soporte)->getJson('/api/v1/consola/accesos')->json('data'))->firstWhere('id', $a['id']);
+        $this->assertSame(['EXPIRED', 'Vencido'], [$fila['status'], $fila['status_name']]);
+        $this->consola($soporte)->postJson("/api/v1/consola/accesos/{$a['id']}/entrar")->assertStatus(422)->assertJsonPath('code', 'RN-OPS-04');
+
+        // La empresa tampoco lo cuenta como vigente.
+        $gerente = $this->ingresar(self::DG, 'rquispe@donguando.pe');
+        $empresa = $this->desde(self::DG, $gerente)->getJson('/api/v1/soporte/accesos?grupo=ACTIVE')->assertOk();
+        $this->assertNotContains($a['id'], array_column($empresa->json('data'), 'id'));
+        $this->assertSame(0, $empresa->json('cifras.vigentes'));
+        $this->assertContains($a['id'], array_column($this->desde(self::DG, $gerente)->getJson('/api/v1/soporte/accesos?grupo=HISTORIAL')->json('data'), 'id'));
+
+        // Ya puede pedir otro, y la tarea lo cierra igual que siempre.
+        $this->pedirAcceso($soporte, ['can_export' => false, 'hours' => null])->assertCreated();
+        $this->assertSame(1, Accesos::vencer());
+        TenantContext::platform();
+        $this->assertSame('EXPIRED', DB::table('support_accesses')->where('id', $a['id'])->value('status'));
+        TenantContext::set(null);
     }
 
     public function test_acceso_de_soporte_se_pide_se_aprueba_y_se_revoca(): void
