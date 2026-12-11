@@ -101,7 +101,7 @@ export const AYUDA_CONSOLA: Record<string, AyudaPantalla> = {
       "Ves todo lo que la consola sabe de una empresa. Arriba: su nombre, el estado de la suscripción (o «Sin suscripción · piloto») y, si está cortada, «Acceso suspendido». Las cifras muestran plan (con descuento si tiene), estado con días en él, MRR sin IGV, salud, tickets abiertos y accesos de soporte vigentes; las tres últimas abren su pestaña. Si está en solo lectura o suspendida, ves el aviso que lee el cliente con el motivo. Pestañas: «Suscripción» (datos de la empresa, contacto del alta, dominio, último ingreso de sus usuarios, datos de la suscripción con sus acciones e historial), «Uso» (cada límite del plan con su barra, volumen del mes y módulos encendidos), «Salud» (puntaje por partes con su peso y evolución de 90 días), «Comprobantes del SaaS» (lo que Intelectalab le facturó, con mora), «Tickets», «Incidentes» que la afectaron, «Accesos de soporte» (pedidos y la bitácora de lo que hizo el soporte dentro de la empresa, con filtro por acción y buscador) y «Acciones de la consola» (todo lo que la consola cambió sobre ella, con buscador).",
     acciones: [
       { boton: "«Suspender o reactivar»", hace: "Lleva a la pantalla de cambio de estado con esta empresa elegida. Aparece si tiene suscripción no cancelada y tu rol es administración de plataforma o cobranza." },
-      { boton: "«Solicitar acceso de soporte»", hace: "Pide a la empresa un acceso temporal para revisar sus datos: motivo, nivel, módulos, exportación y horas. La empresa lo aprueba o rechaza. Lo pueden administración, soporte nivel 1 y 2 e ingeniería; lectura y escritura solo administración, soporte nivel 2 e ingeniería." },
+      { boton: "«Solicitar acceso de soporte»", hace: "Pide a la empresa un acceso temporal para revisar sus datos: motivo, nivel, módulos, exportación y horas. El de solo lectura sin exportar queda vigente al pedirlo (la empresa recibe el aviso y puede revocarlo); el resto lo aprueba o rechaza la empresa. Lo pueden administración, soporte nivel 1 y 2 e ingeniería; lectura y escritura solo administración, soporte nivel 2 e ingeniería." },
       { boton: "Botones de estado en «Suscripción» (Activar, Marcar con deuda, Pasar a solo lectura, Suspender, Cancelar)", hace: "Cambian el estado con motivo obligatorio y muestran antes qué pasa con la empresa. Suspender corta el ingreso de todos sus usuarios; solo lectura deja consultar, exportar y pagar pero no registrar; Cancelar es definitivo (queda en solo lectura con sus datos y no vuelve atrás). Avisa en la campana a sus administradores. Solo administración de plataforma y cobranza." },
       { boton: "«Extender prueba» y «Descuento»", hace: "Suman días a una prueba (sin pasar el tope total) o fijan el descuento pactado sobre la cuota (0 lo quita; baja el MRR). Piden motivo. Solo administración de plataforma y cobranza." },
       { boton: "«Guardar lectura de salud» (pestaña Salud)", hace: "Recalcula y guarda la salud; ojo: lo hace para todas las empresas, no solo para esta. Administración, cobranza, soporte nivel 2 e ingeniería." },
@@ -210,7 +210,7 @@ export const AYUDA_CONSOLA: Record<string, AyudaPantalla> = {
 
   "/consola/accesos": {
     queHaces:
-      "Ves los accesos de soporte pedidos a las empresas. La consola no ve los datos de negocio de una empresa: para revisarlos se pide un acceso temporal que la empresa aprueba; es personal y todo lo que se hace con él queda registrado en los dos lados. La tabla muestra empresa y motivo (con el ticket si lo hay), para quién es, alcance (solo lectura o lectura y escritura, si puede exportar y los módulos), estado (por aprobar, vigente con el tiempo que queda, rechazado, revocado, vencido, terminado por soporte o cancelado) y vencimiento. Filtros: estado (por defecto, por aprobar y vigentes) y empresa. Abajo se explica cómo funciona. Al abrir uno ves su detalle y la bitácora de lo que hizo el soporte.",
+      "Ves los accesos de soporte pedidos a las empresas. La consola no ve los datos de negocio de una empresa: para revisarlos se pide un acceso temporal: el de solo lectura sin exportar queda vigente al pedirlo (la empresa recibe el aviso y puede revocarlo); lectura y escritura, o con exportación, lo aprueba la empresa. Es personal y todo lo que se hace con él queda registrado en los dos lados. La tabla muestra empresa y motivo (con el ticket si lo hay), para quién es, alcance (solo lectura o lectura y escritura, si puede exportar y los módulos), estado (por aprobar, vigente con el tiempo que queda, rechazado, revocado, vencido, terminado por soporte o cancelado) y vencimiento. Filtros: estado (por defecto, por aprobar y vigentes) y empresa. Abajo se explica cómo funciona. Al abrir uno ves su detalle y la bitácora de lo que hizo el soporte.",
     acciones: [
       { boton: "«Pedir acceso»", hace: "Pide un acceso: empresa (solo activas), ticket opcional, motivo que verá la empresa, nivel, horas sugeridas (con tope de la plataforma), si necesitas exportar y los módulos (sin marcar = todos). Solo uno pendiente o vigente por persona y empresa. Lo pueden administración, soporte nivel 1 y 2 e ingeniería; lectura y escritura solo administración, soporte nivel 2 e ingeniería." },
       { boton: "«Entrar»", hace: "Con el acceso vigente, abre el sistema de la empresa en otra pestaña con tu usuario de soporte. Solo la persona del acceso; la sesión vence con el acceso. Cada consulta, cambio y exportación queda registrada y la empresa la ve." },
@@ -220,13 +220,13 @@ export const AYUDA_CONSOLA: Record<string, AyudaPantalla> = {
     pasos: [
       "Pulsa «Pedir acceso», elige la empresa y, si lo hay, el ticket.",
       "Explica en el motivo qué vas a revisar y por qué; elige nivel, horas y módulos.",
-      "Espera a que la empresa lo apruebe: lo verás como «Vigente».",
+      "Si es de solo lectura sin exportar, queda «Vigente» al instante; si no, espera a que la empresa lo apruebe.",
       "Pulsa «Entrar» para trabajar en su sistema.",
       "Al terminar, pulsa «Terminar» para no dejar el acceso abierto.",
     ],
     dudas: [
       { pregunta: "¿Puedo usar el acceso que aprobaron a un compañero?", respuesta: "No. El acceso es personal: solo entra la persona a la que se otorgó." },
-      { pregunta: "¿Cuánto dura un acceso?", respuesta: "Lo que apruebe la empresa; si no cambia la duración, las horas que pediste. Nunca más del tope de la plataforma. Al vencer, terminarse o revocarse, ya no se puede entrar." },
+      { pregunta: "¿Cuánto dura un acceso?", respuesta: "El de solo lectura, las horas que pediste; el que aprueba la empresa, lo que ella decida (si no cambia la duración, las horas que pediste). Nunca más del tope de la plataforma. Al vencer, terminarse o revocarse, ya no se puede entrar." },
     ],
     claves: ["acceso de soporte", "entrar a la empresa", "acceso temporal", "permiso del cliente", "soporte remoto", "impersonar"],
   },
@@ -320,7 +320,7 @@ export const PREGUNTAS_CONSOLA: DudaAyuda[] = [
   {
     pregunta: "¿La consola puede ver los datos de negocio de las empresas?",
     respuesta:
-      "No. Ve suscripción, uso, salud, tickets y comprobantes del SaaS. Para ver pedidos, clientes u otros datos hay que pedir un acceso de soporte que la empresa aprueba; es personal, temporal y todo lo que se hace con él queda en una bitácora que ven la empresa y la consola.",
+      "No. Ve suscripción, uso, salud, tickets y comprobantes del SaaS. Para ver pedidos, clientes u otros datos hay que pedir un acceso de soporte: el de solo lectura sin exportar queda vigente al pedirlo y la empresa recibe el aviso; el resto lo aprueba la empresa. Es personal, temporal y todo lo que se hace con él queda en una bitácora que ven la empresa y la consola.",
   },
   {
     pregunta: "¿Dónde veo quién hizo un cambio?",

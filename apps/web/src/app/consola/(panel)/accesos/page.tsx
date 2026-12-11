@@ -84,7 +84,7 @@ function Contenido() {
 
   return (
     <div className="grid gap-5">
-      <PageHeader description="La consola no ve los datos de negocio de una empresa. Para revisarlos se pide un acceso temporal que la empresa aprueba; es personal y todo lo que se hace con él queda registrado en los dos lados."
+      <PageHeader description="La consola no ve los datos de negocio de una empresa. Para revisarlos se pide un acceso temporal: el de solo lectura sin exportar queda vigente al pedirlo (la empresa recibe el aviso); el resto lo aprueba la empresa. Es personal y todo lo que se hace con él queda registrado en los dos lados."
         actions={puedePedir ? <Button variant="primary" icon={Plus} onClick={() => setPedir(true)}>Pedir acceso</Button> : undefined} />
       <DataTable toolbar={<>
           <FiltroSelect etiqueta="Estado" ancho={170} value={f.status} onChange={(v) => setF({ ...f, status: v })}

@@ -6,11 +6,11 @@ import type { AyudaModulo } from "../tipos";
 export const ayudaOps: AyudaModulo = {
   modulo: "OPS",
   resumen:
-    "Aquí pides ayuda al equipo de GestionCarnica y controlas cuándo puede entrar a tu empresa. Abres tickets, sigues la conversación y calificas la atención; y apruebas, rechazas o revocas los accesos de soporte, viendo todo lo que hizo el soporte.",
+    "Aquí pides ayuda al equipo de GestionCarnica y controlas cuándo puede entrar a tu empresa. Abres tickets, sigues la conversación y calificas la atención; y revocas los accesos de soporte o apruebas y rechazas los que piden cambiar datos o exportar, viendo todo lo que hizo el soporte.",
   pantallas: {
     "OPS-14": {
       queHaces:
-        "Controlas las solicitudes del equipo de GestionCarnica para entrar a los datos de tu empresa. Está en la pestaña «Accesos de soporte» de Ayuda y soporte. Arriba hay cuatro cifras: solicitudes por aprobar, accesos vigentes (con lo que le queda al próximo en vencer), horas de soporte del mes (desde que el soporte entra hasta que termina) y acciones del soporte. Debajo están las solicitudes por aprobar, cada una con quién la pide, el nivel (solo lectura o lectura y escritura), si pide exportar, el motivo, el ticket, los módulos, las horas sugeridas y la fecha del pedido; la tabla de accesos vigentes con el tiempo que queda; «Lo que hizo el soporte», con fecha, persona, acción (entró, consultó, modificó, exportó, intento rechazado, salió), módulo, IP y acceso, con buscador y filtro por acción; y el historial de accesos terminados, con buscador. Nadie de soporte entra sin tu aprobación: cada acceso es temporal, personal y queda registrado.",
+        "Controlas las solicitudes del equipo de GestionCarnica para entrar a los datos de tu empresa. Está en la pestaña «Accesos de soporte» de Ayuda y soporte. El acceso de solo lectura sin exportar queda vigente al pedirse, sin tu aprobación: te llega el aviso en la campana y puedes revocarlo; el de lectura y escritura, o con exportación, espera tu aprobación. Arriba hay cuatro cifras: solicitudes por aprobar, accesos vigentes (con lo que le queda al próximo en vencer), horas de soporte del mes (desde que el soporte entra hasta que termina) y acciones del soporte. Debajo están las solicitudes por aprobar, cada una con quién la pide, el nivel (solo lectura o lectura y escritura), si pide exportar, el motivo, el ticket, los módulos, las horas sugeridas y la fecha del pedido; la tabla de accesos vigentes con el tiempo que queda; «Lo que hizo el soporte», con fecha, persona, acción (entró, consultó, modificó, exportó, intento rechazado, salió), módulo, IP y acceso, con buscador y filtro por acción; y el historial de accesos terminados, con buscador. Nadie de soporte entra sin tu aprobación: cada acceso es temporal, personal y queda registrado.",
       acciones: [
         { boton: "«Aprobar»", hace: "Abre la ventana para aprobar el acceso por un número de horas (vacío toma el valor por defecto; hay un máximo, por defecto 72 horas). Al aprobar empieza a correr el tiempo. Solo la administración del sistema o la gerencia; los demás ven el botón desactivado." },
         { boton: "«Rechazar»", hace: "Rechaza la solicitud. Pide un motivo de al menos 5 caracteres. Mismo permiso que aprobar." },
@@ -64,9 +64,9 @@ export const ayudaOps: AyudaModulo = {
         "Entra a Ayuda y soporte desde el menú de tu cuenta, pestaña «Tickets», y pulsa «Nuevo ticket». Te avisamos en la campana cuando haya respuesta.",
     },
     {
-      pregunta: "¿Puede el soporte ver mis datos sin permiso?",
+      pregunta: "¿Puede el soporte ver mis datos?",
       respuesta:
-        "No. Para entrar a tu empresa necesita una solicitud que alguien de la administración o la gerencia apruebe. Cada acceso es temporal y personal, se puede revocar en cualquier momento y todo lo que hace queda registrado en Accesos de soporte.",
+        "Para mirar sin cambiar nada (solo lectura y sin descargar archivos) el soporte entra sin esperar tu aprobación, pero te llega el aviso en la campana al momento y puedes revocarlo. Para cambiar datos o exportar necesita que alguien de la administración o la gerencia lo apruebe. Cada acceso es temporal y personal, se puede revocar en cualquier momento y todo lo que hace queda registrado en Accesos de soporte.",
     },
     {
       pregunta: "¿Mi plan necesita algo especial para tener soporte?",

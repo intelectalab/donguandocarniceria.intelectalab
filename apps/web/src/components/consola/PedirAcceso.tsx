@@ -35,8 +35,8 @@ export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: 
     e.preventDefault();
     setGuardando(true);
     try {
-      await apiConsola("/accesos", { method: "POST", body: { ...f, ticket_id: f.ticket_id || null, hours: Number(f.hours) } });
-      toast.ok("Acceso pedido: queda por aprobar en la empresa");
+      const r = await apiConsola<{ status?: string }>("/accesos", { method: "POST", body: { ...f, ticket_id: f.ticket_id || null, hours: Number(f.hours) } });
+      toast.ok(r?.status === "ACTIVE" ? "Acceso de solo lectura vigente: ya puedes entrar" : "Acceso pedido: queda por aprobar en la empresa");
       onPedido();
     } catch (err) {
       setErrores(erroresDe(err));
@@ -82,6 +82,9 @@ export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: 
             </div>
           )}
         </Field>
+        <Alert tone="info">{f.level === "RO" && !f.can_export
+          ? "Solo lectura sin exportar: queda vigente al pedirlo, sin esperar a la empresa. La empresa recibe el aviso y puede revocarlo."
+          : "Lectura y escritura, o con exportación: queda por aprobar en la empresa."}</Alert>
         {!rw && <Alert tone="info">Tu rol pide accesos de solo lectura.</Alert>}
       </form>
     </Modal>

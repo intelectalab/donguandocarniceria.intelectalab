@@ -739,8 +739,35 @@ class OpsTest extends TestCase
     private function pedirAcceso(string $token, array $cambios = []): TestResponse
     {
         return $this->consola($token)->postJson('/api/v1/consola/accesos', $cambios + [
-            'tenant_id' => $this->dg(), 'reason' => 'Revisar la boleta rechazada del ticket', 'level' => 'RO', 'modules' => ['CLI'], 'can_export' => false, 'hours' => 8,
+            // Con exportación: sigue pidiendo la aprobación de la empresa (el de solo lectura sin exportar se aprueba solo).
+            'tenant_id' => $this->dg(), 'reason' => 'Revisar la boleta rechazada del ticket', 'level' => 'RO', 'modules' => ['CLI'], 'can_export' => true, 'hours' => 8,
         ]);
+    }
+
+    public function test_acceso_de_solo_lectura_sin_exportar_queda_vigente_al_pedirlo_y_la_empresa_se_entera(): void
+    {
+        [$admin] = $this->admin();
+        [, $soporte] = $this->cuenta($admin, 'luis.soporte@intelectalab.com', 'SUPPORT_L1');
+        $a = $this->pedirAcceso($soporte, ['can_export' => false, 'hours' => 6])->assertCreated()->json();
+        $this->assertSame(['ACTIVE', 'Aprobación automática (solo lectura)'], [$a['status'], DB::table('support_accesses')->where('id', $a['id'])->value('decided_by_name')]);
+
+        // Entra en el momento, como usuario técnico de solo lectura: mira, pero no cambia.
+        $token = $this->consola($soporte)->postJson("/api/v1/consola/accesos/{$a['id']}/entrar")->assertOk()->json('token');
+        $this->desde(self::DG, $token)->getJson('/api/v1/cli/clientes')->assertOk();
+        $this->desde(self::DG, $token)->postJson('/api/v1/cli/clientes', ['name' => 'No debe crearse'])->assertForbidden();
+
+        // La empresa recibe el aviso aunque no haya aprobado nada, y lo puede revocar.
+        $tenant = $this->dg();
+        TenantContext::set(TenantContext::find($tenant));
+        $this->assertTrue(DB::table('notifications')->where('title', 'GestionCarnica tiene acceso de solo lectura')->exists());
+        TenantContext::set(null);
+        $gerente = $this->ingresar(self::DG, 'rquispe@donguando.pe');
+        $this->desde(self::DG, $gerente)->postJson("/api/v1/soporte/accesos/{$a['id']}/revocar", ['reason' => 'No lo pedimos'])->assertOk()->assertJsonPath('status', 'REVOKED');
+        $this->desde(self::DG, $token)->getJson('/api/v1/cli/clientes')->assertStatus(401);
+
+        // Lectura y escritura sigue esperando a la empresa.
+        $rw = $this->pedirAcceso($admin, ['level' => 'RW', 'can_export' => false])->assertCreated()->json();
+        $this->assertSame('PENDING', $rw['status']);
     }
 
     public function test_acceso_de_soporte_se_pide_se_aprueba_y_se_revoca(): void
@@ -767,6 +794,8 @@ class OpsTest extends TestCase
         $this->assertSame(['ACTIVE', 8], [$ok->json('status'), $ok->json('hours')]);
         $this->assertSame(now()->addHours(8)->format('Y-m-d H:i'), Carbon::parse($ok->json('expires_at'))->timezone('America/Lima')->format('Y-m-d H:i'));
         $this->desde(self::DG, $gerente)->postJson("/api/v1/soporte/accesos/{$a['id']}/aprobar", [])->assertStatus(422)->assertJsonPath('code', 'RN-OPS-03');
+        // Se pidió con exportación para que esperara la aprobación; para revisar abajo que sin ella no exporta, se le quita.
+        DB::table('support_accesses')->where('id', $a['id'])->update(['can_export' => false]);
 
         // Es personal: otra persona de la consola no entra. Quien lo pidió, sí.
         $this->consola($admin)->postJson("/api/v1/consola/accesos/{$a['id']}/entrar")->assertStatus(422)->assertJsonPath('code', 'RN-OPS-04');
@@ -1627,8 +1656,10 @@ class OpsTest extends TestCase
     {
         [$admin] = $this->admin();
         [, $lectura] = $this->cuenta($admin, 'eva.lectura@intelectalab.com', 'READ_ONLY');
-        // La lista de pasos de Don Guando (se crea al abrirla).
-        $this->desde(self::DG, $this->ingresar(self::DG, 'lccahuana@donguando.pe'))->getJson('/api/v1/onb/pasos')->assertOk();
+        // La corrida del alta de Don Guando (ya no se crea al leer los pasos: nace con la primera acción del alta).
+        TenantContext::set(TenantContext::find($this->dg()));
+        \App\Modulos\Onb\Services\Asistente::corridaActual();
+        TenantContext::set(null);
 
         $a = $this->consola($lectura)->getJson('/api/v1/consola/registros/altas')->assertOk();
         $dg = collect($a->json('data'))->firstWhere('tenant_short', 'Don Guando');
