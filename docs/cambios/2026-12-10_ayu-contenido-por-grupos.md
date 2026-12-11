@@ -353,6 +353,72 @@ Para revisar con quien lleva cada módulo. En negrita, lo que es un riesgo o dej
   - El «hoy» del tipo de cambio y de la baja usa la hora del servidor, no la de Lima.
 - En casi todos estos módulos se ven códigos internos: módulos, claves de parámetros, estados en inglés y nombres técnicos de campos.
 
+### Verificación de los hallazgos (10/12/2026, después del despliegue `67360bd`)
+
+Se revisó cada hallazgo pendiente en el código, solo leyendo. Resultado:
+- 26 son reales.
+- 5 son parciales: el problema existe, pero menor o distinto de como se reportó.
+- 1 era falso: el «hoy» del tipo de cambio y de la baja sí usa la hora de Lima, porque `config/app.php` está en America/Lima y el código además la fija.
+
+**Riesgos de seguridad:**
+
+| Módulo | Hallazgo | Arreglo |
+|---|---|---|
+| Alta de empresas | Las consultas del alta no piden permiso: cualquier usuario lee los correos de los usuarios y el usuario del OSE. Además, abrir una pantalla del alta crea una si no había. | Chico |
+| Integraciones | La lista de Archivos adjuntos muestra los nombres de todos los archivos, incluidos los confidenciales y los de tickets. La lista de registros para adjuntar muestra nombres de trabajadores sin pedir permiso. | Mediano |
+| Maestros | Crear, importar o editar un trabajador no revisa que el local esté en el alcance de quien lo hace. | Chico a mediano |
+| Auditoría | La historia de un registro no limita por local ni por marca. | Mediano |
+| Auditoría | Quien puede pedir exportaciones saca la «Bitácora de cambios» sin tener la consulta de cambios, y sale sin aprobación. | Chico |
+
+**Funciones rotas o que dicen algo falso:**
+
+| Módulo | Hallazgo | Arreglo |
+|---|---|---|
+| Alta de empresas | «Invitación enviada» no envía el correo: el invitado no puede entrar. Seguridad ya tiene el correo de invitación para reutilizarlo. | Chico |
+| Alta de empresas | Si SUNAT deja pendiente el primer comprobante, el alta lo marca «aceptado» por su cuenta. | Chico |
+| Alta de empresas | El logo de empresa y de marca se escribe como texto de 40 caracteres (en la marca se corta a 20), pero el sistema guarda ahí un archivo subido: queda roto. | Mediano |
+| API pública | Los webhooks no salen por internet: la entrega y el DNS son simulados, también en producción. | Mediano |
+| API pública | Los pedidos y entregas de la app no publican eventos de webhook; solo publica lo creado por la propia API. | Mediano |
+| Separación de marcas | «Mover al destino» no crea la cuenta; «Cancelar y avisar» no avisa; «Migrar» no cambia nada. | Textos chico; lo real mediano o grande |
+| Integraciones | El correo de las notificaciones no se envía nunca, ni los críticos. | Mediano |
+| Integraciones | Un conector «Por configurar» no se puede activar: responde «ya está activo». | Chico |
+
+**Simulados que necesitan un proveedor externo:**
+
+| Hallazgo | Arreglo |
+|---|---|
+| Pasarela de pago real para cobrar las suscripciones | Grande |
+| Comprobante de prueba del OSE y guardado cifrado de su clave | Grande |
+| «Conectar» de WhatsApp con el registro de Meta | Grande |
+
+**Detalles:**
+- Alta de empresas:
+  - `fail_at_row` sigue abierto en producción;
+  - la opción «FAKE (desarrollo)» se muestra en el selector;
+  - la pantalla dice «se guarda cifrada», pero de la clave solo quedan los 4 últimos caracteres.
+- Separación:
+  - `fail_on` sigue abierto en producción;
+  - la nota de advertencias se llena sola;
+  - el paquete en ZIP con CSV es razonable para importar en el destino.
+- Integraciones:
+  - una credencial «Vencida» se sigue entregando al proveedor;
+  - el permiso «Crear conectores» tiene una etiqueta engañosa.
+- API pública:
+  - el botón «Procesar reintentos» se ve sin permiso;
+  - el código RN-API-11 se usa para cuatro errores distintos.
+- Consola:
+  - «Guardar lectura de salud» recalcula todas las empresas;
+  - en Mora, «Cobrar» se ofrece a empresas sin nada vencido;
+  - el campo de días de prueba deja escribir hasta 90.
+- Plataforma:
+  - «Nueva empresa» y «Nueva marca» se ven sin la acción de crear;
+  - revocar un acceso acepta el motivo vacío;
+  - dos mensajes nombran permisos internos.
+- Maestros:
+  - la «Nota» del alta del tipo de cambio se pierde;
+  - «Validar» la importación se ve sin permiso.
+- Planes y suscripciones: la descripción del menú promete el XML del comprobante.
+
 Cómo se probó:
 - Tipos de la web sin errores, lint limpio y un script de textos sin códigos internos ni largos de más.
 - `AyuTest`: 3 pruebas, OK.
