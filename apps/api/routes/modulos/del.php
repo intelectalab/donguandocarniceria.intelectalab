@@ -19,10 +19,10 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('del')->group(function () {
     $leer = 'modulo:DEL';
     $plan = ['modulo:DEL', 'permiso:del.route.plan'];
-    $calle = ['modulo:DEL', 'permiso:del.route.drive|del.route.plan', 'throttle:240,1'];
+    $calle = ['modulo:DEL', 'permiso:del.route.drive|del.route.plan', 'throttle:240,1,del-calle'];
 
     Route::get('/opciones', [PlanController::class, 'opciones']);
-    Route::post('/archivos/{id}/enlace', [ControlController::class, 'archivo'])->middleware(['modulo:DEL', 'throttle:120,1'])->whereUuid('id');
+    Route::post('/archivos/{id}/enlace', [ControlController::class, 'archivo'])->middleware(['modulo:DEL', 'throttle:120,1,del-archivos-id-enlace-post'])->whereUuid('id');
 
     // DEL-01 Planificador, DEL-02 Asignación, DEL-03 Hoja de ruta
     Route::get('/planificador', [PlanController::class, 'planificador'])->middleware(['modulo:DEL', 'permiso:del.route.plan|del.tracking.view']);

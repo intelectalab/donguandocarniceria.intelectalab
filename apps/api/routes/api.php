@@ -39,19 +39,19 @@ use Illuminate\Support\Facades\Route;
 // Página pública de GestionCarnica (landing): sin empresa ni sesión. Solo el catálogo de planes y pedidos de demo,
 // con límite por IP (los pedidos, además, con trampa contra robots y solo inserción en la base).
 Route::prefix('v1/publico')->group(function () {
-    Route::get('/planes', [PublicoController::class, 'planes'])->middleware('throttle:60,1');
-    Route::post('/demo', [PublicoController::class, 'demo'])->middleware('throttle:5,1');
+    Route::get('/planes', [PublicoController::class, 'planes'])->middleware('throttle:60,1,publico-planes-get');
+    Route::post('/demo', [PublicoController::class, 'demo'])->middleware('throttle:5,1,publico-demo-post');
     // ONB-01: registro de una empresa desde la página (código al correo y alta en prueba al verificarlo).
-    Route::post('/registro', [RegistroController::class, 'registrar'])->middleware('throttle:5,1');
-    Route::post('/registro/verificar', [RegistroController::class, 'verificar'])->middleware('throttle:10,1');
+    Route::post('/registro', [RegistroController::class, 'registrar'])->middleware('throttle:5,1,publico-registro-post');
+    Route::post('/registro/verificar', [RegistroController::class, 'verificar'])->middleware('throttle:10,1,publico-registro-verificar-post');
     Route::get('/ruc/{ruc}', [RegistroController::class, 'consultarRuc'])->middleware('throttle:20,1,publico-ruc')->where('ruc', '[0-9]{11}');
     // CLI-07: el cliente abre su enlace de ubicación (de un solo uso) y marca su pin. La empresa sale del enlace.
-    Route::get('/ubicacion/{token}', [EnlaceController::class, 'publico'])->middleware('throttle:30,1')->where('token', '[A-Za-z0-9]{32}');
-    Route::post('/ubicacion/{token}', [EnlaceController::class, 'completar'])->middleware('throttle:10,1')->where('token', '[A-Za-z0-9]{32}');
+    Route::get('/ubicacion/{token}', [EnlaceController::class, 'publico'])->middleware('throttle:30,1,publico-ubicacion-token-get')->where('token', '[A-Za-z0-9]{32}');
+    Route::post('/ubicacion/{token}', [EnlaceController::class, 'completar'])->middleware('throttle:10,1,publico-ubicacion-token-post')->where('token', '[A-Za-z0-9]{32}');
     // SUS · aviso firmado de la pasarela de cobro (RN-SUS-20): sin firma válida no tiene efecto.
-    Route::post('/pasarela/{gateway}', PasarelaController::class)->middleware('throttle:120,1')->where('gateway', '[a-z]{3,12}');
+    Route::post('/pasarela/{gateway}', PasarelaController::class)->middleware('throttle:120,1,publico-pasarela-gateway-post')->where('gateway', '[a-z]{3,12}');
     // ETQ-08: página pública del QR de un lote (sin sesión, RN-ETQ-09).
-    Route::get('/lotes/{token}', [\App\Modulos\Etq\Http\Controllers\PublicoController::class, 'show'])->middleware('throttle:60,1')->where('token', '[A-Za-z0-9]{8,64}');
+    Route::get('/lotes/{token}', [\App\Modulos\Etq\Http\Controllers\PublicoController::class, 'show'])->middleware('throttle:60,1,publico-lotes-token-get')->where('token', '[A-Za-z0-9]{8,64}');
     // Blog de la página y boletín (sin sesión): solo lo publicado; la suscripción con límite por IP y trampa contra robots.
     Route::get('/blog', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'publicados'])->middleware('throttle:120,1,blog-leer');
     Route::get('/blog/articulos/{slug}', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'articulo'])->middleware('throttle:120,1,blog-leer')->where('slug', '[a-z0-9-]{1,120}');
@@ -67,7 +67,7 @@ require __DIR__.'/publica.php';
 
 // INT-04 · webhooks de entrada de los proveedores: públicos, sin sesión. La empresa sale del token de la URL y sin firma
 // válida no se procesan (RN-INT-04). Responden 200 a todo evento firmado, también a uno repetido (RN-INT-05).
-Route::post('/hooks/{token}', [WebhookController::class, 'recibir'])->middleware('throttle:120,1')->where('token', '[A-Za-z0-9]{16,80}');
+Route::post('/hooks/{token}', [WebhookController::class, 'recibir'])->middleware('throttle:120,1,hooks-recibir-post')->where('token', '[A-Za-z0-9]{16,80}');
 Route::get('/hooks/{token}', [WebhookController::class, 'verificar'])->middleware('throttle:20,1,hooks-verificar')->where('token', '[A-Za-z0-9]{16,80}');
 // TEL · avisos de Twilio (formulario firmado con X-Twilio-Signature); responden TwiML.
 Route::post('/hooks/{token}/twilio/{evento}', [WebhookController::class, 'twilio'])->middleware('throttle:240,1,hooks-twilio')
@@ -81,12 +81,12 @@ Route::post('/formularios/{token}', [\App\Modulos\Crm\Http\Controllers\Formulari
 // AUD-05 · descarga de una exportación con su enlace firmado (vence a las 24 horas, RN-AUD-05): sin sesión; la firma
 // lleva la exportación, la empresa, quién la pidió y el vencimiento.
 Route::get('/v1/exportaciones/{id}', [AuditoriaController::class, 'descargarExportacion'])->name('aud.exportacion')
-    ->middleware(['signed:relative', 'throttle:30,1'])->whereUuid('id');
+    ->middleware(['signed:relative', 'throttle:30,1,aud-exportaciones-descargar-get'])->whereUuid('id');
 
 // INT-11 · descarga de un archivo adjunto con su enlace firmado y temporal (RN-INT-17): sin sesión; la firma lleva el
 // archivo, la empresa y el vencimiento. Se firma la ruta relativa para que valga detrás del proxy.
 Route::get('/v1/archivos/{id}', [AvisoArchivoController::class, 'descargar'])->name('int.archivo')
-    ->middleware(['signed:relative', 'throttle:60,1'])->whereUuid('id');
+    ->middleware(['signed:relative', 'throttle:60,1,int-archivos-descargar-get'])->whereUuid('id');
 // TEL · audio de una grabación guardada en Twilio, con su enlace firmado y temporal (la escucha ya quedó en la bitácora).
 Route::get('/v1/tel/audio/{id}', [\App\Modulos\Tel\Http\Controllers\GrabacionController::class, 'audio'])->name('tel.audio')
     ->middleware(['signed:relative', 'throttle:30,1,tel-audio'])->whereUuid('id');
@@ -94,9 +94,9 @@ Route::get('/v1/tel/audio/{id}', [\App\Modulos\Tel\Http\Controllers\GrabacionCon
 // OPS · Consola de Intelectalab: sin empresa (no pasa por «tenant» ni por Sanctum). Usuarios de plataforma con
 // su propio ingreso, segundo factor obligatorio y sesión «gcc_…» (middleware «consola»). Ver docs/cambios.
 Route::prefix('v1/consola')->group(function () {
-    Route::post('/ingreso', [ConsolaController::class, 'ingresar'])->middleware('throttle:10,1');
-    Route::post('/activar/preparar', [ConsolaController::class, 'prepararActivacion'])->middleware('throttle:10,1');
-    Route::post('/activar', [ConsolaController::class, 'activar'])->middleware('throttle:10,1');
+    Route::post('/ingreso', [ConsolaController::class, 'ingresar'])->middleware('throttle:10,1,consola-ingreso-post');
+    Route::post('/activar/preparar', [ConsolaController::class, 'prepararActivacion'])->middleware('throttle:10,1,consola-activar-preparar-post');
+    Route::post('/activar', [ConsolaController::class, 'activar'])->middleware('throttle:10,1,consola-activar-post');
 
     Route::middleware(['consola', 'throttle:120,1'])->group(function () {
         Route::get('/yo', [ConsolaController::class, 'yo']);
@@ -245,14 +245,14 @@ Route::prefix('v1/consola')->group(function () {
 
 Route::prefix('v1')->middleware('tenant')->group(function () {
     Route::get('/tenant', TenantController::class);
-    Route::get('/tenant/logo', [TenantController::class, 'logo'])->middleware('throttle:60,1');
-    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::get('/tenant/logo', [TenantController::class, 'logo'])->middleware('throttle:60,1,empresa-tenant-logo-get');
+    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1,empresa-auth-login-post');
     // SEG-02 y SEG-03: el paso del segundo factor, con el desafío que entregó el ingreso (sin sesión todavía).
-    Route::post('/auth/mfa/verificar', [AuthController::class, 'verificarSegundoFactor'])->middleware('throttle:10,1');
-    Route::post('/auth/mfa/preparar', [AuthController::class, 'prepararSegundoFactor'])->middleware('throttle:10,1');
-    Route::post('/auth/mfa/activar', [AuthController::class, 'activarSegundoFactor'])->middleware('throttle:10,1');
-    Route::post('/auth/forgot', [PasswordResetController::class, 'forgot'])->middleware('throttle:5,1');
-    Route::post('/auth/reset', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1');
+    Route::post('/auth/mfa/verificar', [AuthController::class, 'verificarSegundoFactor'])->middleware('throttle:10,1,empresa-auth-mfa-verificar-post');
+    Route::post('/auth/mfa/preparar', [AuthController::class, 'prepararSegundoFactor'])->middleware('throttle:10,1,empresa-auth-mfa-preparar-post');
+    Route::post('/auth/mfa/activar', [AuthController::class, 'activarSegundoFactor'])->middleware('throttle:10,1,empresa-auth-mfa-activar-post');
+    Route::post('/auth/forgot', [PasswordResetController::class, 'forgot'])->middleware('throttle:5,1,empresa-auth-forgot-post');
+    Route::post('/auth/reset', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1,empresa-auth-reset-post');
     Route::get('/auth/password-rule', [ProfileController::class, 'passwordRule']);
 
     // suscripcion: en solo lectura o cancelada, la empresa no registra nada (RN-SUS-07).
@@ -261,7 +261,7 @@ Route::prefix('v1')->middleware('tenant')->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/me', MeController::class);
         Route::get('/me/inicio', [MeController::class, 'inicio']);
-        Route::post('/me/password', [ProfileController::class, 'password'])->middleware('throttle:10,1');
+        Route::post('/me/password', [ProfileController::class, 'password'])->middleware('throttle:10,1,empresa-me-password-post');
 
         Route::get('/me/notifications/summary', [NotificationController::class, 'summary']);
         Route::get('/me/notifications', [NotificationController::class, 'index']);

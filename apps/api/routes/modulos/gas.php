@@ -20,17 +20,17 @@ Route::prefix('gas')->group(function () {
     $contadora = 'permiso:gas.accounting.review';
 
     Route::get('/opciones', [GastoController::class, 'opciones'])->middleware($alguno);
-    Route::get('/proveedor/{ruc}', [GastoController::class, 'proveedor'])->middleware([$crear, 'throttle:60,1'])->where('ruc', '[0-9]{8,15}');
+    Route::get('/proveedor/{ruc}', [GastoController::class, 'proveedor'])->middleware([$crear, 'throttle:60,1,gas-proveedor-ruc-get'])->where('ruc', '[0-9]{8,15}');
 
     // GAS-01 Registrar, GAS-02 Mis gastos, GAS-04 Por pagar y pagados (vista=pagar|pagados)
     Route::get('/gastos', [GastoController::class, 'index'])->middleware($alguno);
-    Route::post('/gastos', [GastoController::class, 'store'])->middleware([$crear, 'throttle:60,1']);
+    Route::post('/gastos', [GastoController::class, 'store'])->middleware([$crear, 'throttle:60,1,gas-gastos-post']);
     Route::get('/gastos/{id}', [GastoController::class, 'show'])->middleware($alguno)->whereUuid('id');
-    Route::post('/gastos/{id}', [GastoController::class, 'update'])->middleware([$crear, 'throttle:60,1'])->whereUuid('id');
+    Route::post('/gastos/{id}', [GastoController::class, 'update'])->middleware([$crear, 'throttle:60,1,gas-gastos-id-post'])->whereUuid('id');
     Route::post('/gastos/{id}/enviar', [GastoController::class, 'enviar'])->middleware($crear)->whereUuid('id');
     Route::post('/gastos/{id}/corregir', [GastoController::class, 'corregir'])->middleware($crear)->whereUuid('id');
     Route::post('/gastos/{id}/anular', [GastoController::class, 'anular'])->middleware($alguno)->whereUuid('id');
-    Route::post('/gastos/{id}/foto', [GastoController::class, 'foto_'])->middleware([$alguno, 'throttle:120,1'])->whereUuid('id');
+    Route::post('/gastos/{id}/foto', [GastoController::class, 'foto_'])->middleware([$alguno, 'throttle:120,1,gas-gastos-id-foto-post'])->whereUuid('id');
 
     // GAS-03 Bandeja de aprobación
     Route::get('/aprobaciones', [GastoController::class, 'bandeja'])->middleware($aprobar);
@@ -69,9 +69,9 @@ Route::prefix('gas')->group(function () {
     Route::get('/contadora', [ContadoraController::class, 'index'])->middleware($contadora);
     Route::post('/gastos/{id}/clasificar', [ContadoraController::class, 'clasificar'])->middleware($contadora)->whereUuid('id');
     Route::post('/gastos/{id}/observar', [ContadoraController::class, 'observar'])->middleware($contadora)->whereUuid('id');
-    Route::post('/contadora/traer-de-ruta', [ContadoraController::class, 'traer'])->middleware([$contadora, 'throttle:10,1']);
+    Route::post('/contadora/traer-de-ruta', [ContadoraController::class, 'traer'])->middleware([$contadora, 'throttle:10,1,gas-contadora-traer-de-ruta-post']);
 
     // GAS-11 Reporte
     Route::get('/reporte', [ReporteController::class, 'index'])->middleware('permiso:gas.expense.view_all|gas.accounting.review');
-    Route::get('/reporte/exportar', [ReporteController::class, 'exportar'])->middleware(['permiso:gas.expense.view_all|gas.accounting.review', 'throttle:10,1']);
+    Route::get('/reporte/exportar', [ReporteController::class, 'exportar'])->middleware(['permiso:gas.expense.view_all|gas.accounting.review', 'throttle:10,1,gas-reporte-exportar-get']);
 });

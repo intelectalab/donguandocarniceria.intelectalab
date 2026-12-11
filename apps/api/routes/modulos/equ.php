@@ -33,7 +33,7 @@ Route::prefix('equ')->group(function () {
     Route::get('/planes', [PlanController::class, 'index'])->middleware('modulo:EQU');
     Route::post('/planes', [PlanController::class, 'store'])->middleware(['modulo:EQU,C', 'permiso:equ.maintenance.manage']);
     Route::put('/planes/{id}', [PlanController::class, 'update'])->middleware(['modulo:EQU,E', 'permiso:equ.maintenance.manage'])->whereUuid('id');
-    Route::post('/planes/generar', [PlanController::class, 'generar'])->middleware(['modulo:EQU,C', 'permiso:equ.maintenance.manage', 'throttle:10,1']);
+    Route::post('/planes/generar', [PlanController::class, 'generar'])->middleware(['modulo:EQU,C', 'permiso:equ.maintenance.manage', 'throttle:10,1,equ-planes-generar-post']);
 
     // EQU-06 Órdenes de mantenimiento y EQU-07 Reporte de falla
     Route::get('/ordenes', [OrdenController::class, 'index'])->middleware('modulo:EQU');
@@ -42,7 +42,7 @@ Route::prefix('equ')->group(function () {
     Route::post('/ordenes/{id}/iniciar', [OrdenController::class, 'iniciar'])->middleware(['modulo:EQU,E', 'permiso:equ.maintenance.manage'])->whereUuid('id');
     Route::post('/ordenes/{id}/terminar', [OrdenController::class, 'terminar'])->middleware(['modulo:EQU,E', 'permiso:equ.maintenance.manage'])->whereUuid('id');
     Route::post('/ordenes/{id}/anular', [OrdenController::class, 'anular'])->middleware(['modulo:EQU,A', 'permiso:equ.maintenance.manage'])->whereUuid('id');
-    Route::post('/fallas', [OrdenController::class, 'falla'])->middleware(['modulo:EQU,C', 'permiso:equ.failure.report|equ.maintenance.manage', 'throttle:30,1']);
+    Route::post('/fallas', [OrdenController::class, 'falla'])->middleware(['modulo:EQU,C', 'permiso:equ.failure.report|equ.maintenance.manage', 'throttle:30,1,equ-fallas-post']);
 
     // EQU-08 Uso del equipo (PRO registrará sus horas con EquiposService::registrarUso)
     Route::get('/uso', [UsoController::class, 'index'])->middleware('modulo:EQU');

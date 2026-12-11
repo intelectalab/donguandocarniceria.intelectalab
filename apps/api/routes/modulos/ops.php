@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('soporte')->middleware('permiso:ops.ticket.create|ops.ticket.view_all')->group(function () {
     Route::get('/tickets', [TicketController::class, 'index']);
     Route::get('/tickets/{id}', [TicketController::class, 'show'])->whereUuid('id');
-    Route::post('/tickets', [TicketController::class, 'store'])->middleware(['permiso:ops.ticket.create', 'throttle:10,1']);
-    Route::post('/tickets/{id}/responder', [TicketController::class, 'responder'])->middleware('throttle:30,1')->whereUuid('id');
+    Route::post('/tickets', [TicketController::class, 'store'])->middleware(['permiso:ops.ticket.create', 'throttle:10,1,ops-tickets-post']);
+    Route::post('/tickets/{id}/responder', [TicketController::class, 'responder'])->middleware('throttle:30,1,ops-tickets-id-responder-post')->whereUuid('id');
     Route::post('/tickets/{id}/cerrar', [TicketController::class, 'cerrar'])->whereUuid('id');
     Route::post('/tickets/{id}/adjuntos', [TicketController::class, 'adjuntar'])->middleware('throttle:20,1,soporte-adjuntar')->whereUuid('id');
     Route::get('/tickets/{id}/adjuntos/{archivo}', [TicketController::class, 'adjunto'])->middleware('throttle:60,1,soporte-adjunto')->whereUuid(['id', 'archivo']);

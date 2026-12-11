@@ -39,25 +39,25 @@ Route::prefix('per')->group(function () {
     Route::put('/turnos/{id}', [AsistenciaController::class, 'guardarTurno'])->middleware($gestion)->whereUuid('id');
     Route::get('/programacion', [AsistenciaController::class, 'semana'])->middleware($leer);
     Route::post('/programacion', [AsistenciaController::class, 'programar'])->middleware($aprueba);
-    Route::post('/programacion/copiar', [AsistenciaController::class, 'copiarSemana'])->middleware([...$aprueba, 'throttle:20,1']);
+    Route::post('/programacion/copiar', [AsistenciaController::class, 'copiarSemana'])->middleware([...$aprueba, 'throttle:20,1,per-programacion-copiar-post']);
 
     // PER-06 App · Marcación y PER-07 QR del local
     Route::get('/app', [AsistenciaController::class, 'app'])->middleware($marca);
-    Route::post('/marcaciones', [AsistenciaController::class, 'marcar'])->middleware([...$marca, 'throttle:60,1']);
-    Route::get('/qr/{local}', [AsistenciaController::class, 'qr'])->middleware([...$aprueba, 'throttle:240,1'])->whereUuid('local');
+    Route::post('/marcaciones', [AsistenciaController::class, 'marcar'])->middleware([...$marca, 'throttle:60,1,per-marcaciones-post']);
+    Route::get('/qr/{local}', [AsistenciaController::class, 'qr'])->middleware([...$aprueba, 'throttle:240,1,per-qr-local-get'])->whereUuid('local');
 
     // PER-08 Asistencia diaria, permisos y vacaciones
     Route::get('/asistencia', [AsistenciaController::class, 'diaria'])->middleware($leer);
     Route::get('/asistencia/mes', [AsistenciaController::class, 'resumenMes'])->middleware($leer);
-    Route::post('/asistencia/consolidar', [AsistenciaController::class, 'consolidar'])->middleware([...$aprueba, 'throttle:20,1']);
+    Route::post('/asistencia/consolidar', [AsistenciaController::class, 'consolidar'])->middleware([...$aprueba, 'throttle:20,1,per-asistencia-consolidar-post']);
     Route::post('/asistencia/{id}/justificar', [AsistenciaController::class, 'justificar'])->middleware($aprueba)->whereUuid('id');
     Route::get('/permisos', [AsistenciaController::class, 'permisos'])->middleware($leer);
-    Route::post('/permisos', [AsistenciaController::class, 'pedirPermiso'])->middleware([...$marca, 'throttle:20,1']);
+    Route::post('/permisos', [AsistenciaController::class, 'pedirPermiso'])->middleware([...$marca, 'throttle:20,1,per-permisos-post']);
     Route::post('/permisos/{id}/decidir', [AsistenciaController::class, 'decidirPermiso'])->middleware($aprueba)->whereUuid('id');
 
     // PER-09 Adelantos
     Route::get('/adelantos', [PagosController::class, 'adelantos'])->middleware($leer);
-    Route::post('/adelantos', [PagosController::class, 'pedirAdelanto'])->middleware([...$marca, 'throttle:20,1']);
+    Route::post('/adelantos', [PagosController::class, 'pedirAdelanto'])->middleware([...$marca, 'throttle:20,1,per-adelantos-post']);
     Route::post('/adelantos/{id}/decidir', [PagosController::class, 'decidirAdelanto'])->middleware(['modulo:PER', 'permiso:per.advance.approve'])->whereUuid('id');
     Route::post('/adelantos/{id}/pagar', [PagosController::class, 'pagarAdelanto'])->middleware($pago)->whereUuid('id');
     Route::post('/adelantos/{id}/anular', [PagosController::class, 'anularAdelanto'])->middleware($marca)->whereUuid('id');
@@ -67,12 +67,12 @@ Route::prefix('per')->group(function () {
     Route::post('/planes', [PagosController::class, 'guardarPlan'])->middleware($comision);
     Route::put('/planes/{id}', [PagosController::class, 'guardarPlan'])->middleware($comision)->whereUuid('id');
     Route::get('/comisiones', [PagosController::class, 'comisiones'])->middleware($leer);
-    Route::post('/comisiones/procesar', [PagosController::class, 'procesar'])->middleware([...$comision, 'throttle:20,1']);
+    Route::post('/comisiones/procesar', [PagosController::class, 'procesar'])->middleware([...$comision, 'throttle:20,1,per-comisiones-procesar-post']);
 
     // PER-12 Pagos al personal
     Route::get('/pagos', [PagosController::class, 'pagos'])->middleware($leer);
     Route::get('/pagos/previa', [PagosController::class, 'previa'])->middleware(['modulo:PER', 'permiso:per.employee.view_salary']);
-    Route::post('/pagos/generar', [PagosController::class, 'generar'])->middleware(['modulo:PER', 'permiso:per.commission.manage|per.payout.approve', 'throttle:10,1']);
+    Route::post('/pagos/generar', [PagosController::class, 'generar'])->middleware(['modulo:PER', 'permiso:per.commission.manage|per.payout.approve', 'throttle:10,1,per-pagos-generar-post']);
     Route::post('/pagos/{id}/liberar', [PagosController::class, 'liberar'])->middleware(['modulo:PER', 'permiso:per.commission.manage|per.payout.approve'])->whereUuid('id');
     Route::post('/pagos/{id}/aprobar', [PagosController::class, 'aprobar'])->middleware($pago)->whereUuid('id');
     Route::post('/pagos/{id}/pagar', [PagosController::class, 'pagar'])->middleware($pago)->whereUuid('id');
@@ -85,11 +85,11 @@ Route::prefix('per')->group(function () {
 
     // PER-14 Costo de personal (montos agregados de remuneraciones: RN-PER-19)
     Route::get('/costo', [CostoController::class, 'costo'])->middleware(['modulo:PER', 'permiso:per.employee.view_salary|per.payroll.exchange']);
-    Route::get('/costo/exportar', [CostoController::class, 'exportarCosto'])->middleware(['modulo:PER', 'permiso:per.employee.view_salary|per.payroll.exchange', 'throttle:10,1']);
+    Route::get('/costo/exportar', [CostoController::class, 'exportarCosto'])->middleware(['modulo:PER', 'permiso:per.employee.view_salary|per.payroll.exchange', 'throttle:10,1,per-costo-exportar-get']);
 
     // PER-15 Intercambio con Ayni HR o el contador
     Route::get('/intercambio', [CostoController::class, 'intercambios'])->middleware($intercambio);
     Route::get('/intercambio/plantilla', [CostoController::class, 'plantilla'])->middleware($intercambio);
-    Route::post('/intercambio/importar', [CostoController::class, 'importar'])->middleware([...$intercambio, 'throttle:10,1']);
-    Route::get('/intercambio/exportar', [CostoController::class, 'exportarVariables'])->middleware([...$intercambio, 'throttle:10,1']);
+    Route::post('/intercambio/importar', [CostoController::class, 'importar'])->middleware([...$intercambio, 'throttle:10,1,per-intercambio-importar-post']);
+    Route::get('/intercambio/exportar', [CostoController::class, 'exportarVariables'])->middleware([...$intercambio, 'throttle:10,1,per-intercambio-exportar-get']);
 });

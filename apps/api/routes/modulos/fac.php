@@ -12,11 +12,11 @@ Route::prefix('fac')->group(function () {
     // FAC-01 Comprobantes y FAC-04 Detalle
     Route::get('/comprobantes', [ComprobanteController::class, 'index'])->middleware('modulo:FAC');
     Route::get('/comprobantes/resumen', [ComprobanteController::class, 'resumen'])->middleware('modulo:FAC');
-    Route::get('/comprobantes/exportar', [ComprobanteController::class, 'exportar'])->middleware(['modulo:FAC', 'throttle:10,1']);
+    Route::get('/comprobantes/exportar', [ComprobanteController::class, 'exportar'])->middleware(['modulo:FAC', 'throttle:10,1,fac-comprobantes-exportar-get']);
     Route::get('/comprobantes/{id}', [ComprobanteController::class, 'show'])->middleware('modulo:FAC')->whereUuid('id');
-    Route::get('/comprobantes/{id}/xml', [ComprobanteController::class, 'xml'])->middleware(['modulo:FAC', 'throttle:60,1'])->whereUuid('id');
-    Route::get('/comprobantes/{id}/cdr', [ComprobanteController::class, 'cdr'])->middleware(['modulo:FAC', 'throttle:60,1'])->whereUuid('id');
-    Route::post('/comprobantes/{id}/reenviar', [ComprobanteController::class, 'reenviar'])->middleware(['modulo:FAC', 'permiso:fac.document.resend', 'throttle:30,1'])->whereUuid('id');
+    Route::get('/comprobantes/{id}/xml', [ComprobanteController::class, 'xml'])->middleware(['modulo:FAC', 'throttle:60,1,fac-comprobantes-id-xml-get'])->whereUuid('id');
+    Route::get('/comprobantes/{id}/cdr', [ComprobanteController::class, 'cdr'])->middleware(['modulo:FAC', 'throttle:60,1,fac-comprobantes-id-cdr-get'])->whereUuid('id');
+    Route::post('/comprobantes/{id}/reenviar', [ComprobanteController::class, 'reenviar'])->middleware(['modulo:FAC', 'permiso:fac.document.resend', 'throttle:30,1,fac-comprobantes-id-reenviar-post'])->whereUuid('id');
     Route::post('/comprobantes/{id}/reemitir', [ComprobanteController::class, 'reemitir'])->middleware(['modulo:FAC,C', 'permiso:fac.document.issue'])->whereUuid('id');
     Route::post('/comprobantes/{id}/anular', [ComprobanteController::class, 'anular'])->middleware(['modulo:FAC', 'permiso:fac.document.void'])->whereUuid('id');
     Route::get('/marcas/{id}/logo', [ComprobanteController::class, 'logo'])->middleware('modulo:FAC')->whereUuid('id');
@@ -29,7 +29,7 @@ Route::prefix('fac')->group(function () {
     // FAC-03 Emisión directa
     Route::get('/emision/opciones', [EmisionController::class, 'opciones'])->middleware('modulo:FAC');
     Route::get('/emision/productos', [EmisionController::class, 'productos'])->middleware('modulo:FAC');
-    Route::get('/emision/clientes', [EmisionController::class, 'clientes'])->middleware(['modulo:FAC', 'throttle:120,1']);
+    Route::get('/emision/clientes', [EmisionController::class, 'clientes'])->middleware(['modulo:FAC', 'throttle:120,1,fac-emision-clientes-get']);
     Route::post('/comprobantes', [EmisionController::class, 'directa'])->middleware(['modulo:FAC,C', 'permiso:fac.document.issue']);
 
     // FAC-05 Nota de crédito y FAC-06 Nota de débito
@@ -40,8 +40,8 @@ Route::prefix('fac')->group(function () {
 
     // FAC-07 Cola de envío
     Route::get('/cola', [ColaController::class, 'index'])->middleware('modulo:FAC');
-    Route::post('/cola/procesar', [ColaController::class, 'procesar'])->middleware(['modulo:FAC', 'permiso:fac.document.resend', 'throttle:10,1']);
-    Route::post('/guias/{id}/reenviar', [ColaController::class, 'reenviarGuia'])->middleware(['modulo:FAC', 'permiso:fac.document.resend', 'throttle:30,1'])->whereUuid('id');
+    Route::post('/cola/procesar', [ColaController::class, 'procesar'])->middleware(['modulo:FAC', 'permiso:fac.document.resend', 'throttle:10,1,fac-cola-procesar-post']);
+    Route::post('/guias/{id}/reenviar', [ColaController::class, 'reenviarGuia'])->middleware(['modulo:FAC', 'permiso:fac.document.resend', 'throttle:30,1,fac-guias-id-reenviar-post'])->whereUuid('id');
 
     // FAC-08 Resumen diario y bajas
     Route::get('/resumenes', [ColaController::class, 'resumenes'])->middleware('modulo:FAC');
@@ -70,5 +70,5 @@ Route::prefix('fac')->group(function () {
 
     // FAC-12 Comprobantes del período
     Route::get('/periodo', [ConfigController::class, 'periodo'])->middleware('modulo:FAC');
-    Route::get('/periodo/exportar', [ConfigController::class, 'exportarPeriodo'])->middleware(['modulo:FAC', 'throttle:10,1']);
+    Route::get('/periodo/exportar', [ConfigController::class, 'exportarPeriodo'])->middleware(['modulo:FAC', 'throttle:10,1,fac-periodo-exportar-get']);
 });

@@ -19,7 +19,7 @@ Route::prefix('ped')->group(function () {
     // PED-01 Pedidos y PED-03 Detalle
     Route::get('/pedidos', [PedidoController::class, 'index'])->middleware('modulo:PED');
     Route::get('/pedidos/resumen', [PedidoController::class, 'resumen'])->middleware('modulo:PED');
-    Route::get('/pedidos/exportar', [PedidoController::class, 'exportar'])->middleware(['modulo:PED', 'throttle:10,1']);
+    Route::get('/pedidos/exportar', [PedidoController::class, 'exportar'])->middleware(['modulo:PED', 'throttle:10,1,ped-pedidos-exportar-get']);
     Route::get('/pedidos/{id}', [PedidoController::class, 'show'])->middleware('modulo:PED')->whereUuid('id');
 
     // PED-02 Nuevo pedido (borrador) y sus ayudas: cliente, dirección, franjas, límite de descuento

@@ -28,7 +28,7 @@ Route::prefix('cal')->group(function () {
     // CAL-03 Inspecciones y CAL-12 Limpieza y BPM
     Route::get('/inspecciones', [Chk::class, 'inspecciones'])->middleware('modulo:CAL');
     Route::get('/inspecciones/{id}', [Chk::class, 'inspeccion'])->middleware('modulo:CAL')->whereUuid('id');
-    Route::post('/inspecciones', [Chk::class, 'inspeccionar'])->middleware(['modulo:CAL,C', 'permiso:cal.inspection.record', 'throttle:60,1']);
+    Route::post('/inspecciones', [Chk::class, 'inspeccionar'])->middleware(['modulo:CAL,C', 'permiso:cal.inspection.record', 'throttle:60,1,cal-inspecciones-post']);
     Route::get('/limpieza', [Chk::class, 'limpieza'])->middleware('modulo:CAL');
     Route::post('/tareas/{id}/hecha', [Chk::class, 'completarTarea'])->middleware(['modulo:CAL,E', 'permiso:cal.inspection.record'])->whereUuid('id');
 
@@ -37,7 +37,7 @@ Route::prefix('cal')->group(function () {
     Route::post('/puntos', [Temp::class, 'guardarPunto'])->middleware(['modulo:CAL,C', 'permiso:cal.checklist.manage']);
     Route::put('/puntos/{id}', [Temp::class, 'guardarPunto'])->middleware(['modulo:CAL,E', 'permiso:cal.checklist.manage'])->whereUuid('id');
     Route::get('/lecturas', [Temp::class, 'lecturas'])->middleware('modulo:CAL');
-    Route::post('/lecturas', [Temp::class, 'leer'])->middleware(['modulo:CAL,C', 'permiso:cal.inspection.record', 'throttle:120,1']);
+    Route::post('/lecturas', [Temp::class, 'leer'])->middleware(['modulo:CAL,C', 'permiso:cal.inspection.record', 'throttle:120,1,cal-lecturas-post']);
     Route::post('/lecturas/{id}/aprobar', [Temp::class, 'aprobar'])->middleware(['modulo:CAL,E', 'permiso:cal.lot.release'])->whereUuid('id');
     Route::get('/excursiones', [Temp::class, 'excursiones'])->middleware('modulo:CAL');
     Route::get('/excursiones/{id}', [Temp::class, 'excursion'])->middleware('modulo:CAL')->whereUuid('id');

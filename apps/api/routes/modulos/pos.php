@@ -20,7 +20,7 @@ Route::prefix('pos')->group(function () {
 
     // POS-06 Ingresos y retiros
     Route::get('/turnos/{id}/movimientos', [TurnoController::class, 'movimientos'])->middleware('modulo:POS')->whereUuid('id');
-    Route::post('/turnos/{id}/movimientos', [TurnoController::class, 'movimiento'])->middleware(['modulo:POS,C', 'throttle:30,1'])->whereUuid('id');
+    Route::post('/turnos/{id}/movimientos', [TurnoController::class, 'movimiento'])->middleware(['modulo:POS,C', 'throttle:30,1,pos-turnos-id-movimientos-post'])->whereUuid('id');
 
     // POS-02 Venta, POS-03 Ingreso de peso y POS-04 Cobro
     Route::get('/productos', [VentaController::class, 'productos'])->middleware('modulo:POS');
@@ -34,8 +34,8 @@ Route::prefix('pos')->group(function () {
     Route::get('/ventas', [VentaController::class, 'ventasDelTurno'])->middleware('modulo:POS');
     Route::get('/tickets/{ticket}', [VentaController::class, 'ticket'])->middleware('modulo:POS')->where('ticket', 'TK-[0-9]+');
     Route::get('/comprobantes/{id}', [VentaController::class, 'comprobante'])->middleware('modulo:POS')->whereUuid('id');
-    Route::post('/comprobantes/{id}/reenviar', [VentaController::class, 'reenviar'])->middleware(['modulo:POS', 'throttle:20,1'])->whereUuid('id');
-    Route::post('/comprobantes/{id}/correo', [VentaController::class, 'correo'])->middleware(['modulo:POS', 'throttle:10,1'])->whereUuid('id');
+    Route::post('/comprobantes/{id}/reenviar', [VentaController::class, 'reenviar'])->middleware(['modulo:POS', 'throttle:20,1,pos-comprobantes-id-reenviar-post'])->whereUuid('id');
+    Route::post('/comprobantes/{id}/correo', [VentaController::class, 'correo'])->middleware(['modulo:POS', 'throttle:10,1,pos-comprobantes-id-correo-post'])->whereUuid('id');
     Route::get('/marcas/{id}/logo', [VentaController::class, 'logo'])->middleware('modulo:POS')->whereUuid('id');
 
     // POS-09 Devolución

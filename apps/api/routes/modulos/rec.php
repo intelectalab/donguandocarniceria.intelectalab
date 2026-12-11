@@ -60,7 +60,7 @@ Route::prefix('rec')->group(function () {
 
     // REC-09 Costo de la receta
     Route::get('/costos', [CostoController::class, 'index'])->middleware(['modulo:REC', 'permiso:rec.cost.view']);
-    Route::post('/costos/recalcular', [CostoController::class, 'recalcular'])->middleware(['modulo:REC', 'permiso:rec.cost.view', 'throttle:10,1']);
+    Route::post('/costos/recalcular', [CostoController::class, 'recalcular'])->middleware(['modulo:REC', 'permiso:rec.cost.view', 'throttle:10,1,rec-costos-recalcular-post']);
     Route::get('/versiones/{id}/costo', [VersionController::class, 'costo'])->middleware(['modulo:REC', 'permiso:rec.cost.view'])->whereUuid('id');
 
     // REC-10 Ficha técnica

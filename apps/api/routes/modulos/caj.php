@@ -19,20 +19,20 @@ Route::prefix('caj')->group(function () {
 
     // CAJ-02 Registrar cobro, CAJ-03 Cobros y CAJ-04 Aplicar cobro
     Route::get('/cobros/opciones', [CobroController::class, 'opciones'])->middleware('modulo:CAJ');
-    Route::get('/clientes', [CobroController::class, 'clientes'])->middleware(['modulo:CAJ', 'throttle:120,1']);
+    Route::get('/clientes', [CobroController::class, 'clientes'])->middleware(['modulo:CAJ', 'throttle:120,1,caj-clientes-get']);
     Route::get('/clientes/{id}/pendientes', [CobroController::class, 'pendientes'])->middleware('modulo:CAJ')->whereUuid('id');
     Route::get('/cobros', [CobroController::class, 'index'])->middleware('modulo:CAJ');
-    Route::get('/cobros/exportar', [CobroController::class, 'exportar'])->middleware(['modulo:CAJ', 'throttle:10,1']);
+    Route::get('/cobros/exportar', [CobroController::class, 'exportar'])->middleware(['modulo:CAJ', 'throttle:10,1,caj-cobros-exportar-get']);
     Route::get('/cobros/{id}', [CobroController::class, 'show'])->middleware('modulo:CAJ')->whereUuid('id');
     Route::get('/cobros/{id}/voucher', [CobroController::class, 'voucher'])->middleware('modulo:CAJ')->whereUuid('id');
-    Route::post('/cobros', [CobroController::class, 'store'])->middleware(['modulo:CAJ,C', 'permiso:caj.payment.register', 'throttle:60,1']);
+    Route::post('/cobros', [CobroController::class, 'store'])->middleware(['modulo:CAJ,C', 'permiso:caj.payment.register', 'throttle:60,1,caj-cobros-post']);
     Route::post('/cobros/{id}/aplicar', [CobroController::class, 'aplicar'])->middleware(['modulo:CAJ,C', 'permiso:caj.payment.register'])->whereUuid('id');
     Route::post('/cobros/{id}/revertir', [CobroController::class, 'revertir'])->middleware(['modulo:CAJ', 'permiso:caj.payment.reverse'])->whereUuid('id');
 
     // CAJ-05 Mensaje de pago
     Route::get('/mensaje/opciones', [ReporteController::class, 'mensajeOpciones'])->middleware('modulo:CAJ');
     Route::get('/mensaje/pedidos', [ReporteController::class, 'pedidos'])->middleware('modulo:CAJ');
-    Route::post('/mensaje', [ReporteController::class, 'mensaje'])->middleware(['modulo:CAJ', 'throttle:60,1']);
+    Route::post('/mensaje', [ReporteController::class, 'mensaje'])->middleware(['modulo:CAJ', 'throttle:60,1,caj-mensaje-post']);
 
     // CAJ-06 Caja del repartidor y CAJ-07 Liquidación del repartidor
     Route::get('/repartidores', [LiquidacionController::class, 'caja'])->middleware('modulo:CAJ');
@@ -60,11 +60,11 @@ Route::prefix('caj')->group(function () {
 
     // CAJ-11 Cuentas por cobrar
     Route::get('/por-cobrar', [ReporteController::class, 'cxc'])->middleware('modulo:CAJ');
-    Route::get('/por-cobrar/exportar', [ReporteController::class, 'cxcExportar'])->middleware(['modulo:CAJ', 'throttle:10,1']);
+    Route::get('/por-cobrar/exportar', [ReporteController::class, 'cxcExportar'])->middleware(['modulo:CAJ', 'throttle:10,1,caj-por-cobrar-exportar-get']);
 
     // CAJ-12 Traslados entre cuentas
     Route::get('/traslados', [ReporteController::class, 'traslados'])->middleware('modulo:CAJ');
-    Route::post('/traslados', [ReporteController::class, 'trasladar'])->middleware(['modulo:CAJ,E', 'throttle:30,1']);
+    Route::post('/traslados', [ReporteController::class, 'trasladar'])->middleware(['modulo:CAJ,E', 'throttle:30,1,caj-traslados-post']);
 
     // CAJ-13 Cierre diario de caja
     Route::get('/cierre', [ReporteController::class, 'cierre'])->middleware('modulo:CAJ');
