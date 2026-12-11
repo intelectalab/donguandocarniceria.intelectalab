@@ -749,7 +749,7 @@ class OpsTest extends TestCase
         [$admin] = $this->admin();
         [, $soporte] = $this->cuenta($admin, 'luis.soporte@intelectalab.com', 'SUPPORT_L1');
         // Supervisor: no pide horas (las que mande no cuentan) y dura 30 minutos.
-        $a = $this->pedirAcceso($soporte, ['can_export' => false, 'hours' => null])->assertCreated()->json();
+        $a = $this->pedirAcceso($soporte, ['can_export' => false, 'hours' => null, 'modules' => ['CLI', 'B2B']])->assertCreated()->json();
         $this->assertSame(['ACTIVE', 'Aprobación automática (solo lectura)'], [$a['status'], DB::table('support_accesses')->where('id', $a['id'])->value('decided_by_name')]);
         $this->assertNull($a['hours']);
         $this->assertEqualsWithDelta(now()->addMinutes(30)->timestamp, strtotime($a['expires_at']), 5);
