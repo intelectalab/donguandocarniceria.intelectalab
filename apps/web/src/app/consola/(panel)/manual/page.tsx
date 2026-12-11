@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { PageHeader, Tabs } from "@/components/ui";
-import { BuscadorAyuda, FichaPantalla, Preguntas, SinResultados } from "@/modulos/ayu/componentes";
+import { BuscadorAyuda, FichaPantalla, ListaLateral, Preguntas, SinResultados } from "@/modulos/ayu/componentes";
 import { PREGUNTAS_CONSOLA, RESUMEN_CONSOLA, manualConsola } from "@/modulos/ayu/consola-manual";
 import { filtrarAyuda, normalizar } from "@/modulos/ayu/manual";
 
@@ -45,8 +45,8 @@ function Manual() {
 
       {filtrados.length === 0 ? <SinResultados q={q.trim()} /> : (
         <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
-          <nav aria-label="Grupos de la consola" className="grid gap-1.5">
-            <h2 className="px-1 text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">Grupos ({filtrados.length}) · {total === 1 ? "1 pantalla" : `${total} pantallas`}</h2>
+          <ListaLateral etiqueta="Grupos de la consola" activo={grupo?.code}
+            titulo={<>Grupos ({filtrados.length}) · {total === 1 ? "1 pantalla" : `${total} pantallas`}</>}>
             {filtrados.map((m) => {
               const activo = m.code === grupo?.code;
               return (
@@ -61,7 +61,7 @@ function Manual() {
                 </button>
               );
             })}
-          </nav>
+          </ListaLateral>
 
           {pantalla && grupo && (
             <article ref={ficha} className="grid min-w-0 scroll-mt-4 gap-5 rounded-xl border border-line bg-surface p-4 shadow-card sm:p-6">

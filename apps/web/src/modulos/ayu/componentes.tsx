@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, CircleHelp, FileDown, ListChecks, Lock, MousePointerClick, Search, Users, X } from "lucide-react";
 import { Button, Field, Modal, Select, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
@@ -160,6 +160,30 @@ export function BuscadorAyuda({ value, onChange, placeholder }: { value: string;
 }
 
 /** Mensaje cuando la búsqueda no encuentra nada. */
+/**
+ * Lista lateral de módulos (o grupos) del manual: con 40 módulos sería larguísima, así que tiene su propio scroll
+ * y en pantallas anchas queda fija al costado mientras se lee la ficha. El elegido se deja a la vista.
+ */
+export function ListaLateral({ etiqueta, titulo, activo, children }: { etiqueta: string; titulo: ReactNode; activo?: string; children: ReactNode }) {
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const c = caja.current;
+    const el = c?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!c || !el) return;
+    if (el.offsetTop < c.scrollTop || el.offsetTop + el.offsetHeight > c.scrollTop + c.clientHeight) {
+      c.scrollTop = el.offsetTop - c.clientHeight / 2 + el.offsetHeight / 2;
+    }
+  }, [activo]);
+  return (
+    <nav aria-label={etiqueta} className="grid gap-1.5 lg:sticky lg:top-4">
+      <h2 className="px-1 text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">{titulo}</h2>
+      <div ref={caja} className="relative grid max-h-[45vh] gap-1.5 overflow-y-auto overscroll-contain pr-1 lg:max-h-[calc(100vh-10rem)]">
+        {children}
+      </div>
+    </nav>
+  );
+}
+
 export function SinResultados({ q }: { q: string }) {
   return (
     <div className="rounded-[10px] border border-dashed border-line px-4 py-6 text-center text-[13.5px] text-muted">

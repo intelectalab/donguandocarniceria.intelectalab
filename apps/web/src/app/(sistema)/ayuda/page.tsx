@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, ChevronRight, LifeBuoy, Lock, Sparkles } from "lucide-react";
 import { PageHeader, Select, Tabs } from "@/components/ui";
-import { BotonPdf, BuscadorAyuda, FichaPantalla, Preguntas, SinResultados, useAyuda, usePerfilesAyuda } from "@/modulos/ayu/componentes";
+import { BotonPdf, BuscadorAyuda, FichaPantalla, ListaLateral, Preguntas, SinResultados, useAyuda, usePerfilesAyuda } from "@/modulos/ayu/componentes";
 import { DESTACADAS, PERFIL_MIO, PERFIL_TODOS, ayudaDePantalla, ayudaPorPerfil, filtrarAyuda, preguntasFrecuentes } from "@/modulos/ayu/manual";
 
 /** Manual y autoayuda: el centro de ayuda con los módulos que usa la persona, su ayuda por pantalla y las preguntas frecuentes. */
@@ -95,8 +95,8 @@ function Centro() {
         <SinResultados q={q.trim()} />
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
-          <nav aria-label="Módulos con ayuda" className="grid gap-1.5">
-            <h2 className="px-1 text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">Módulos ({filtrados.length}) · {totalPantallas === 1 ? "1 pantalla" : `${totalPantallas} pantallas`}</h2>
+          <ListaLateral etiqueta="Módulos con ayuda" activo={modulo?.code}
+            titulo={<>Módulos ({filtrados.length}) · {totalPantallas === 1 ? "1 pantalla" : `${totalPantallas} pantallas`}</>}>
             {filtrados.map((m) => {
               const activo = m.code === modulo?.code;
               return (
@@ -111,7 +111,7 @@ function Centro() {
                 </button>
               );
             })}
-          </nav>
+          </ListaLateral>
 
           {pantalla && modulo && (
             <article ref={ficha} className="grid min-w-0 scroll-mt-4 gap-5 rounded-xl border border-line bg-surface p-4 shadow-card sm:p-6">
