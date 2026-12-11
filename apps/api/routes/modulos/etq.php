@@ -20,10 +20,10 @@ Route::prefix('etq')->group(function () {
 
     // ETQ-02 Impresión y ETQ-03 Historial
     Route::get('/lotes', [Imp::class, 'lotes'])->middleware('modulo:ETQ');
-    Route::post('/previa', [Imp::class, 'previa'])->middleware(['modulo:ETQ', 'throttle:120,1']);
+    Route::post('/previa', [Imp::class, 'previa'])->middleware(['modulo:ETQ', 'throttle:120,1,etq-previa-post']);
     Route::get('/impresiones', [Imp::class, 'index'])->middleware('modulo:ETQ');
     Route::get('/impresiones/{id}', [Imp::class, 'show'])->middleware('modulo:ETQ')->whereUuid('id');
-    Route::post('/impresiones', [Imp::class, 'store'])->middleware(['modulo:ETQ,C', 'permiso:etq.label.print|etq.label.reprint', 'throttle:120,1']);
+    Route::post('/impresiones', [Imp::class, 'store'])->middleware(['modulo:ETQ,C', 'permiso:etq.label.print|etq.label.reprint', 'throttle:120,1,etq-impresiones-post']);
     Route::post('/impresiones/{id}/reimprimir', [Imp::class, 'reimprimir'])->middleware(['modulo:ETQ,C', 'permiso:etq.label.reprint'])->whereUuid('id');
 
     // ETQ-04 Trazabilidad

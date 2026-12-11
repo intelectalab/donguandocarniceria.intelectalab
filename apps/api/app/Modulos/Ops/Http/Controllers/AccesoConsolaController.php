@@ -40,10 +40,12 @@ class AccesoConsolaController extends Controller
             'reason' => ['required', 'string', 'min:10', 'max:1000'],
             'level' => ['required', Rule::in(array_keys(Accesos::NIVELES))],
             'modules' => ['present', 'array', 'max:60'],
-            'modules.*' => ['string', 'regex:/^[A-Z]{3}$/'],
+            // Códigos de módulo de 3 caracteres, con números también (B2B).
+            'modules.*' => ['string', 'regex:/^[A-Z][A-Z0-9]{2}$/'],
             'can_export' => ['required', 'boolean'],
-            'hours' => ['required', 'integer', 'min:1', 'max:999'],
-        ], [], ['tenant_id' => 'empresa', 'reason' => 'motivo', 'level' => 'nivel', 'modules' => 'módulos', 'hours' => 'horas']);
+            // El acceso de supervisor (solo lectura sin exportar) no pide horas: dura los minutos de la plataforma.
+            'hours' => ['nullable', 'integer', 'min:1', 'max:999'],
+        ], [], ['tenant_id' => 'empresa', 'reason' => 'motivo', 'level' => 'nivel', 'modules' => 'módulos', 'modules.*' => 'módulo', 'hours' => 'horas']);
 
         return response()->json(Accesos::solicitar($this->quien($request), $d), 201);
     }

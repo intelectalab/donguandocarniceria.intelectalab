@@ -96,6 +96,8 @@ class CuentaTest extends TestCase
         $this->assertSame('Ámbar de mi día', $r->json('latest.0.title'), 'Todas, de la más nueva a la más antigua');
 
         $api()->getJson('/api/v1/me/notifications/summary?dia=crm;drop')->assertUnprocessable();
+        // Un módulo con números en su código (Clientes empresariales) en el menú corto no rompe la campana.
+        $api()->getJson('/api/v1/me/notifications/summary?dia=CRM,B2B')->assertOk();
     }
 
     public function test_una_notificacion_del_rol_se_lee_por_persona(): void

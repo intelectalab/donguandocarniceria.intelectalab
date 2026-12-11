@@ -23,14 +23,16 @@ export function FranjaSoporte({ s, onSalir }: { s: SesionSoporte; onSalir: () =>
   const vencido = new Date(s.expires_at).getTime() <= ahora;
 
   return (
-    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-warn px-4 py-2 text-[13px] font-semibold text-black sm:px-6">
-      <LifeBuoy size={16} aria-hidden="true" className="shrink-0" />
-      <span>Sesión de soporte de GestionCarnica · {s.platform_user_name}</span>
-      <span className="font-normal">
+    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-warn/30 bg-warn-soft px-4 py-2 text-[13px] text-ink sm:px-6">
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-warn px-2 py-0.5 text-[11.5px] font-semibold text-bg">
+        <LifeBuoy size={13} aria-hidden="true" />Soporte de GestionCarnica
+      </span>
+      <span className="font-semibold">{s.platform_user_name}</span>
+      <span className="text-muted">
         {s.level_name}{s.can_export ? " · puede exportar" : " · sin exportar"} · {vencido ? "el acceso venció" : `quedan ${restante(s.expires_at, ahora)}`}
       </span>
       <button type="button" onClick={onSalir}
-        className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-black/10 px-2.5 py-1 text-[12.5px] font-semibold hover:bg-black/20">
+        className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-warn/40 bg-surface px-2.5 py-1 text-[12.5px] font-semibold text-ink hover:border-warn hover:text-warn">
         <LogOut size={14} aria-hidden="true" />Terminar sesión
       </button>
     </div>

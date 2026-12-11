@@ -29,9 +29,9 @@ Route::prefix('pro')->group(function () {
 
     // PRO-06 a PRO-09 Registro en planta (la tableta del operario)
     Route::get('/ordenes/{id}/consumo-teorico', [OrdenController::class, 'consumoTeorico'])->middleware('modulo:PRO')->whereUuid('id');
-    Route::post('/ordenes/{id}/consumos', [OrdenController::class, 'consumir'])->middleware(['modulo:PRO,C', 'permiso:pro.order.record', 'throttle:120,1'])->whereUuid('id');
-    Route::post('/ordenes/{id}/lecturas', [OrdenController::class, 'lectura'])->middleware(['modulo:PRO,C', 'permiso:pro.order.record', 'throttle:120,1'])->whereUuid('id');
-    Route::post('/ordenes/{id}/produccion', [OrdenController::class, 'producir'])->middleware(['modulo:PRO,C', 'permiso:pro.order.record', 'throttle:120,1'])->whereUuid('id');
+    Route::post('/ordenes/{id}/consumos', [OrdenController::class, 'consumir'])->middleware(['modulo:PRO,C', 'permiso:pro.order.record', 'throttle:120,1,pro-ordenes-id-consumos-post'])->whereUuid('id');
+    Route::post('/ordenes/{id}/lecturas', [OrdenController::class, 'lectura'])->middleware(['modulo:PRO,C', 'permiso:pro.order.record', 'throttle:120,1,pro-ordenes-id-lecturas-post'])->whereUuid('id');
+    Route::post('/ordenes/{id}/produccion', [OrdenController::class, 'producir'])->middleware(['modulo:PRO,C', 'permiso:pro.order.record', 'throttle:120,1,pro-ordenes-id-produccion-post'])->whereUuid('id');
     Route::post('/ordenes/{id}/personal', [OrdenController::class, 'personal'])->middleware(['modulo:PRO,C', 'permiso:pro.order.record'])->whereUuid('id');
     Route::post('/ordenes/{id}/equipos', [OrdenController::class, 'equipo'])->middleware(['modulo:PRO,C', 'permiso:pro.order.record'])->whereUuid('id');
 

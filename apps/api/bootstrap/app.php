@@ -54,6 +54,17 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
 
+        // Demasiados intentos seguidos (límite por minuto): en español y con el tiempo de espera.
+        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+            $espera = (int) ($e->getHeaders()['Retry-After'] ?? 60);
+
+            return response()->json(['message' => 'Hiciste muchos intentos seguidos. Espera '.($espera > 60 ? ceil($espera / 60).' minutos' : "{$espera} segundos").' e inténtalo de nuevo.',
+                'code' => 'TOO_MANY_ATTEMPTS'], 429, $e->getHeaders());
+        });
+
         // Dos envíos a la vez del mismo registro: la base deja pasar uno.
         $exceptions->render(fn (UniqueConstraintViolationException $e, Request $request) => $request->is('api/*')
             ? response()->json(['message' => 'Este registro ya existe. Actualiza la página.', 'code' => 'DUPLICATE_RESOURCE'], 409)

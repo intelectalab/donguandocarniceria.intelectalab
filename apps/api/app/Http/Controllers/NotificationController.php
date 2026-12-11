@@ -24,7 +24,7 @@ class NotificationController extends Controller
      */
     public function summary(Request $request)
     {
-        $d = $request->validate(['dia' => ['nullable', 'string', 'max:200', 'regex:/^[A-Z]{3}(,[A-Z]{3})*$/']]);
+        $d = $request->validate(['dia' => ['nullable', 'string', 'max:200', 'regex:/^[A-Z][A-Z0-9]{2}(,[A-Z][A-Z0-9]{2})*$/']]);
         $importante = $this->importante($request, array_values(array_filter(explode(',', $d['dia'] ?? ''))));
         $rango = "CASE tone WHEN 'bad' THEN 0 WHEN 'warn' THEN 1 ELSE 2 END";
 

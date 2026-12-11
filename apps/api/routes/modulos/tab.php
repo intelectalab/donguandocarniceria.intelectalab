@@ -7,15 +7,15 @@ use Illuminate\Support\Facades\Route;
 // Todos ven su tablero (tab.dashboard.view); el servicio revisa el rol del tablero y el alcance de marca y local (RN-TAB-06).
 Route::prefix('tab')->group(function () {
     $leer = ['modulo:TAB', 'permiso:tab.dashboard.view'];
-    $exportar = ['modulo:TAB', 'permiso:tab.export.run', 'throttle:10,1'];
+    $exportar = ['modulo:TAB', 'permiso:tab.export.run', 'throttle:10,1,tab-exportar'];
 
     Route::get('/tableros', [T::class, 'tableros'])->middleware($leer);
-    Route::post('/actualizar', [T::class, 'actualizar'])->middleware([...$leer, 'throttle:20,1']);
+    Route::post('/actualizar', [T::class, 'actualizar'])->middleware([...$leer, 'throttle:20,1,tab-actualizar-post']);
 
     // TAB-01 a TAB-06 Tableros por rol
     Route::get('/tableros/{codigo}', [T::class, 'tablero'])->middleware($leer)->where('codigo', '[A-Za-z_]+');
     Route::get('/tableros/{codigo}/exportar', [T::class, 'exportarTablero'])->middleware($exportar)->where('codigo', '[A-Za-z_]+');
-    Route::get('/tableros/{codigo}/pdf', [T::class, 'exportarTableroPdf'])->middleware([...$leer, 'throttle:15,1'])->where('codigo', '[A-Za-z_]+');
+    Route::get('/tableros/{codigo}/pdf', [T::class, 'exportarTableroPdf'])->middleware([...$leer, 'throttle:15,1,tab-tableros-codigo-pdf-get'])->where('codigo', '[A-Za-z_]+');
 
     // TAB-07 Catálogo de indicadores
     Route::get('/indicadores', [T::class, 'catalogo'])->middleware($leer);
@@ -31,12 +31,12 @@ Route::prefix('tab')->group(function () {
 
     // TAB-09 Cierre mensual de indicadores
     Route::get('/cierre', [T::class, 'cierre'])->middleware($leer);
-    Route::post('/cierre/congelar', [T::class, 'congelar'])->middleware(['modulo:TAB', 'permiso:tab.snapshot.run', 'throttle:10,1']);
+    Route::post('/cierre/congelar', [T::class, 'congelar'])->middleware(['modulo:TAB', 'permiso:tab.snapshot.run', 'throttle:10,1,tab-cierre-congelar-post']);
 
     // TAB-10 Detalle de un indicador
     Route::get('/indicadores/{codigo}/detalle', [T::class, 'detalle'])->middleware($leer)->where('codigo', '[A-Za-z0-9-]+');
     Route::get('/indicadores/{codigo}/exportar', [T::class, 'exportarDetalle'])->middleware($exportar)->where('codigo', '[A-Za-z0-9-]+');
-    Route::get('/indicadores/{codigo}/pdf', [T::class, 'exportarDetallePdf'])->middleware([...$leer, 'throttle:15,1'])->where('codigo', '[A-Za-z0-9-]+');
+    Route::get('/indicadores/{codigo}/pdf', [T::class, 'exportarDetallePdf'])->middleware([...$leer, 'throttle:15,1,tab-indicadores-codigo-pdf-get'])->where('codigo', '[A-Za-z0-9-]+');
 
     // TAB-11 Análisis de ventas: todos los que ven su tablero; cada uno dentro de su alcance (la vendedora, solo lo suyo).
     Route::get('/analisis', [T::class, 'analisis'])->middleware([...$leer, 'throttle:60,1,tabget-analisis']);

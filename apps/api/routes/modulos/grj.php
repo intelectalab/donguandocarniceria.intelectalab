@@ -23,7 +23,7 @@ Route::prefix('grj')->group(function () {
     // GRJ-03 Envíos y GRJ-04 Recepción de un envío
     Route::get('/envios', [GranjaController::class, 'envios'])->middleware('modulo:GRJ');
     Route::get('/envios/{id}', [GranjaController::class, 'envio'])->middleware('modulo:GRJ')->whereUuid('id');
-    Route::post('/envios', [GranjaController::class, 'ingresar'])->middleware(['modulo:GRJ', 'permiso:grj.dispatch.receive', 'throttle:60,1']);
+    Route::post('/envios', [GranjaController::class, 'ingresar'])->middleware(['modulo:GRJ', 'permiso:grj.dispatch.receive', 'throttle:60,1,grj-envios-post']);
     Route::post('/envios/{id}/reprocesar', [GranjaController::class, 'reprocesar'])->middleware(['modulo:GRJ', 'permiso:grj.dispatch.receive|grj.mapping.manage'])->whereUuid('id');
     Route::post('/envios/{id}/recibir', [GranjaController::class, 'recibir'])->middleware(['modulo:GRJ', 'permiso:grj.dispatch.receive'])->whereUuid('id');
     Route::post('/envios/{id}/acuerdo', [GranjaController::class, 'disputa'])->middleware('modulo:GRJ')->whereUuid('id');

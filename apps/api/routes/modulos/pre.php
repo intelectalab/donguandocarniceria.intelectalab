@@ -42,7 +42,7 @@ Route::prefix('pre')->group(function () {
     Route::post('/tareas/{id}/bolsas', [TareaController::class, 'embolsar'])->middleware($armar)->whereUuid('id');
 
     // PRE-07 Verificación
-    Route::post('/tareas/{id}/verificar', [TareaController::class, 'verificar'])->middleware(['modulo:PRE', 'permiso:pre.task.verify', 'throttle:30,1'])->whereUuid('id');
+    Route::post('/tareas/{id}/verificar', [TareaController::class, 'verificar'])->middleware(['modulo:PRE', 'permiso:pre.task.verify', 'throttle:30,1,pre-tareas-id-verificar-post'])->whereUuid('id');
     Route::get('/tareas/{id}/foto', [TareaController::class, 'foto'])->middleware('modulo:PRE')->whereUuid('id');
 
     // PRE-08 Carga del vehículo

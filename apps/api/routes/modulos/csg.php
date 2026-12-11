@@ -53,7 +53,7 @@ Route::prefix('csg')->middleware('portal.fuera')->group(function () {
     // CSG-08 Plan de visitas
     Route::get('/visitas', [VisitaController::class, 'index'])->middleware('modulo:CSG');
     Route::get('/visitas/hoy', [VisitaController::class, 'hoy'])->middleware('modulo:CSG');
-    Route::post('/visitas/planificar', [VisitaController::class, 'planificar'])->middleware(['modulo:CSG,C', 'permiso:csg.point.manage|csg.visit.view_all', 'throttle:10,1']);
+    Route::post('/visitas/planificar', [VisitaController::class, 'planificar'])->middleware(['modulo:CSG,C', 'permiso:csg.point.manage|csg.visit.view_all', 'throttle:10,1,csg-visitas-planificar-post']);
     Route::post('/visitas/{id}/reprogramar', [VisitaController::class, 'reprogramar'])->middleware(['modulo:CSG,E', 'permiso:csg.visit.perform|csg.visit.view_all'])->whereUuid('id');
     Route::post('/visitas/{id}/no-cumplida', [VisitaController::class, 'noCumplida'])->middleware(['modulo:CSG,E', 'permiso:csg.visit.perform|csg.visit.view_all'])->whereUuid('id');
 

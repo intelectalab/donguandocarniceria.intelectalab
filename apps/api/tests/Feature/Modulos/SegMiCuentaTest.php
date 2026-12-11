@@ -71,6 +71,9 @@ class SegMiCuentaTest extends TestCase
         // En otro equipo (otra sesión) las mismas.
         $this->assertSame(['ALM-02', 'CAJ-03'], $this->como(self::VENDEDORA)->getJson('/api/v1/me')->json('user.menu_favs'));
 
+        // Una pantalla con números en el código del módulo (Clientes empresariales) también se fija.
+        $api->putJson('/api/v1/seg/mi-cuenta/menu', ['favs' => ['ALM-02', 'B2B-03']])->assertOk()->assertJsonPath('menu_favs', ['ALM-02', 'B2B-03']);
+        $api->putJson('/api/v1/seg/mi-cuenta/menu', ['favs' => ['ALM-02', 'CAJ-03']])->assertOk();
         $api->putJson('/api/v1/seg/mi-cuenta/menu', ['favs' => ['<script>']])->assertUnprocessable();
         $api->putJson('/api/v1/seg/mi-cuenta/menu', ['favs' => ['ALM-02', 'ALM-02']])->assertUnprocessable();
         $api->putJson('/api/v1/seg/mi-cuenta/menu', ['favs' => array_map(fn ($i) => sprintf('PED-%02d', $i), range(1, 41))])->assertUnprocessable();

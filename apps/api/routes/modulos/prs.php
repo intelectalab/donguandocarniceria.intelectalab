@@ -34,12 +34,12 @@ Route::prefix('prs')->group(function () {
     Route::delete('/lineas/{id}', [P::class, 'quitarLinea'])->middleware($editar)->whereUuid('id');
 
     // PRS-04 Carga y copia
-    Route::get('/importar/plantilla', [P::class, 'plantilla'])->middleware([...$editar, 'throttle:20,1']);
-    Route::post('/importar/archivo', [P::class, 'leerArchivo'])->middleware([...$editar, 'throttle:20,1']);
+    Route::get('/importar/plantilla', [P::class, 'plantilla'])->middleware([...$editar, 'throttle:20,1,prs-importar-plantilla-get']);
+    Route::post('/importar/archivo', [P::class, 'leerArchivo'])->middleware([...$editar, 'throttle:20,1,prs-importar-archivo-post']);
     Route::post('/versiones/{id}/importar/revisar', [P::class, 'revisarImportacion'])->middleware($editar)->whereUuid('id');
     Route::post('/versiones/{id}/importar', [P::class, 'importar'])->middleware($editar)->whereUuid('id');
     Route::post('/versiones/{id}/copiar-version', [P::class, 'copiarVersion'])->middleware($editar)->whereUuid('id');
-    Route::post('/versiones/{id}/copiar-real', [P::class, 'copiarReal'])->middleware([...$editar, 'throttle:20,1'])->whereUuid('id');
+    Route::post('/versiones/{id}/copiar-real', [P::class, 'copiarReal'])->middleware([...$editar, 'throttle:20,1,prs-versiones-id-copiar-real-post'])->whereUuid('id');
 
     // PRS-05 Envío y aprobación
     Route::get('/versiones/{id}/diferencias', [P::class, 'diferencias'])->middleware($leer)->whereUuid('id');
@@ -49,14 +49,14 @@ Route::prefix('prs')->group(function () {
 
     // PRS-06 Real frente a presupuesto y PRS-07 Detalle del real
     Route::get('/ejecucion', [P::class, 'ejecucion'])->middleware($leer);
-    Route::get('/ejecucion/exportar', [P::class, 'exportarEjecucion'])->middleware([$leer, 'throttle:10,1']);
+    Route::get('/ejecucion/exportar', [P::class, 'exportarEjecucion'])->middleware([$leer, 'throttle:10,1,prs-ejecucion-exportar-get']);
     Route::get('/detalle', [P::class, 'detalle'])->middleware($leer);
-    Route::post('/real/recalcular', [P::class, 'recalcular'])->middleware(['modulo:PRS', 'permiso:prs.concept.manage|prs.budget.approve', 'throttle:10,1']);
+    Route::post('/real/recalcular', [P::class, 'recalcular'])->middleware(['modulo:PRS', 'permiso:prs.concept.manage|prs.budget.approve', 'throttle:10,1,prs-real-recalcular-post']);
 
     // PRS-08 Proyección de cierre
     Route::get('/proyeccion', [P::class, 'proyeccion'])->middleware($leer);
-    Route::post('/proyeccion/guardar', [P::class, 'guardarProyeccion'])->middleware([...$todo, 'throttle:20,1']);
-    Route::post('/alertas/generar', [P::class, 'generarAlertas'])->middleware([...$todo, 'throttle:20,1']);
+    Route::post('/proyeccion/guardar', [P::class, 'guardarProyeccion'])->middleware([...$todo, 'throttle:20,1,prs-proyeccion-guardar-post']);
+    Route::post('/alertas/generar', [P::class, 'generarAlertas'])->middleware([...$todo, 'throttle:20,1,prs-alertas-generar-post']);
 
     // PRS-09 Comparativo de versiones
     Route::get('/comparativo', [P::class, 'comparativo'])->middleware($leer);

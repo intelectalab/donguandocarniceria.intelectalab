@@ -16,10 +16,10 @@ Route::prefix('mae')->group(function () {
     Route::get('/trabajadores', [TrabajadorController::class, 'index'])->middleware('modulo:MAE');
     Route::get('/trabajadores/resumen', [TrabajadorController::class, 'resumen'])->middleware('modulo:MAE');
     Route::post('/trabajadores', [TrabajadorController::class, 'store'])->middleware(['modulo:MAE,C', $emp]);
-    Route::get('/trabajadores/importar/plantilla', [TrabajadorController::class, 'plantilla'])->middleware(['modulo:MAE,C', $emp, 'throttle:20,1']);
-    Route::post('/trabajadores/importar/archivo', [TrabajadorController::class, 'leerArchivo'])->middleware(['modulo:MAE,C', $emp, 'throttle:20,1']);
-    Route::post('/trabajadores/importar/revisar', [TrabajadorController::class, 'revisarImportacion'])->middleware(['modulo:MAE,C', $emp, 'throttle:20,1']);
-    Route::post('/trabajadores/importar', [TrabajadorController::class, 'importar'])->middleware(['modulo:MAE,C', $emp, 'throttle:10,1']);
+    Route::get('/trabajadores/importar/plantilla', [TrabajadorController::class, 'plantilla'])->middleware(['modulo:MAE,C', $emp, 'throttle:20,1,mae-trabajadores-importar-plantilla-get']);
+    Route::post('/trabajadores/importar/archivo', [TrabajadorController::class, 'leerArchivo'])->middleware(['modulo:MAE,C', $emp, 'throttle:20,1,mae-trabajadores-importar-archivo-post']);
+    Route::post('/trabajadores/importar/revisar', [TrabajadorController::class, 'revisarImportacion'])->middleware(['modulo:MAE,C', $emp, 'throttle:20,1,mae-trabajadores-importar-revisar-post']);
+    Route::post('/trabajadores/importar', [TrabajadorController::class, 'importar'])->middleware(['modulo:MAE,C', $emp, 'throttle:10,1,mae-trabajadores-importar-post']);
     Route::get('/trabajadores/{id}', [TrabajadorController::class, 'show'])->middleware('modulo:MAE')->whereUuid('id');
     Route::put('/trabajadores/{id}', [TrabajadorController::class, 'update'])->middleware(['modulo:MAE,E', $emp])->whereUuid('id');
     Route::post('/trabajadores/{id}/baja', [TrabajadorController::class, 'baja'])->middleware(['modulo:MAE,E', $emp])->whereUuid('id');
@@ -41,7 +41,7 @@ Route::prefix('mae')->group(function () {
     Route::get('/tipo-cambio/registros', [TipoCambioController::class, 'registros']); // ídem
     Route::get('/tipo-cambio/para', [TipoCambioController::class, 'para']);   // ídem
     Route::post('/tipo-cambio', [TipoCambioController::class, 'store'])->middleware('permiso:mae.exchange_rate.edit');
-    Route::post('/tipo-cambio/cargar', [TipoCambioController::class, 'cargar'])->middleware(['permiso:mae.exchange_rate.edit', 'throttle:10,1']);
+    Route::post('/tipo-cambio/cargar', [TipoCambioController::class, 'cargar'])->middleware(['permiso:mae.exchange_rate.edit', 'throttle:10,1,mae-tipo-cambio-cargar-post']);
 
     // MAE-06 Unidades y conversiones
     Route::get('/unidades', [CatalogoController::class, 'unidades'])->middleware('modulo:MAE');

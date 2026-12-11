@@ -49,10 +49,17 @@ final class Accesos
         if (! $tenant || $tenant->status !== 'ACTIVE') {
             RuleError::fail('RN-OPS-03', 'La empresa no está activa: no se le puede pedir acceso.');
         }
+        // El de supervisor (solo lectura sin exportar) dura siempre los minutos de la plataforma; el resto, las horas pedidas.
+        $supervisor = self::seApruebaSolo($d['level'], (bool) ($d['can_export'] ?? false));
         $max = self::maximo();
-        if ($d['hours'] > $max) {
+        if (! $supervisor && empty($d['hours'])) {
+            RuleError::fail('RN-OPS-02', 'Indica cuántas horas necesitas el acceso.');
+        }
+        if (! $supervisor && $d['hours'] > $max) {
             RuleError::fail('RN-OPS-02', "Un acceso dura como máximo {$max} horas.");
         }
+        $minutos = self::minutosSupervisor();
+        $duracion = $supervisor ? "{$minutos} min" : "{$d['hours']} h";
         if (! empty($d['ticket_id']) && ! DB::table('support_tickets')->where('id', $d['ticket_id'])->where('tenant_id', $tenant->id)->exists()) {
             RuleError::fail('RN-OPS-03', 'El ticket no es de esa empresa.');
         }
@@ -61,21 +68,51 @@ final class Accesos
         if ($fuera = array_diff($modulos, $encendidos)) {
             RuleError::fail('RN-OPS-03', 'La empresa no tiene esos módulos: '.implode(', ', $fuera).'.');
         }
-        if (DB::table('support_accesses')->where('tenant_id', $tenant->id)->where('platform_user_id', $quien['id'])->whereIn('status', ['PENDING', 'ACTIVE'])->exists()) {
+        if (DB::table('support_accesses as a')->where('a.tenant_id', $tenant->id)->where('a.platform_user_id', $quien['id'])->where(fn ($w) => self::abiertos($w))->exists()) {
             RuleError::fail('RN-OPS-03', 'Ya tienes un acceso pendiente o vigente en esa empresa.');
         }
 
         $id = DB::table('support_accesses')->insertGetId([
             'tenant_id' => $tenant->id, 'ticket_id' => $d['ticket_id'] ?? null, 'platform_user_id' => $quien['id'], 'platform_user_name' => $quien['full_name'],
             'reason' => trim($d['reason']), 'level' => $d['level'], 'modules' => json_encode($modulos), 'can_export' => (bool) ($d['can_export'] ?? false),
-            'suggested_hours' => $d['hours'], 'created_at' => now(), 'updated_at' => now(),
+            'suggested_hours' => $supervisor ? (int) ceil($minutos / 60) : $d['hours'], 'created_at' => now(), 'updated_at' => now(),
         ], 'id');
         self::evento($id, $tenant->id, 'REQUESTED', $quien['full_name'], detalle: mb_substr(trim($d['reason']), 0, 300));
         Consola::bitacora('ACCESS_REQUESTED', $quien, ['tenant' => $tenant->id, 'entity' => 'support_accesses', 'entity_id' => $id,
-            'reason' => trim($d['reason']), 'detail' => ['nivel' => $d['level'], 'horas' => $d['hours'], 'exportar' => (bool) ($d['can_export'] ?? false), 'modulos' => $modulos]]);
-        self::avisar($tenant->id, 'GestionCarnica pide acceso de soporte', "{$quien['full_name']} pide acceso de ".mb_strtolower(self::NIVELES[$d['level']])." por {$d['hours']} h: ".trim($d['reason']), solicitud: true);
+            'reason' => trim($d['reason']), 'detail' => ['nivel' => $d['level'], 'duracion' => $duracion, 'exportar' => (bool) ($d['can_export'] ?? false), 'modulos' => $modulos]]);
+        if ($supervisor) {
+            self::aprobarSolo($id, $minutos, $quien);
+        } else {
+            self::avisar($tenant->id, 'GestionCarnica pide acceso de soporte', "{$quien['full_name']} pide acceso de ".mb_strtolower(self::NIVELES[$d['level']])." por {$d['hours']} h: ".trim($d['reason']), solicitud: true);
+        }
 
         return self::detalle($id);
+    }
+
+    /**
+     * Decisión de gerencia (10/12/2026): el acceso de solo lectura y sin exportación no espera a la empresa, queda vigente
+     * al pedirse. Sigue siendo personal, con tiempo máximo, sin cambios ni exportación, con cada consulta registrada; la
+     * empresa recibe el aviso siempre y puede revocarlo. Lectura y escritura, o con exportación, sigue pidiendo aprobación.
+     * Desde el 11/12/2026 dura ops_support_supervisor_minutes (30), como el modo supervisor de erp-saas; se vuelve a entrar
+     * pidiendo otro.
+     */
+    public static function seApruebaSolo(string $nivel, bool $exportar): bool
+    {
+        return $nivel === 'RO' && ! $exportar;
+    }
+
+    private static function aprobarSolo(string $id, int $minutos, array $quien): void
+    {
+        $a = self::fila($id);
+        $tecnico = self::usuarioTecnico($a);
+        DB::table('support_accesses')->where('id', $id)->update([
+            'status' => 'ACTIVE', 'hours' => null, 'expires_at' => now()->addMinutes($minutos), 'decided_by' => null,
+            'decided_by_name' => 'Aprobación automática (solo lectura)', 'decided_at' => now(), 'tech_user_id' => $tecnico, 'updated_at' => now(),
+        ]);
+        self::evento($id, $a->tenant_id, 'APPROVED', 'Aprobación automática (solo lectura)', detalle: "Por {$minutos} min, sin esperar a la empresa");
+        // Se avisa siempre (aunque la empresa haya apagado los avisos del soporte): es la forma de enterarse y revocarlo.
+        self::avisar($a->tenant_id, 'GestionCarnica tiene acceso de solo lectura', "{$quien['full_name']} tiene acceso de solo lectura por {$minutos} minutos, sin cambios ni exportación: "
+            .trim((string) $a->reason).'. Puedes revocarlo en Soporte › Accesos.', solicitud: true);
     }
 
     public static function cancelar(string $id, array $quien): array
@@ -141,12 +178,17 @@ final class Accesos
         $q = DB::table('support_accesses as a')->join('tenants as t', 't.id', '=', 'a.tenant_id')->leftJoin('support_tickets as k', 'k.id', '=', 'a.ticket_id')
             ->select('a.*', 't.short as tenant_short', 'k.number as ticket_number', 'k.subject as ticket_subject');
         if (! empty($f['status'])) {
-            $f['status'] === 'ABIERTOS' ? $q->whereIn('a.status', ['PENDING', 'ACTIVE']) : $q->where('a.status', $f['status']);
+            match ($f['status']) {
+                'ABIERTOS' => $q->where(fn ($w) => self::abiertos($w)),
+                'ACTIVE' => $q->whereRaw(self::VIGENTE, [now()]),
+                'EXPIRED' => $q->where(fn ($w) => $w->where('a.status', 'EXPIRED')->orWhereRaw(self::YA_VENCIO, [now()])),
+                default => $q->where('a.status', $f['status']),
+            };
         }
         if (! empty($f['tenant'])) {
             $q->where('a.tenant_id', $f['tenant']);
         }
-        $q->orderByRaw("CASE a.status WHEN 'ACTIVE' THEN 0 WHEN 'PENDING' THEN 1 ELSE 2 END")->orderByDesc('a.created_at')->orderBy('a.id');
+        $q->orderByRaw('CASE WHEN '.self::VIGENTE." THEN 0 WHEN a.status = 'PENDING' THEN 1 ELSE 2 END", [now()])->orderByDesc('a.created_at')->orderBy('a.id');
         Paginas::ordenar($q, ['tenant_short' => 't.short', 'platform_user_name' => 'a.platform_user_name', 'level' => 'a.level', 'status' => 'a.status',
             'expires_at' => 'a.expires_at', 'created_at' => 'a.created_at'], 'a.id', $f);
 
@@ -161,6 +203,7 @@ final class Accesos
             'modulos' => $tenant ? self::modulosDe($tenant) : [],
             'tickets' => $tenant ? DB::table('support_tickets')->where('tenant_id', $tenant)->whereNotIn('status', ['CLOSED'])->orderByDesc('opened_at')->limit(50)->get(['id', 'number', 'subject']) : [],
             'max_horas' => self::maximo(),
+            'minutos_supervisor' => self::minutosSupervisor(),
             'niveles' => self::NIVELES,
         ];
     }
@@ -184,8 +227,9 @@ final class Accesos
         $q = DB::table('support_accesses as a')->leftJoin('support_tickets as k', 'k.id', '=', 'a.ticket_id')
             ->select('a.*', 'k.number as ticket_number', 'k.subject as ticket_subject');
         match ($f['grupo'] ?? null) {
-            'PENDING', 'ACTIVE' => $q->where('a.status', $f['grupo']),
-            'HISTORIAL' => $q->whereNotIn('a.status', ['PENDING', 'ACTIVE']),
+            'PENDING' => $q->where('a.status', 'PENDING'),
+            'ACTIVE' => $q->whereRaw(self::VIGENTE, [now()]),
+            'HISTORIAL' => $q->whereNot(fn ($w) => self::abiertos($w)),
             default => null,
         };
         if (! empty($f['search'])) {
@@ -193,9 +237,9 @@ final class Accesos
             $q->where(fn ($w) => $w->whereRaw('lower(a.platform_user_name) LIKE ?', [$texto])->orWhereRaw('lower(a.reason) LIKE ?', [$texto])
                 ->orWhereRaw('lower(k.number) LIKE ?', [$texto]));
         }
-        $q->orderByRaw("CASE a.status WHEN 'PENDING' THEN 0 WHEN 'ACTIVE' THEN 1 ELSE 2 END")->orderByDesc('a.created_at')->orderBy('a.id');
-        $c = DB::table('support_accesses')->selectRaw("count(*) FILTER (WHERE status = 'PENDING') AS pendientes, count(*) FILTER (WHERE status = 'ACTIVE') AS vigentes,
-            min(expires_at) FILTER (WHERE status = 'ACTIVE') AS proximo")->first();
+        $q->orderByRaw("CASE WHEN a.status = 'PENDING' THEN 0 WHEN ".self::VIGENTE.' THEN 1 ELSE 2 END', [now()])->orderByDesc('a.created_at')->orderBy('a.id');
+        $c = DB::table('support_accesses')->selectRaw("count(*) FILTER (WHERE status = 'PENDING') AS pendientes, count(*) FILTER (WHERE status = 'ACTIVE' AND expires_at > ?) AS vigentes,
+            min(expires_at) FILTER (WHERE status = 'ACTIVE' AND expires_at > ?) AS proximo", [now(), now()])->first();
         $mes = now('America/Lima')->startOfMonth();
         // Horas de soporte del mes: desde el primer uso hasta que terminó (o vence, o ahora), dentro del mes.
         $horas = (float) DB::table('support_accesses')->whereNotNull('first_used_at')->selectRaw(<<<'SQL'
@@ -458,14 +502,34 @@ final class Accesos
         ];
     }
 
+    /** Vigente de verdad: la tarea de cada minuto (ops:vencer-accesos) lo cierra después, pero lo que se muestra no la espera. */
+    /** Con la hora de la aplicación como parámetro (la misma que usan vencer() y entrar()). */
+    private const VIGENTE = "a.status = 'ACTIVE' AND a.expires_at > ?";
+
+    private const YA_VENCIO = "a.status = 'ACTIVE' AND a.expires_at <= ?";
+
+    /** Por aprobar o vigentes (los ACTIVE con la hora ya pasada cuentan como vencidos). */
+    private static function abiertos($w): void
+    {
+        $w->where('a.status', 'PENDING')->orWhereRaw(self::VIGENTE, [now()]);
+    }
+
+    /** El estado que se muestra: un ACTIVE cuya hora ya pasó es «Vencido» aunque la tarea todavía no lo haya cerrado. */
+    private static function estado(object $a): string
+    {
+        return $a->status === 'ACTIVE' && $a->expires_at && now()->greaterThanOrEqualTo(Carbon::parse($a->expires_at)) ? 'EXPIRED' : $a->status;
+    }
+
     private static function presentar(object $a): array
     {
+        $estado = self::estado($a);
+
         return [
             'id' => $a->id, 'tenant_id' => $a->tenant_id, 'tenant_short' => $a->tenant_short ?? null, 'ticket_id' => $a->ticket_id,
             'ticket_number' => $a->ticket_number ?? null, 'ticket_subject' => $a->ticket_subject ?? null,
             'platform_user_id' => $a->platform_user_id, 'platform_user_name' => $a->platform_user_name, 'reason' => $a->reason,
             'level' => $a->level, 'level_name' => self::NIVELES[$a->level], 'modules' => json_decode($a->modules, true), 'can_export' => (bool) $a->can_export,
-            'suggested_hours' => $a->suggested_hours, 'hours' => $a->hours, 'status' => $a->status, 'status_name' => self::ESTADOS[$a->status],
+            'suggested_hours' => $a->suggested_hours, 'hours' => $a->hours, 'status' => $estado, 'status_name' => self::ESTADOS[$estado],
             'decided_by_name' => $a->decided_by_name, 'decided_at' => $a->decided_at, 'decision_reason' => $a->decision_reason,
             'expires_at' => $a->expires_at, 'first_used_at' => $a->first_used_at, 'ended_at' => $a->ended_at, 'ended_by_name' => $a->ended_by_name,
             'end_reason' => $a->end_reason, 'created_at' => $a->created_at,
@@ -481,6 +545,11 @@ final class Accesos
     private static function maximo(): int
     {
         return (int) Consola::param('ops_support_max_hours', 72);
+    }
+
+    private static function minutosSupervisor(): int
+    {
+        return min(max((int) Consola::param('ops_support_supervisor_minutes', 30), 5), 240);
     }
 
     private static function porDefecto(): int

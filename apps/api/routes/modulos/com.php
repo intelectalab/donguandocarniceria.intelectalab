@@ -21,7 +21,7 @@ Route::prefix('com')->group(function () {
     Route::get('/proveedores/{id}', [ProveedorController::class, 'show'])->middleware('modulo:COM')->whereUuid('id');
     Route::post('/proveedores', [ProveedorController::class, 'store'])->middleware('modulo:COM,C');
     Route::put('/proveedores/{id}', [ProveedorController::class, 'update'])->middleware('modulo:COM,E')->whereUuid('id');
-    Route::post('/proveedores/{id}/sunat', [ProveedorController::class, 'sunat'])->middleware(['modulo:COM,E', 'throttle:20,1'])->whereUuid('id');
+    Route::post('/proveedores/{id}/sunat', [ProveedorController::class, 'sunat'])->middleware(['modulo:COM,E', 'throttle:20,1,com-proveedores-id-sunat-post'])->whereUuid('id');
     Route::post('/proveedores/{id}/estado-sunat', [ProveedorController::class, 'estadoSunat'])->middleware('modulo:COM,E')->whereUuid('id');
     Route::post('/proveedores/{id}/cuenta', [ProveedorController::class, 'cuenta'])->middleware('modulo:COM,E')->whereUuid('id');
     Route::post('/proveedores/{id}/cuenta/aprobar', [ProveedorController::class, 'aprobarCuenta'])->middleware(['modulo:COM', 'permiso:com.supplier.bank_change'])->whereUuid('id');
@@ -71,7 +71,7 @@ Route::prefix('com')->group(function () {
     Route::post('/por-pagar/{id}/programar', [PagoController::class, 'programar'])->middleware(['modulo:COM', 'permiso:com.payment.record'])->whereUuid('id');
     Route::get('/pagos', [PagoController::class, 'index'])->middleware('modulo:COM');
     Route::get('/pagos/{id}', [PagoController::class, 'show'])->middleware('modulo:COM')->whereUuid('id');
-    Route::post('/pagos', [PagoController::class, 'store'])->middleware(['modulo:COM', 'permiso:com.payment.record', 'throttle:30,1']);
+    Route::post('/pagos', [PagoController::class, 'store'])->middleware(['modulo:COM', 'permiso:com.payment.record', 'throttle:30,1,com-pagos-post']);
     Route::post('/pagos/{id}/revertir', [PagoController::class, 'revertir'])->middleware(['modulo:COM,A', 'permiso:com.payment.record'])->whereUuid('id');
 
     // COM-11 Evaluación de proveedores y COM-12 Tablero

@@ -17,7 +17,7 @@ Route::prefix('cli')->group(function () {
     // CLI-01 Clientes
     Route::get('/clientes', [ClienteController::class, 'index'])->middleware('modulo:CLI');
     Route::get('/clientes/resumen', [ClienteController::class, 'resumen'])->middleware('modulo:CLI');
-    Route::get('/clientes/exportar', [ClienteController::class, 'exportar'])->middleware(['modulo:CLI', 'permiso:cli.customer.export', 'throttle:10,1']);
+    Route::get('/clientes/exportar', [ClienteController::class, 'exportar'])->middleware(['modulo:CLI', 'permiso:cli.customer.export', 'throttle:10,1,cli-clientes-exportar-get']);
 
     // CLI-03 Alta rápida
     Route::get('/clientes/celular', [ClienteController::class, 'celular'])->middleware('modulo:CLI');
@@ -35,7 +35,7 @@ Route::prefix('cli')->group(function () {
     Route::post('/clientes/{id}/desbloquear', [ClienteController::class, 'desbloquear'])->middleware(['modulo:CLI,E', 'permiso:cli.customer.block'])->whereUuid('id');
 
     // CLI-04 Validar documento (el permiso depende de si es manual: lo revisa el controlador)
-    Route::post('/documentos/consultar', [DocumentoController::class, 'consultar'])->middleware(['modulo:CLI', 'throttle:30,1']);
+    Route::post('/documentos/consultar', [DocumentoController::class, 'consultar'])->middleware(['modulo:CLI', 'throttle:30,1,cli-documentos-consultar-post']);
     Route::get('/documentos/pendientes', [DocumentoController::class, 'pendientes'])->middleware('modulo:CLI');
     Route::post('/clientes/{id}/documento', [DocumentoController::class, 'validar'])->middleware('modulo:CLI,E')->whereUuid('id');
 
@@ -47,7 +47,7 @@ Route::prefix('cli')->group(function () {
     Route::put('/direcciones/{id}', [DireccionController::class, 'update'])->middleware(['modulo:CLI,E', $manage])->whereUuid('id');
     Route::post('/direcciones/{id}/predeterminar', [DireccionController::class, 'predeterminar'])->middleware(['modulo:CLI,E', $manage])->whereUuid('id');
     Route::post('/direcciones/{id}/desactivar', [DireccionController::class, 'desactivar'])->middleware(['modulo:CLI,E', $manage])->whereUuid('id');
-    Route::get('/geocodificar', [DireccionController::class, 'geocodificar'])->middleware(['modulo:CLI', 'throttle:60,1']);
+    Route::get('/geocodificar', [DireccionController::class, 'geocodificar'])->middleware(['modulo:CLI', 'throttle:60,1,cli-geocodificar-get']);
     Route::get('/zona-del-pin', [DireccionController::class, 'zona'])->middleware('modulo:CLI');
     Route::get('/distritos', [DireccionController::class, 'distritos'])->middleware('modulo:CLI');
 
@@ -73,8 +73,8 @@ Route::prefix('cli')->group(function () {
     Route::get('/fusiones', [DuplicadoController::class, 'fusiones'])->middleware('modulo:CLI');
 
     // CLI-12 Importar clientes
-    Route::get('/importar/plantilla', [ImportacionController::class, 'plantilla'])->middleware(['modulo:CLI,C', $manage, 'throttle:20,1']);
-    Route::post('/importar/archivo', [ImportacionController::class, 'leerArchivo'])->middleware(['modulo:CLI,C', $manage, 'throttle:20,1']);
-    Route::post('/importar/revisar', [ImportacionController::class, 'revisar'])->middleware(['modulo:CLI,C', $manage, 'throttle:20,1']);
-    Route::post('/importar', [ImportacionController::class, 'importar'])->middleware(['modulo:CLI,C', $manage, 'throttle:10,1']);
+    Route::get('/importar/plantilla', [ImportacionController::class, 'plantilla'])->middleware(['modulo:CLI,C', $manage, 'throttle:20,1,cli-importar-plantilla-get']);
+    Route::post('/importar/archivo', [ImportacionController::class, 'leerArchivo'])->middleware(['modulo:CLI,C', $manage, 'throttle:20,1,cli-importar-archivo-post']);
+    Route::post('/importar/revisar', [ImportacionController::class, 'revisar'])->middleware(['modulo:CLI,C', $manage, 'throttle:20,1,cli-importar-revisar-post']);
+    Route::post('/importar', [ImportacionController::class, 'importar'])->middleware(['modulo:CLI,C', $manage, 'throttle:10,1,cli-importar-post']);
 });

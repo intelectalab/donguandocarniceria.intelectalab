@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('plt')->group(function () {
     // PLT-02 Búsqueda global: la usa cualquiera con plt.search.use, aunque no vea el módulo PLT.
     // Cada fuente revisa el módulo, el permiso y el alcance de quien busca.
-    Route::get('/buscar', BusquedaController::class)->middleware('throttle:60,1');
+    Route::get('/buscar', BusquedaController::class)->middleware('throttle:60,1,plt-buscar-get');
 
     // Escanear desde la barra de arriba: cada tipo de código revisa el módulo y el alcance de quien escanea.
     Route::get('/escanear', EscaneoController::class)->middleware('throttle:60,1,plt-escanear');
@@ -43,14 +43,14 @@ Route::prefix('plt')->group(function () {
     Route::put('/marcas/{id}', [MarcaController::class, 'update'])->middleware(['modulo:PLT,E', 'permiso:plt.brand.manage'])->whereUuid('id');
     Route::put('/marcas/estado', [MarcaController::class, 'estado'])->middleware(['modulo:PLT,E', 'permiso:plt.brand.manage']);
     Route::get('/marcas/{id}/logo', [MarcaController::class, 'logo'])->middleware('modulo:PLT')->whereUuid('id');
-    Route::post('/marcas/{id}/logo', [MarcaController::class, 'subirLogo'])->middleware(['modulo:PLT,E', 'permiso:plt.brand.manage', 'throttle:20,1'])->whereUuid('id');
+    Route::post('/marcas/{id}/logo', [MarcaController::class, 'subirLogo'])->middleware(['modulo:PLT,E', 'permiso:plt.brand.manage', 'throttle:20,1,plt-marcas-id-logo-post'])->whereUuid('id');
     Route::delete('/marcas/{id}/logo', [MarcaController::class, 'quitarLogo'])->middleware(['modulo:PLT,E', 'permiso:plt.brand.manage'])->whereUuid('id');
 
     // PLT-06 Colores por marca
     Route::get('/temas', [TemaController::class, 'index'])->middleware('modulo:PLT');
     Route::post('/temas', [TemaController::class, 'guardar'])->middleware(['modulo:PLT,E', 'permiso:plt.theme.manage']);
     Route::post('/temas/quitar', [TemaController::class, 'quitar'])->middleware(['modulo:PLT,E', 'permiso:plt.theme.manage']);
-    Route::post('/temas/logo', [TemaController::class, 'subirLogo'])->middleware(['modulo:PLT,E', 'permiso:plt.theme.manage', 'throttle:20,1']);
+    Route::post('/temas/logo', [TemaController::class, 'subirLogo'])->middleware(['modulo:PLT,E', 'permiso:plt.theme.manage', 'throttle:20,1,plt-temas-logo-post']);
     Route::delete('/temas/logo', [TemaController::class, 'quitarLogo'])->middleware(['modulo:PLT,E', 'permiso:plt.theme.manage']);
 
     // PLT-07 Centros de costo
@@ -91,8 +91,8 @@ Route::prefix('plt')->group(function () {
 
     // PLT-13 Dominio de acceso (tenant_hostnames es global: el servicio filtra por la empresa de la sesión)
     Route::get('/dominios', [DominioController::class, 'index'])->middleware('modulo:PLT');
-    Route::post('/dominios', [DominioController::class, 'store'])->middleware(['modulo:PLT,E', 'permiso:plt.hostname.manage', 'throttle:10,1']);
-    Route::post('/dominios/{id}/verificar', [DominioController::class, 'verificar'])->middleware(['modulo:PLT,E', 'permiso:plt.hostname.manage', 'throttle:10,1'])->whereUuid('id');
+    Route::post('/dominios', [DominioController::class, 'store'])->middleware(['modulo:PLT,E', 'permiso:plt.hostname.manage', 'throttle:10,1,plt-dominios-post']);
+    Route::post('/dominios/{id}/verificar', [DominioController::class, 'verificar'])->middleware(['modulo:PLT,E', 'permiso:plt.hostname.manage', 'throttle:10,1,plt-dominios-id-verificar-post'])->whereUuid('id');
     Route::post('/dominios/{id}/principal', [DominioController::class, 'principal'])->middleware(['modulo:PLT,E', 'permiso:plt.hostname.manage'])->whereUuid('id');
     Route::post('/dominios/{id}/desactivar', [DominioController::class, 'desactivar'])->middleware(['modulo:PLT,E', 'permiso:plt.hostname.manage'])->whereUuid('id');
 

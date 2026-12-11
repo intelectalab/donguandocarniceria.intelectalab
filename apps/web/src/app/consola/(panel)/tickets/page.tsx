@@ -147,7 +147,7 @@ function DetalleConsola({ id, personal, onClose, onCambio }: { id: string; perso
                 </Field>
               )}
               {puedePedir && t.status !== "CLOSED" && (
-                <Button size="sm" variant="ghost" icon={KeyRound} className="justify-self-start" onClick={() => setPedir(true)}>Pedir acceso a la empresa</Button>
+                <Button size="sm" variant="ghost" icon={KeyRound} className="justify-self-start" onClick={() => setPedir(true)}>Entrar como supervisor</Button>
               )}
             </div>
             {puede && t.status !== "CLOSED" ? (

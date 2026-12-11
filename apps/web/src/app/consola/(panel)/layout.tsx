@@ -1,5 +1,6 @@
 "use client";
 
+import { AyudanteConsola } from "@/modulos/ayu/AyudanteConsola";
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent as EventoMouse, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -81,6 +82,7 @@ export default function PanelConsola({ children }: { children: ReactNode }) {
           <main className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-10">{children}</main>
         </div>
       </div>
+      <AyudanteConsola />
       <UiHost />
     </SesionConsola.Provider>
   );
