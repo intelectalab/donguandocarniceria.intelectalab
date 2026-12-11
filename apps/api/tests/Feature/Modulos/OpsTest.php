@@ -762,6 +762,12 @@ class OpsTest extends TestCase
         }
         // Entra en el momento, como usuario técnico de solo lectura: mira, pero no cambia.
         $token = $this->consola($soporte)->postJson("/api/v1/consola/accesos/{$a['id']}/entrar")->assertOk()->json('token');
+        // Pasado el límite, el aviso sale en español.
+        for ($i = 0; $i < 10; $i++) {
+            $r = $this->consola($soporte)->postJson("/api/v1/consola/accesos/{$a['id']}/entrar");
+        }
+        $r->assertStatus(429)->assertJsonPath('code', 'TOO_MANY_ATTEMPTS');
+        $this->assertStringStartsWith('Hiciste muchos intentos seguidos.', $r->json('message'));
         $this->withoutMiddleware(ThrottleRequests::class);
         $this->desde(self::DG, $token)->getJson('/api/v1/cli/clientes')->assertOk();
         $this->desde(self::DG, $token)->postJson('/api/v1/cli/clientes', ['name' => 'No debe crearse'])->assertForbidden();
