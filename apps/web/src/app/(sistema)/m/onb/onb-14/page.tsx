@@ -26,6 +26,7 @@ type RespuestaUsuarios = {
   roles: { id: string; code: string; name: string; requires_mfa: boolean }[];
   brands: { id: string; code: string; name: string }[];
   establishments: { id: string; code: string; name: string }[];
+  simulador?: boolean;
   step: PasoAlta | null;
 };
 
@@ -93,7 +94,7 @@ export default function Onb14UsuariosPage() {
         method: "POST",
         body: { with_mfa: true },
       });
-      toast.ok("Invitación aceptada con segundo factor.");
+      toast.ok("Invitación aceptada (simulado). El segundo factor lo activa la persona al ingresar.");
       cargar();
     } catch (e) {
       toast.error(mensajeDe(e));
@@ -162,7 +163,7 @@ export default function Onb14UsuariosPage() {
             header: "Acción",
             align: "right",
             render: (r) =>
-              r.status === "INVITED" ? (
+              r.status === "INVITED" && datos?.simulador ? (
                 <Button size="sm" variant="secondary" icon={CheckCircle2} onClick={() => aceptarSimulado(r.id)}>
                   Aceptar invitación (simulado)
                 </Button>

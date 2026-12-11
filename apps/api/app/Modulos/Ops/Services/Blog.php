@@ -130,8 +130,10 @@ final class Blog
         return ['name' => $nombre, 'url' => self::urlImagen($nombre)];
     }
 
-    public static function suscriptores(): array
+    public static function suscriptores(array $quien): array
     {
+        // Los correos del boletín son datos personales: solo los ve quien administra el blog.
+        Consola::exigir($quien, 'blog.manage');
         $filas = DB::table('newsletter_subscribers')->orderByDesc('created_at')->get(['email', 'consent_at', 'unsubscribed_at', 'source', 'created_at']);
 
         return ['data' => $filas, 'activos' => $filas->whereNull('unsubscribed_at')->count(), 'bajas' => $filas->whereNotNull('unsubscribed_at')->count()];

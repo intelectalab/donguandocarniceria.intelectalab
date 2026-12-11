@@ -173,6 +173,30 @@ class OnbAsistenteTest extends TestCase
         ])->assertStatus(422)->assertJsonPath('code', 'RN-ONB-09');
     }
 
+    public function test_aceptar_invitacion_simulada_no_finge_el_segundo_factor_y_no_existe_en_produccion(): void
+    {
+        [$host, $tok] = $this->nuevaEmpresa('2060900111');
+        $this->desde($host, $tok)->putJson('/api/v1/onb/empresa', ['trade_name' => 'Distribuidora Prueba', 'fiscal_address' => 'Av. Industrial 540, Lurín, Lima', 'tax_regime' => 'MYPE', 'primary_color' => '#922242'])->assertOk();
+        $this->desde($host, $tok)->postJson('/api/v1/onb/marcas', ['code' => 'DG', 'name' => 'Don Guando', 'color' => '#922242'])->assertCreated();
+        $local = $this->desde($host, $tok)->postJson('/api/v1/onb/locales', ['code' => 'L1', 'name' => 'Local Principal', 'sunat_code' => '0000', 'est_type' => 'MIXED', 'address' => 'Av. Industrial 540', 'has_counter' => true])->assertCreated();
+        $this->desde($host, $tok)->postJson('/api/v1/onb/almacenes', ['establishment_id' => $local->json('id'), 'code' => 'ALM-1', 'name' => 'Cámara 1', 'wh_type' => 'COLD_ROOM', 'min_temp_c' => 0, 'max_temp_c' => 4])->assertCreated();
+        $this->desde($host, $tok)->postJson('/api/v1/onb/usuarios', ['name' => 'Gerente Invitado', 'email' => 'gerente.invitado@pruebaonb.pe', 'role' => 'GERENTE'])->assertCreated();
+        $lista = $this->desde($host, $tok)->getJson('/api/v1/onb/usuarios')->assertOk();
+        $this->assertTrue($lista->json('simulador'));
+        $id = collect($lista->json('users'))->firstWhere('email', 'gerente.invitado@pruebaonb.pe')['id'];
+
+        // Fuera de producción el atajo activa la cuenta, pero no la marca con segundo factor: lo activa la persona al ingresar.
+        $this->desde($host, $tok)->postJson("/api/v1/onb/usuarios/{$id}/aceptar", ['with_mfa' => true])->assertOk();
+        $u = collect($this->desde($host, $tok)->getJson('/api/v1/onb/usuarios')->json('users'))->firstWhere('id', $id);
+        $this->assertSame('ACTIVE', $u['status']);
+        $this->assertFalse($u['twofa_enabled']);
+
+        // En producción no existe.
+        $this->app->detectEnvironment(fn () => 'production');
+        $this->assertFalse($this->desde($host, $tok)->getJson('/api/v1/onb/usuarios')->assertOk()->json('simulador'));
+        $this->desde($host, $tok)->postJson("/api/v1/onb/usuarios/{$id}/aceptar", ['with_mfa' => true])->assertNotFound();
+    }
+
     public function test_clientes_stock_inicial_correlativo_y_salida_a_produccion(): void
     {
         $this->travelTo(Carbon::parse('2026-10-10 10:00:00', 'America/Lima'));

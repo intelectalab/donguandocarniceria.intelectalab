@@ -261,7 +261,7 @@ class ClaveController extends Controller
             'body' => ['nullable', 'array'],
         ]);
 
-        return response()->json(Documentacion::probar($d));
+        return response()->json(Documentacion::probar($d, $request->user(), $request->ip()));
     }
 
     public function sandbox(Request $request)

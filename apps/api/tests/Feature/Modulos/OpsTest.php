@@ -591,6 +591,8 @@ class OpsTest extends TestCase
 
         // Rechazar un registro libera el RUC y deja constancia; solo el administrador.
         [, $tokenL1] = $this->cuenta($token, 'karen.vilchez@intelectalab.com', 'SUPPORT_L1');
+        // Marcar o reabrir una demo es de quien da de alta empresas.
+        $this->consola($tokenL1)->postJson("/api/v1/consola/demos/{$demos[0]['id']}/atender", ['attended' => false])->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');
         $this->consola($tokenL1)->postJson("/api/v1/consola/registros/{$registros[0]['id']}/rechazar", ['reason' => 'Datos falsos'])->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');
         $this->consola($token)->postJson("/api/v1/consola/registros/{$registros[0]['id']}/rechazar", ['reason' => 'RUC de otra persona'])->assertNoContent();
         $this->assertSame('REJECTED', DB::table('tenant_signups')->value('status'));

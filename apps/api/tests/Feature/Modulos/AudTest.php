@@ -117,6 +117,26 @@ class AudTest extends TestCase
         $this->assertSame([], $this->como(self::ADMINISTRACION)->getJson('/api/v1/aud/historia/registros?tabla=users')->json('registros'));
     }
 
+    public function test_historia_solo_de_tablas_elegibles_y_sin_sueldo_para_quien_no_ve_la_consulta(): void
+    {
+        $trabajador = $this->comoPersona(self::GERENTE, function () {
+            $t = DB::table('employees')->orderBy('full_name')->first(['id', 'monthly_salary']);
+            DB::table('employees')->where('id', $t->id)->update(['monthly_salary' => (float) ($t->monthly_salary ?? 1000) + 77, 'updated_at' => now()]);
+
+            return $t;
+        });
+        // Una tabla que la pantalla no ofrece no se pide por su nombre.
+        $this->como(self::ADMINISTRACION)->getJson("/api/v1/aud/historia?tabla=sales_order_lines&id={$trabajador->id}")->assertStatus(422)->assertJsonPath('code', 'RN-AUD-09');
+        // Administración ve la historia del trabajador, pero no su sueldo.
+        $h = $this->como(self::ADMINISTRACION)->getJson("/api/v1/aud/historia?tabla=employees&id={$trabajador->id}")->assertOk();
+        $campos = collect($h->json('items'))->where('tipo', 'cambio')->flatMap(fn ($i) => array_column($i['cambios'], 'campo'))->all();
+        $this->assertNotContains('monthly_salary', $campos);
+        $this->assertNotContains('monthly_salary', array_column($h->json('actual'), 'campo'));
+        // Gerencia, que ve la consulta completa de cambios, sí.
+        $g = $this->como(self::GERENTE)->getJson("/api/v1/aud/historia?tabla=employees&id={$trabajador->id}")->assertOk();
+        $this->assertContains('monthly_salary', collect($g->json('items'))->where('tipo', 'cambio')->flatMap(fn ($i) => array_column($i['cambios'], 'campo'))->all());
+    }
+
     public function test_bitacora_de_accesos_con_cifras_filtros_y_denegados_por_semana(): void
     {
         $this->como(self::ADMINISTRACION)->getJson('/api/v1/aud/accesos')->assertForbidden();   // un 403 para contar

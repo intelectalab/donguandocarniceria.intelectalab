@@ -185,9 +185,9 @@ export default function RegistrosYDemos() {
     { key: "status", sortable: true, header: "Estado", render: (d) => d.attended_at
       ? <div className="grid gap-0.5"><Badge tone="ok" dot>Atendido</Badge><span className="text-[12px] text-muted">{d.attended_by_name} · {fechaHora(d.attended_at)}</span>{d.attended_note && <span className="text-[12px] text-muted">{d.attended_note}</span>}</div>
       : <Badge tone="warn" dot>Por atender</Badge> },
-    { key: "acciones", header: "", align: "right", render: (d) => d.attended_at
+    ...(yo.puede["tenant.create"] ? [{ key: "acciones", header: "", align: "right" as const, render: (d: Demo) => d.attended_at
       ? <Button size="sm" variant="ghost" icon={RotateCcw} onClick={() => atender(d, false)}>Reabrir</Button>
-      : <Button size="sm" icon={CheckCircle2} onClick={() => atender(d, true)}>Atendido</Button> },
+      : <Button size="sm" icon={CheckCircle2} onClick={() => atender(d, true)}>Atendido</Button> }] : []),
   ];
 
   return (

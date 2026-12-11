@@ -57,7 +57,7 @@ export const ayudaApi: AyudaModulo = {
       acciones: [
         { boton: "«Editar»", hace: "Cambia el nombre, las IP permitidas, la descripción y adelanta el vencimiento (nunca lo extiende). El secreto, el prefijo, el entorno, los alcances, las marcas y el cliente no cambian: para eso se crea otra clave. Solo en claves activas, con administrador del sistema o gerencia." },
         { boton: "«Revocar»", hace: "Deja la clave sin efecto de inmediato, con motivo de al menos 10 caracteres. No se reactiva." },
-        { boton: "«Probar esta clave»", hace: "Consola para llamar a la API con esta clave, sin pegar el secreto. Cada llamada cuenta en su uso y en el límite del día, y una escritura con una clave de producción crea datos reales." },
+        { boton: "«Probar esta clave»", hace: "Consola para llamar a la API con esta clave, sin pegar el secreto. Si la clave es de producción, solo quien administra las claves la prueba así, y solo para leer. Cada llamada cuenta en su uso y en el límite del día." },
         { boton: "«Claves»", hace: "Vuelve a la lista." },
       ],
       pasos: [
@@ -161,7 +161,7 @@ export const ayudaApi: AyudaModulo = {
       acciones: [
         { boton: "«Descargar openapi.json»", hace: "Descarga la especificación OpenAPI 3.0.3 de la API." },
         { boton: "Calculadora de firma", hace: "Calcula la firma de ejemplo con los datos que escribas, para comparar con tu receptor." },
-        { boton: "«Enviar llamada» y «Repetir la misma llamada»", hace: "La consola llama a la API con la clave elegida de la lista (sin escribir su secreto) o con una clave completa pegada. Puedes simular la IP de origen y, en escrituras, poner la Idempotency-Key: repetirla devuelve la respuesta guardada sin duplicar. Muestra código, tiempo, cabeceras, el equivalente en curl y el cuerpo. Las llamadas cuentan en el uso y una escritura con clave de producción crea datos reales." },
+        { boton: "«Enviar llamada» y «Repetir la misma llamada»", hace: "La consola llama a la API con la clave elegida de la lista (sin escribir su secreto) o con una clave completa pegada. Una clave de producción elegida de la lista solo la usa quien administra las claves, y solo para leer: para escribir en producción pega la clave completa. Con claves de pruebas puedes simular la IP de origen; en producción se usa tu IP real. En escrituras puedes poner la Idempotency-Key: repetirla devuelve la respuesta guardada sin duplicar. Muestra código, tiempo, cabeceras, el equivalente en curl y el cuerpo. Las llamadas cuentan en el uso, y una escritura con clave de producción crea datos reales." },
       ],
       pasos: [
         "Elige una operación en la lista de la derecha y lee su alcance y parámetros.",

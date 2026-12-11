@@ -57,9 +57,9 @@ class BlogController extends Controller
         return response()->json(Blog::subirImagen($request->file('image'), $this->quien($request)), 201);
     }
 
-    public function suscriptores()
+    public function suscriptores(Request $request)
     {
-        return response()->json(Blog::suscriptores());
+        return response()->json(Blog::suscriptores($this->quien($request)));
     }
 
     /* ------------------------------------------------------------------ página pública */

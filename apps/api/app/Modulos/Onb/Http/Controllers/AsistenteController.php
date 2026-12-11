@@ -349,7 +349,8 @@ class AsistenteController extends Controller
 
     public function verUsuarios()
     {
-        return response()->json(Asistente::verUsuarios());
+        // El atajo «Aceptar invitación (simulado)» solo existe fuera de producción.
+        return response()->json([...(array) Asistente::verUsuarios(), 'simulador' => ! app()->environment('production')]);
     }
 
     public function invitarUsuario(Request $request)

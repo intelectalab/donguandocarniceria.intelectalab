@@ -36,7 +36,7 @@ Route::prefix('api')->group(function () {
 
     // API-06 Entregas y API-07 Detalle de entrega (RN-API-07 y 08).
     Route::get('/entregas', [ClaveController::class, 'entregas'])->middleware(['modulo:API', $verWebhooks, 'throttle:120,1,apiget-entregas']);
-    Route::post('/entregas/procesar', [ClaveController::class, 'procesarEntregas'])->middleware(['modulo:API', $verWebhooks, 'throttle:30,1,apipost-entregas-procesar']);
+    Route::post('/entregas/procesar', [ClaveController::class, 'procesarEntregas'])->middleware(['modulo:API', $reenviarWebhooks, 'throttle:30,1,apipost-entregas-procesar']);
     Route::get('/entregas/{id}', [ClaveController::class, 'verEntrega'])->middleware(['modulo:API', $verWebhooks, 'throttle:120,1,apiget-entrega']);
     Route::post('/entregas/{id}/intentar', [ClaveController::class, 'intentarEntrega'])->middleware(['modulo:API', $gestionarWebhooks, 'throttle:30,1,apipost-entrega-intentar'])->whereUuid('id');
     Route::post('/entregas/{id}/reenviar', [ClaveController::class, 'reenviarEntrega'])->middleware(['modulo:API', $reenviarWebhooks, 'throttle:30,1,apipost-entrega-reenviar'])->whereUuid('id');

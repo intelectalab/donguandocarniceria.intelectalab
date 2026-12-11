@@ -2,7 +2,9 @@
 
 namespace App\Modulos\Api\Services;
 
+use App\Models\User;
 use App\Modulos\Api\Http\Middleware\ClavePublica;
+use App\Support\Access;
 use App\Support\Params;
 use App\Support\RuleError;
 use Illuminate\Http\Request;
@@ -376,7 +378,7 @@ final class Documentacion
      * eligiendo una clave de la empresa (por su key_id) o pegando un token completo, respetando todas las reglas
      * (estado de la clave, IP permitida, límites por minuto y día, alcances e Idempotency-Key) y registrando el uso.
      */
-    public static function probar(array $d): array
+    public static function probar(array $d, ?User $quien = null, ?string $ipReal = null): array
     {
         $inicio = microtime(true);
         $reqId = 'req_'.bin2hex(random_bytes(8));
@@ -405,6 +407,17 @@ final class Documentacion
         }
         if (! $k) {
             return self::respuestaConsola(401, ['code' => 'RN-API-11', 'message' => 'Selecciona una clave o pega un token completo.'], $reqId, $inicio, $metodo, $soloRuta, $qs, 'ak_live_????', $idem, $cuerpo);
+        }
+        // Una clave de producción elegida de la lista (sin conocer su secreto) solo la usa quien administra las claves,
+        // y solo para leer: escribir en producción exige pegar la clave completa.
+        $porLista = empty($d['token']);
+        $produccion = $k->environment === 'LIVE';
+        if ($porLista && $produccion && ! ($quien && Access::can($quien, 'api.key.manage'))) {
+            return self::respuestaConsola(403, ['code' => 'RN-API-11', 'message' => 'Para probar con una clave de producción elegida de la lista necesitas administrar las claves. También puedes pegar la clave completa.'], $reqId, $inicio, $metodo, $soloRuta, $qs, (string) $k->prefix, $idem, $cuerpo);
+        }
+        // En producción la IP es la de quien prueba, no una escrita a mano: así se respeta la lista de IP permitidas.
+        if ($produccion && $ipReal) {
+            $ip = $ipReal;
         }
 
         $estado = Claves::estado($k);
@@ -438,6 +451,9 @@ final class Documentacion
             return self::registrarYResponder($k, 403, ['code' => 'RN-API-03', 'message' => "La clave no tiene el alcance {$alcance}."], $reqId, $inicio, $metodo, $soloRuta, $qs, $ip, $idem, $cuerpo, [], $patronRuta);
         }
 
+        if ($esEscritura && $porLista && $produccion) {
+            return self::respuestaConsola(403, ['code' => 'RN-API-11', 'message' => 'Para escribir en producción desde la consola, pega la clave completa.'], $reqId, $inicio, $metodo, $soloRuta, $qs, (string) $k->prefix, $idem, $cuerpo);
+        }
         if ($esEscritura) {
             if ($idem === '' || mb_strlen($idem) > 80 || ! preg_match('/^[A-Za-z0-9._:\-]+$/', $idem)) {
                 return self::registrarYResponder($k, 422, ['code' => 'RN-API-13', 'message' => 'Toda escritura exige la cabecera Idempotency-Key.'], $reqId, $inicio, $metodo, $soloRuta, $qs, $ip, $idem, $cuerpo, [], $patronRuta);

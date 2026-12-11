@@ -70,7 +70,7 @@ export const pantallasConsola2: Record<string, AyudaPantalla> = {
       "Administras los artículos del blog de la página de GestionCarnica, que aparecen en /blog al publicarlos o en su fecha programada. Las empresas no ven esta sección. Cifras: publicados (y el total), programados, borradores y suscriptores activos del boletín. Pestañas por estado (todos, publicados, programados, borradores) y una tabla con artículo (portada, título, destacado y resumen), categoría, autor, minutos de lectura, estado con su fecha, fecha de edición y enlace para verlo en la página. Hay buscador (título, resumen o autor) y filtro de categoría.",
     acciones: [
       { boton: "«Nuevo artículo»", hace: "Crea un borrador con su título y abre el editor. Solo quien administra la plataforma." },
-      { boton: "«Suscriptores»", hace: "Muestra los correos del boletín con fecha de consentimiento, origen y estado (activo o de baja), con buscador y filtro. Hoy lo ve cualquier cuenta de la consola." },
+      { boton: "«Suscriptores»", hace: "Muestra los correos del boletín con fecha de consentimiento, origen y estado (activo o de baja), con buscador y filtro. Solo lo ve quien administra el blog, porque son datos personales." },
       { boton: "«Ver»", hace: "Abre el artículo publicado en la página, en otra pestaña." },
       { boton: "Clic en una fila", hace: "Abre el editor del artículo (en solo lectura si tu rol no escribe)." },
     ],

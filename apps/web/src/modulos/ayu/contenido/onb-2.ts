@@ -119,7 +119,7 @@ export const pantallasOnb2: Record<string, AyudaPantalla> = {
       "Creas los usuarios del personal de tu empresa. Arriba ves los usuarios del personal frente al límite del plan, las invitaciones pendientes y cuántos tienen segundo factor. La tabla muestra cada usuario con nombre, correo, rol, alcance (sus marcas y locales, o «Todo»), segundo factor (Activo, Obligatorio u Opcional) y estado (Activo o Invitado). Abajo está el formulario «Invitar usuario». Gerencia, administración del sistema, administración y contabilidad exigen segundo factor.",
     acciones: [
       { boton: "«Enviar invitación»", hace: "Crea el usuario como invitado con su nombre, correo (único), rol y, si quieres, sus marcas y locales. Una vendedora necesita al menos una marca. No deja pasar el límite de usuarios del plan. Hoy, desde aquí no sale el correo con el código: hay que enviarlo con «Reenviar invitación» en Seguridad, Ficha del usuario. Necesita los pasos Marcas y Locales hechos y permiso para configurar el alta." },
-      { boton: "«Aceptar invitación (simulado)»", hace: "Aparece en los usuarios invitados: los deja activos como si hubieran aceptado la invitación con su segundo factor." },
+      { boton: "«Aceptar invitación (simulado)»", hace: "Aparece en los usuarios invitados: atajo de demostración que solo existe fuera de producción. Deja activo al invitado como si hubiera aceptado; el segundo factor lo activa la persona al ingresar." },
     ],
     pasos: [
       "Escribe el nombre completo y el correo.",

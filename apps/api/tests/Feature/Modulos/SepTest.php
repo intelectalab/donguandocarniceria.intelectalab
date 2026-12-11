@@ -503,6 +503,18 @@ class SepTest extends TestCase
         ])->assertStatus(422)->assertJsonPath('code', 'RN-SEP-06');
     }
 
+    public function test_ver_separaciones_exige_el_permiso_de_ver(): void
+    {
+        // Ventas no tiene el permiso de ver separaciones: ni la lista, ni el detalle, ni el historial.
+        $tokVenta = $this->ingresar(self::DG, 'ana.torres@donguando.pe');
+        $this->desde(self::DG, $tokVenta)->getJson('/api/v1/sep/proyectos')->assertForbidden();
+        $this->desde(self::DG, $tokVenta)->getJson('/api/v1/sep/proyectos/actual')->assertForbidden();
+        $this->desde(self::DG, $tokVenta)->getJson('/api/v1/sep/historial')->assertForbidden();
+        // Auditoría solo tiene el de ver, y sí entra.
+        $tokAud = $this->ingresar(self::DG, 'aexterno@donguando.pe');
+        $this->desde(self::DG, $tokAud)->getJson('/api/v1/sep/proyectos')->assertOk();
+    }
+
     public function test_crea_empresa_destino_y_previsualiza_datos_de_la_separacion(): void
     {
         $tokAdmin = $this->ingresar(self::DG, 'lccahuana@donguando.pe');

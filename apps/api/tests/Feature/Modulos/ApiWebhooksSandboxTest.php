@@ -248,5 +248,24 @@ class ApiWebhooksSandboxTest extends TestCase
         ])->assertOk();
         $this->assertSame(200, $consola->json('status'));
         $this->assertTrue($consola->json('body.sandbox'));
+
+        // Con una clave de producción elegida de la lista: Auditoría no la usa; quien administra claves solo lee,
+        // y la IP es la real (la escrita no salta la lista de IP permitidas).
+        $live = $this->como(self::GERENTE)->postJson('/api/v1/api/claves', [
+            'name' => 'Producción consola', 'environment' => 'LIVE', 'scopes' => ['orders:read', 'customers:write'], 'expires_at' => '2027-04-01',
+        ])->assertCreated();
+        $probar = fn (string $quien, array $extra) => $this->como($quien)->postJson('/api/v1/api/consola/probar', $extra + ['key_id' => $live->json('clave.id'), 'ip' => '181.65.70.12'])->assertOk();
+        $this->assertSame(403, $probar(self::AUDITOR, ['method' => 'GET', 'path' => '/orders?limit=1'])->json('status'));
+        $this->assertSame(200, $probar(self::GERENTE, ['method' => 'GET', 'path' => '/orders?limit=1'])->json('status'));
+        $escribir = ['method' => 'POST', 'path' => '/customers', 'idempotency_key' => 'consola-live-1', 'body' => ['full_name' => 'Cliente Consola', 'phone' => '987654321']];
+        $this->assertSame(403, $probar(self::GERENTE, $escribir)->json('status'));
+        $this->assertSame(0, $this->enEmpresa(fn () => DB::table('customers')->where('full_name', 'Cliente Consola')->count()));
+        // Con la clave completa pegada sí se escribe (quien la pega conoce el secreto).
+        $this->assertNotSame(403, $probar(self::GERENTE, $escribir + ['token' => $live->json('token')])->json('status'));
+        // Lista de IP: con una clave limitada a otra IP, escribir la IP permitida no sirve.
+        $conIp = $this->como(self::GERENTE)->postJson('/api/v1/api/claves', [
+            'name' => 'Producción con IP', 'environment' => 'LIVE', 'scopes' => ['orders:read'], 'expires_at' => '2027-04-01', 'allowed_ips' => ['181.65.70.12'],
+        ])->assertCreated();
+        $this->assertSame(403, $probar(self::GERENTE, ['key_id' => $conIp->json('clave.id'), 'method' => 'GET', 'path' => '/orders?limit=1'])->json('status'));
     }
 }

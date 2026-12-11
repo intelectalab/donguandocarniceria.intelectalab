@@ -1665,6 +1665,10 @@ final class Asistente
 
     public static function aceptarInvitacionSimulada(string $userId, bool $withMfa = true): object
     {
+        // Atajo de demostración: en producción no existe (la persona acepta desde su correo).
+        if (app()->environment('production')) {
+            abort(404);
+        }
         $usr = DB::table('users')->where('id', $userId)->first()
             ?? RuleError::fail('RN-ONB-06', 'Usuario no encontrado.');
         $role = DB::table('roles')->where('code', $usr->role)->first();
@@ -1675,7 +1679,7 @@ final class Asistente
 
         DB::table('users')->where('id', $usr->id)->update([
             'status' => 'ACTIVE',
-            'mfa_enrolled_at' => $withMfa ? now() : $usr->mfa_enrolled_at,
+            // No se marca el segundo factor como activado: la persona lo configura ella misma al ingresar.
             'last_login' => now(),
             'updated_at' => now(),
         ]);

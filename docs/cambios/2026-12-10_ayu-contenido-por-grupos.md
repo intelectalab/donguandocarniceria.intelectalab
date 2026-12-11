@@ -297,25 +297,32 @@ Como en erp-saas, la consola tiene su propio manual:
 - En local, además, el rewrite de Next cortaba a los 30 s: se subió `proxyTimeout` a 120 s en `next.config.ts`, que solo afecta al desarrollo.
 - En el servidor, nginx manda `/api/` directo a PHP 8.4 (300 s) y corta a los 60 s por defecto. Hoy alcanza; si el manual crece mucho más, conviene armar el PDF en segundo plano.
 
-Para revisar con quien lleva cada módulo. En negrita, lo que es un riesgo o deja una función rota. Lo reportaron los redactores al leer el código y **aún no se verificó a mano**:
+Para revisar con quien lleva cada módulo. En negrita, lo que es un riesgo o deja una función rota. Lo reportaron los redactores al leer el código. Lo marcado «Arreglado» se verificó y se corrigió el 10/12/2026; lo demás **aún no se verificó a mano**:
 
 - **Auditoría** (de Yadira):
-  - **Historia del registro pide cualquier tabla por nombre.** Solo bloquea las de seguridad. Devuelve campos del registro y el antes y el después de los cambios sin limitar por locales. En trabajadores saldría el sueldo, que Maestros promete no mostrar.
+  - Historia del registro pedía cualquier tabla por nombre y mostraba el sueldo de los trabajadores. Tienen ese permiso Administración, Contadora, Practicante contable y Supervisora de ventas. **Arreglado:** solo acepta los tipos de registro que ofrece la pantalla (otra tabla responde error), y el sueldo (`monthly_salary`) solo lo ve quien tiene la consulta completa de cambios (Administración del sistema, Gerencia, Auditoría). Prueba nueva en `AudTest`.
+  - Sigue sin limitar por locales: un trabajador de otro local se puede consultar si se conoce su identificador.
   - Cualquiera que pueda pedir exportaciones saca la «Bitácora de cambios», sin valores.
 - **API pública** (de Yadira):
-  - **La consola de prueba (Documentación, Detalle de clave, Sandbox) ejecuta con cualquier clave de la lista, también en producción, sin conocer su secreto.** La IP de origen la escribe la persona y solo pide permiso de ver la documentación.
-  - «Procesar reintentos» y «Adelantar» solo piden ver las entregas.
+  - La consola de prueba ejecutaba con cualquier clave de la lista, también en producción, sin conocer su secreto, y la IP la escribía la persona. **Arreglado:**
+    - una clave de producción elegida de la lista solo la usa quien administra las claves, y solo para leer;
+    - escribir en producción exige pegar la clave completa;
+    - en producción la IP es la real de quien prueba, así que se respeta la lista de IP permitidas;
+    - las claves de pruebas siguen como antes.
+
+    Prueba nueva en `ApiWebhooksSandboxTest`.
+  - «Procesar reintentos» pedía solo ver las entregas. **Arreglado:** ahora pide reenviar o administrar webhooks. «Adelantar» ya pedía administrarlos. El botón todavía se ve para quien no puede.
   - **Los webhooks no salen por internet: el intento simula la respuesta del receptor.**
   - Solo publican eventos los pedidos y comprobantes creados por la propia API.
   - Hay códigos de regla en la documentación y en las respuestas.
 - **Separación de marcas** (de Yadira):
-  - **Ver la lista, el detalle y el historial no pide permiso:** cualquier usuario ve celulares y documentos de clientes y cuentas por cobrar.
+  - Ver la lista, el detalle y el historial no pedía permiso. **Arreglado:** ahora piden `sep.separation.view` (o cualquiera de los de preparar, aprobar, ejecutar o descargar). Ventas recibe 403; Auditoría entra. Prueba nueva en `SepTest`.
   - «Mover al destino» no crea la cuenta en el destino; «Cancelar y avisar al cliente» no avisa.
   - La nota de aceptación de advertencias se llena sola con un texto genérico.
   - `fail_on` (fallos de prueba) queda disponible en producción.
   - El paquete sale en ZIP con CSV, no en el Excel con diseño.
 - **Alta de empresas** (de Yadira):
-  - **«Aceptar invitación (simulado)» activa a un invitado y lo marca con el segundo factor activado sin que lo haya hecho.**
+  - «Aceptar invitación (simulado)» activaba al invitado y lo marcaba con el segundo factor activado sin que lo hubiera hecho. **Arreglado:** ya no marca el segundo factor, y en producción no existe (la API responde 404 y la pantalla no muestra el botón). Prueba nueva en `OnbAsistenteTest`.
   - **«Invitación enviada» no envía ningún correo.**
   - **Si SUNAT deja el primer comprobante pendiente, el alta lo marca aceptado.**
   - El comprobante de prueba del OSE y «Conectar» de WhatsApp son simulados.
@@ -331,8 +338,8 @@ Para revisar con quien lleva cada módulo. En negrita, lo que es un riesgo o dej
   - No hay forma de crear un conector, aunque exista el permiso.
   - El correo de las notificaciones se guarda como preferencia, pero nada lo envía.
 - **Consola** (de Yadira):
-  - **Pedidos de demo: «Atendido» y «Reabrir» no revisan el rol, ni en la pantalla ni en la API.**
-  - **Blog, «Suscriptores»: cualquier rol, incluso «Solo consulta», ve la lista de correos.**
+  - Pedidos de demo: «Atendido» y «Reabrir» no revisaban el rol. **Arreglado:** ahora piden dar de alta empresas, como «Rechazar» en la misma pantalla, y los botones solo se muestran a quien puede.
+  - Blog, «Suscriptores»: cualquier rol veía la lista de correos. **Arreglado:** ahora pide administrar el blog, y el botón solo se muestra a quien puede. Pruebas en `OpsTest` y `OpsBlogTest`.
   - «Guardar lectura de salud» en la ficha recalcula la salud de todas las empresas.
   - En Mora, «Cobrar» toma el comprobante pendiente más antiguo aunque no haya vencido.
   - Nueva suscripción deja escribir 90 días de prueba, y la API corta al tope (30).

@@ -170,7 +170,7 @@ export const AYUDA_CONSOLA: Record<string, AyudaPantalla> = {
     acciones: [
       { boton: "«Recordar pasos» (Altas)", hace: "Manda un aviso en la campana a la administración y gerencia de la empresa con los pasos que le faltan. Solo en altas en curso con pendientes. Lo pueden administración, soporte nivel 1 y 2 e ingeniería." },
       { boton: "«Rechazar» (Registros)", hace: "Rechaza un registro por verificar con motivo: ya no podrá activar su cuenta con ese código y el RUC queda libre para registrarse de nuevo. No se deshace. Solo quien administra la plataforma." },
-      { boton: "«Atendido» / «Reabrir» (Pedidos de demo)", hace: "Marca el pedido como atendido con una nota opcional de lo coordinado, o lo devuelve a pendiente. Hoy lo puede hacer cualquier cuenta de la consola, incluso solo consulta." },
+      { boton: "«Atendido» / «Reabrir» (Pedidos de demo)", hace: "Marca el pedido como atendido con una nota opcional de lo coordinado, o lo devuelve a pendiente. Solo lo hace quien puede dar de alta empresas." },
       { boton: "«Ver la empresa»", hace: "En un registro con empresa creada, abre su ficha." },
     ],
     pasos: [

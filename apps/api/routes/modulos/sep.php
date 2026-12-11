@@ -5,10 +5,12 @@ use Illuminate\Support\Facades\Route;
 
 // SEP · Separación de marcas (SEP-01 a SEP-12; RN-SEP-01 a 20).
 Route::prefix('sep')->middleware('modulo:SEP')->group(function () {
-    Route::get('/proyectos', [SeparacionController::class, 'index']);
+    // Ver proyectos, detalle e historial: trae datos de clientes y cuentas por cobrar, así que pide el permiso de ver.
+    $ver = 'permiso:sep.separation.view|sep.separation.prepare|sep.separation.approve|sep.separation.execute|sep.export.download';
+    Route::get('/proyectos', [SeparacionController::class, 'index'])->middleware($ver);
     Route::post('/preview', [SeparacionController::class, 'preview'])->middleware('permiso:sep.separation.prepare');
-    Route::get('/proyectos/actual', [SeparacionController::class, 'show']);
-    Route::get('/proyectos/{id}', [SeparacionController::class, 'show']);
+    Route::get('/proyectos/actual', [SeparacionController::class, 'show'])->middleware($ver);
+    Route::get('/proyectos/{id}', [SeparacionController::class, 'show'])->middleware($ver);
     Route::post('/proyectos', [SeparacionController::class, 'store'])->middleware('permiso:sep.separation.prepare');
     Route::put('/proyectos/{id}', [SeparacionController::class, 'update'])->middleware('permiso:sep.separation.prepare')->whereUuid('id');
     Route::post('/proyectos/{id}/cancelar', [SeparacionController::class, 'cancelar'])->middleware('permiso:sep.separation.prepare|sep.separation.approve')->whereUuid('id');
@@ -37,6 +39,6 @@ Route::prefix('sep')->middleware('modulo:SEP')->group(function () {
     Route::post('/proyectos/{id}/acta/enlace', [SeparacionController::class, 'enlaceActa'])->middleware('permiso:sep.export.download')->whereUuid('id');
 
     // SEP-12 Marcas separadas e historial de razones sociales
-    Route::get('/historial', [SeparacionController::class, 'historial']);
+    Route::get('/historial', [SeparacionController::class, 'historial'])->middleware($ver);
     Route::post('/historial', [SeparacionController::class, 'agregarVigencia'])->middleware('permiso:sep.separation.prepare');
 });

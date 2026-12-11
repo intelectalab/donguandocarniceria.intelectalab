@@ -55,6 +55,9 @@ final class Cambios
     /** Campos que nunca se muestran en el detalle (técnicos). */
     private const OCULTOS = ['id', 'tenant_id', 'created_at', 'updated_at'];
 
+    /** El sueldo es de Personal: en la historia de un registro solo lo ve quien tiene la consulta completa de cambios. */
+    private const SUELDOS = ['monthly_salary'];
+
     /** RN-AUD-07: nombre de campo secreto (si una fila antigua lo trae sin enmascarar). */
     private const SECRETO = '/(password|remember_token|secret|token|totp_secret|totp_pending|api_key|code_hash|_enc$)/i';
 
@@ -139,13 +142,24 @@ final class Cambios
         if (in_array($tabla, self::RESERVADAS, true) && ! Access::can($quien, 'aud.change_log.view')) {
             RuleError::fail('RN-AUD-09', 'La historia de '.mb_strtolower(self::nombreTabla($tabla)).' es solo para administración del sistema, gerencia y auditoría.');
         }
+        // Solo los tipos de registro que la pantalla ofrece: no se pide cualquier tabla por su nombre.
+        if (! isset(self::ELEGIBLES[$tabla])) {
+            RuleError::fail('RN-AUD-09', 'Ese tipo de registro no tiene historia para consultar.');
+        }
+        $ocultar = Access::can($quien, 'aud.change_log.view') ? self::OCULTOS : [...self::OCULTOS, ...self::SUELDOS];
         $revelar = self::revelar($f, $quien, 'AUD-02');
         // Desde su alta más reciente: si la base se volvió a cargar con el mismo registro, la historia es la de hoy.
         $alta = DB::table('audit.change_log')->where(['table_name' => $tabla, 'row_id' => $id, 'action' => 'I'])->max('changed_at');
         $cambios = self::base()->where('a.table_name', $tabla)->where('a.row_id', $id)->when($alta, fn ($w) => $w->where('a.changed_at', '>=', $alta))
             ->orderBy('a.changed_at')->orderBy('a.id')->limit(500)->get();
         $etiquetas = self::etiquetas($cambios->map(fn ($a) => (array) $a)->all());
-        $items = $cambios->map(fn ($a) => ['tipo' => 'cambio', 'at' => $a->changed_at] + self::presentar($a, $revelar, $etiquetas))->all();
+        $items = $cambios->map(function ($a) use ($revelar, $etiquetas, $ocultar) {
+            $c = self::presentar($a, $revelar, $etiquetas);
+            $c['cambios'] = array_values(array_filter($c['cambios'], fn ($x) => ! in_array($x['campo'], $ocultar, true)));
+
+            // Un cambio que solo tocó el sueldo no se lista a quien no lo ve.
+            return $a->action === 'U' && $c['cambios'] === [] ? null : ['tipo' => 'cambio', 'at' => $a->changed_at] + $c;
+        })->filter()->values()->all();
         foreach (DB::table('access_log')->where('entity', $tabla)->where('entity_id', $id)->when($alta, fn ($w) => $w->where('at', '>=', $alta))->orderBy('at')->limit(200)->get() as $l) {
             $items[] = ['tipo' => 'acceso', 'at' => $l->at, 'evento' => $l->event, 'evento_nombre' => Accesos::nombreEvento($l->event), 'usuario' => $l->user_name,
                 'detalle' => $l->detail, 'resultado' => $l->result];
@@ -157,7 +171,7 @@ final class Cambios
         return [
             'tabla' => $tabla, 'tabla_nombre' => self::nombreTabla($tabla), 'id' => $id, 'registro' => self::etiquetas([['table_name' => $tabla, 'row_id' => $id]])[$tabla][$id] ?? null,
             'items' => $items, 'revelado' => $revelar, 'puede_revelar' => Access::can($quien, 'aud.export.personal_data'),
-            'actual' => $actual ? collect((array) $actual)->except(self::OCULTOS)->filter(fn ($v) => ! is_array($v))->take(20)
+            'actual' => $actual ? collect((array) $actual)->except($ocultar)->filter(fn ($v) => ! is_array($v))->take(20)
                 ->map(fn ($v, $k) => ['campo' => $k, 'valor' => self::mostrar($k, $v, $revelar)])->values() : null,
         ];
     }

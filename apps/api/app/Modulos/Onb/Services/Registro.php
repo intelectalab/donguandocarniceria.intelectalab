@@ -283,6 +283,8 @@ final class Registro
 
     public static function atenderDemo(string $id, bool $atendido, ?string $nota, array $quien): void
     {
+        // Atender una demo es parte de dar de alta empresas: «Solo consulta» y soporte no la marcan.
+        Consola::exigir($quien, 'tenant.create');
         DB::select('SELECT platform_attend_demo_request(?, ?, ?, ?)', [$id, $quien['id'], $atendido, $nota]);
         Consola::bitacora($atendido ? 'DEMO_ATTENDED' : 'DEMO_REOPENED', $quien, ['entity' => 'demo_requests', 'entity_id' => $id, 'reason' => $nota]);
     }

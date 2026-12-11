@@ -71,7 +71,7 @@ export default function BlogConsola() {
     <div className="space-y-5">
       <PageHeader description="Los artículos del blog de la página de GestionCarnica. Se escriben aquí y aparecen en /blog al publicarlos (o en la fecha programada). Las empresas no ven esta sección."
         actions={<>
-          <Button icon={Mail} onClick={() => setSuscriptores(true)}>Suscriptores</Button>
+          {puede && <Button icon={Mail} onClick={() => setSuscriptores(true)}>Suscriptores</Button>}
           {puede && <Button variant="primary" icon={Plus} onClick={() => setNuevo(true)}>Nuevo artículo</Button>}
         </>} />
       {error && <Alert tone="bad">{error}</Alert>}

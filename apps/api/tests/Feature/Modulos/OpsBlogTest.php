@@ -151,6 +151,8 @@ class OpsBlogTest extends TestCase
         $token = DB::table('newsletter_subscribers')->value('unsubscribe_token');
         $this->consola()->postJson('/api/v1/publico/boletin/baja', ['token' => $token])->assertOk();
         $this->assertNotNull(DB::table('newsletter_subscribers')->value('unsubscribed_at'));
+        // Los correos del boletín solo los ve quien administra el blog.
+        $this->consola($soporte)->getJson('/api/v1/consola/blog/suscriptores')->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');
         $s = $this->consola($t)->getJson('/api/v1/consola/blog/suscriptores')->assertOk();
         $this->assertSame([0, 1], [$s->json('activos'), $s->json('bajas')]);
         $this->assertSame('', Blog::limpiar('<script>x</script>'));
