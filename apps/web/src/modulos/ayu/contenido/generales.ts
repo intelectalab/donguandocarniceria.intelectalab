@@ -7,6 +7,10 @@ export const PREGUNTAS_GENERALES: DudaAyuda[] = [
     respuesta: "Cada rol ve solo lo que necesita para su trabajo, y algunos módulos se encienden por empresa. Si necesitas una pantalla que no te sale, pídesela a quien administra el sistema en tu empresa.",
   },
   {
+    pregunta: "¿Qué es el ayudante del botón redondo de abajo?",
+    respuesta: "Es un ayudante al que le preguntas con tus palabras cómo hacer algo, por ejemplo «¿cómo anulo un pedido?». Responde con el manual de las pantallas que usas y te lleva a la pantalla. Se abre también con las teclas Alt + K y se cierra con Esc. La conversación se borra al cerrar la pestaña. Solo se guarda si encontró respuesta y, cuando no encontró nada, el texto de la pregunta sin números, por 90 días, para mejorar el manual.",
+  },
+  {
     pregunta: "¿Cómo encuentro rápido una pantalla, un cliente o un pedido?",
     respuesta: "Pulsa la lupa de arriba o las teclas Ctrl + K. Escribe el nombre de la pantalla o, desde tres letras, el cliente, el pedido, el comprobante o el producto que buscas. Solo aparece lo que puedes ver.",
   },

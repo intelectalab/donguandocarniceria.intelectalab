@@ -18,8 +18,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class SesionSoporte
 {
-    /** Lo que el soporte puede hacer aunque sea de solo lectura. */
-    private const SIEMPRE = ['api/v1/auth/logout', 'api/v1/me/notifications*'];
+    /** Lo que el soporte puede hacer aunque sea de solo lectura (preguntarle al ayudante no guarda nada del soporte). */
+    private const SIEMPRE = ['api/v1/auth/logout', 'api/v1/me/notifications*', 'api/v1/asistente/preguntar'];
 
     public function handle(Request $request, Closure $next): Response
     {

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { BookOpen, CircleHelp, Cloud, Coins, Factory, Gauge, Home, Lock, Megaphone, ShieldCheck, ShoppingCart, Store, Truck } from "lucide-react";
 import { abrirAyuda } from "@/modulos/ayu/componentes";
 import { PanelAyuda } from "@/modulos/ayu/PanelAyuda";
+import { Ayudante } from "@/modulos/ayu/Ayudante";
 import { pantallaDeRuta, tieneAyuda } from "@/modulos/ayu/manual";
 import { useManual } from "@/modulos/ayu/ediciones";
 import Header from "./Header";
@@ -302,6 +303,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
       {sesion && <PanelAyuda />}
+      {sesion && <Ayudante />}
       <UiHost />
     </div>
   );
