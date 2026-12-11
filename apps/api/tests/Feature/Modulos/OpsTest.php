@@ -755,8 +755,14 @@ class OpsTest extends TestCase
         $this->assertEqualsWithDelta(now()->addMinutes(30)->timestamp, strtotime($a['expires_at']), 5);
         $this->assertSame(30, $this->consola($soporte)->getJson('/api/v1/consola/accesos/opciones')->assertOk()->json('minutos_supervisor'));
 
+        // Lo que se consulta en la consola no gasta el límite de «Entrar» (cada ruta lleva su cuenta): con los límites encendidos.
+        $this->withMiddleware(ThrottleRequests::class);
+        for ($i = 0; $i < 12; $i++) {
+            $this->consola($soporte)->getJson('/api/v1/consola/accesos')->assertOk();
+        }
         // Entra en el momento, como usuario técnico de solo lectura: mira, pero no cambia.
         $token = $this->consola($soporte)->postJson("/api/v1/consola/accesos/{$a['id']}/entrar")->assertOk()->json('token');
+        $this->withoutMiddleware(ThrottleRequests::class);
         $this->desde(self::DG, $token)->getJson('/api/v1/cli/clientes')->assertOk();
         $this->desde(self::DG, $token)->postJson('/api/v1/cli/clientes', ['name' => 'No debe crearse'])->assertForbidden();
 

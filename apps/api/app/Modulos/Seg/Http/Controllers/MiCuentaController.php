@@ -99,7 +99,7 @@ class MiCuentaController extends Controller
         }
         $d = $request->validate([
             'favs' => ['sometimes', 'present', 'array', 'max:40'],
-            'favs.*' => ['string', 'distinct', 'regex:/^[A-Z]{3}-\d{2}$/'],
+            'favs.*' => ['string', 'distinct', 'regex:/^[A-Z][A-Z0-9]{2}-\d{2}$/'],
             'corto' => ['sometimes', 'boolean'],
         ], ['favs.max' => 'Puedes fijar hasta 40 pantallas.']);
         $u = $request->user();

@@ -103,17 +103,17 @@ Route::prefix('v1/consola')->group(function () {
         Route::post('/salir', [ConsolaController::class, 'salir']);
         // OPS-12 Usuarios de plataforma (solo PLATFORM_ADMIN cambia; lo valida el servicio, RN-OPS-10)
         Route::get('/usuarios', [ConsolaController::class, 'usuarios']);
-        Route::post('/usuarios', [ConsolaController::class, 'crearUsuario'])->middleware('throttle:20,1');
+        Route::post('/usuarios', [ConsolaController::class, 'crearUsuario'])->middleware('throttle:20,1,consola-usuarios-post');
         Route::put('/usuarios/{id}', [ConsolaController::class, 'editarUsuario'])->whereUuid('id');
         Route::post('/usuarios/{id}/estado', [ConsolaController::class, 'estadoUsuario'])->whereUuid('id');
         Route::post('/usuarios/{id}/reiniciar-2fa', [ConsolaController::class, 'reiniciarSegundoFactor'])->whereUuid('id');
-        Route::post('/usuarios/{id}/reenviar', [ConsolaController::class, 'reenviarInvitacion'])->middleware('throttle:10,1')->whereUuid('id');
+        Route::post('/usuarios/{id}/reenviar', [ConsolaController::class, 'reenviarInvitacion'])->middleware('throttle:10,1,consola-usuarios-reenviar-post')->whereUuid('id');
         // OPS-02 Empresas, OPS-03 Ficha y alta de empresa (solo PLATFORM_ADMIN da de alta; lo valida el servicio)
         Route::get('/empresas', [EmpresaController::class, 'index']);
-        Route::post('/empresas/salud', [EmpresaController::class, 'recalcularSalud'])->middleware('throttle:5,1');
+        Route::post('/empresas/salud', [EmpresaController::class, 'recalcularSalud'])->middleware('throttle:5,1,consola-empresas-salud-post');
         Route::get('/empresas/opciones', [EmpresaController::class, 'opciones']);
         Route::get('/empresas/{id}', [EmpresaController::class, 'show'])->whereUuid('id');
-        Route::post('/empresas', [EmpresaController::class, 'store'])->middleware('throttle:10,1');
+        Route::post('/empresas', [EmpresaController::class, 'store'])->middleware('throttle:10,1,consola-empresas-post');
         // SUS-09 Catálogo de planes, SUS-11 Suscripciones y OPS-04 Suspender o reactivar (roles: lo valida el servicio)
         Route::get('/planes', [PlanController::class, 'catalogo']);
         Route::post('/planes/borradores', [PlanController::class, 'nuevoBorrador']);
@@ -132,8 +132,8 @@ Route::prefix('v1/consola')->group(function () {
         Route::get('/bitacora', [PlataformaController::class, 'bitacora']);
         Route::get('/parametros', [PlataformaController::class, 'parametros']);
         Route::put('/parametros/{key}', [PlataformaController::class, 'cambiarParametro'])->where('key', '[a-z0-9_]{3,60}');
-        Route::post('/catalogos/revisar', [PlataformaController::class, 'revisarCatalogo'])->middleware('throttle:20,1');
-        Route::post('/catalogos/importar', [PlataformaController::class, 'importarCatalogo'])->middleware('throttle:10,1');
+        Route::post('/catalogos/revisar', [PlataformaController::class, 'revisarCatalogo'])->middleware('throttle:20,1,consola-catalogos-revisar-post');
+        Route::post('/catalogos/importar', [PlataformaController::class, 'importarCatalogo'])->middleware('throttle:10,1,consola-catalogos-importar-post');
         // ONB-16 Registros y altas, y pedidos de demo de la página
         Route::get('/registros', [RegistroController::class, 'lista']);
         Route::get('/registros/altas', [RegistroController::class, 'altas']);
@@ -152,10 +152,10 @@ Route::prefix('v1/consola')->group(function () {
         Route::get('/accesos/opciones', [AccesoConsolaController::class, 'opciones']);
         Route::get('/accesos/bitacora', [AccesoConsolaController::class, 'bitacora']);
         Route::get('/accesos/{id}', [AccesoConsolaController::class, 'show'])->whereUuid('id');
-        Route::post('/accesos', [AccesoConsolaController::class, 'store'])->middleware('throttle:20,1');
+        Route::post('/accesos', [AccesoConsolaController::class, 'store'])->middleware('throttle:20,1,consola-accesos-post');
         Route::post('/accesos/{id}/cancelar', [AccesoConsolaController::class, 'cancelar'])->whereUuid('id');
         Route::post('/accesos/{id}/terminar', [AccesoConsolaController::class, 'terminar'])->whereUuid('id');
-        Route::post('/accesos/{id}/entrar', [AccesoConsolaController::class, 'entrar'])->middleware('throttle:10,1')->whereUuid('id');
+        Route::post('/accesos/{id}/entrar', [AccesoConsolaController::class, 'entrar'])->middleware('throttle:10,1,consola-accesos-entrar-post')->whereUuid('id');
         // OPS-07 Salud, OPS-08 Incidentes y OPS-11 Anuncios (registrar y gestionar: ingeniería y administración; lo valida el servicio)
         Route::get('/salud', [OperacionController::class, 'salud']);
         Route::get('/salud/{codigo}', [OperacionController::class, 'componente'])->where('codigo', '[A-Z]{2,20}');
@@ -188,12 +188,12 @@ Route::prefix('v1/consola')->group(function () {
         // SUS-12 Facturación, SUS-13 Cobros y SUS-14 Mora (cambiar: cobranza y administración; lo valida el servicio)
         Route::get('/facturacion', [CobroController::class, 'facturacion']);
         Route::get('/facturacion/{id}', [CobroController::class, 'comprobante'])->whereUuid('id');
-        Route::post('/facturacion/corridas', [CobroController::class, 'corrida'])->middleware('throttle:10,1');
+        Route::post('/facturacion/corridas', [CobroController::class, 'corrida'])->middleware('throttle:10,1,consola-facturacion-corridas-post');
         Route::get('/facturacion/vista-previa', [CobroController::class, 'vistaPrevia']);
         Route::post('/facturacion/{id}/emitir', [CobroController::class, 'emitir'])->whereUuid('id');
         Route::delete('/facturacion/{id}', [CobroController::class, 'borrar'])->whereUuid('id');
         Route::post('/facturacion/{id}/nota-credito', [CobroController::class, 'notaCredito'])->whereUuid('id');
-        Route::post('/facturacion/{id}/cobrar', [CobroController::class, 'cobrar'])->middleware('throttle:20,1')->whereUuid('id');
+        Route::post('/facturacion/{id}/cobrar', [CobroController::class, 'cobrar'])->middleware('throttle:20,1,consola-facturacion-cobrar-post')->whereUuid('id');
         Route::get('/cobros', [CobroController::class, 'cobros']);
         Route::post('/cobros/conciliar', [CobroController::class, 'conciliar']);
         Route::get('/cobros/eventos', [CobroController::class, 'eventos']);
@@ -203,17 +203,17 @@ Route::prefix('v1/consola')->group(function () {
         Route::get('/mora', [CobroController::class, 'mora']);
         // OPS-10 Métricas del negocio (congelar un mes: administración y cobranza; lo valida el servicio)
         Route::get('/metricas', [MetricaController::class, 'index']);
-        Route::post('/metricas/congelar', [MetricaController::class, 'congelar'])->middleware('throttle:10,1');
+        Route::post('/metricas/congelar', [MetricaController::class, 'congelar'])->middleware('throttle:10,1,consola-metricas-congelar-post');
         // SUS-10 Complementos (cambiar: administración y cobranza; lo valida el servicio)
         Route::get('/complementos', [ComplementoController::class, 'index']);
         Route::post('/complementos', [ComplementoController::class, 'guardar']);
         Route::put('/complementos/{code}', [ComplementoController::class, 'guardar'])->where('code', '[A-Z0-9_]{2,20}');
         Route::post('/complementos/{code}/publicar', [ComplementoController::class, 'publicar'])->where('code', '[A-Z0-9_]{2,20}');
         Route::post('/complementos/{code}/retirar', [ComplementoController::class, 'retirar'])->where('code', '[A-Z0-9_]{2,20}');
-        Route::post('/mora/proceso', [CobroController::class, 'procesar'])->middleware('throttle:5,1');
-        Route::post('/mora/{sub}/recordatorio', [CobroController::class, 'recordatorio'])->middleware('throttle:20,1')->whereUuid('sub');
+        Route::post('/mora/proceso', [CobroController::class, 'procesar'])->middleware('throttle:5,1,consola-mora-proceso-post');
+        Route::post('/mora/{sub}/recordatorio', [CobroController::class, 'recordatorio'])->middleware('throttle:20,1,consola-mora-recordatorio-post')->whereUuid('sub');
         Route::post('/mora/{sub}/prorroga', [CobroController::class, 'prorroga'])->whereUuid('sub');
-        Route::post('/mora/{sub}/cobrar', [CobroController::class, 'cobrarAhora'])->middleware('throttle:20,1')->whereUuid('sub');
+        Route::post('/mora/{sub}/cobrar', [CobroController::class, 'cobrarAhora'])->middleware('throttle:20,1,consola-mora-cobrar-post')->whereUuid('sub');
         // RSP-03 Respaldos de la plataforma y RSP-04 Mantenimiento (hacer y probar: ingeniería y administración; descargar: solo
         // administración con el código de su app; lo valida el servicio)
         Route::get('/respaldos', [ConsolaRespaldoController::class, 'tablero']);
