@@ -17,7 +17,7 @@ export type Alcance = { code: string; name: string; module_code: string; modulo:
   eventos?: string[]; claves_activas?: number };
 
 export type DestinoWebhook = {
-  id: string; name: string; description: string | null; url: string; host: string; resolved_ip: string; ip_privada: boolean;
+  id: string; name: string; description: string | null; url: string; host: string; resolved_ip: string | null; ip_privada: boolean; entrega_real?: boolean;
   environment: "LIVE" | "TEST"; entorno: string; events: string[]; brand_ids: string[]; marcas: string[];
   customer_id: string | null; cliente: string | null; sim_mode: string; simulador: string;
   status: "ACTIVE" | "PAUSED" | "DISABLED"; estado: string; secret_last4: string; secret_version: number;

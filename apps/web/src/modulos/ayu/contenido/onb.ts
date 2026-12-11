@@ -30,39 +30,41 @@ export const ayudaOnb: AyudaModulo = {
       dudas: [
         { pregunta: "¿Por qué un paso dice «Bloqueado» o no me deja marcarlo?", respuesta: "Porque le falta un prerrequisito (en amarillo en su fila) o todavía no existe lo que pide. Por ejemplo, las series necesitan la empresa y al menos un local." },
         { pregunta: "¿Tengo que marcar los pasos a mano?", respuesta: "Casi nunca. Cada paso se marca solo cuando guardas lo que pide en su pantalla; «Marcar hecho» es para cuando ya lo hiciste por otro lado." },
+        { pregunta: "¿Por qué no me abre una pantalla del alta?", respuesta: "Porque ver cada pantalla pide el mismo permiso que sus acciones: configurar el alta, aplicar plantillas o importar. La Lista de pasos se ve con cualquiera de esos permisos. Si te falta uno, pídelo a quien administra los usuarios." },
       ],
       claves: ["alta de empresa", "pasos del alta", "configuración inicial", "puesta en marcha", "avance", "empezar", "onboarding"],
     },
     "ONB-03": {
       queHaces:
-        "Completas los datos de tu empresa. La razón social, el RUC y el estado y condición ante SUNAT vienen del registro y no se editan. Tú completas el nombre comercial, el régimen tributario (MYPE Tributario, Especial, General o Nuevo RUS), el domicilio fiscal, el ubigeo, el logo (dirección web de la imagen) y los colores principal y secundario. A la derecha ves una vista previa con las iniciales, los colores y la razón social con el RUC. Arriba está el avance del alta y el estado de este paso.",
+        "Completas los datos de tu empresa. La razón social, el RUC y el estado y condición ante SUNAT vienen del registro y no se editan. Tú completas el nombre comercial, el régimen tributario (MYPE Tributario, Especial, General o Nuevo RUS), el domicilio fiscal, el ubigeo, el logo (una imagen que subes) y los colores principal y secundario. A la derecha ves una vista previa con el logo (o las iniciales si aún no hay), los colores y la razón social con el RUC. Arriba está el avance del alta y el estado de este paso.",
       acciones: [
-        { boton: "«Guardar empresa»", hace: "Guarda los datos. Exige nombre comercial (hasta 40 caracteres) y domicilio fiscal, y el color principal en formato #RRGGBB. Al guardar, el paso Empresa queda hecho. Solo con permiso para configurar el alta." },
+        { boton: "Logo", hace: "Elige una imagen PNG, JPG o WEBP de hasta 1 MB. Se sube y se guarda en cuanto la eliges, sin esperar a «Guardar empresa». Solo con permiso para configurar el alta." },
+        { boton: "«Guardar empresa»", hace: "Guarda los datos. Exige nombre comercial y domicilio fiscal, y el color principal en formato #RRGGBB. Al guardar, el paso Empresa queda hecho. Solo con permiso para configurar el alta." },
         { boton: "«Volver a la lista de pasos»", hace: "Regresa a la Lista de pasos." },
       ],
       pasos: [
         "Revisa la razón social y el RUC traídos de SUNAT.",
         "Escribe el nombre comercial y el domicilio fiscal.",
         "Elige el régimen tributario y, si lo sabes, el ubigeo.",
-        "Elige los colores y, si quieres, pega la dirección del logo.",
+        "Elige los colores y, si quieres, sube la imagen del logo.",
         "Pulsa «Guardar empresa».",
       ],
       dudas: [
         { pregunta: "¿Cómo cambio la razón social o el RUC?", respuesta: "Aquí no se cambian: vienen de SUNAT al registrarte. Si están mal, pide ayuda a soporte de GestionCarnica." },
-        { pregunta: "No me acepta la dirección del logo", respuesta: "El campo admite como máximo 40 caracteres. Usa una dirección corta o deja el logo para después." },
+        { pregunta: "No me acepta el logo", respuesta: "Debe ser una imagen PNG, JPG o WEBP de hasta 1 MB. Si es más grande, redúcela o guárdala en otro formato y vuelve a elegirla." },
       ],
       claves: ["datos de la empresa", "nombre comercial", "domicilio fiscal", "régimen tributario", "logo", "colores", "RUC"],
     },
     "ONB-04": {
       queHaces:
-        "Registras las marcas con las que vende tu empresa. Arriba ves cuántas marcas activas tienes y cuántas permite tu plan; cuando te queda una, aparece un aviso de que al pasarte necesitarás un complemento de marcas. La tabla muestra cada marca con su código, nombre y color, el nombre visible en WhatsApp, el pie legal y su estado. Abajo está el formulario «Nueva marca».",
+        "Registras las marcas con las que vende tu empresa. Arriba ves cuántas marcas activas tienes y cuántas permite tu plan; cuando te queda una, aparece un aviso de que al pasarte necesitarás un complemento de marcas. La tabla muestra cada marca con su código, nombre y color, si tiene logo subido, el nombre visible en WhatsApp, el pie legal y su estado. Abajo está el formulario «Nueva marca».",
       acciones: [
-        { boton: "«Agregar marca»", hace: "Pide código (de 2 a 6 letras o números, único) y nombre; el color, el nombre visible en WhatsApp (si no, usa el nombre), el logo y la descripción son opcionales. El pie legal se arma solo con la razón social y el RUC. No deja pasar el límite de marcas del plan. Necesita el paso Empresa hecho y permiso para configurar el alta." },
+        { boton: "«Agregar marca»", hace: "Pide código (de 2 a 6 letras o números, único) y nombre; el color, el nombre visible en WhatsApp (si no, usa el nombre), el logo y la descripción son opcionales. El logo es una imagen PNG, JPG o WEBP de hasta 1 MB que se sube al agregar la marca; si la imagen no sirve, la marca se agrega igual y te avisa que el logo no se guardó. El pie legal se arma solo con la razón social y el RUC. No deja pasar el límite de marcas del plan. Necesita el paso Empresa hecho y permiso para configurar el alta." },
       ],
       pasos: [
         "Revisa cuántas marcas te permite el plan.",
         "Escribe el código corto de la marca y su nombre.",
-        "Elige el color y, si quieres, el nombre que se verá en WhatsApp.",
+        "Elige el color y, si quieres, el nombre que se verá en WhatsApp y la imagen del logo.",
         "Pulsa «Agregar marca».",
         "Repite por cada marca: con la primera, el paso queda hecho.",
       ],
@@ -98,18 +100,18 @@ export const ayudaOnb: AyudaModulo = {
       acciones: [
         { boton: "«Generar series propuestas»", hace: "Crea las series que faltan (no repite las que ya existen). Necesita la empresa y al menos un local, y permiso para configurar el alta." },
         { boton: "«Último correlativo»", hace: "Pide el último número que emitiste con esa serie en tu sistema anterior; el siguiente en GestionCarnica será ese más uno. No deja reutilizar un número ya emitido en GestionCarnica." },
-        { boton: "«Guardar y enviar comprobante de prueba»", hace: "Pide proveedor, usuario SOL u OSE y clave (al menos 8 caracteres) y envía una boleta de prueba al entorno de homologación. Si se acepta, el paso Comprobante electrónico queda hecho. Hoy esta prueba es simulada dentro del sistema: no se conecta con el OSE real. Necesita las series creadas." },
+        { boton: "«Guardar y enviar comprobante de prueba»", hace: "Pide proveedor, usuario SOL u OSE y clave (al menos 8 caracteres) y envía una boleta de prueba al entorno de homologación. Si se acepta, el paso Comprobante electrónico queda hecho. Hoy esta prueba es simulada dentro del sistema: no se conecta con el OSE real. En producción solo se ofrecen el OSE homologado y el SEE SUNAT; el proveedor «Simulado (solo pruebas)» aparece solo en los entornos de prueba. Necesita las series creadas." },
       ],
       pasos: [
         "Elige una serie por marca o una para toda la empresa.",
         "Pulsa «Generar series propuestas».",
         "Si venías de otro sistema, pulsa «Último correlativo» en cada serie y escribe el último número usado.",
-        "Escribe el proveedor, el usuario y la clave del OSE.",
+        "Elige el proveedor y escribe el usuario y la clave del OSE.",
         "Pulsa «Guardar y enviar comprobante de prueba» y revisa que salga «Aceptado».",
       ],
       dudas: [
         { pregunta: "¿Para qué sirve el último correlativo?", respuesta: "Para seguir la numeración de tu sistema anterior sin repetir números ante SUNAT. Si tu última boleta fue B001-00000350, escribe 350 y la primera en GestionCarnica será la 351." },
-        { pregunta: "¿Se guarda mi clave del OSE?", respuesta: "No completa: el sistema guarda solo sus 4 últimos caracteres, que son los que ves en el resultado de la prueba." },
+        { pregunta: "¿Se guarda mi clave del OSE?", respuesta: "No: por seguridad el sistema guarda solo sus 4 últimos caracteres, que son los que ves en el resultado de la prueba." },
       ],
       claves: ["series", "correlativo", "numeración", "OSE", "facturación electrónica", "comprobante de prueba", "SUNAT"],
     },
@@ -171,7 +173,7 @@ export const ayudaOnb: AyudaModulo = {
     },
     {
       pregunta: "¿Cuándo empiezo a operar de verdad?",
-      respuesta: "Cuando todos los pasos están hechos u omitidos, emites el primer comprobante real aceptado por SUNAT y pulsas «Salir a producción» con la fecha de inicio de operación.",
+      respuesta: "Cuando todos los pasos están hechos u omitidos, emites el primer comprobante real y SUNAT lo acepta de verdad (si queda pendiente, esperas a que lo acepte) y pulsas «Salir a producción» con la fecha de inicio de operación.",
     },
   ],
 };

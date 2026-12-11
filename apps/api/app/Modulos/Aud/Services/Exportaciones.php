@@ -67,6 +67,10 @@ final class Exportaciones
         if (mb_strlen(trim($motivo)) < 10) {
             RuleError::fail('RN-AUD-05', 'Indica el motivo de la exportación (al menos 10 caracteres).');
         }
+        // La bitácora de cambios es de quien tiene la consulta completa de cambios (administración, gerencia y auditoría).
+        if (! self::puedePedir($reporte, $quien)) {
+            RuleError::fail('RN-AUD-09', 'La bitácora de cambios es solo para administración del sistema, gerencia y auditoría.');
+        }
         $f = self::normalizar($reporte, $filtros);
         $filas = self::contar($reporte, $f);
         $aprobar = $personal && ($filas > self::umbral() || ! Access::can($quien, 'aud.export.personal_data'));
@@ -219,7 +223,7 @@ final class Exportaciones
             'cifras' => ['por_aprobar' => (int) $c->por_aprobar, 'personales_mes' => (int) $c->personales_mes, 'mias' => (int) $c->mias, 'rechazadas' => (int) $c->rechazadas],
             'alcance' => $alcance, 'puede' => ['solicitar' => Access::can($quien, 'aud.export.request'), 'aprobar' => $aprueba, 'todas' => $todas,
                 'datos_personales' => Access::can($quien, 'aud.export.personal_data')],
-            'umbral' => self::umbral(), 'horas' => self::horasEnlace(), 'estados' => self::ESTADOS, 'reportes' => self::reportes(),
+            'umbral' => self::umbral(), 'horas' => self::horasEnlace(), 'estados' => self::ESTADOS, 'reportes' => self::reportes($quien),
             'marcas' => DB::table('brands')->where('status', 'ACTIVE')->orderBy('name')->get(['id as value', 'name as label']),
         ];
     }
@@ -239,12 +243,18 @@ final class Exportaciones
             'source_module' => $x->source_module, 'requested_role' => $x->requested_role, 'reject_reason' => $x->reject_reason, 'rejected_by' => $x->rejected_by, 'rejected_at' => $x->rejected_at];
     }
 
-    public static function reportes(): array
+    /** Los reportes que puede pedir (la bitácora de cambios, solo con la consulta completa de cambios). */
+    public static function reportes(?User $quien = null): array
     {
-        return collect(self::REPORTES)->map(fn ($r, $k) => ['value' => $k, 'label' => $r[0], 'personal' => $r[1], 'filtros' => $r[2]])->values()->all();
+        return collect(self::REPORTES)->filter(fn ($r, $k) => ! $quien || self::puedePedir($k, $quien))->map(fn ($r, $k) => ['value' => $k, 'label' => $r[0], 'personal' => $r[1], 'filtros' => $r[2]])->values()->all();
     }
 
     /* ------------------------------------------------------------------ apoyo */
+
+    private static function puedePedir(string $reporte, User $quien): bool
+    {
+        return $reporte !== 'change_log' || Access::can($quien, 'aud.change_log.view');
+    }
 
     private static function fila(string $id): object
     {

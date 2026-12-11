@@ -79,14 +79,14 @@ class AvisoArchivoController extends Controller
             'buscar' => ['nullable', 'string', 'max:100'],
         ]);
 
-        return response()->json(Archivos::lista($f));
+        return response()->json(Archivos::lista($f, $request->user()));
     }
 
     public function registros(Request $request)
     {
         $d = $request->validate(['entity' => ['required', Rule::in(Archivos::ADJUNTABLES)], 'buscar' => ['nullable', 'string', 'max:80']]);
 
-        return response()->json(Archivos::registros($d['entity'], $d['buscar'] ?? null));
+        return response()->json(Archivos::registros($d['entity'], $d['buscar'] ?? null, $request->user()));
     }
 
     public function subir(Request $request)
@@ -96,6 +96,10 @@ class AvisoArchivoController extends Controller
             'file' => ['required', 'file'], 'entity' => ['nullable', Rule::in(Archivos::ADJUNTABLES)], 'entity_id' => ['nullable', 'required_with:entity', 'uuid'],
             'classification' => ['required', Rule::in(array_keys(Archivos::CLASIFICACIONES))],
         ], [], ['file' => 'archivo', 'classification' => 'clasificación']);
+        // Solo se adjunta a registros que la persona puede ver en su propio módulo.
+        if (! empty($d['entity']) && ! Archivos::puedeVerRegistro($request->user(), $d['entity'])) {
+            return response()->json(['message' => 'No tienes acceso a ese tipo de registro.', 'code' => 'FORBIDDEN'], 403);
+        }
 
         return response()->json(Archivos::subir($request->file('file'), $d['entity'] ?? null, $d['entity_id'] ?? null, $d['classification'], $request->user()), 201);
     }

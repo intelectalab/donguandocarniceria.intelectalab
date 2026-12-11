@@ -11,7 +11,7 @@ export const ayudaMae: AyudaModulo = {
       queHaces:
         "Ves al personal de la empresa con su documento, nombre, cargo, local, centro de costo, usuario vinculado (correo y estado del usuario, o «Sin usuario»), fecha de ingreso y estado (activo o cesado con su fecha). Arriba tienes cuatro cifras: trabajadores activos (con cuántos están de baja), con usuario vigente (los que entran al sistema), sin usuario (operarios y apoyo) y ceses de este año. La tabla tiene buscador por nombre, documento, cargo o correo, filtros por local, cargo y estado, y columnas ordenables. Solo ves los trabajadores de los locales de tu alcance. El sueldo nunca se muestra aquí.",
       acciones: [
-        { boton: "«Nuevo trabajador»", hace: "Abre el formulario de alta: tipo y número de documento, nombre completo, cargo, local, centro de costo, fecha de ingreso, celular y correo. Al registrarlo se abre su ficha. Solo aparece con el permiso de gestionar trabajadores." },
+        { boton: "«Nuevo trabajador»", hace: "Abre el formulario de alta: tipo y número de documento, nombre completo, cargo, local, centro de costo, fecha de ingreso, celular y correo. En «Local» solo se ofrecen los locales que tienes asignados (si no tienes locales asignados, todos). Al registrarlo se abre su ficha. Solo aparece con el permiso de gestionar trabajadores." },
         { boton: "«Importar CSV»", hace: "Lleva a Importar trabajadores para cargar muchos de una vez desde Excel o CSV. Solo aparece con el permiso de gestionar trabajadores." },
         { boton: "Buscador y filtros «Local», «Cargo» y «Estado»", hace: "Buscan por nombre, documento, cargo o correo y filtran por local, cargo y estado (activo o de baja). La búsqueda se hace sobre toda la lista, no solo la página que ves." },
         { boton: "Clic en una fila", hace: "Abre la ficha del trabajador con sus datos, su usuario vinculado y su historia." },
@@ -24,6 +24,7 @@ export const ayudaMae: AyudaModulo = {
       ],
       dudas: [
         { pregunta: "¿Por qué no veo a todos los trabajadores?", respuesta: "Porque la lista respeta tu alcance: si tu usuario tiene locales asignados, solo ves a los trabajadores de esos locales. Revisa también que no tengas un filtro puesto." },
+        { pregunta: "¿Por qué no puedo registrar a alguien en otro local?", respuesta: "Porque crear, editar e importar trabajadores solo se permite en los locales asignados a tu usuario. Si debes registrar en otro local, pide que te lo asignen en Seguridad o que lo haga alguien de ese local." },
         { pregunta: "¿Dónde veo el sueldo?", respuesta: "No se muestra en Maestros. El sueldo es parte de Personal." },
       ],
       claves: ["trabajadores", "personal", "empleados", "planilla", "lista de trabajadores", "colaboradores", "cesados"],
@@ -32,7 +33,7 @@ export const ayudaMae: AyudaModulo = {
       queHaces:
         "Ves la ficha completa de un trabajador. En «Datos del trabajador»: documento, nombre, cargo, local, centro de costo, fecha de ingreso, antigüedad en días, celular, correo, estado y, si está cesado, fecha y motivo del cese. En «Usuario vinculado»: su correo (con enlace a la ficha del usuario en Seguridad), estado, nombre, rol, marcas y locales que ve, segundo factor, último ingreso, sesiones abiertas y, si fue desactivado, el motivo. Al pie está la «Historia»: alta, cambios, baja y vínculos de usuario, con quién lo hizo, su rol, la fecha y hora de Lima y el antes y el después de cada campo. Si entras sin elegir a nadie, ves una lista corta para elegir o dar de alta.",
       acciones: [
-        { boton: "«Editar»", hace: "Cambia nombre, cargo, local, centro de costo, fecha de ingreso, celular y correo. El tipo y número de documento no se cambian: identifican al trabajador. Solo con el permiso de gestionar trabajadores y si está activo." },
+        { boton: "«Editar»", hace: "Cambia nombre, cargo, local, centro de costo, fecha de ingreso, celular y correo. El tipo y número de documento no se cambian: identifican al trabajador. El local solo se puede cambiar a uno de los que tienes asignados. Solo con el permiso de gestionar trabajadores y si está activo." },
         { boton: "«Vincular usuario»", hace: "Une al trabajador con un usuario del sistema. Solo ofrece usuarios vigentes que no estén con otro trabajador activo; no aparecen los de Intelectalab ni los de clientes empresariales. Un trabajador tiene a lo más un usuario vigente: para cambiarlo, primero desactiva el actual en Seguridad." },
         { boton: "«Dar de baja»", hace: "Pide fecha de cese (no antes del ingreso ni después de hoy), motivo de una lista (renuncia, término de contrato, despido, abandono, jubilación, fallecimiento u otro) y un detalle opcional. Su usuario queda inactivo, se cierran sus sesiones y se revocan sus celulares. Desde entonces no se le asignan rutas, cajas ni tareas y su ficha ya no se edita." },
         { boton: "«Lista»", hace: "Vuelve a la lista de trabajadores." },
@@ -100,7 +101,7 @@ export const ayudaMae: AyudaModulo = {
         "Ves el tipo de cambio del dólar día por día en un calendario del mes: compra y venta, el origen (SUNAT, manual o importado), los días hábiles sin carga en rojo, los corregidos en ámbar, los feriados y, con una flecha, la venta que se usa cuando un día no tiene publicación. Arriba hay cuatro cifras: venta aplicable hoy (publicada hoy o la del último publicado), compra aplicable hoy, porcentaje de días hábiles con carga en el mes y cuáles faltan. Más abajo está «¿Qué tipo de cambio usa un documento?» y la tabla «Cargas manuales y correcciones» con fecha, compra, venta, origen, quién cargó o corrigió y motivo, con buscador, filtro de tipo y rango de fechas. Si un día no tiene publicación se usa el último publicado dentro de 7 días; si no hay ninguno, los documentos en dólares de esa fecha no se graban.",
       acciones: [
         { boton: "«Cargar de SUNAT hoy»", hace: "Trae el tipo de cambio del día desde SUNAT. Si todavía no hay conexión con SUNAT, avisa que hay que registrarlo a mano. Si ese día ya estaba cargado, no hace nada. Solo con el permiso de editar el tipo de cambio." },
-        { boton: "«Registrar a mano»", hace: "Registra compra y venta de una fecha (hoy o pasada, nunca futura). Ambas mayores que cero y la compra no mayor que la venta. Si ese día ya tiene tipo de cambio, se trata como corrección y pide motivo. Solo con el permiso de editar el tipo de cambio." },
+        { boton: "«Registrar a mano»", hace: "Registra compra y venta de una fecha (hoy o pasada, nunca futura). Ambas mayores que cero y la compra no mayor que la venta. No tiene campo de nota ni de motivo. Si ese día ya tiene tipo de cambio, no se registra de nuevo: corrígelo desde el calendario con su motivo. Solo con el permiso de editar el tipo de cambio." },
         { boton: "Clic en un día", hace: "Abre el detalle: día, si es hábil o feriado, compra, venta, origen, quién lo cargó y la corrección si la hubo. Desde ahí, con permiso, «Cargar de SUNAT», «Registrar a mano» o «Corregir»." },
         { boton: "«Corregir»", hace: "Cambia compra y venta de un día ya cargado. Exige un motivo de al menos 10 caracteres; la corrección queda en la auditoría con tu nombre y el valor anterior." },
         { boton: "«Calcular»", hace: "En «¿Qué tipo de cambio usa un documento?»: con la fecha del documento y un monto en dólares, dice qué venta se usa, de qué fecha y cuánto da en soles." },
@@ -115,7 +116,7 @@ export const ayudaMae: AyudaModulo = {
       ],
       dudas: [
         { pregunta: "¿Qué pasa si no se carga el tipo de cambio un día?", respuesta: "Se usa la venta del último día publicado dentro de los 7 días anteriores. Si no hay ninguno en ese plazo, los documentos en dólares de esa fecha no se graban hasta que lo registres." },
-        { pregunta: "La nota que escribí al registrar a mano no aparece. ¿Por qué?", respuesta: "Hoy la nota de un registro nuevo no se guarda: solo se guarda el motivo cuando corriges un día que ya tenía tipo de cambio." },
+        { pregunta: "¿Dónde escribo el motivo de un registro a mano?", respuesta: "El registro a mano no lleva nota ni motivo. El motivo se escribe solo al corregir: haz clic en el día del calendario y pulsa «Corregir»." },
         { pregunta: "¿Se carga solo?", respuesta: "Está programado para los días hábiles a la hora indicada arriba, cuando haya conexión con SUNAT. Mientras no la haya, se registra a mano." },
       ],
       claves: ["tipo de cambio", "dólar", "compra y venta", "SUNAT", "corregir tipo de cambio", "calendario cambiario", "TC"],
@@ -196,10 +197,10 @@ export const ayudaMae: AyudaModulo = {
     },
     "MAE-10": {
       queHaces:
-        "Cargas muchos trabajadores de una vez. En «1. Archivo» descargas el modelo en Excel (con instrucciones, ejemplos y listas de locales y centros de costo), lo subes ya lleno (Excel o CSV de hasta 2 MB) o pegas las filas separadas por punto y coma: tipo de documento, número, nombre, cargo, local (L1, L2…), centro de costo, fecha de ingreso, celular y correo. Viene un ejemplo con un error a propósito. Al validar, ves tres cifras (filas leídas, válidas y con errores) y en «2. Vista previa» cada fila con su documento, nombre, cargo, local, ingreso y el resultado: «Lista para grabar» o el error. Hasta 500 filas por vez.",
+        "Cargas muchos trabajadores de una vez. En «1. Archivo» descargas el modelo en Excel (con instrucciones, ejemplos y listas de tus locales asignados y de los centros de costo), lo subes ya lleno (Excel o CSV de hasta 2 MB) o pegas las filas separadas por punto y coma: tipo de documento, número, nombre, cargo, local (L1, L2…), centro de costo, fecha de ingreso, celular y correo. Viene un ejemplo con un error a propósito. Al validar, ves tres cifras (filas leídas, válidas y con errores) y en «2. Vista previa» cada fila con su documento, nombre, cargo, local, ingreso y el resultado: «Lista para grabar» o el error. Hasta 500 filas por vez.",
       acciones: [
         { boton: "Descargar modelo / subir archivo", hace: "Descarga el modelo en Excel o sube un Excel o CSV; su contenido pasa al cuadro de texto para revisarlo. Solo con el permiso de gestionar trabajadores." },
-        { boton: "«Validar»", hace: "Revisa fila por fila sin grabar nada: documento válido (DNI de 8 dígitos; carné de extranjería o pasaporte de 6 a 15 letras o números), que no exista ya ni se repita en el archivo, nombre y cargo, local y centro de costo existentes, fecha AAAA-MM-DD o DD/MM/AAAA, celular y correo válidos. Pide el permiso de gestionar trabajadores aunque el botón se vea." },
+        { boton: "«Validar»", hace: "Revisa fila por fila sin grabar nada: documento válido (DNI de 8 dígitos; carné de extranjería o pasaporte de 6 a 15 letras o números), que no exista ya ni se repita en el archivo, nombre y cargo, local y centro de costo existentes (el local, además, entre los que tienes asignados), fecha AAAA-MM-DD o DD/MM/AAAA, celular y correo válidos. Sin el permiso de gestionar trabajadores el botón queda deshabilitado." },
         { boton: "«Grabar N fila(s) válidas»", hace: "Registra solo las filas sin errores; las que tienen error no se graban. Al terminar vuelve a la lista de trabajadores." },
         { boton: "«Restaurar ejemplo»", hace: "Vuelve a poner el texto de ejemplo en el cuadro." },
       ],
@@ -212,6 +213,7 @@ export const ayudaMae: AyudaModulo = {
       ],
       dudas: [
         { pregunta: "¿Qué pasa con las filas que tienen error?", respuesta: "No se graban. Se registran solo las válidas; corrige las demás y vuelve a importarlas." },
+        { pregunta: "Una fila dice que el local no está entre mis locales asignados.", respuesta: "Solo puedes importar trabajadores en los locales que tienes asignados; el modelo de Excel ya trae solo esos. Cambia el local de la fila o pide a quien tenga ese local que la importe." },
         { pregunta: "Mi archivo tiene más de 500 filas.", respuesta: "Divídelo en partes de hasta 500 filas e impórtalas por separado." },
       ],
       claves: ["importar trabajadores", "carga masiva", "subir Excel", "CSV", "plantilla de trabajadores", "alta masiva"],

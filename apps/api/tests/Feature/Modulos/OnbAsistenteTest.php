@@ -2,11 +2,16 @@
 
 namespace Tests\Feature\Modulos;
 
+use App\Modulos\Fac\Services\Envios;
 use App\Modulos\Onb\Services\Importador;
 use App\Modulos\Onb\Services\Registro;
 use App\Modulos\Plt\Services\Ruc;
+use App\Support\TenantContext;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -47,6 +52,131 @@ class OnbAsistenteTest extends TestCase
         $token = $this->ingresar($host, $email, $clave);
 
         return [$host, $token];
+    }
+
+    /** Fija en la conexión la empresa del dominio (como una petición) para leer sus tablas con RLS. */
+    private function enEmpresa(string $host): string
+    {
+        $tenantId = DB::table('tenants')->where('hostname', $host)->value('id')
+            ?? DB::table('tenant_hostnames')->where('hostname', $host)->value('tenant_id');
+        TenantContext::set(TenantContext::find($tenantId));
+
+        return $tenantId;
+    }
+
+    /** Empresa con datos, marca, local y almacén (lo que piden los pasos siguientes). */
+    private function empresaConMarcaYLocal(string $host, string $tok): array
+    {
+        $this->desde($host, $tok)->putJson('/api/v1/onb/empresa', ['trade_name' => 'Distribuidora Prueba', 'fiscal_address' => 'Av. Industrial 540, Lurín, Lima', 'tax_regime' => 'MYPE'])->assertOk();
+        $marca = $this->desde($host, $tok)->postJson('/api/v1/onb/marcas', ['code' => 'DG', 'name' => 'Don Guando', 'color' => '#922242'])->assertCreated();
+        $local = $this->desde($host, $tok)->postJson('/api/v1/onb/locales', ['code' => 'L1', 'name' => 'Local Principal', 'sunat_code' => '0000'])->assertCreated();
+        $this->desde($host, $tok)->postJson('/api/v1/onb/almacenes', ['establishment_id' => $local->json('id'), 'code' => 'ALM-1', 'name' => 'Cámara 1', 'wh_type' => 'COLD_ROOM', 'min_temp_c' => 0, 'max_temp_c' => 4])->assertCreated();
+
+        return [$marca->json('id'), $local->json('id')];
+    }
+
+    public function test_las_consultas_del_alta_piden_permiso_y_no_crean_la_corrida(): void
+    {
+        [$host, $tok] = $this->nuevaEmpresa('2060900129');
+
+        // Consultar todas las pantallas no escribe: la corrida es provisional (sin id) con los 16 pasos pendientes.
+        foreach (['empresa', 'marcas', 'locales', 'series', 'pagos', 'whatsapp', 'zonas', 'plantillas', 'importaciones', 'usuarios'] as $p) {
+            $this->desde($host, $tok)->getJson("/api/v1/onb/{$p}")->assertOk();
+        }
+        $pasos = $this->desde($host, $tok)->getJson('/api/v1/onb/pasos')->assertOk();
+        $this->assertNull($pasos->json('run.id'));
+        $this->assertSame('IN_PROGRESS', $pasos->json('run.status'));
+        $this->assertCount(16, $pasos->json('steps'));
+        $this->assertSame(0.0, (float) $pasos->json('progress.pct'));
+        $this->assertNull($this->desde($host, $tok)->getJson('/api/v1/onb/empresa')->json('step.id'));
+        $this->enEmpresa($host);
+        $this->assertSame(0, DB::table('onboarding_runs')->count(), 'Las consultas no crean la corrida');
+        TenantContext::set(null);
+
+        // La primera acción que guarda crea la corrida.
+        $this->desde($host, $tok)->putJson('/api/v1/onb/empresa', ['trade_name' => 'Distribuidora Prueba', 'fiscal_address' => 'Av. Industrial 540, Lima'])->assertOk();
+        $this->assertNotNull($this->desde($host, $tok)->getJson('/api/v1/onb/pasos')->json('run.id'));
+        $this->enEmpresa($host);
+        $this->assertSame(1, DB::table('onboarding_runs')->count());
+        $this->assertSame(16, DB::table('onboarding_steps')->count());
+        TenantContext::set(null);
+
+        // Sin ningún permiso del alta (cajero de la empresa demo) no se ve nada ni se piden ejemplos.
+        $cajero = $this->ingresar(self::DG, 'jsalas@donguando.pe');
+        foreach (['pasos', 'empresa', 'marcas', 'locales', 'series', 'pagos', 'whatsapp', 'zonas', 'plantillas', 'importaciones', 'usuarios', 'importaciones/plantilla/PRODUCTS'] as $p) {
+            $this->desde(self::DG, $cajero)->getJson("/api/v1/onb/{$p}")->assertForbidden()->assertJsonPath('code', 'PERMISSION_DENIED');
+        }
+        $this->desde(self::DG, $cajero)->postJson('/api/v1/onb/importaciones/ejemplo/CUSTOMERS', ['n' => 5])
+            ->assertForbidden()->assertJsonPath('code', 'PERMISSION_DENIED');
+    }
+
+    public function test_invitar_desde_el_alta_envia_la_invitacion_de_seguridad(): void
+    {
+        Mail::fake();
+        [$host, $tok] = $this->nuevaEmpresa('2060900137');
+        $this->empresaConMarcaYLocal($host, $tok);
+
+        $u = $this->desde($host, $tok)->postJson('/api/v1/onb/usuarios', ['name' => 'Rosa Invitada', 'email' => 'Rosa.Invitada@PruebaOnb.pe', 'role' => 'GERENTE'])
+            ->assertCreated();
+        $this->assertSame('INVITED', $u->json('status'));
+        $this->assertSame('rosa.invitada@pruebaonb.pe', $u->json('email'));
+
+        // El mismo código de invitación que Seguridad (se canjea en «Nueva contraseña»), solo para esta persona.
+        $this->enEmpresa($host);
+        $this->assertSame(1, DB::table('password_reset_tokens')->where('user_id', $u->json('id'))->where('kind', 'INVITE')
+            ->whereNull('used_at')->whereNull('voided_at')->count(), 'Se generó el código de la invitación');
+        $this->assertSame(1, DB::table('password_reset_tokens')->where('kind', 'INVITE')->whereIn('user_id', DB::table('users')->pluck('id'))->count(), 'No se invita a nadie más de la empresa');
+        TenantContext::set(null);
+    }
+
+    public function test_logos_del_alta_son_archivos_y_no_texto(): void
+    {
+        Storage::fake('local');
+        [$host, $tok] = $this->nuevaEmpresa('2060900145');
+        $png = fn () => UploadedFile::fake()->createWithContent('logo.png',
+            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+
+        // Un texto en logo_url ya no se guarda (ni en la empresa ni en la marca).
+        $this->desde($host, $tok)->putJson('/api/v1/onb/empresa', ['trade_name' => 'Distribuidora Prueba', 'fiscal_address' => 'Av. Industrial 540, Lima', 'logo_url' => 'javascript:alert(1)'])->assertOk();
+        $marca = $this->desde($host, $tok)->postJson('/api/v1/onb/marcas', ['code' => 'DG', 'name' => 'Don Guando', 'logo_url' => '../../etc/passwd'])->assertCreated();
+        $this->assertNull($marca->json('logo_url'));
+        $this->assertNotSame('javascript:alert(1)', $this->desde($host, $tok)->getJson('/api/v1/onb/empresa')->json('company.logo_url'));
+        $this->assertFalse($this->desde($host, $tok)->getJson('/api/v1/onb/empresa')->json('has_logo'));
+
+        // Logo de la marca: la misma subida de Plataforma (PNG, JPG o WEBP de hasta 1 MB).
+        $id = $marca->json('id');
+        $this->desde($host, $tok)->post("/api/v1/onb/marcas/{$id}/logo", ['logo' => UploadedFile::fake()->createWithContent('logo.png', '<script>alert(1)</script>')])
+            ->assertUnprocessable()->assertJsonValidationErrors(['logo']);
+        $this->desde($host, $tok)->post("/api/v1/onb/marcas/{$id}/logo", ['logo' => $png()])->assertOk()->assertJsonPath('logo_url', 'DG.png');
+        $tenantId = $this->enEmpresa($host);
+        Storage::disk('local')->assertExists("empresas/{$tenantId}/marcas/DG.png");
+        TenantContext::set(null);
+        $this->desde($host, $tok)->get("/api/v1/onb/marcas/{$id}/logo")->assertOk();
+
+        // Logo de la empresa: el del tema (el que sale en el ingreso y en los reportes).
+        $this->desde($host, $tok)->post('/api/v1/onb/empresa/logo', ['logo' => $png()])->assertOk()->assertJsonPath('logo_url', 'logo.png');
+        $this->assertTrue($this->desde($host, $tok)->getJson('/api/v1/onb/empresa')->json('has_logo'));
+        Storage::disk('local')->assertExists("empresas/{$tenantId}/cliente/logo.png");
+    }
+
+    public function test_en_produccion_no_hay_proveedor_simulado_ni_error_simulado_al_importar(): void
+    {
+        [$host, $tok] = $this->nuevaEmpresa('2060900153');
+        [$marcaId] = $this->empresaConMarcaYLocal($host, $tok);
+        $this->desde($host, $tok)->postJson('/api/v1/onb/plantillas/aplicar', ['template_code' => 'DISTRIBUIDORA_CARNES', 'brand_id' => $marcaId])->assertCreated();
+        $this->assertContains('FAKE', $this->desde($host, $tok)->getJson('/api/v1/onb/series')->json('providers'));
+        $ej = $this->desde($host, $tok)->postJson('/api/v1/onb/importaciones/ejemplo/PRODUCTS', ['n' => 5, 'errors' => 0, 'seed' => 3])->assertOk();
+        $imp = $this->desde($host, $tok)->postJson('/api/v1/onb/importaciones', ['type' => 'PRODUCTS', 'content' => $ej->json('csv'), 'file_name' => 'productos.csv', 'brand_id' => $marcaId])
+            ->assertCreated();
+
+        $this->app->detectEnvironment(fn () => 'production');
+        $this->assertNotContains('FAKE', $this->desde($host, $tok)->getJson('/api/v1/onb/series')->json('providers'));
+        $this->desde($host, $tok)->postJson('/api/v1/onb/ose/probar', ['provider' => 'FAKE', 'user' => 'usuario.ose', 'secret' => 'secreto-1234'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['provider']);
+
+        // El error simulado de una fila se ignora: se importan las 5.
+        $done = $this->desde($host, $tok)->postJson('/api/v1/onb/importaciones/'.$imp->json('import.id').'/ejecutar', ['fail_at_row' => 2])->assertOk();
+        $this->assertSame(5, $done->json('import.imported_rows'));
     }
 
     public function test_plantillas_publicadas_aplicacion_idempotente_y_importacion_con_errores(): void
@@ -325,11 +455,31 @@ class OnbAsistenteTest extends TestCase
         $this->desde($host, $tok)->postJson('/api/v1/onb/salida', ['date' => '2026-10-10'])
             ->assertStatus(422)->assertJsonPath('code', 'RN-ONB-05');
 
-        $doc = $this->desde($host, $tok)->postJson('/api/v1/onb/salida/primer-comprobante', [
-            'series' => 'B001',
-            'amount' => 50,
-        ])->assertCreated();
+        // Si SUNAT no responde, el comprobante queda pendiente: no se da por aceptado ni habilita la salida a producción.
+        Envios::$caido = true;
+        try {
+            $doc = $this->desde($host, $tok)->postJson('/api/v1/onb/salida/primer-comprobante', [
+                'series' => 'B001',
+                'amount' => 50,
+            ])->assertCreated();
+        } finally {
+            Envios::$caido = false;
+        }
         $this->assertSame('B001-00004522', $doc->json('full_number'));
+        $this->assertSame('PENDING', $doc->json('sunat_status'));
+        $this->assertFalse($doc->json('first_accepted'));
+        $this->assertTrue($doc->json('sunat_pending'));
+        $this->assertStringContainsString('pendiente de SUNAT', $doc->json('result_message'));
+        $this->assertNull($this->desde($host, $tok)->getJson('/api/v1/onb/pasos')->json('run.first_accepted_document_at'));
+        $this->desde($host, $tok)->postJson('/api/v1/onb/salida', ['date' => '2026-10-10'])
+            ->assertStatus(422)->assertJsonPath('code', 'RN-ONB-05');
+
+        // El reintento de Facturación lo envía y SUNAT lo acepta: recién ahí cuenta como primer comprobante.
+        $this->enEmpresa($host);
+        Envios::enviar($doc->json('id'));
+        $this->assertSame('ACCEPTED', DB::table('sales_documents')->where('id', $doc->json('id'))->value('sunat_status'));
+        TenantContext::set(null);
+        $this->assertSame($doc->json('id'), $this->desde($host, $tok)->getJson('/api/v1/onb/pasos')->json('run.first_document.id'));
 
         // No permite retroceder el correlativo a un número ya emitido (RN-ONB-18).
         $this->desde($host, $tok)->putJson('/api/v1/onb/series/B001/correlativo', ['last_number' => 4000])

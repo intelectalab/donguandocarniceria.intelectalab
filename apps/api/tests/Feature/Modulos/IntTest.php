@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Modulos;
 
+use App\Modulos\Int\Services\CorreoAvisos;
 use App\Modulos\Int\Services\Corridas;
 use App\Modulos\Int\Services\Credenciales;
 use App\Modulos\Int\Services\Salientes;
 use App\Modulos\Int\Services\Webhooks;
 use App\Modulos\Web\Services\Procesadores;
+use App\Support\Access;
 use App\Support\RuleError;
 use App\Support\TenantContext;
 use Illuminate\Http\UploadedFile;
@@ -14,6 +16,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Mail\Transport\ArrayTransport;
 use Tests\TestCase;
 
 /** INT · Integraciones. Conectores (INT-01, INT-02), credenciales (INT-03), mensajes salientes y cola muerta (INT-06, INT-07). */
@@ -580,5 +584,119 @@ class IntTest extends TestCase
         // «Procesar ahora» desde la pantalla: solo con el permiso de la cola.
         $this->como(self::SIN_PERMISO)->postJson('/api/v1/int/salientes/procesar')->assertForbidden();
         $this->como(self::ADMIN)->postJson('/api/v1/int/salientes/procesar')->assertOk();
+    }
+
+    public function test_archivos_sin_permiso_no_muestra_confidenciales_tickets_ni_registros_de_otros_modulos(): void
+    {
+        // La persona sin permisos de INT: solo lee Integraciones y Pedidos (ni Maestros ni Personal) y no ve confidenciales.
+        [$pedido, $trabajador] = $this->enDonGuando(function () {
+            $uid = DB::table('users')->where('email', self::SIN_PERMISO)->value('id');
+            $roles = DB::table('user_roles')->where('user_id', $uid)->pluck('role_id')->all();
+            $this->assertNotEmpty($roles);
+            $this->assertFalse(DB::table('roles')->whereIn('id', $roles)->whereIn('code', ['GERENTE', 'AUDITOR'])->exists());
+            DB::table('role_module_access')->whereIn('role_id', $roles)->update(['actions' => '']);
+            foreach ($roles as $r) {
+                foreach (['INT', 'PED'] as $m) {
+                    DB::table('role_module_access')->updateOrInsert(['role_id' => $r, 'module_code' => $m], ['actions' => 'L']);
+                }
+            }
+            $permiso = DB::table('permissions')->where('code', 'int.file.view_confidential')->value('id');
+            DB::table('role_permissions')->whereIn('role_id', $roles)->where('permission_id', $permiso)->delete(); // dentro de la transacción de la prueba
+
+            $pedido = DB::table('sales_orders')->orderBy('created_at')->first(['id', 'number']);
+            $trabajador = DB::table('employees')->orderBy('created_at')->first(['id', 'full_name']);
+            $fila = fn ($nombre, $registro, $id, $clase) => ['id' => (string) Str::uuid(), 'entity' => $registro, 'entity_id' => $id, 'file_name' => $nombre,
+                'ext' => 'PDF', 'mime' => 'application/pdf', 'size_bytes' => 100, 'sha256' => str_repeat('a', 64), 'classification' => $clase, 'storage_key' => 'demo',
+                'status' => 'ACTIVE', 'uploaded_by' => 'Prueba', 'uploaded_at' => now(), 'links' => '[]', 'created_at' => now(), 'updated_at' => now()];
+            DB::table('file_attachments')->insert([
+                $fila('zzprueba-confidencial.pdf', 'sales_orders', $pedido->id, 'CONFIDENTIAL'),
+                $fila('zzprueba-datos.pdf', null, null, 'PERSONAL_DATA'),
+                $fila('zzprueba-ticket.pdf', 'support_tickets', (string) Str::uuid(), 'INTERNAL'),
+                $fila('zzprueba-pedido.pdf', 'sales_orders', $pedido->id, 'INTERNAL'),
+                $fila('zzprueba-trabajador.pdf', 'employees', $trabajador->id, 'INTERNAL'),
+            ]);
+
+            return [$pedido, $trabajador];
+        });
+        Access::forget();
+
+        $l = $this->como(self::SIN_PERMISO)->getJson('/api/v1/int/archivos?buscar=zzprueba')->assertOk();
+        $filas = collect($l->json('data'))->keyBy('file_name');
+        $this->assertEqualsCanonicalizing(['zzprueba-pedido.pdf', 'zzprueba-trabajador.pdf'], $filas->keys()->all(), 'Ni confidenciales, ni datos personales, ni adjuntos de tickets');
+        $this->assertStringNotContainsString('zzprueba-confidencial', $l->getContent());
+        $this->assertSame('Pedido '.$pedido->number, $filas['zzprueba-pedido.pdf']['registro']);
+        $this->assertSame('Trabajador', $filas['zzprueba-trabajador.pdf']['registro'], 'Sin acceso a trabajadores no ve su nombre');
+        $this->assertStringNotContainsString($trabajador->full_name, $l->getContent());
+        $this->assertSame(0, $l->json('cifras.sensibles'));
+        $this->assertSame(['sales_orders'], array_keys($l->json('adjuntables')));
+        $this->assertArrayNotHasKey('support_tickets', $l->json('registros'));
+
+        // Los registros para adjuntar: solo de los tipos que puede ver; subir a uno ajeno se rechaza.
+        $this->assertSame([], $this->como(self::SIN_PERMISO)->getJson('/api/v1/int/archivos/registros?entity=employees')->assertOk()->json());
+        $this->assertSame([], $this->como(self::SIN_PERMISO)->getJson('/api/v1/int/archivos/registros?entity=suppliers')->assertOk()->json());
+        $this->assertNotEmpty($this->como(self::SIN_PERMISO)->getJson('/api/v1/int/archivos/registros?entity=sales_orders')->assertOk()->json());
+
+        // Con el permiso (gerencia) se ve todo, con el nombre de cada registro.
+        $g = $this->como('rquispe@donguando.pe')->getJson('/api/v1/int/archivos?buscar=zzprueba')->assertOk();
+        $this->assertCount(5, $g->json('data'));
+        $this->assertSame('Trabajador '.$trabajador->full_name, collect($g->json('data'))->firstWhere('file_name', 'zzprueba-trabajador.pdf')['registro']);
+        $this->assertArrayHasKey('employees', $g->json('adjuntables'));
+    }
+
+    public function test_avisos_por_correo_segun_preferencias_y_criticos_siempre(): void
+    {
+        $transporte = app('mail.manager')->mailer()->getSymfonyTransport();
+        $this->assertInstanceOf(ArrayTransport::class, $transporte, 'Las pruebas no mandan correos de verdad');
+        $enviados = $this->enDonGuando(function () use ($transporte) {
+            // Sin el correo propio de la empresa: sale por el de la plataforma (en las pruebas, el de memoria).
+            DB::table('integration_connectors')->where('kind', 'EMAIL')->update(['status' => 'DISABLED']);
+            $a = DB::table('users')->where('email', self::ADMIN)->first(['id', 'email']);
+            $b = DB::table('users')->where('email', self::SIN_PERMISO)->first(['id', 'email']);
+            DB::table('notification_preferences')->updateOrInsert(['user_id' => $a->id, 'type' => 'ORDERS'], ['in_app' => true, 'email' => true, 'push' => false, 'updated_at' => now()]);
+            DB::table('notification_preferences')->updateOrInsert(['user_id' => $b->id, 'type' => 'ORDERS'], ['in_app' => true, 'email' => false, 'push' => false, 'updated_at' => now()]);
+            DB::table('users')->where('id', $b->id)->update(['notify_prefs' => json_encode(['email' => false])]);
+            $aviso = fn ($para, $titulo, $tipo, $severidad, $tono) => ['user_id' => $para, 'title' => $titulo, 'body' => 'Texto del aviso (RN-PED-01)', 'tone' => $tono,
+                'module' => 'PED', 'type' => $tipo, 'severity' => $severidad, 'at' => now()->subMinute(), 'ref' => json_encode(['href' => '/m/ped/ped-01'])];
+            DB::table('notifications')->insert([
+                $aviso($a->id, 'zzcorreo pedido para A', 'ORDERS', 'INFO', 'info'),
+                $aviso($b->id, 'zzcorreo pedido para B', 'ORDERS', 'INFO', 'info'),
+                $aviso($b->id, 'zzcorreo crítico para B', 'SECURITY', 'CRITICAL', 'bad'),
+            ]);
+            $transporte->flush();
+            CorreoAvisos::barrer();
+            $this->assertSame(0, DB::table('notifications')->where('title', 'like', 'zzcorreo%')->whereNull('email_sent_at')->count(), 'Quedan marcados');
+            $antes = $transporte->messages()->count();
+            CorreoAvisos::barrer();
+            $this->assertSame($antes, $transporte->messages()->count(), 'Cada aviso sale una sola vez');
+
+            return $transporte->messages()->map(fn ($m) => [$m->getOriginalMessage()->getTo()[0]->getAddress(), $m->getOriginalMessage()->getSubject(),
+                (string) $m->getOriginalMessage()->getTextBody()])->filter(fn ($x) => str_starts_with($x[1], 'zzcorreo'))->values()->all();
+        });
+
+        $this->assertEqualsCanonicalizing([[self::ADMIN, 'zzcorreo pedido para A'], [self::SIN_PERMISO, 'zzcorreo crítico para B']],
+            array_map(fn ($x) => [$x[0], $x[1]], $enviados), 'Pedidos solo a quien activó el correo; el crítico a pesar de no tenerlo');
+        $this->assertStringNotContainsString('RN-PED-01', $enviados[0][2], 'Sin códigos internos en el correo');
+    }
+
+    public function test_activar_un_conector_por_configurar_y_credencial_vencida_no_se_entrega(): void
+    {
+        $c = $this->conector(fn ($x) => $x['environment'] === 'SANDBOX' && $x['status'] === 'ACTIVE');
+        $this->enDonGuando(fn () => DB::table('integration_connectors')->where('id', $c['id'])->update(['status' => 'PENDING']));
+        $ruta = "/api/v1/int/conectores/{$c['id']}/estado";
+        $this->como(self::ADMIN)->postJson($ruta, ['active' => true, 'reason' => 'Ya quedó configurado el proveedor'])->assertOk()->assertJsonPath('status', 'ACTIVE');
+        $this->como(self::ADMIN)->postJson($ruta, ['active' => true, 'reason' => 'Ya quedó configurado el proveedor'])->assertStatus(422)
+            ->assertJsonPath('message', 'El conector ya está activo.');
+        // Uno «Por configurar» también se puede desactivar.
+        $this->enDonGuando(fn () => DB::table('integration_connectors')->where('id', $c['id'])->update(['status' => 'PENDING']));
+        $this->como(self::ADMIN)->postJson($ruta, ['active' => false, 'reason' => 'No se usará este proveedor'])->assertOk()->assertJsonPath('status', 'DISABLED');
+
+        // Una credencial vencida ya no se entrega a los adaptadores.
+        $r = $this->como(self::ADMIN)->postJson('/api/v1/int/credenciales', ['connector_id' => $c['id'], 'name' => 'zz_vencida', 'secret' => 'sk_test_Vence_1234',
+            'expires_at' => now()->addDays(3)->toDateString()])->assertCreated();
+        $this->enDonGuando(function () use ($r, $c) {
+            $this->assertSame('sk_test_Vence_1234', Credenciales::secreto($c['id'], 'zz_vencida'));
+            DB::table('integration_credentials')->where('id', $r->json('id'))->update(['expires_at' => now()->subDay()]);
+            $this->assertNull(Credenciales::secreto($c['id'], 'zz_vencida'));
+        });
     }
 }

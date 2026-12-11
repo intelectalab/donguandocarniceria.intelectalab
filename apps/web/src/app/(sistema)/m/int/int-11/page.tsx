@@ -26,7 +26,7 @@ export default function ArchivosAdjuntos() {
   const [buscar, setBuscar] = useState("");
   const [lista, setLista] = useState<Lista | null>(null);
   const [error, setError] = useState("");
-  const [registro, setRegistro] = useState("sales_orders");
+  const [registroElegido, setRegistro] = useState("sales_orders");
   const [opciones, setOpciones] = useState<{ id: string; label: string }[]>([]);
   const [elegido, setElegido] = useState("");
   const pag = usePagina(JSON.stringify(f));
@@ -42,6 +42,10 @@ export default function ArchivosAdjuntos() {
     api<Lista>(`/v1/int/archivos?${q}${q ? "&" : ""}${pag.qs}`).then((r) => { setLista(r); setError(""); }).catch((e) => setError(mensajeDe(e)));
   }, [f, pag.qs]);
   useEffect(() => cargar(), [cargar]);
+
+  // Solo se ofrecen los tipos de registro que la persona puede ver: si el elegido no está, va el primero que sí.
+  const tipos = Object.keys(lista?.adjuntables ?? {});
+  const registro = tipos.length && !tipos.includes(registroElegido) ? tipos[0] : registroElegido;
 
   useEffect(() => {
     let vivo = true;

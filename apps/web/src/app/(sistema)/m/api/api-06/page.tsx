@@ -122,10 +122,12 @@ function EntregasDeWebhooksVista() {
       <PageHeader
         description="Historial de entregas por destino, evento y estado. Los reintentos esperan 1, 5, 30, 120, 360, 720 y 1440 minutos; al octavo intento fallido la entrega pasa a la cola muerta."
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" icon={RefreshCw} loading={procesando} onClick={() => procesar(false)}>Procesar vencidas ahora</Button>
-            <Button variant="ghost" icon={FastForward} loading={procesando} onClick={() => procesar(true)}>Adelantar al siguiente reintento</Button>
-          </div>
+          res?.puede_reenviar ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="ghost" icon={RefreshCw} loading={procesando} onClick={() => procesar(false)}>Procesar vencidas ahora</Button>
+              <Button variant="ghost" icon={FastForward} loading={procesando} onClick={() => procesar(true)}>Adelantar al siguiente reintento</Button>
+            </div>
+          ) : undefined
         }
       />
       {error && <Alert tone="bad">{error}</Alert>}

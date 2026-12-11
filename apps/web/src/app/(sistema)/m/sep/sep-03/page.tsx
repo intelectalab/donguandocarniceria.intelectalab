@@ -27,7 +27,8 @@ import { fechaHora } from "@/lib/formato";
 export default function Sep03ValidacionesPrevias() {
   const router = useRouter();
   const { data, setData, loading, cambiarProyecto } = useProyectoSep();
-  const [warnNote, setWarnNote] = useState("");
+  // null = sin tocar: se muestra la nota ya guardada (si la hay). Nunca se llena sola.
+  const [warnNote, setWarnNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [detalle, setDetalle] = useState<ChequeoSep | null>(null);
 
@@ -50,7 +51,7 @@ export default function Sep03ValidacionesPrevias() {
     setBusy(true);
     try {
       const res = await api.post<DetalleSep>(`/sep/proyectos/${data.separation.id}/validar`, {
-        warn_note: warnNote || data.separation.warn_note || "Advertencias revisadas y aceptadas",
+        warn_note: nota.trim() || null,
       });
       setData(res);
       toast.ok(`Proyecto ${res.separation.number} marcado como validado.`);
@@ -63,6 +64,9 @@ export default function Sep03ValidacionesPrevias() {
 
   const s = data?.separation;
   const sum = data?.checks_summary ?? { total: 0, pass: 0, warn: 0, fail: 0 };
+  const nota = warnNote ?? s?.warn_note ?? "";
+  // Con advertencias, hay que escribir por qué se aceptan (mínimo 3 caracteres, como pide la API).
+  const faltaNota = sum.warn > 0 && nota.trim().length < 3;
   const checks = data?.checks ?? [];
   const paginaChecks = usePaginaLocal(checks, s?.id ?? "");
   const columnas: Column<ChequeoSep>[] = [
@@ -91,7 +95,8 @@ export default function Sep03ValidacionesPrevias() {
               <RefreshCw size={14} /> Volver a verificar
             </Button>
             {s && ["DRAFT", "VALIDATED"].includes(s.status) && (
-              <Button variant="primary" onClick={validarProyecto} disabled={busy || sum.fail > 0}>
+              <Button variant="primary" onClick={validarProyecto} disabled={busy || sum.fail > 0 || faltaNota}
+                title={faltaNota ? "Escribe la nota de aceptación de las advertencias" : undefined}>
                 <CheckCircle2 size={14} /> Marcar como validada
               </Button>
             )}
@@ -104,7 +109,7 @@ export default function Sep03ValidacionesPrevias() {
         }
       />
 
-      <BarraProyectoSep data={data} onSelect={cambiarProyecto} />
+      <BarraProyectoSep data={data} onSelect={(...a: Parameters<typeof cambiarProyecto>) => { setWarnNote(null); cambiarProyecto(...a); }} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         <Cifra titulo="Chequeos totales" valor={String(sum.total)} detalle="15 validaciones previas" />
@@ -132,10 +137,10 @@ export default function Sep03ValidacionesPrevias() {
       {sum.fail === 0 && sum.warn > 0 && s && ["DRAFT", "VALIDATED"].includes(s.status) && (
         <Card>
           <CardBody className="space-y-3">
-            <Field label="Nota de aceptación de advertencias">
+            <Field label="Nota de aceptación de advertencias" required>
               <Textarea
                 rows={2}
-                value={warnNote || s.warn_note || ""}
+                value={nota}
                 onChange={(e) => setWarnNote(e.target.value)}
                 placeholder="Explica por qué se aceptan las advertencias (p. ej. el período contable de setiembre se cerrará antes de aprobar y ejecutar)."
               />

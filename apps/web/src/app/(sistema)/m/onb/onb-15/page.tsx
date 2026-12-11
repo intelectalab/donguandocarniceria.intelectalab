@@ -9,9 +9,11 @@ import { CabeceraPaso, EstadoPasoBadge, IconoPaso, PasoAlta } from "@/modulos/on
 
 type Serie = { id: string; series: string; doc_type: string; next_number: number };
 
+type PrimerComprobante = { full_number: string; first_accepted: boolean; sunat_pending: boolean; result_message: string };
+
 type EstadoSalida = {
   run: {
-    id: string;
+    id: string | null;
     status: string;
     go_live_at: string | null;
     first_accepted_document_at: string | null;
@@ -29,6 +31,8 @@ export default function Onb15SalidaProduccionPage() {
   const [goLiveDate, setGoLiveDate] = useState(new Date().toISOString().slice(0, 10));
   const [emitiendo, setEmitiendo] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
+  /** Último intento que SUNAT aún no acepta (pendiente o rechazado): se muestra el aviso. */
+  const [noAceptado, setNoAceptado] = useState<{ pendiente: boolean; mensaje: string } | null>(null);
 
   function cargar() {
     api<EstadoSalida>("/v1/onb/pasos")
@@ -51,7 +55,7 @@ export default function Onb15SalidaProduccionPage() {
     e.preventDefault();
     setEmitiendo(true);
     try {
-      const doc = await api<{ full_number: string }>("/v1/onb/salida/primer-comprobante", {
+      const doc = await api<PrimerComprobante>("/v1/onb/salida/primer-comprobante", {
         method: "POST",
         body: {
           series: serieSel,
@@ -59,7 +63,15 @@ export default function Onb15SalidaProduccionPage() {
           amount: Number(amount),
         },
       });
-      toast.ok(`Comprobante ${doc.full_number} aceptado por SUNAT.`);
+      // Solo cuenta si SUNAT lo aceptó de verdad; pendiente o rechazado no habilita la salida a producción.
+      if (doc.first_accepted) {
+        setNoAceptado(null);
+        toast.ok(`Comprobante ${doc.full_number} aceptado por SUNAT.`);
+      } else {
+        setNoAceptado({ pendiente: doc.sunat_pending, mensaje: doc.result_message });
+        if (doc.sunat_pending) toast.info(`Comprobante ${doc.full_number} pendiente de SUNAT.`);
+        else toast.error(`SUNAT rechazó el comprobante ${doc.full_number}.`);
+      }
       cargar();
     } catch (err) {
       toast.error(mensajeDe(err));
@@ -100,7 +112,7 @@ export default function Onb15SalidaProduccionPage() {
           <h2 className="text-[15px] font-semibold">Checklist final</h2>
           <div className="divide-y divide-line">
             {pasosChecklist.map((s) => (
-              <div key={s.id} className="flex items-center justify-between gap-2 py-2 text-[13.5px]">
+              <div key={s.step_code} className="flex items-center justify-between gap-2 py-2 text-[13.5px]">
                 <div className="flex items-center gap-2">
                   <IconoPaso status={s.status} />
                   <span>{s.name}</span>
@@ -141,6 +153,11 @@ export default function Onb15SalidaProduccionPage() {
               </div>
             ) : (
               <form onSubmit={emitirPrimero} className="space-y-4">
+                {noAceptado && (
+                  <Alert tone={noAceptado.pendiente ? "warn" : "bad"} title={noAceptado.pendiente ? "Pendiente de SUNAT" : "Rechazado por SUNAT"}>
+                    {noAceptado.mensaje}
+                  </Alert>
+                )}
                 <Field label="Serie" required>
                   <Select value={serieSel} onChange={(e) => setSerieSel(e.target.value)} required>
                     {series.map((s) => (

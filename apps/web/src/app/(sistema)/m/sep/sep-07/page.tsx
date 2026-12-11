@@ -63,7 +63,7 @@ function tonoEstadoOrigen(estado: string | null): "ok" | "warn" | "bad" | "neutr
 function accionesPara(tipo: string, destino: string): OpcionAccion[] {
   if (tipo === "CHANNEL") {
     if (destino === "OTHER_RUC") return [{ value: "KEEP_INBOX", label: "Seguir en la bandeja con sus conversaciones" }];
-    if (destino === "OTHER_TENANT") return [{ value: "MIGRATE", label: "Migrar a la cuenta destino con el proveedor oficial" }];
+    if (destino === "OTHER_TENANT") return [{ value: "MIGRATE", label: "Marcar para migrar a mano con el proveedor oficial" }];
     return [{ value: "DISCONNECT", label: "Desconectar y exportar el historial" }];
   }
 

@@ -48,7 +48,7 @@ final class Smtp
             ->whereIn('status', ['ACTIVE', 'ERROR'])->orderBy('created_at')->first();
 
         return $c && DB::table('integration_credentials')->where('connector_id', $c->id)->where('name', 'password')->where('status', 'ACTIVE')
-            ->where('secret_enc', 'like', 'enc:v2:%')->exists() ? $c : null;
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->where('secret_enc', 'like', 'enc:v2:%')->exists() ? $c : null;
     }
 
     /** Un mailer de Laravel armado con el SMTP del conector (no toca la configuración global de la plataforma). */

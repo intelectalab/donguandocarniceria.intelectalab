@@ -19,7 +19,7 @@ type Formulario = {
   simuladores: Opcion[];
   puede: boolean;
 };
-type RevisionUrl = { ok: boolean; url: string; host: string; ip: string; ip_privada: boolean; aviso: string };
+type RevisionUrl = { ok: boolean; url: string; host: string; ip: string | null; ip_privada: boolean; aviso: string };
 
 /** API-05 Crear o editar destino de webhook: URL https pública, eventos vigentes del catálogo, marcas y rotación de secreto con 24 h de convivencia. */
 function CrearOEditarDestinoVista() {
@@ -63,7 +63,7 @@ function CrearOEditarDestinoVista() {
     if (!u || u === "https://") return;
     const h = setTimeout(() => {
       api<RevisionUrl>("/v1/api/destinos/revisar-url", { method: "POST", body: { url: u } })
-        .then((r) => setRevUrl({ texto: r.aviso, tono: r.ip_privada ? "warn" : "ok" }))
+        .then((r) => setRevUrl({ texto: r.aviso, tono: r.ip_privada || !r.ip ? "warn" : "ok" }))
         .catch((e) => setRevUrl({ texto: mensajeDe(e), tono: "bad" }));
     }, 350);
     return () => clearTimeout(h);

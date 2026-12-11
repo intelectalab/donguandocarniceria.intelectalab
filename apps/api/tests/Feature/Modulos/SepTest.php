@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Modulos;
 
+use App\Models\User;
 use App\Modulos\Plt\Services\Marcas;
+use App\Modulos\Sep\Services\Separacion;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -777,5 +779,135 @@ class SepTest extends TestCase
         $this->assertSame(['Revisado con contabilidad', (bool) $sep['simulation']], [$r->json('separation.notes'), (bool) $r->json('separation.simulation')]);
         // Sin permiso de preparar, no edita.
         $this->desde(self::DG, $this->ingresar(self::DG, 'jsalas@donguando.pe'))->putJson($ruta, ['notes' => 'x'])->assertForbidden();
+    }
+
+    /** Deja una separación aprobada (simulación: no exige el período cerrado) con un elemento pendiente para que no se complete. */
+    private function separacionParaEjecutar(): string
+    {
+        TenantContext::set(TenantContext::find(DB::table('tenant_hostnames')->where('hostname', self::DG)->value('tenant_id')));
+        // Una separación aprobada de prueba (la semilla no trae separaciones): de la primera marca hacia otro sistema.
+        $marca = DB::table('brands')->orderBy('code')->first(['id', 'company_id']);
+        $id = (string) DB::table('brand_separations')->insertGetId(['number' => 'SEP-9990', 'brand_id' => $marca->id, 'origin_company_id' => $marca->company_id,
+            'dest_type' => 'OTHER_SYSTEM', 'cutoff_date' => '2026-08-31', 'simulation' => true, 'status' => 'APPROVED', 'items_built_at' => now()], 'id');
+        DB::table('brand_separation_items')->insert(['separation_id' => $id, 'item_type' => 'CASH_ACCOUNT', 'seq' => 990, 'status' => 'PENDING',
+            'label' => 'Queda pendiente', 'action' => 'REASSIGN']);
+
+        return $id;
+    }
+
+    /** Ejecuta un solo elemento (como «Reintentar»): se crea fallido y se ejecuta con su id. */
+    private function ejecutarElemento(string $sepId, array $item, array $opciones = []): object
+    {
+        static $seq = 900;
+        $itemId = DB::table('brand_separation_items')->insertGetId(array_merge(['separation_id' => $sepId, 'seq' => ++$seq, 'status' => 'FAILED',
+            'label' => 'Elemento de prueba'], $item), 'id');
+        $empresa = TenantContext::tenant();
+        Separacion::ejecutar($sepId, User::where('email', 'rquispe@donguando.pe')->first(), ['item_id' => $itemId] + $opciones);
+        TenantContext::set($empresa); // ejecutar deja el contexto como lo encontró la petición, no como lo dejó la prueba
+
+        return DB::table('brand_separation_items')->where('id', $itemId)->first();
+    }
+
+    public function test_el_fallo_simulado_solo_fuera_de_produccion(): void
+    {
+        $sep = $this->separacionParaEjecutar();
+        $item = ['item_type' => 'CASH_ACCOUNT', 'action' => 'REASSIGN'];
+        $this->assertSame('FAILED', $this->ejecutarElemento($sep, $item, ['fail_on' => 'CASH_ACCOUNT'])->status);
+        $env = $this->app['env'];
+        $this->app['env'] = 'production';
+        try {
+            $hecho = $this->ejecutarElemento($sep, $item, ['fail_on' => 'CASH_ACCOUNT']);
+        } finally {
+            $this->app['env'] = $env;
+        }
+        $this->assertSame('DONE', $hecho->status, 'En producción se ignora el fallo simulado');
+        TenantContext::set(null);
+    }
+
+    public function test_pedido_cancelado_y_canal_por_migrar_dicen_la_verdad_y_quedan_registrados(): void
+    {
+        $sep = $this->separacionParaEjecutar();
+        // Ejecución real (en simulación solo se anota «Simulado»): con el período de corte cerrado.
+        $s = DB::table('brand_separations')->where('id', $sep)->first();
+        DB::table('brand_separations')->where('id', $sep)->update(['simulation' => false]);
+        DB::table('accounting_periods')->updateOrInsert(['company_id' => $s->origin_company_id, 'period' => Separacion::periodoDe($s->cutoff_date)], ['status' => 'CLOSED']);
+        $pedido = DB::table('sales_orders')->whereNotIn('status', ['CANCELLED', 'CLOSED', 'DELIVERED'])->first();
+        $this->assertNotNull($pedido);
+        $p = $this->ejecutarElemento($sep, ['item_type' => 'ORDER', 'action' => 'CANCEL_NOTIFY', 'ref_table' => 'sales_orders', 'ref_id' => $pedido->id]);
+        $this->assertSame('DONE', $p->status);
+        $this->assertStringContainsString('avisa al cliente por fuera', $p->result);
+        $this->assertStringNotContainsString('aviso registrado', $p->result);
+        $this->assertSame('CANCELLED', DB::table('sales_orders')->where('id', $pedido->id)->value('status'));
+        $this->assertTrue(DB::table('sales_order_status_history')->where('order_id', $pedido->id)->where('to_status', 'CANCELLED')
+            ->where('reason', 'like', '%avisar al cliente por fuera%')->exists(), 'Queda en el historial del pedido');
+
+        $canal = DB::table('messaging_channels')->value('id');
+        $this->assertNotNull($canal);
+        $c = $this->ejecutarElemento($sep, ['item_type' => 'CHANNEL', 'action' => 'MIGRATE', 'ref_table' => 'messaging_channels', 'ref_id' => $canal]);
+        $this->assertSame('DONE', $c->status);
+        $this->assertStringContainsString('migrar a mano', $c->result);
+        $this->assertSame('MANUAL_PENDING', json_decode($c->refs, true)['migracion']['estado']);
+        $this->assertDatabaseHas('domain_events', ['event_name' => 'brand.separation.channel_migration_pending', 'aggregate_id' => $canal]);
+        TenantContext::set(null);
+    }
+
+    public function test_mover_usuario_a_otra_empresa_de_la_plataforma_crea_su_cuenta_invitada_sin_correo(): void
+    {
+        $dg = TenantContext::find(DB::table('tenant_hostnames')->where('hostname', self::DG)->value('tenant_id'));
+        $cs = TenantContext::find(DB::table('tenant_hostnames')->where('hostname', self::CS)->value('tenant_id'));
+        TenantContext::set($cs);
+        $rucCs = DB::table('companies')->whereNotNull('ruc')->value('ruc');
+        $rolesCs = DB::table('roles')->where('status', 'ACTIVE')->where('scope_mode', '<>', 'ASSIGNED')
+            ->whereNotIn('code', ['GERENTE', 'SOPORTE_PLATAFORMA', 'CLIENTE_B2B'])->pluck('code')->all();
+        $correosCs = DB::table('users')->pluck('email')->map(fn ($e) => mb_strtolower($e))->all();
+        TenantContext::set($dg);
+        $quien = User::where('email', 'lccahuana@donguando.pe')->first();
+        $usuario = User::whereIn('role', $rolesCs)->where('status', 'ACTIVE')->get()->first(fn ($u) => ! in_array(mb_strtolower($u->email), $correosCs, true));
+        $this->assertNotNull($usuario, 'Un usuario cuyo rol también existe en la otra empresa');
+
+        $crear = function (array $s) use ($usuario, $quien) {
+            $motivo = null;
+            $texto = (new \ReflectionMethod(Separacion::class, 'crearCuentaEnDestino'))
+                ->invokeArgs(null, [(object) ($s + ['number' => 'SEP-PRUEBA']), $usuario, $quien, &$motivo]);
+
+            return [$texto, $motivo];
+        };
+        $destino = ['dest_type' => 'OTHER_TENANT', 'dest_tenant_id' => $cs['id'], 'dest_ruc' => $rucCs];
+
+        // A otro sistema, o a una empresa de la plataforma con otro RUC: no se crea y se dice por qué.
+        [$texto, $motivo] = $crear(['dest_type' => 'OTHER_SYSTEM', 'dest_tenant_id' => null, 'dest_ruc' => null]);
+        $this->assertNull($texto);
+        $this->assertStringContainsString('no es otra empresa registrada', $motivo);
+        [$texto, $motivo] = $crear(['dest_ruc' => '20100000001'] + $destino);
+        $this->assertNull($texto);
+        $this->assertStringContainsString('RUC', $motivo);
+        $this->assertSame($dg['id'], TenantContext::id(), 'Vuelve a la empresa de origen');
+
+        // A la empresa de la plataforma: cuenta invitada con el mismo nombre, correo y rol, sin código de invitación (no se envió correo).
+        [$texto] = $crear($destino);
+        $this->assertStringContainsString('como invitada, sin enviar el correo', $texto);
+        $this->assertStringContainsString('Reenviar invitación', $texto);
+        $this->assertSame($dg['id'], TenantContext::id());
+        TenantContext::set($cs);
+        $nuevo = DB::table('users')->whereRaw('lower(email) = ?', [mb_strtolower($usuario->email)])->first();
+        $this->assertSame(['INVITED', $usuario->name, $usuario->role], [$nuevo->status, $nuevo->name, $nuevo->role]);
+        $this->assertFalse(DB::table('password_reset_tokens')->where('user_id', $nuevo->id)->exists(), 'No se mandó la invitación');
+        TenantContext::set($dg);
+        // Otra vez: ya tiene cuenta, no se duplica.
+        [$texto] = $crear($destino);
+        $this->assertStringContainsString('Ya tenía una cuenta', $texto);
+        TenantContext::set(null);
+    }
+
+    public function test_la_empresa_destino_de_la_plataforma_debe_existir(): void
+    {
+        $tok = $this->ingresar(self::DG, 'lccahuana@donguando.pe');
+        TenantContext::set(TenantContext::find(DB::table('tenant_hostnames')->where('hostname', self::DG)->value('tenant_id')));
+        $marca = DB::table('brands')->where('code', 'M4')->value('id');
+        TenantContext::set(null);
+        $this->desde(self::DG, $tok)->postJson('/api/v1/sep/proyectos', [
+            'brand_id' => $marca, 'dest_type' => 'OTHER_TENANT', 'dest_tenant_name' => 'Empresa inventada', 'dest_tenant_id' => '00000000-0000-0000-0000-000000000001',
+            'cutoff_date' => '2026-09-30', 'simulation' => true,
+        ])->assertStatus(422)->assertJsonPath('code', 'RN-SEP-03');
     }
 }

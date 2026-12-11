@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modulos\Fac\Services\Emision;
 use App\Modulos\Ops\Services\Empresas;
 use App\Modulos\Plt\Services\Correlativo;
+use App\Modulos\Seg\Services\Usuarios;
 use App\Modulos\Sus\Services\Suscripcion;
 use App\Support\Access;
 use App\Support\Events;
@@ -115,50 +116,32 @@ final class Asistente
         };
     }
 
-    /** Devuelve la corrida de alta de la empresa en contexto (si no existe, la crea con sus 16 pasos). */
+    /**
+     * Corrida de alta de la empresa en contexto para las acciones que escriben: si no existe, la crea con sus 16 pasos.
+     * Las consultas usan corridaParaLeer(), que nunca escribe.
+     */
     public static function corridaActual(): object
     {
-        $tenantId = TenantContext::id();
-        $run = DB::table('onboarding_runs')
-            ->orderByRaw("status = 'IN_PROGRESS' DESC")
-            ->orderByDesc('started_at')
-            ->first();
-        if ($run) {
+        if ($run = self::corridaExistente()) {
             return $run;
         }
 
-        return DB::transaction(function () use ($tenantId) {
-            $t = DB::table('tenants')->where('id', $tenantId)->first();
-            $co = DB::table('companies')->orderBy('created_at')->first();
-            $sub = Suscripcion::vigente();
-            $ind = self::plantillaDeRubro($t->business_type ?? 'DISTRIBUIDORA_CARNES');
-            $tpl = DB::table('industry_templates')->where('code', $ind)->where('status', 'PUBLISHED')->first();
-            $admin = DB::table('users')->whereIn('role', ['ADMIN_SISTEMA', 'GERENTE'])->orderBy('created_at')->first();
-
+        return DB::transaction(function () {
             $runId = DB::table('onboarding_runs')->insertGetId([
-                'tenant_id' => $tenantId,
-                'industry' => $ind,
-                'industry_template_id' => $tpl?->id,
-                'plan_code' => $sub->plan_code ?? ($t->plan ?? 'CRECIMIENTO'),
-                'status' => 'IN_PROGRESS',
-                'started_at' => now(),
-                'planned_go_live' => now()->addDays(14)->toDateString(),
-                'owner_user_id' => $admin?->id,
-                'company_id' => $co?->id,
-                'subscription_id' => $sub?->id,
+                ...self::datosNuevaCorrida(),
                 'created_at' => now(),
                 'updated_at' => now(),
             ], 'id');
 
-            foreach (self::PASOS as $idx => [$code, , , $req, , $owner]) {
+            foreach (self::filasPasosPorDefecto() as $paso) {
                 DB::table('onboarding_steps')->insert([
-                    'tenant_id' => $tenantId,
+                    'tenant_id' => TenantContext::id(),
                     'run_id' => $runId,
-                    'step_code' => $code,
-                    'seq' => $idx + 1,
-                    'is_required' => $req,
+                    'step_code' => $paso->step_code,
+                    'seq' => $paso->seq,
+                    'is_required' => $paso->is_required,
                     'status' => 'PENDING',
-                    'owner_role' => $owner,
+                    'owner_role' => $paso->owner_role,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -168,12 +151,91 @@ final class Asistente
         });
     }
 
-    public static function pasosDe(?string $runId = null): array
+    /** La corrida de alta que ya existe (la en curso primero), o null. */
+    public static function corridaExistente(): ?object
     {
-        $run = $runId ? DB::table('onboarding_runs')->where('id', $runId)->first() : self::corridaActual();
+        return DB::table('onboarding_runs')
+            ->orderByRaw("status = 'IN_PROGRESS' DESC")
+            ->orderByDesc('started_at')
+            ->first();
+    }
+
+    /**
+     * Para las consultas: la corrida que existe o, si aún no hay, una provisional solo en memoria (sin id)
+     * con los pasos por defecto. No inserta nada: la corrida se crea con la primera acción que escribe.
+     */
+    public static function corridaParaLeer(): object
+    {
+        return self::corridaExistente() ?? (object) [
+            'id' => null,
+            ...self::datosNuevaCorrida(),
+            'completed_at' => null,
+            'go_live_at' => null,
+            'first_accepted_document_at' => null,
+            'first_document_id' => null,
+        ];
+    }
+
+    /** Datos con que nace una corrida (los mismos para la real y la provisional). */
+    private static function datosNuevaCorrida(): array
+    {
+        $tenantId = TenantContext::id();
+        $t = DB::table('tenants')->where('id', $tenantId)->first();
+        $co = DB::table('companies')->orderBy('created_at')->first();
+        $sub = Suscripcion::vigente();
+        $ind = self::plantillaDeRubro($t->business_type ?? 'DISTRIBUIDORA_CARNES');
+        $tpl = DB::table('industry_templates')->where('code', $ind)->where('status', 'PUBLISHED')->first();
+        $admin = DB::table('users')->whereIn('role', ['ADMIN_SISTEMA', 'GERENTE'])->orderBy('created_at')->first();
+
+        return [
+            'tenant_id' => $tenantId,
+            'industry' => $ind,
+            'industry_template_id' => $tpl?->id,
+            'plan_code' => $sub->plan_code ?? ($t->plan ?? 'CRECIMIENTO'),
+            'status' => 'IN_PROGRESS',
+            'started_at' => now(),
+            'planned_go_live' => now()->addDays(14)->toDateString(),
+            'owner_user_id' => $admin?->id,
+            'company_id' => $co?->id,
+            'subscription_id' => $sub?->id,
+        ];
+    }
+
+    /** Los 16 pasos pendientes con que empieza toda alta, como filas (sin id). */
+    private static function filasPasosPorDefecto(): \Illuminate\Support\Collection
+    {
+        return collect(self::PASOS)->map(fn ($p, $idx) => (object) [
+            'id' => null,
+            'step_code' => $p[0],
+            'seq' => $idx + 1,
+            'is_required' => $p[3],
+            'status' => 'PENDING',
+            'owner_role' => $p[5],
+            'blocked_reason' => null,
+            'completed_at' => null,
+            'completed_by' => null,
+        ])->values();
+    }
+
+    /** Filas de pasos de la corrida (las por defecto si es la provisional, que no tiene id). */
+    private static function filasPasos(object $run): \Illuminate\Support\Collection
+    {
+        return $run->id
+            ? DB::table('onboarding_steps')->where('run_id', $run->id)->orderBy('seq')->get()
+            : self::filasPasosPorDefecto();
+    }
+
+    /** $run: la corrida, su id o null (la corrida para leer). Nunca crea la corrida. */
+    public static function pasosDe(object|string|null $run = null): array
+    {
+        $run = match (true) {
+            is_object($run) => $run,
+            is_string($run) => DB::table('onboarding_runs')->where('id', $run)->first() ?? self::corridaParaLeer(),
+            default => self::corridaParaLeer(),
+        };
         $mapa = self::mapaPasos();
         $roles = DB::table('roles')->pluck('name', 'code');
-        $filas = DB::table('onboarding_steps')->where('run_id', $run->id)->orderBy('seq')->get();
+        $filas = self::filasPasos($run);
 
         return $filas->map(function ($s) use ($run, $mapa, $roles, $filas) {
             $def = $mapa[$s->step_code] ?? ['name' => $s->step_code, 'screen' => 'ONB-02', 'pre' => []];
@@ -210,7 +272,7 @@ final class Asistente
         if (! $def) {
             return [];
         }
-        $filas ??= DB::table('onboarding_steps')->where('run_id', $run->id)->orderBy('seq')->get();
+        $filas ??= self::filasPasos($run);
         if (($def['pre'][0] ?? null) === '*') {
             return $filas->filter(fn ($s) => $s->step_code !== 'GO_LIVE' && (in_array($s->status, ['PENDING', 'BLOCKED'], true) || ($s->is_required && $s->status !== 'DONE')))
                 ->pluck('step_code')->values()->all();
@@ -241,7 +303,7 @@ final class Asistente
 
     public static function avance(object $run, ?array $pasos = null): array
     {
-        $pasos ??= self::pasosDe($run->id);
+        $pasos ??= self::pasosDe($run);
         $req = array_filter($pasos, fn ($s) => $s['is_required']);
         $doneReq = array_filter($req, fn ($s) => $s['status'] === 'DONE');
         $allDone = array_filter($pasos, fn ($s) => $s['status'] === 'DONE');
@@ -267,29 +329,44 @@ final class Asistente
         ];
     }
 
+    /**
+     * Si la corrida aún no registró su primer comprobante aceptado y la empresa ya tiene uno aceptado u observado por
+     * SUNAT, lo toma. Con $guardar lo deja en la corrida (solo las acciones que escriben); si no, solo en memoria.
+     */
+    private static function conPrimerComprobante(object $run, bool $guardar = false): object
+    {
+        if ($run->first_accepted_document_at) {
+            return $run;
+        }
+        $firstDoc = DB::table('sales_documents')
+            ->whereIn('doc_type', ['RECEIPT', 'INVOICE'])
+            ->whereIn('sunat_status', ['ACCEPTED', 'OBSERVED'])
+            ->where('status', 'ISSUED')
+            ->orderBy('accepted_at')
+            ->first();
+        if (! $firstDoc) {
+            return $run;
+        }
+        $datos = [
+            'first_accepted_document_at' => $firstDoc->accepted_at ?? $firstDoc->issued_at ?? now(),
+            'first_document_id' => $firstDoc->id,
+        ];
+        if ($guardar && $run->id) {
+            DB::table('onboarding_runs')->where('id', $run->id)->update([...$datos, 'updated_at' => now()]);
+
+            return DB::table('onboarding_runs')->where('id', $run->id)->first();
+        }
+
+        return (object) [...(array) $run, ...$datos];
+    }
+
     /** ONB-02: estado general del alta, pasos y KPIs. */
     public static function estadoGeneral(): array
     {
-        $run = self::corridaActual();
-        // Si ya hay un comprobante aceptado en la empresa y la corrida aún no lo registró, lo toma.
-        if (! $run->first_accepted_document_at) {
-            $firstDoc = DB::table('sales_documents')
-                ->whereIn('doc_type', ['RECEIPT', 'INVOICE'])
-                ->whereIn('sunat_status', ['ACCEPTED', 'OBSERVED'])
-                ->where('status', 'ISSUED')
-                ->orderBy('accepted_at')
-                ->first();
-            if ($firstDoc) {
-                DB::table('onboarding_runs')->where('id', $run->id)->update([
-                    'first_accepted_document_at' => $firstDoc->accepted_at ?? $firstDoc->issued_at ?? now(),
-                    'first_document_id' => $firstDoc->id,
-                    'updated_at' => now(),
-                ]);
-                $run = DB::table('onboarding_runs')->where('id', $run->id)->first();
-            }
-        }
+        // Consulta: si ya hay un comprobante aceptado en la empresa, se muestra sin guardarlo (lo guarda la salida a producción).
+        $run = self::conPrimerComprobante(self::corridaParaLeer());
 
-        $pasos = self::pasosDe($run->id);
+        $pasos = self::pasosDe($run);
         $avance = self::avance($run, $pasos);
         $sub = Suscripcion::vigente();
         $t = DB::table('tenants')->where('id', TenantContext::id())->first();
@@ -366,6 +443,7 @@ final class Asistente
                 $nombres = array_map(fn ($c) => self::nombrePaso($c), $pendReq);
                 RuleError::fail('RN-ONB-05', 'No se puede salir a producción con pasos pendientes: '.implode(', ', $nombres).'.');
             }
+            $run = self::conPrimerComprobante($run, guardar: true);
             if (! $run->first_accepted_document_at) {
                 RuleError::fail('RN-ONB-05', 'Para salir a producción se necesita el primer comprobante real aceptado por SUNAT.');
             }
@@ -467,14 +545,16 @@ final class Asistente
 
     public static function verEmpresa(): array
     {
-        $run = self::corridaActual();
+        $run = self::corridaParaLeer();
         $co = ($run->company_id ? DB::table('companies')->where('id', $run->company_id)->first() : null)
             ?? DB::table('companies')->orderBy('created_at')->first();
 
         return [
             'company' => $co,
+            // El logo de la empresa es el del tema (se sube como archivo y se ve en GET /tenant/logo).
+            'has_logo' => DB::table('tenant_branding')->whereNotNull('logo_url')->exists(),
             'regimenes' => Empresas::REGIMENES,
-            'step' => collect(self::pasosDe($run->id))->firstWhere('step_code', 'COMPANY'),
+            'step' => collect(self::pasosDe($run))->firstWhere('step_code', 'COMPANY'),
         ];
     }
 
@@ -500,7 +580,6 @@ final class Asistente
             'fiscal_address' => mb_substr(trim($d['fiscal_address']), 0, 255),
             'fiscal_ubigeo' => ! empty($d['fiscal_ubigeo']) ? mb_substr(trim($d['fiscal_ubigeo']), 0, 20) : $co->fiscal_ubigeo,
             'tax_regime' => $d['tax_regime'] ?? $co->tax_regime,
-            'logo_url' => ! empty($d['logo_url']) ? mb_substr(trim($d['logo_url']), 0, 40) : $co->logo_url,
             'primary_color' => $d['primary_color'] ?? ($co->primary_color ?: '#922242'),
             'secondary_color' => $d['secondary_color'] ?? $co->secondary_color,
             'updated_at' => now(),
@@ -518,7 +597,7 @@ final class Asistente
 
     public static function verMarcas(): array
     {
-        $run = self::corridaActual();
+        $run = self::corridaParaLeer();
         $marcas = DB::table('brands')->orderBy('sort_order')->orderBy('created_at')->get();
         $activas = $marcas->where('status', 'ACTIVE')->count();
         $limite = Suscripcion::limite('brands');
@@ -528,7 +607,7 @@ final class Asistente
             'active_count' => $activas,
             'limit' => $limite,
             'plan_code' => $run->plan_code,
-            'step' => collect(self::pasosDe($run->id))->firstWhere('step_code', 'BRANDS'),
+            'step' => collect(self::pasosDe($run))->firstWhere('step_code', 'BRANDS'),
         ];
     }
 
@@ -564,7 +643,8 @@ final class Asistente
             'whatsapp_display_name' => mb_substr(trim((string) ($d['wa_name'] ?? '')) ?: $name, 0, 40),
             'status' => 'ACTIVE',
             'sort_order' => $orden,
-            'logo_url' => ! empty($d['logo_url']) ? mb_substr(trim($d['logo_url']), 0, 20) : null,
+            // El logo se sube aparte como archivo (POST /onb/marcas/{id}/logo); aquí nunca se guarda texto.
+            'logo_url' => null,
             'created_at' => now(),
             'updated_at' => now(),
         ], 'id');
@@ -578,13 +658,13 @@ final class Asistente
 
     public static function verLocalesYAlmacenes(): array
     {
-        $run = self::corridaActual();
+        $run = self::corridaParaLeer();
         $locales = DB::table('establishments')->orderBy('sunat_code')->orderBy('code')->get();
         $almacenes = DB::table('warehouses as w')
             ->leftJoin('establishments as e', 'e.id', '=', 'w.establishment_id')
             ->orderBy('w.code')
             ->get(['w.*', 'e.code as establishment_code', 'e.name as establishment_name']);
-        $pasos = collect(self::pasosDe($run->id));
+        $pasos = collect(self::pasosDe($run));
 
         return [
             'establishments' => $locales,
@@ -692,7 +772,7 @@ final class Asistente
 
     public static function verSeriesYOse(): array
     {
-        $run = self::corridaActual();
+        $run = self::corridaParaLeer();
         $co = ($run->company_id ? DB::table('companies')->where('id', $run->company_id)->first() : null)
             ?? DB::table('companies')->orderBy('created_at')->first();
         $series = DB::table('document_series as s')
@@ -700,7 +780,7 @@ final class Asistente
             ->leftJoin('establishments as e', 'e.id', '=', 's.establishment_id')
             ->orderBy('s.series')
             ->get(['s.*', 'b.name as brand_name', 'e.code as establishment_code']);
-        $pasos = collect(self::pasosDe($run->id));
+        $pasos = collect(self::pasosDe($run));
 
         return [
             'series' => $series,
@@ -712,6 +792,7 @@ final class Asistente
                 'einvoice_secret_last4' => $co->einvoice_secret_last4 ?? null,
                 'einvoice_test' => $co?->einvoice_test ? json_decode((string) $co->einvoice_test, true) : null,
             ],
+            'providers' => self::proveedoresOse(),
             'step_series' => $pasos->firstWhere('step_code', 'SERIES'),
             'step_einvoice' => $pasos->firstWhere('step_code', 'EINVOICE'),
         ];
@@ -794,6 +875,12 @@ final class Asistente
         return DB::table('document_series')->where('id', $s->id)->first();
     }
 
+    /** Proveedores del comprobante electrónico que se pueden elegir; FAKE (respuestas simuladas) solo fuera de producción. */
+    public static function proveedoresOse(): array
+    {
+        return app()->environment('production') ? ['OSE_GENERICO', 'SUNAT_SEE'] : ['OSE_GENERICO', 'SUNAT_SEE', 'FAKE'];
+    }
+
     /** ONB-06: credenciales del OSE y comprobante de prueba en BETA. */
     public static function probarOse(array $d, User $u): array
     {
@@ -805,6 +892,9 @@ final class Asistente
         $secret = (string) ($d['secret'] ?? '');
         if ($provider === '' || $user === '' || $secret === '') {
             RuleError::fail('RN-ONB-06', 'Completa el proveedor, el usuario y la clave del OSE.');
+        }
+        if (! in_array($provider, self::proveedoresOse(), true)) {
+            RuleError::fail('RN-ONB-06', 'Elige un proveedor de comprobante electrónico válido.');
         }
         if (mb_strlen($secret) < 8) {
             RuleError::fail('RN-ONB-06', 'La clave del OSE tiene al menos 8 caracteres.');
@@ -846,7 +936,7 @@ final class Asistente
 
     public static function verPagosYCajas(): array
     {
-        $run = self::corridaActual();
+        $run = self::corridaParaLeer();
         $pms = DB::table('payment_methods')->orderBy('sort_order')->orderBy('code')->get();
         $cajas = DB::table('cash_accounts as c')
             ->leftJoin('establishments as e', 'e.id', '=', 'c.establishment_id')
@@ -861,7 +951,7 @@ final class Asistente
             'payment_methods' => $pms,
             'cash_accounts' => $cajas,
             'establishments' => $locales,
-            'step' => collect(self::pasosDe($run->id))->firstWhere('step_code', 'PAYMENT_METHODS'),
+            'step' => collect(self::pasosDe($run))->firstWhere('step_code', 'PAYMENT_METHODS'),
         ];
     }
 
@@ -937,7 +1027,7 @@ final class Asistente
 
     public static function verWhatsapp(): array
     {
-        $run = self::corridaActual();
+        $run = self::corridaParaLeer();
         $canales = DB::table('messaging_channels as c')
             ->leftJoin('brands as b', 'b.id', '=', 'c.brand_id')
             ->where('c.kind', 'WHATSAPP')
@@ -950,7 +1040,7 @@ final class Asistente
             'brands' => $marcas,
             'connected_count' => $canales->where('status', '<>', 'DISCONNECTED')->count(),
             'limit' => self::limiteWhatsapp($run->plan_code),
-            'step' => collect(self::pasosDe($run->id))->firstWhere('step_code', 'WHATSAPP'),
+            'step' => collect(self::pasosDe($run))->firstWhere('step_code', 'WHATSAPP'),
         ];
     }
 
@@ -1013,7 +1103,7 @@ final class Asistente
 
     public static function verZonas(): array
     {
-        $run = self::corridaActual();
+        $run = self::corridaParaLeer();
         $zonas = DB::table('delivery_zones as z')
             ->leftJoin('establishments as e', 'e.id', '=', 'z.establishment_id')
             ->orderBy('z.code')
@@ -1027,7 +1117,7 @@ final class Asistente
         return [
             'zones' => $zonas,
             'establishments' => DB::table('establishments')->orderBy('code')->get(['id', 'code', 'name']),
-            'step' => collect(self::pasosDe($run->id))->firstWhere('step_code', 'DELIVERY_ZONES'),
+            'step' => collect(self::pasosDe($run))->firstWhere('step_code', 'DELIVERY_ZONES'),
         ];
     }
 
@@ -1081,7 +1171,7 @@ final class Asistente
 
     public static function verPlantillas(?string $code = null): array
     {
-        $run = self::corridaActual();
+        $run = self::corridaParaLeer();
         $publicadas = DB::table('industry_templates')->where('status', 'PUBLISHED')->orderBy('code')->get();
         $elegida = ($code ? $publicadas->firstWhere('code', $code) : null)
             ?? $publicadas->firstWhere('code', self::plantillaDeRubro($run->industry))
@@ -1125,7 +1215,7 @@ final class Asistente
             'items' => $items,
             'brands' => DB::table('brands')->where('status', 'ACTIVE')->orderBy('sort_order')->get(['id', 'code', 'name']),
             'applications' => $apps,
-            'step' => collect(self::pasosDe($run->id))->firstWhere('step_code', 'TEMPLATE'),
+            'step' => collect(self::pasosDe($run))->firstWhere('step_code', 'TEMPLATE'),
         ];
     }
 
@@ -1547,7 +1637,7 @@ final class Asistente
 
     public static function verUsuarios(): array
     {
-        $run = self::corridaActual();
+        $run = self::corridaParaLeer();
         $rolesMap = DB::table('roles')->get()->keyBy('code');
         $scopes = DB::table('user_scopes as s')
             ->leftJoin('brands as b', 'b.id', '=', 's.brand_id')
@@ -1588,7 +1678,7 @@ final class Asistente
             'roles' => DB::table('roles')->where('status', 'ACTIVE')->whereNotIn('code', ['CLIENTE_B2B', 'SOPORTE_PLATAFORMA'])->orderBy('name')->get(['id', 'code', 'name', 'requires_mfa']),
             'brands' => DB::table('brands')->where('status', 'ACTIVE')->orderBy('sort_order')->get(['id', 'code', 'name']),
             'establishments' => DB::table('establishments')->orderBy('code')->get(['id', 'code', 'name']),
-            'step' => collect(self::pasosDe($run->id))->firstWhere('step_code', 'USERS'),
+            'step' => collect(self::pasosDe($run))->firstWhere('step_code', 'USERS'),
         ];
     }
 
@@ -1628,7 +1718,8 @@ final class Asistente
                 'email' => $email,
                 'role' => $role->code,
                 'status' => 'INVITED',
-                'password' => Hash::make(Str::random(32)),
+                'password' => Hash::make(Str::random(40)),
+                'must_change_password' => true,
                 'failed_logins' => 0,
                 'invited_at' => now(),
                 'invited_by' => mb_substr($u->name, 0, 40),
@@ -1656,6 +1747,10 @@ final class Asistente
                     'created_at' => now(),
                 ]);
             }
+
+            // La misma invitación que Seguridad: código para crear la contraseña y correo «Invitación a GestionCarnica».
+            // Solo a este usuario recién creado; nunca se reenvía en lote a los que ya estaban invitados.
+            Usuarios::reinvitar(User::findOrFail($id), $u);
 
             self::autoCompletar($run, 'USERS', $u);
 
@@ -1747,25 +1842,23 @@ final class Asistente
             'cost' => 0,
         ]], $u, ['mostrador' => $ser->brand_id === null, 'source' => 'DIRECT']);
 
-        if (in_array($doc->sunat_status, ['ACCEPTED', 'OBSERVED'], true) || $doc->status === 'ISSUED') {
-            if ($doc->sunat_status === 'PENDING') {
-                // Asegurar aceptación inmediata en homologación/salida si el proveedor quedó en cola.
-                DB::table('sales_documents')->where('id', $doc->id)->update([
-                    'sunat_status' => 'ACCEPTED',
-                    'accepted_at' => now(),
-                    'sunat_code' => '0',
-                    'sunat_message' => "La boleta {$doc->full_number} ha sido aceptada.",
-                ]);
-                $doc = DB::table('sales_documents')->where('id', $doc->id)->first();
-            }
-            if (! $run->first_accepted_document_at) {
-                DB::table('onboarding_runs')->where('id', $run->id)->update([
-                    'first_accepted_document_at' => $doc->accepted_at ?? now(),
-                    'first_document_id' => $doc->id,
-                    'updated_at' => now(),
-                ]);
-            }
+        // Solo cuenta como primer comprobante si SUNAT de verdad lo aceptó (o lo aceptó con observaciones).
+        // Si quedó pendiente, sigue en la cola de reintentos de Facturación y no habilita la salida a producción.
+        $aceptado = $doc->status === 'ISSUED' && in_array($doc->sunat_status, ['ACCEPTED', 'OBSERVED'], true);
+        if ($aceptado && ! $run->first_accepted_document_at) {
+            DB::table('onboarding_runs')->where('id', $run->id)->update([
+                'first_accepted_document_at' => $doc->accepted_at ?? now(),
+                'first_document_id' => $doc->id,
+                'updated_at' => now(),
+            ]);
         }
+        $doc->first_accepted = $aceptado;
+        $doc->sunat_pending = $doc->sunat_status === 'PENDING';
+        $doc->result_message = match (true) {
+            $aceptado => "SUNAT aceptó el comprobante {$doc->full_number}: ya puedes salir a producción.",
+            $doc->sunat_status === 'PENDING' => "El comprobante {$doc->full_number} quedó pendiente de SUNAT: se reintenta solo y puedes verificar su estado en Comprobantes. La salida a producción se habilita cuando SUNAT lo acepte.",
+            default => "SUNAT rechazó el comprobante {$doc->full_number}".($doc->sunat_message ? ": {$doc->sunat_message}" : '').'. Revisa el motivo y emite otro.',
+        };
 
         return $doc;
     }

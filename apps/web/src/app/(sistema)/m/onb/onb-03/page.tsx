@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { Save } from "lucide-react";
 import { Button, Field, Input, PageHeader, Select, toast } from "@/components/ui";
-import { api, mensajeDe } from "@/lib/api";
-import { CabeceraPaso, PasoAlta } from "@/modulos/onb/comun";
+import { api, apiImagen, mensajeDe } from "@/lib/api";
+import { CabeceraPaso, ElegirLogo, PasoAlta } from "@/modulos/onb/comun";
 
 type RespuestaEmpresa = {
   company: {
@@ -17,10 +17,11 @@ type RespuestaEmpresa = {
     fiscal_address: string;
     fiscal_ubigeo: string | null;
     tax_regime: string;
-    logo_url: string | null;
     primary_color: string | null;
     secondary_color: string | null;
   } | null;
+  /** El logo de la empresa es un archivo (el mismo del tema); se ve en /v1/tenant/logo. */
+  has_logo: boolean;
   regimenes: Record<string, string>;
   step: PasoAlta | null;
 };
@@ -31,7 +32,8 @@ export default function Onb03EmpresaPage() {
   const [address, setAddress] = useState("");
   const [ubigeo, setUbigeo] = useState("");
   const [regime, setRegime] = useState("MYPE");
-  const [logoUrl, setLogoUrl] = useState("");
+  const [logo, setLogo] = useState<string | null>(null);
+  const [subiendoLogo, setSubiendoLogo] = useState(false);
   const [primaryColor, setPrimaryColor] = useState("#922242");
   const [secondaryColor, setSecondaryColor] = useState("#FFC676");
   const [guardando, setGuardando] = useState(false);
@@ -45,13 +47,41 @@ export default function Onb03EmpresaPage() {
           setAddress(r.company.fiscal_address ?? "");
           setUbigeo(r.company.fiscal_ubigeo ?? "");
           setRegime(r.company.tax_regime ?? "MYPE");
-          setLogoUrl(r.company.logo_url ?? "");
           setPrimaryColor(r.company.primary_color || "#922242");
           setSecondaryColor(r.company.secondary_color || "#FFC676");
         }
       })
       .catch((e) => toast.error(mensajeDe(e)));
   }, []);
+
+  // La imagen del logo viene de la API con la sesión; se muestra como URL local y se libera al cambiar.
+  useEffect(() => {
+    if (!datos?.has_logo) return;
+    let vigente = true;
+    apiImagen("/v1/tenant/logo").then((u) => {
+      if (vigente) setLogo(u);
+      else if (u) URL.revokeObjectURL(u);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [datos?.has_logo]);
+  useEffect(() => () => { if (logo) URL.revokeObjectURL(logo); }, [logo]);
+
+  async function subirLogo(archivo: File) {
+    setSubiendoLogo(true);
+    try {
+      const cuerpo = new FormData();
+      cuerpo.append("logo", archivo);
+      await api("/v1/onb/empresa/logo", { method: "POST", body: cuerpo });
+      setLogo(URL.createObjectURL(archivo));
+      toast.ok("Logo de la empresa guardado.");
+    } catch (err) {
+      toast.error(mensajeDe(err));
+    } finally {
+      setSubiendoLogo(false);
+    }
+  }
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
@@ -64,7 +94,6 @@ export default function Onb03EmpresaPage() {
           fiscal_address: address,
           fiscal_ubigeo: ubigeo,
           tax_regime: regime,
-          logo_url: logoUrl,
           primary_color: primaryColor,
           secondary_color: secondaryColor,
         },
@@ -136,9 +165,8 @@ export default function Onb03EmpresaPage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Logo (URL)">
-              <Input value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://…" />
-            </Field>
+            <ElegirLogo vista={logo} onArchivo={subirLogo} cargando={subiendoLogo} alt="Logo de la empresa"
+              hint="PNG, JPG o WEBP de hasta 1 MB. Se guarda al elegirlo." />
             <Field label="Color principal (#RRGGBB)">
               <div className="flex items-center gap-2">
                 <input
@@ -177,12 +205,17 @@ export default function Onb03EmpresaPage() {
           >
             <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-muted">Vista previa</h3>
             <div className="flex items-center gap-3.5">
-              <div
-                className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-[15px] font-bold text-white"
-                style={{ backgroundColor: primaryColor || "#922242" }}
-              >
-                {iniciales}
-              </div>
+              {logo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- imagen local (blob) del logo.
+                <img src={logo} alt="Logo de la empresa" className="h-12 w-12 shrink-0 rounded-xl object-contain" />
+              ) : (
+                <div
+                  className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-[15px] font-bold text-white"
+                  style={{ backgroundColor: primaryColor || "#922242" }}
+                >
+                  {iniciales}
+                </div>
+              )}
               <div className="min-w-0">
                 <div className="truncate text-[16px] font-bold">{tradeName || "—"}</div>
                 <div className="truncate text-[12.5px] text-muted">

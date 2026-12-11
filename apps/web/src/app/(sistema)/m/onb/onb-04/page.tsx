@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { Alert, Badge, Button, Cifra, DataTable, Field, Input, PageHeader, Textarea, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
-import { CabeceraPaso, PasoAlta } from "@/modulos/onb/comun";
+import { CabeceraPaso, ElegirLogo, PasoAlta } from "@/modulos/onb/comun";
 
 type Marca = {
   id: string;
@@ -13,6 +13,8 @@ type Marca = {
   primary_color: string;
   whatsapp_display_name: string | null;
   legal_footer: string | null;
+  /** Nombre del archivo del logo subido (o null). */
+  logo_url: string | null;
   status: string;
 };
 
@@ -31,7 +33,7 @@ export default function Onb04MarcasPage() {
   const [name, setName] = useState("");
   const [color, setColor] = useState("#922242");
   const [waName, setWaName] = useState("");
-  const [logoUrl, setLogoUrl] = useState("");
+  const [logo, setLogo] = useState<{ archivo: File; vista: string } | null>(null);
   const [description, setDescription] = useState("");
   const [guardando, setGuardando] = useState(false);
 
@@ -51,20 +53,33 @@ export default function Onb04MarcasPage() {
   useEffect(() => {
     pedir();
   }, []);
+  useEffect(() => () => { if (logo) URL.revokeObjectURL(logo.vista); }, [logo]);
 
   async function agregar(e: React.FormEvent) {
     e.preventDefault();
     setGuardando(true);
     try {
-      await api("/v1/onb/marcas", {
+      const marca = await api<Marca>("/v1/onb/marcas", {
         method: "POST",
-        body: { code, name, color, wa_name: waName, logo_url: logoUrl, description },
+        body: { code, name, color, wa_name: waName, description },
       });
-      toast.ok("Marca agregada.");
+      let aviso = "";
+      if (logo) {
+        // El logo se sube como archivo, con la misma validación de Plataforma (PNG, JPG o WEBP de hasta 1 MB).
+        try {
+          const cuerpo = new FormData();
+          cuerpo.append("logo", logo.archivo);
+          await api(`/v1/onb/marcas/${marca.id}/logo`, { method: "POST", body: cuerpo });
+        } catch (err) {
+          aviso = mensajeDe(err);
+        }
+      }
+      if (aviso) toast.error(`Marca agregada, pero el logo no se guardó: ${aviso}`);
+      else toast.ok("Marca agregada.");
       setCode("");
       setName("");
       setWaName("");
-      setLogoUrl("");
+      setLogo(null);
       setDescription("");
       cargar();
     } catch (err) {
@@ -114,6 +129,7 @@ export default function Onb04MarcasPage() {
               </div>
             ),
           },
+          { key: "logo_url", header: "Logo", render: (r) => (r.logo_url ? <Badge tone="ok">Subido</Badge> : <span className="text-muted">—</span>) },
           { key: "whatsapp_display_name", header: "Nombre en WhatsApp", render: (r) => r.whatsapp_display_name || "—" },
           { key: "legal_footer", header: "Pie legal", render: (r) => <span className="text-[12.5px] text-muted">{r.legal_footer || "—"}</span> },
           {
@@ -149,9 +165,9 @@ export default function Onb04MarcasPage() {
           <Field label="Nombre visible en WhatsApp">
             <Input value={waName} onChange={(e) => setWaName(e.target.value)} placeholder="Opcional (por defecto el nombre)" />
           </Field>
-          <Field label="Logo (URL)">
-            <Input value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://…" />
-          </Field>
+          <ElegirLogo vista={logo?.vista ?? null} alt="Logo de la marca"
+            onArchivo={(archivo) => setLogo({ archivo, vista: URL.createObjectURL(archivo) })}
+            hint="PNG, JPG o WEBP de hasta 1 MB. Se sube al agregar la marca." />
         </div>
         <Field label="Descripción">
           <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />

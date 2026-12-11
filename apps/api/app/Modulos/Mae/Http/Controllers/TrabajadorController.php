@@ -70,7 +70,10 @@ class TrabajadorController extends Controller
             'sin_usuario' => $activos->count() - $conUsuario,
             'ceses_del_anio' => $todos->filter(fn ($e) => $e->terminated_on && substr($e->terminated_on, 0, 4) === $anio)->count(),
             'cargos' => $todos->pluck('position')->unique()->sort()->values(),
-            'locales' => DB::table('establishments')->where('status', 'ACTIVE')->orderBy('code')->get(['id', 'code', 'short', 'name']),
+            // Solo los locales del alcance: son los que se pueden elegir en el alta y la edición.
+            'locales' => DB::table('establishments')->where('status', 'ACTIVE')
+                ->when(Trabajadores::localesPermitidos($request->user()), fn ($q, $ids) => $q->whereIn('id', $ids))
+                ->orderBy('code')->get(['id', 'code', 'short', 'name']),
             'centros' => DB::table('cost_centers')->where('status', 'ACTIVE')->orderBy('code')->get(['id', 'code', 'name']),
             'motivos' => Trabajadores::MOTIVOS_CESE,
         ]);
@@ -207,7 +210,7 @@ class TrabajadorController extends Controller
 
     public function update(Request $request, string $id)
     {
-        Trabajadores::actualizar($this->trabajador($request, $id), $request->validate($this->reglas(false)));
+        Trabajadores::actualizar($this->trabajador($request, $id), $request->validate($this->reglas(false)), $request->user());
 
         return response()->noContent();
     }
@@ -246,9 +249,9 @@ class TrabajadorController extends Controller
     }
 
     /** MAE-10: plantilla Excel con instrucciones, ejemplos y las listas de la empresa. */
-    public function plantilla()
+    public function plantilla(Request $request)
     {
-        return Importar::plantilla('plantilla-trabajadores', 'Importar trabajadores', ImportarTrabajadores::columnasConListas(), [
+        return Importar::plantilla('plantilla-trabajadores', 'Importar trabajadores', ImportarTrabajadores::columnasConListas($request->user()), [
             ['DNI', '72651034', 'Jhon Huamaní Tito', 'Preparador', 'L1', 'ALM-L1', '2026-10-12', '+51984551230', ''],
             ['CE', '002315478', 'Andreína Pérez Gil', 'Operaria de empaque', 'L2', 'PROD-L2', '12/10/2026', '984551232', 'aperez@correo.pe'],
         ], [
@@ -270,7 +273,7 @@ class TrabajadorController extends Controller
     {
         $d = $request->validate(['texto' => ['required', 'string', 'max:200000']]);
 
-        return response()->json(['filas' => ImportarTrabajadores::revisar($d['texto'])]);
+        return response()->json(['filas' => ImportarTrabajadores::revisar($d['texto'], $request->user())]);
     }
 
     public function importar(Request $request)

@@ -74,13 +74,13 @@ export const ayudaApi: AyudaModulo = {
 
     "API-04": {
       queHaces:
-        "Ves los destinos de webhooks: las direcciones https que reciben los eventos firmados de tu empresa. Las cifras muestran destinos activos de un total, desactivados o pausados (y cuántos por racha de fallos), porcentaje de entregas a la primera en 30 días y entregas en cola muerta sin reenviar. La tabla muestra nombre y URL, eventos suscritos, entorno, racha de fallos contra el límite (50), última entrega con «OK» o «Falló», cantidad de entregas y estado (Activo, Pausado o Desactivado). Tiene buscador por nombre o URL y filtros por estado y entorno. Hoy las entregas no salen por internet: la respuesta del receptor se simula según el «Comportamiento del receptor (demostración)» de cada destino.",
+        "Ves los destinos de webhooks: las direcciones https que reciben los eventos firmados de tu empresa. Las cifras muestran destinos activos de un total, desactivados o pausados (y cuántos por racha de fallos), porcentaje de entregas a la primera en 30 días y entregas en cola muerta sin reenviar. La tabla muestra nombre y URL, eventos suscritos, entorno, racha de fallos contra el límite (50), última entrega con «OK» o «Falló», cantidad de entregas y estado (Activo, Pausado o Desactivado). Tiene buscador por nombre o URL y filtros por estado y entorno. Los destinos de producción reciben las entregas de verdad: un POST https firmado, sin seguir redirecciones, y bloqueado si la dirección resuelve a una red privada. Los destinos de pruebas (y los receptores de ejemplo de la demostración) siguen simulados: su respuesta sale del «Comportamiento del receptor (demostración)» de cada destino.",
       acciones: [
         { boton: "«Nuevo destino»", hace: "Abre el formulario de un destino nuevo. Solo con permiso para gestionar webhooks (administrador del sistema)." },
-        { boton: "«Ver»", hace: "Abre el detalle: URL, IP resuelta al enviar (con aviso si es de red privada y se bloqueará), entorno, estado, eventos, marcas, cliente, secreto de firma (versión y últimos 4 caracteres), racha de fallos, comportamiento de demostración y últimas entregas." },
+        { boton: "«Ver»", hace: "Abre el detalle: URL, IP resuelta al enviar (en producción, la IP a la que se envió la última vez; con aviso si es de red privada y se bloqueará), entorno, estado, eventos, marcas, cliente, secreto de firma (versión y últimos 4 caracteres), racha de fallos, comportamiento de demostración y últimas entregas." },
         { boton: "«Pausar», «Reanudar» y «Reactivar con motivo»", hace: "Pausar deja las entregas pendientes. Reanudar vuelve a activarlo y procesa lo pendiente. Un destino desactivado por fallos se reactiva explicando qué se corrigió (mínimo 10 caracteres). Solo con permiso para gestionar webhooks." },
         { boton: "«Probar» o «Enviar prueba»", hace: "Envía el evento webhook.test firmado a un destino activo y muestra si se entregó; si falla, queda programado su reintento." },
-        { boton: "«Procesar reintentos vencidos»", hace: "Hace ahora los intentos cuya hora ya pasó (el sistema también los procesa solo cada minuto). Lo puede pulsar cualquiera que vea las entregas." },
+        { boton: "«Procesar reintentos vencidos»", hace: "Hace ahora los intentos cuya hora ya pasó (el sistema también los procesa solo cada minuto). Solo aparece con permiso para reenviar o gestionar webhooks." },
         { boton: "«Editar» y «Ver entregas»", hace: "Abren el formulario del destino o sus entregas." },
       ],
       pasos: [
@@ -90,6 +90,7 @@ export const ayudaApi: AyudaModulo = {
         "Pulsa «Enviar prueba» para confirmar que vuelve a recibir.",
       ],
       dudas: [
+        { pregunta: "¿Las entregas llegan de verdad al otro sistema?", respuesta: "Sí, las de los destinos de producción: salen como un POST https firmado. No siguen redirecciones y se bloquean si la dirección apunta a una red privada. Las de los destinos de pruebas siguen simuladas y no salen por internet." },
         { pregunta: "¿Por qué se desactivó solo un destino?", respuesta: "Porque acumuló 50 intentos fallidos seguidos. Una entrega correcta reinicia la racha. El administrador del sistema recibe un aviso cuando pasa." },
       ],
       claves: ["webhooks", "destinos", "receptor", "notificaciones a otro sistema", "pausar webhook", "cola muerta", "racha de fallos"],
@@ -97,7 +98,7 @@ export const ayudaApi: AyudaModulo = {
 
     "API-05": {
       queHaces:
-        "Creas o editas un destino de webhook. En «Datos del destino» escribes el nombre, eliges el entorno (Producción o Pruebas; no cambia después de crear), la URL del receptor (debajo ves al instante si es válida y a qué IP resuelve), si solo recibe eventos de un cliente, el comportamiento del receptor de demostración (responde 200 al instante, falla el primer intento, caído, tarda más de 10 s o responde 500) y una descripción. En «Eventos suscritos» marcas los eventos vigentes del catálogo, con su módulo, descripción, alcance y aviso si el módulo está apagado. En «Marcas» eliges de cuáles recibe; sin marcar, todas. Al editar, a la derecha ves el «Secreto de firma» (versión, últimos 4 caracteres y hasta cuándo firma el anterior) y el «Envío de prueba».",
+        "Creas o editas un destino de webhook. En «Datos del destino» escribes el nombre, eliges el entorno (Producción o Pruebas; no cambia después de crear), la URL del receptor (debajo ves al instante si es válida y a qué IP resuelve hoy, con el DNS real; si no resuelve a ninguna, te avisa que revises el dominio), si solo recibe eventos de un cliente, el comportamiento del receptor de demostración (responde 200 al instante, falla el primer intento, caído, tarda más de 10 s o responde 500; solo se usa en los destinos simulados, no en los de producción) y una descripción. En «Eventos suscritos» marcas los eventos vigentes del catálogo, con su módulo, descripción, alcance y aviso si el módulo está apagado. En «Marcas» eliges de cuáles recibe; sin marcar, todas. Al editar, a la derecha ves el «Secreto de firma» (versión, últimos 4 caracteres y hasta cuándo firma el anterior) y el «Envío de prueba».",
       acciones: [
         { boton: "«Crear destino»", hace: "Crea el destino y muestra su secreto de firma (empieza con whsec_) una sola vez, para que lo configures en el receptor. Exige nombre y al menos un evento. La URL debe ser https y pública: se rechazan localhost, nombres locales y direcciones IP privadas. Solo con permiso para gestionar webhooks." },
         { boton: "«Guardar cambios»", hace: "Guarda nombre, URL, eventos, marcas, cliente, comportamiento y descripción. No cambia el secreto." },
@@ -114,7 +115,7 @@ export const ayudaApi: AyudaModulo = {
       ],
       dudas: [
         { pregunta: "¿Cómo se firma cada entrega?", respuesta: "Con la cabecera GestionCarnica-Signature: t=<segundos Unix>, v1=<HMAC-SHA256 en hexadecimal de «t.cuerpo» con el secreto del destino>. El receptor calcula lo mismo con el cuerpo crudo, acepta si alguna v1 coincide y rechaza firmas con más de 300 segundos de antigüedad." },
-        { pregunta: "La URL es válida pero dice que se bloqueará, ¿por qué?", respuesta: "Porque el nombre resuelve hoy a una IP de red privada. Cada envío vuelve a revisar la IP y, si es privada, el intento se bloquea antes de salir." },
+        { pregunta: "La URL es válida pero dice que se bloqueará, ¿por qué?", respuesta: "Porque el nombre resuelve hoy, con el DNS real, a una IP de red privada. Cada envío vuelve a revisar la IP y, si es privada, el intento se bloquea antes de salir." },
       ],
       claves: ["crear webhook", "URL del receptor", "secreto de firma", "rotar secreto", "eventos suscritos", "whsec", "firma HMAC"],
     },
@@ -124,7 +125,7 @@ export const ayudaApi: AyudaModulo = {
         "Ves el historial de entregas de webhooks. Las cifras muestran pendientes, reintentando, entregadas, cola muerta (y cuántas sin reenviar) y porcentaje de entregas a la primera en 30 días. La tabla muestra el número de entrega (y si es reenvío de otra o una prueba), cuándo se creó, destino, evento con su identificador, intentos de un máximo de 8, última respuesta (código HTTP y error), siguiente intento o cuándo se entregó o reenvió, y estado (Pendiente, Reintentando, Entregado o Cola muerta). Tiene buscador por número, identificador del evento, evento o destino y filtros por estado, destino, evento y fecha. Los reintentos esperan 1, 5, 30, 120, 360, 720 y 1440 minutos; al octavo intento fallido la entrega pasa a la cola muerta.",
       acciones: [
         { boton: "«Procesar vencidas ahora»", hace: "Hace los intentos cuya hora ya llegó, del destino filtrado o de todos. El sistema también lo hace solo cada minuto." },
-        { boton: "«Adelantar al siguiente reintento»", hace: "Hace de inmediato un intento más de cada entrega pendiente, aunque su hora no haya llegado. Ambos botones los puede pulsar cualquiera que vea las entregas." },
+        { boton: "«Adelantar al siguiente reintento»", hace: "Hace de inmediato un intento más de cada entrega pendiente, aunque su hora no haya llegado. Ambos botones solo aparecen con permiso para reenviar o gestionar webhooks." },
         { boton: "Clic en el número de entrega", hace: "Abre el detalle de la entrega." },
       ],
       pasos: [
@@ -228,7 +229,7 @@ export const ayudaApi: AyudaModulo = {
       ],
       dudas: [
         { pregunta: "¿Puedo suscribirme a un evento retirado?", respuesta: "No. Solo se pueden elegir los eventos vigentes. Si el módulo dueño del evento está apagado, el evento no se envía." },
-        { pregunta: "¿Qué eventos se envían hoy de verdad?", respuesta: "Hoy solo nacen eventos de lo que se hace por la propia API: pedido creado y confirmado, y comprobante aceptado, además del envío de prueba. Los pedidos y entregas que se registran en la app todavía no generan eventos." },
+        { pregunta: "¿Qué eventos se envían hoy de verdad?", respuesta: "Los de la API y también los de la app, que se publican solos a los destinos suscritos: pedidos creados, confirmados, en ruta, entregados, no entregados y cancelados; comprobantes aceptados y rechazados; y cobros confirmados y revertidos. Además está el envío de prueba. El aviso de stock bajo todavía no sale." },
       ],
       claves: ["eventos", "alcances", "catálogo de eventos", "scopes", "ejemplo de evento", "versión del evento"],
     },
@@ -257,7 +258,7 @@ export const ayudaApi: AyudaModulo = {
     {
       pregunta: "¿Qué pasa si el receptor del webhook está caído?",
       respuesta:
-        "La entrega se reintenta a los 1, 5, 30, 120, 360, 720 y 1440 minutos. Tras 8 intentos fallidos pasa a la cola muerta y se avisa al administrador del sistema; luego se puede reenviar. Con 50 fallos seguidos el destino se desactiva y se reactiva con motivo.",
+        "En producción la entrega sale de verdad hacia su URL; si el receptor no responde bien, se reintenta a los 1, 5, 30, 120, 360, 720 y 1440 minutos. Tras 8 intentos fallidos pasa a la cola muerta y se avisa al administrador del sistema; luego se puede reenviar. Con 50 fallos seguidos el destino se desactiva y se reactiva con motivo.",
     },
   ],
 };

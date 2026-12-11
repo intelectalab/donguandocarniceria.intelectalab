@@ -32,9 +32,9 @@ export const ayudaAud: AyudaModulo = {
     },
     "AUD-02": {
       queHaces:
-        "Ves la línea de tiempo de un registro: cada alta, cambio y borrado con la fecha y hora de Lima, la persona, su rol y el antes y el después campo por campo, junto con los accesos a ese registro (por ejemplo, descargas o vistas de datos sensibles). A la derecha está «Registro actual»: hasta 20 campos tal como están hoy, o el aviso de que fue borrado. Arriba eliges el tipo de registro (pedidos, clientes, marcas, comprobantes, trabajadores, tipo de cambio, medios de pago, productos, proveedores, períodos contables, parámetros y usuarios) y el registro, entre los 40 más recientes que tienen cambios. Es la misma pestaña «Historia» que llevan las fichas. La historia empieza en el alta más reciente del registro.",
+        "Ves la línea de tiempo de un registro: cada alta, cambio y borrado con la fecha y hora de Lima, la persona, su rol y el antes y el después campo por campo, junto con los accesos a ese registro (por ejemplo, descargas o vistas de datos sensibles). A la derecha está «Registro actual»: hasta 20 campos tal como están hoy, o el aviso de que fue borrado. Arriba eliges el tipo de registro (pedidos, clientes, marcas, comprobantes, trabajadores, tipo de cambio, medios de pago, productos, proveedores, períodos contables, parámetros y usuarios) y el registro, entre los 40 más recientes que tienen cambios. Es la misma pestaña «Historia» que llevan las fichas. La historia empieza en el alta más reciente del registro. Si tu usuario tiene locales o marcas asignados, solo ves la historia de los registros de esos locales o marcas (trabajadores, pedidos, comprobantes y marcas); un registro fuera de tu alcance responde «No encontrado».",
       acciones: [
-        { boton: "«Tipo de registro» y «Registro»", hace: "Eligen qué historia ver. Sin elegir, se abre el primer tipo con historia y su registro más reciente. Los usuarios y otros registros de seguridad solo los ven administración del sistema, gerencia y auditoría." },
+        { boton: "«Tipo de registro» y «Registro»", hace: "Eligen qué historia ver. Sin elegir, se abre el primer tipo con historia y su registro más reciente. Los usuarios y otros registros de seguridad solo los ven administración del sistema, gerencia y auditoría. La lista solo trae registros de tus locales o marcas." },
         { boton: "«Mostrar datos personales»", hace: "Muestra completos el celular, el documento, el correo y la dirección. Solo con el permiso de ver datos personales; queda en Accesos a datos sensibles." },
       ],
       pasos: [
@@ -46,6 +46,7 @@ export const ayudaAud: AyudaModulo = {
       dudas: [
         { pregunta: "No encuentro el registro que busco en la lista.", respuesta: "La lista muestra solo los 40 más recientes con cambios y no tiene buscador. Abre la historia desde la ficha del registro o, si puedes, desde la consulta de cambios con «Ver historia del registro»." },
         { pregunta: "Dice «Tu rol no ve la historia de los registros».", respuesta: "Ver historias necesita un permiso que da la administración del sistema." },
+        { pregunta: "Abro la historia de un pedido y dice «No encontrado».", respuesta: "Porque ese registro es de un local o una marca que no tienes asignados. Solo ves la historia de los registros de tu alcance; pide la consulta a alguien de ese local o a la gerencia." },
       ],
       claves: ["historia del registro", "línea de tiempo", "historial", "quién modificó", "pestaña historia", "trazabilidad"],
     },
@@ -91,7 +92,7 @@ export const ayudaAud: AyudaModulo = {
       queHaces:
         "Pides exportaciones de datos y sigues su estado. Cada una muestra número, fecha, solicitante, reporte, filas, si trae datos personales, motivo, estado (por aprobar, preparando, lista, no se pudo preparar, rechazada o enlace vencido) y botones de aprobar o descargar. Arriba hay cuatro cifras: por aprobar, listas con datos personales este mes, mis exportaciones y rechazadas. Las pestañas son «Mis exportaciones», «Por aprobar» (si apruebas) y «Todas» (gerencia, administración del sistema y auditoría). La tabla tiene buscador por número, persona o motivo, filtros por estado y reporte, y columnas ordenables. Las que traen datos personales necesitan la aprobación de otra persona si pasan de 500 filas o si no tienes el permiso de exportar datos personales. El archivo es un Excel con marca de agua (tu nombre, fecha y número) y el enlace dura 24 horas.",
       acciones: [
-        { boton: "«Solicitar exportación»", hace: "Eliges el reporte (contactos de clientes por pedido, clientes con teléfono y correo, trabajadores con documento y celular, pedidos, cobros, comprobantes o bitácora de cambios), sus filtros (fechas, marca o solo clientes que aceptan publicidad) y escribes el motivo (al menos 10 caracteres). Si no necesita aprobación queda lista al instante; si no, se avisa a quienes aprueban. Solo con el permiso de solicitar exportaciones." },
+        { boton: "«Solicitar exportación»", hace: "Eliges el reporte (contactos de clientes por pedido, clientes con teléfono y correo, trabajadores con documento y celular, pedidos, cobros, comprobantes o bitácora de cambios; esta última solo se ofrece a quien ve la consulta completa de cambios: administración del sistema, gerencia y auditoría), sus filtros (fechas, marca o solo clientes que aceptan publicidad) y escribes el motivo (al menos 10 caracteres). Si no necesita aprobación queda lista al instante; si no, se avisa a quienes aprueban. Solo con el permiso de solicitar exportaciones." },
         { boton: "«Aprobar»", hace: "Deja lista la exportación de otra persona y le avisa que la descargue antes de que venza el enlace. Quien la solicitó no aprueba la suya. Solo con el permiso de aprobar exportaciones." },
         { boton: "«Rechazar»", hace: "En el detalle: rechaza la exportación pendiente con un motivo de al menos 10 caracteres, que ve quien la pidió. Solo quien aprueba, y nunca la propia." },
         { boton: "«Descargar»", hace: "Pide un enlace temporal y descarga el archivo. Solo quien la solicitó, o gerencia y administración del sistema. Cada descarga queda en la exportación y en la bitácora de accesos. Si el enlace venció, hay que pedirla de nuevo." },
@@ -106,6 +107,7 @@ export const ayudaAud: AyudaModulo = {
       ],
       dudas: [
         { pregunta: "¿Por qué mi exportación quedó por aprobar?", respuesta: "Porque trae datos personales y pasa de 500 filas, o porque no tienes el permiso de exportar datos personales. Otra persona con permiso de aprobar debe revisarla." },
+        { pregunta: "¿Por qué no me aparece el reporte «bitácora de cambios»?", respuesta: "Porque solo lo pide quien ve la consulta completa de cambios: administración del sistema, gerencia y auditoría. A los demás no se les ofrece." },
         { pregunta: "Dice que no tiene archivo guardado.", respuesta: "Es de los datos de demostración. Solicítala de nuevo para descargarla." },
         { pregunta: "¿Puedo pasarle el enlace a otra persona?", respuesta: "No lo hagas: el archivo lleva tu nombre como marca de agua y la descarga queda registrada a tu nombre." },
       ],
@@ -177,7 +179,7 @@ export const ayudaAud: AyudaModulo = {
     },
   },
   preguntas: [
-    { pregunta: "¿Cómo sé quién cambió un pedido, un precio o un cliente?", respuesta: "Abre la pestaña «Historia» de su ficha o Auditoría › Historia del registro. Si tienes acceso a la consulta completa, en Consulta de cambios filtra por tipo de registro y busca el número o el nombre." },
+    { pregunta: "¿Cómo sé quién cambió un pedido, un precio o un cliente?", respuesta: "Abre la pestaña «Historia» de su ficha o Auditoría › Historia del registro (solo de los registros de tus locales o marcas). Si tienes acceso a la consulta completa, en Consulta de cambios filtra por tipo de registro y busca el número o el nombre." },
     { pregunta: "¿Por qué veo el celular o el documento con puntos?", respuesta: "Los datos personales se muestran enmascarados. Solo quien tiene el permiso de ver datos personales puede marcar «Mostrar datos personales», y esa vista queda registrada en Accesos a datos sensibles." },
     { pregunta: "¿Por qué mi exportación necesita aprobación?", respuesta: "Las exportaciones con datos personales necesitan la aprobación de otra persona si pasan de 500 filas o si no tienes el permiso de exportar datos personales. Quien la pide nunca la aprueba." },
     { pregunta: "¿Alguien puede borrar la auditoría?", respuesta: "No a mano. Los cambios y accesos se conservan al menos 5 años y, al depurarse según las políticas de retención, se archivan antes comprimidos y cifrados. Cada depuración queda en Corridas de depuración." },

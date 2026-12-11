@@ -332,7 +332,7 @@ final class Importador
 
     public static function catalogoImportador(): array
     {
-        $run = Asistente::corridaActual();
+        $run = Asistente::corridaParaLeer();
         $imps = DB::table('data_imports as i')
             ->leftJoin('brands as b', 'b.id', '=', 'i.brand_id')
             ->leftJoin('warehouses as w', 'w.id', '=', 'i.warehouse_id')

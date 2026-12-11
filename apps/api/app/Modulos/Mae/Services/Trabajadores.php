@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modulos\Cli\Services\Celulares;
 use App\Modulos\Plt\Services\CentrosCosto;
 use App\Modulos\Seg\Services\Usuarios;
+use App\Support\Access;
 use App\Support\Events;
 use App\Support\RuleError;
 use Illuminate\Support\Facades\DB;
@@ -58,11 +59,28 @@ final class Trabajadores
         return $n;
     }
 
+    /** Locales en los que la persona puede registrar trabajadores ([] = todos, sin límite de local). */
+    public static function localesPermitidos(User $quien): array
+    {
+        return Access::for($quien)['establishments'] ?: [];
+    }
+
+    /** ¿El local está en el alcance de la persona? */
+    public static function localEnAlcance(string $localId, User $quien): bool
+    {
+        $permitidos = self::localesPermitidos($quien);
+
+        return ! $permitidos || in_array($localId, $permitidos, true);
+    }
+
     /** Valida y arma los datos comunes del alta y la edición. */
-    private static function datos(array $d): array
+    private static function datos(array $d, User $quien): array
     {
         if (! DB::table('establishments')->where('id', $d['establishment_id'])->exists()) {
             RuleError::fail('RN-MAE-01', 'El local no existe.');
+        }
+        if (! self::localEnAlcance($d['establishment_id'], $quien)) {
+            RuleError::fail('RN-MAE-01', 'Ese local no está entre los locales que tienes asignados: elige uno de los tuyos.');
         }
         CentrosCosto::activo($d['cost_center_id']);
         $celular = Celulares::normalizar($d['phone'] ?? null);
@@ -85,7 +103,7 @@ final class Trabajadores
         }
 
         return DB::transaction(function () use ($d, $numero, $quien) {
-            $id = DB::table('employees')->insertGetId(array_merge(self::datos($d), [
+            $id = DB::table('employees')->insertGetId(array_merge(self::datos($d, $quien), [
                 'doc_type' => $d['doc_type'], 'doc_number' => $numero, 'status' => 'ACTIVE',
             ]));
             Events::emit('employee.created', 'employees', $id, ['by' => $quien->id]);
@@ -95,12 +113,12 @@ final class Trabajadores
     }
 
     /** El documento no se cambia (identifica al trabajador); el resto sí, solo si está activo. */
-    public static function actualizar(object $e, array $d): object
+    public static function actualizar(object $e, array $d, User $quien): object
     {
         if ($e->status !== 'ACTIVE') {
             RuleError::fail('RN-MAE-02', "{$e->full_name} está dado de baja: su ficha ya no se edita.");
         }
-        DB::table('employees')->where('id', $e->id)->update(array_merge(self::datos($d), ['updated_at' => now()]));
+        DB::table('employees')->where('id', $e->id)->update(array_merge(self::datos($d, $quien), ['updated_at' => now()]));
 
         return DB::table('employees')->find($e->id);
     }

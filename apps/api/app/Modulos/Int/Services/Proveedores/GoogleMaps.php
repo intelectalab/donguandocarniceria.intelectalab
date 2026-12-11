@@ -45,7 +45,7 @@ final class GoogleMaps
             ->whereIn('status', ['ACTIVE', 'ERROR'])->orderBy('created_at')->first();
 
         return $c && DB::table('integration_credentials')->where('connector_id', $c->id)->where('name', 'api_key')->where('status', 'ACTIVE')
-            ->where('secret_enc', 'like', 'enc:v2:%')->exists() ? $c : null;
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->where('secret_enc', 'like', 'enc:v2:%')->exists() ? $c : null;
     }
 
     /**

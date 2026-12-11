@@ -52,7 +52,6 @@ class AsistenteController extends Controller
             'fiscal_address' => ['required', 'string', 'max:255'],
             'fiscal_ubigeo' => ['nullable', 'string', 'max:20'],
             'tax_regime' => ['nullable', 'string', 'max:20'],
-            'logo_url' => ['nullable', 'string', 'max:40'],
             'primary_color' => ['nullable', 'string', 'max:20'],
             'secondary_color' => ['nullable', 'string', 'max:20'],
         ]);
@@ -74,7 +73,6 @@ class AsistenteController extends Controller
             'name' => ['required', 'string', 'max:40'],
             'color' => ['nullable', 'string', 'max:20'],
             'wa_name' => ['nullable', 'string', 'max:40'],
-            'logo_url' => ['nullable', 'string', 'max:40'],
             'description' => ['nullable', 'string', 'max:500'],
         ]);
 
@@ -142,7 +140,8 @@ class AsistenteController extends Controller
     public function probarOse(Request $request)
     {
         $d = $request->validate([
-            'provider' => ['required', 'string', 'max:40'],
+            // El proveedor de desarrollo (respuestas simuladas) no se ofrece en producción.
+            'provider' => ['required', 'string', 'in:'.implode(',', Asistente::proveedoresOse())],
             'user' => ['required', 'string', 'max:40'],
             'secret' => ['required', 'string', 'max:120'],
         ]);
@@ -301,6 +300,10 @@ class AsistenteController extends Controller
             'allow_partial' => ['nullable', 'boolean'],
             'fail_at_row' => ['nullable', 'integer'],
         ]);
+        // El error simulado de una fila es solo para demostrar y probar el reintento por lotes: en producción se ignora.
+        if (app()->environment('production')) {
+            unset($d['fail_at_row']);
+        }
 
         return response()->json(Importador::ejecutar($id, $d, $request->user()));
     }

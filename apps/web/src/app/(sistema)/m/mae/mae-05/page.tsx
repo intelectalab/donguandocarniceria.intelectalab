@@ -220,9 +220,9 @@ function Registrar({ fecha: f, fila, hoy, onClose, onGuardado }: { fecha: string
   const [v, setV] = useState({ date: f, buy: fila ? String(fila.buy) : "", sell: fila ? String(fila.sell) : "", reason: "" });
   return (
     <Dialogo titulo={fila ? `Corregir el tipo de cambio del ${fecha(f)}` : "Registrar tipo de cambio"} boton={fila ? "Guardar corrección" : "Registrar"} onClose={onClose}
-      aviso={fila ? "La corrección queda en la auditoría con tu nombre y el motivo." : "Si ese día ya tiene tipo de cambio, se pedirá corregirlo con motivo."}
+      aviso={fila ? "La corrección queda en la auditoría con tu nombre y el motivo." : "Si ese día ya tiene tipo de cambio, corrígelo desde el calendario indicando el motivo."}
       enviar={async () => {
-        await api("/v1/mae/tipo-cambio", { method: "POST", body: { date: v.date, buy: Number(v.buy), sell: Number(v.sell), reason: v.reason.trim() || null } });
+        await api("/v1/mae/tipo-cambio", { method: "POST", body: { date: v.date, buy: Number(v.buy), sell: Number(v.sell), reason: fila ? v.reason.trim() || null : null } });
         toast.ok(fila ? "Tipo de cambio corregido" : "Tipo de cambio registrado");
         onGuardado();
       }}>
@@ -232,9 +232,10 @@ function Registrar({ fecha: f, fila, hoy, onClose, onGuardado }: { fecha: string
         </Field>
         <Field label="Compra" required error={e.buy}><Input type="number" min={0} step="0.001" value={v.buy} onChange={(x) => setV({ ...v, buy: x.target.value })} /></Field>
         <Field label="Venta" required error={e.sell}><Input type="number" min={0} step="0.001" value={v.sell} onChange={(x) => setV({ ...v, sell: x.target.value })} /></Field>
-        <Field label={fila ? "Motivo de la corrección (mínimo 10 caracteres)" : "Nota (opcional)"} required={!!fila} error={e.reason} className="sm:col-span-2">
+        {/* El motivo solo se pide al corregir: en el alta no hay dónde guardar una nota. */}
+        {fila && <Field label="Motivo de la corrección (mínimo 10 caracteres)" required error={e.reason} className="sm:col-span-2">
           <Textarea value={v.reason} maxLength={255} onChange={(x) => setV({ ...v, reason: x.target.value })} />
-        </Field>
+        </Field>}
         {fila && <div className="sm:col-span-2"><Badge tone="warn">Antes: compra {tc(fila.buy)} · venta {tc(fila.sell)}</Badge></div>}
       </>}
     </Dialogo>

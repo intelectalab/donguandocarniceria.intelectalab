@@ -17,6 +17,7 @@ type Lista = {
   };
   limite_fallos: number;
   puede: boolean;
+  puede_reenviar: boolean;
 };
 
 /** API-04 Destinos de webhooks: receptores https públicos con racha de fallos, pausa, reactivación con motivo y envío de prueba. */
@@ -145,7 +146,7 @@ export default function DestinosDeWebhooks() {
         description="Destinos https que reciben los eventos firmados de tu empresa. Una racha de fallos seguidos desactiva el destino automáticamente; una entrega exitosa reinicia la racha."
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" icon={RefreshCw} loading={procesando} onClick={procesarVencidas}>Procesar reintentos vencidos</Button>
+            {res?.puede_reenviar && <Button variant="ghost" icon={RefreshCw} loading={procesando} onClick={procesarVencidas}>Procesar reintentos vencidos</Button>}
             {res?.puede && <Link href="/m/api/api-05"><Button variant="primary" icon={Plus}>Nuevo destino</Button></Link>}
           </div>
         }
@@ -209,7 +210,7 @@ export default function DestinosDeWebhooks() {
                   label: "IP resuelta (al enviar)",
                   value: (
                     <span className="flex flex-wrap items-center gap-1.5 font-mono text-[12px]">
-                      {detalle.resolved_ip}
+                      {detalle.resolved_ip || "—"}
                       {detalle.ip_privada && <Badge tone="bad">red privada · bloqueada</Badge>}
                     </span>
                   ),

@@ -96,7 +96,9 @@ final class Credenciales
     /** Secreto en claro, solo para los adaptadores reales (nunca para la pantalla). */
     public static function secreto(string $conector, string $nombre): ?string
     {
-        $enc = DB::table('integration_credentials')->where('connector_id', $conector)->where('name', $nombre)->where('status', 'ACTIVE')->value('secret_enc');
+        // Una credencial vencida ya no se entrega, aunque nadie la haya revocado.
+        $enc = DB::table('integration_credentials')->where('connector_id', $conector)->where('name', $nombre)->where('status', 'ACTIVE')
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->value('secret_enc');
 
         return $enc && str_starts_with($enc, 'enc:v2:') ? Crypt::decryptString(substr($enc, 7)) : null;
     }

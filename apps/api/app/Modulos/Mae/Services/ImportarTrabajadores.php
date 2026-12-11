@@ -29,12 +29,14 @@ final class ImportarTrabajadores
         ['clave' => 'correo', 'titulo' => 'Correo', 'ancho' => 28, 'otros' => ['email']],
     ];
 
-    /** Columnas con sus listas desplegables de la empresa (tipos de documento, locales y centros de costo activos). */
-    public static function columnasConListas(): array
+    /** Columnas con sus listas desplegables de la empresa (tipos de documento, locales del alcance y centros de costo activos). */
+    public static function columnasConListas(User $quien): array
     {
+        $permitidos = Trabajadores::localesPermitidos($quien);
         $listas = [
             'tipo_doc' => ['DNI', 'CE', 'PASAPORTE'],
-            'local' => DB::table('establishments')->where('status', 'ACTIVE')->orderBy('code')->pluck('code')->all(),
+            'local' => DB::table('establishments')->where('status', 'ACTIVE')->when($permitidos, fn ($q) => $q->whereIn('id', $permitidos))
+                ->orderBy('code')->pluck('code')->all(),
             'centro_costo' => DB::table('cost_centers')->where('status', 'ACTIVE')->orderBy('code')->pluck('code')->all(),
         ];
 
@@ -42,7 +44,7 @@ final class ImportarTrabajadores
     }
 
     /** @return array<int, array{n: int, datos: array, errores: string[]}> */
-    public static function revisar(string $texto): array
+    public static function revisar(string $texto, User $quien): array
     {
         $lineas = array_values(array_filter(preg_split('/\r\n|\r|\n/', $texto), fn ($l) => trim($l) !== ''));
         if ($lineas && preg_match('/^\s*"?tipo_doc/i', $lineas[0])) {
@@ -81,6 +83,8 @@ final class ImportarTrabajadores
             }
             if (! isset($locales[$local])) {
                 $errores[] = "El local «{$local}» no existe (usa su código, por ejemplo L1).";
+            } elseif (! Trabajadores::localEnAlcance($locales[$local], $quien)) {
+                $errores[] = "El local «{$local}» no está entre los locales que tienes asignados.";
             }
             if (! isset($centros[$cc])) {
                 $errores[] = "El centro de costo «{$cc}» no existe o está inactivo.";
@@ -109,7 +113,7 @@ final class ImportarTrabajadores
     /** @return array{grabados: int, omitidos: int} */
     public static function importar(string $texto, User $quien): array
     {
-        $filas = self::revisar($texto);
+        $filas = self::revisar($texto, $quien);
         $validas = array_filter($filas, fn ($f) => ! $f['errores']);
         if (! $validas) {
             RuleError::fail('RN-MAE-01', 'No hay filas válidas para grabar: revisa los errores de la vista previa.');

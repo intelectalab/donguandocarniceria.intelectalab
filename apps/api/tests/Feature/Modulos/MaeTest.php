@@ -7,6 +7,7 @@ use App\Modulos\Mae\Services\TipoCambio\SinConector;
 use App\Modulos\Mae\Services\TiposDeCambio;
 use App\Modulos\Mae\Services\Trabajadores;
 use App\Modulos\Mae\Services\Unidades;
+use App\Support\Access;
 use App\Support\TenantContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
@@ -352,5 +353,51 @@ class MaeTest extends TestCase
             'establishment_id' => DB::table('establishments')->value('id'), 'cost_center_id' => $cc, 'hire_date' => '2026-01-05', 'status' => 'ACTIVE']);
         $this->admin()->getJson("/api/v1/mae/trabajadores/{$otro}")->assertNotFound();
         $this->assertNotContains($otro, array_column($this->admin()->getJson('/api/v1/mae/trabajadores?per_page=100')->json('data'), 'id'));
+    }
+
+    public function test_alta_edicion_e_importacion_solo_en_los_locales_del_usuario(): void
+    {
+        // Administración queda limitada al local L1.
+        $this->empresa();
+        $l1 = DB::table('establishments')->where('code', 'L1')->value('id');
+        $l2 = DB::table('establishments')->where('code', 'L2')->value('id');
+        $cc = DB::table('cost_centers')->where('code', 'DEL')->value('id');
+        $u = DB::table('users')->where('email', 'chuaman@donguando.pe')->value('id');
+        DB::table('roles')->whereIn('id', DB::table('user_roles')->where('user_id', $u)->pluck('role_id'))->update(['scope_mode' => 'ASSIGNED']);
+        DB::table('user_scopes')->where('user_id', $u)->delete();
+        DB::table('user_scopes')->insert(['user_id' => $u, 'establishment_id' => $l1]);
+        Access::forget();
+
+        // Las opciones del formulario y la plantilla ofrecen solo su local.
+        $locales = array_column($this->admin()->getJson('/api/v1/mae/trabajadores/resumen')->assertOk()->json('locales'), 'code');
+        $this->assertSame(['L1'], $locales);
+        $r = $this->admin()->get('/api/v1/mae/trabajadores/importar/plantilla')->assertOk();
+        $ruta = tempnam(sys_get_temp_dir(), 'pl').'.xlsx';
+        file_put_contents($ruta, $r->streamedContent());
+        $celdas = array_merge(...IOFactory::load($ruta)->getSheetByName('Listas')->toArray(null, false, false));
+        $this->assertContains('L1', $celdas);
+        $this->assertNotContains('L2', $celdas);
+
+        // Alta: en otro local se rechaza con un mensaje claro; en el suyo, sí.
+        $base = ['full_name' => 'Lucía Alcance Rojas', 'position' => 'Vendedora', 'hire_date' => '2026-11-02', 'cost_center_id' => $cc, 'doc_type' => 'DNI'];
+        $this->admin()->postJson('/api/v1/mae/trabajadores', $base + ['doc_number' => '71234561', 'establishment_id' => $l2])
+            ->assertUnprocessable()->assertJsonPath('code', 'RN-MAE-01')->assertJsonPath('message', fn ($m) => str_contains($m, 'locales que tienes asignados'));
+        $id = $this->admin()->postJson('/api/v1/mae/trabajadores', $base + ['doc_number' => '71234561', 'establishment_id' => $l1])->assertCreated()->json('id');
+        // Edición: no lo pasa a un local fuera de su alcance.
+        $this->admin()->putJson("/api/v1/mae/trabajadores/{$id}", ['full_name' => 'Lucía Alcance Rojas', 'position' => 'Vendedora', 'hire_date' => '2026-11-02',
+            'cost_center_id' => $cc, 'establishment_id' => $l2])->assertUnprocessable()->assertJsonPath('code', 'RN-MAE-01');
+        $this->empresa();
+        $this->assertSame($l1, DB::table('employees')->where('id', $id)->value('establishment_id'));
+
+        // Importación: la fila de otro local queda con error y no se graba.
+        $csv = "tipo_doc;numero;nombre;cargo;local;centro_costo;ingreso;celular;correo\n"
+            ."DNI;71234562;Pedro Uno Paz;Preparador;L1;ALM-L1;2026-10-12;;\n"
+            .'DNI;71234563;Pedro Dos Paz;Preparador;L2;PROD-L2;2026-10-12;;';
+        $f = $this->admin()->postJson('/api/v1/mae/trabajadores/importar/revisar', ['texto' => $csv])->assertOk()->json('filas');
+        $this->assertSame([], $f[0]['errores']);
+        $this->assertSame(['El local «L2» no está entre los locales que tienes asignados.'], $f[1]['errores']);
+        $this->admin()->postJson('/api/v1/mae/trabajadores/importar', ['texto' => $csv])->assertCreated()->assertJsonPath('grabados', 1)->assertJsonPath('omitidos', 1);
+        $this->empresa();
+        $this->assertFalse(DB::table('employees')->where('doc_number', '71234563')->exists());
     }
 }

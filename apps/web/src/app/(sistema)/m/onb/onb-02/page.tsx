@@ -10,7 +10,7 @@ import { EstadoPasoBadge, PasoAlta } from "@/modulos/onb/comun";
 
 type EstadoGeneral = {
   run: {
-    id: string;
+    id: string | null;
     tenant_name: string;
     industry: string;
     plan_code: string;
@@ -173,7 +173,7 @@ export default function Onb02ListaPasosPage() {
       <DataTable<PasoAlta>
         rows={datos?.steps ?? []}
         loading={cargando}
-        rowKey={(r) => r.id}
+        rowKey={(r) => r.step_code}
         empty="No hay pasos registrados."
         columns={[
           { key: "seq", header: "#", align: "right", render: (r) => r.seq },

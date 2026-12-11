@@ -2,11 +2,16 @@
 
 namespace Tests\Feature\Modulos;
 
+use App\Models\User;
 use App\Modulos\Api\Services\Webhooks;
+use App\Support\Access;
+use App\Support\Events;
 use App\Support\TenantContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -267,5 +272,130 @@ class ApiWebhooksSandboxTest extends TestCase
             'name' => 'Producción con IP', 'environment' => 'LIVE', 'scopes' => ['orders:read'], 'expires_at' => '2027-04-01', 'allowed_ips' => ['181.65.70.12'],
         ])->assertCreated();
         $this->assertSame(403, $probar(self::GERENTE, ['key_id' => $conIp->json('clave.id'), 'method' => 'GET', 'path' => '/orders?limit=1'])->json('status'));
+    }
+
+    protected function tearDown(): void
+    {
+        Webhooks::$resolvedor = null;
+        parent::tearDown();
+    }
+
+    public function test_entrega_real_en_produccion_con_firma_ip_fijada_y_bloqueo_de_ip_privada(): void
+    {
+        // Nada sale a internet: el DNS lo da la prueba y las respuestas, Http::fake.
+        Webhooks::$resolvedor = fn (string $host) => match ($host) {
+            'hooks.cliente-real.pe' => ['190.40.12.34'],
+            'interno.cliente-real.pe' => ['190.40.12.35', '10.1.2.3'],   // una de sus IP es privada: se bloquea
+            'metadatos.cliente-real.pe' => ['169.254.169.254'],
+            default => [],
+        };
+        Http::preventStrayRequests();
+        // El receptor responde 200 la primera vez y 500 la segunda.
+        Http::fake(['https://hooks.cliente-real.pe/*' => Http::sequence()->push('{"recibido":true}', 200)->push('error interno', 500)]);
+
+        $creado = $this->como(self::ADMIN)->postJson('/api/v1/api/destinos', [
+            'name' => 'ERP real del cliente', 'url' => 'https://hooks.cliente-real.pe/gestioncarnica', 'events' => ['order.confirmed'],
+        ])->assertCreated();
+        $this->assertTrue($creado->json('destino.entrega_real'));
+        $secreto = $creado->json('secret');
+
+        $e = $this->como(self::ADMIN)->postJson("/api/v1/api/destinos/{$creado->json('destino.id')}/probar")->assertOk();
+        $this->assertSame(['DELIVERED', 1], [$e->json('status'), $e->json('attempts')]);
+        $this->assertSame('190.40.12.34', $e->json('intentos.0.resolved_ip'));
+        $this->assertSame(200, $e->json('intentos.0.http_status'));
+        $this->assertSame('{"recibido":true}', $e->json('intentos.0.response_snippet'), 'Se guarda la respuesta real');
+        $payload = $e->json('payload');
+        Http::assertSentCount(1);
+        Http::assertSent(function ($req) use ($payload, $secreto) {
+            $firma = $req->header('GestionCarnica-Signature')[0] ?? '';
+            $t = (int) preg_replace('/^t=(\d+).*/', '$1', $firma);
+
+            return $req->method() === 'POST' && $req->url() === 'https://hooks.cliente-real.pe/gestioncarnica' && $req->body() === $payload
+                && ($req->header('User-Agent')[0] ?? '') === Webhooks::AGENTE && str_contains($req->header('Content-Type')[0] ?? '', 'application/json')
+                && Webhooks::verificarFirma($firma, $secreto, $req->body(), $t)['ok'];
+        });
+
+        // Un 500 real del receptor cuenta como fallo y se reintenta con espera.
+        $f = $this->como(self::ADMIN)->postJson("/api/v1/api/destinos/{$creado->json('destino.id')}/probar")->assertOk();
+        $this->assertSame(['RETRYING', 500, 'HTTP 500'], [$f->json('status'), $f->json('last_http'), $f->json('last_error')]);
+        $this->assertSame(1, $f->json('intentos.0.wait_next_min'));
+
+        // Un host que resuelve (aunque sea en parte) a una IP privada o de metadatos: el envío se bloquea sin conectar.
+        foreach (['interno', 'metadatos'] as $h) {
+            $id = $this->como(self::ADMIN)->postJson('/api/v1/api/destinos', [
+                'name' => "Receptor {$h}", 'url' => "https://{$h}.cliente-real.pe/hook", 'events' => ['order.confirmed'],
+            ])->assertCreated()->json('destino.id');
+            $b = $this->como(self::ADMIN)->postJson("/api/v1/api/destinos/{$id}/probar")->assertOk();
+            $this->assertSame('RETRYING', $b->json('status'));
+            $this->assertStringContainsString('red privada', $b->json('last_error'));
+        }
+        Http::assertSentCount(2);
+
+        // Los destinos de pruebas (TEST) siguen con el simulador: no salen por la red.
+        $sbx = $this->como(self::ADMIN)->postJson('/api/v1/api/destinos', [
+            'name' => 'Receptor de pruebas', 'url' => 'https://hooks.cliente-real.pe/pruebas', 'events' => ['order.created'], 'environment' => 'TEST', 'sim_mode' => 'OK',
+        ])->assertCreated();
+        $this->assertFalse($sbx->json('destino.entrega_real'));
+        $this->assertSame('DELIVERED', $this->como(self::ADMIN)->postJson("/api/v1/api/destinos/{$sbx->json('destino.id')}/probar")->assertOk()->json('status'));
+        Http::assertSentCount(2);
+
+        // Las IP no públicas.
+        foreach (['10.0.0.1', '127.0.0.1', '169.254.169.254', '192.168.0.10', '100.64.0.1', '0.0.0.0', '224.0.0.1', '255.255.255.255', '::1', 'fe80::1', 'fd00::1', '::ffff:10.0.0.1'] as $ip) {
+            $this->assertTrue(Webhooks::ipNoPublica($ip), $ip);
+        }
+        foreach (['190.40.12.34', '8.8.8.8', '2606:4700:4700::1111'] as $ip) {
+            $this->assertFalse(Webhooks::ipNoPublica($ip), $ip);
+        }
+    }
+
+    public function test_los_eventos_de_la_app_se_publican_a_los_webhooks_sin_duplicar_los_de_la_api(): void
+    {
+        // Receptor de la demostración (simulado): solo se revisa lo que queda en la cola.
+        $ep = $this->como(self::ADMIN)->postJson('/api/v1/api/destinos', [
+            'name' => 'ERP El Cuy Dorado', 'url' => 'https://erp.elcuydorado.pe/hooks/gestioncarnica', 'events' => ['order.dispatched', 'order.cancelled', 'payment.confirmed'],
+        ])->assertCreated()->json('destino.id');
+
+        $this->enEmpresa(function () use ($ep) {
+            DB::table('tenant_modules')->whereIn('module_code', ['API', 'PED', 'DEL', 'CAJ'])->update(['enabled' => true]);
+            $o = DB::table('sales_orders')->orderBy('created_at')->first(['id', 'number', 'customer_id']);
+            $entregas = fn () => DB::table('api_webhook_deliveries')->where('endpoint_id', $ep)->orderBy('created_at')->orderBy('number')->get();
+
+            // El cambio de estado a «En ruta» de Pedidos sale como order.dispatched, en la cola (sin hacer esperar a la operación).
+            Events::emit('order.in_route', 'sales_orders', $o->id, ['number' => $o->number, 'from' => 'READY']);
+            $this->assertCount(1, $entregas());
+            $d = $entregas()->first();
+            $this->assertSame(['order.dispatched', 'PENDING', 0], [$d->event_type, $d->status, (int) $d->attempts]);
+            $cuerpo = json_decode($d->payload, true);
+            $this->assertSame(['id' => $o->id, 'number' => $o->number, 'status' => 'DISPATCHED'], array_intersect_key($cuerpo['data'], array_flip(['id', 'number', 'status'])));
+            $this->assertArrayNotHasKey('customer', $cuerpo['data'], 'Sin datos personales');
+            $this->assertTrue($cuerpo['livemode']);
+
+            // El evento propio del reparto repetiría el anterior: no se publica. Tampoco lo que no está suscrito.
+            Events::emit('order.dispatched', 'sales_orders', $o->id, ['number' => $o->number]);
+            Events::emit('order.delivered', 'sales_orders', $o->id, ['number' => $o->number]);
+            $this->assertCount(1, $entregas());
+
+            // Lo que publica la propia API no se repite desde la app.
+            Webhooks::sinEcoDeLaApp(fn () => Events::emit('order.cancelled', 'sales_orders', $o->id, ['number' => $o->number, 'reason' => 'CLIENTE']));
+            $this->assertCount(1, $entregas());
+            Events::emit('order.cancelled', 'sales_orders', $o->id, ['number' => $o->number, 'reason' => 'CLIENTE']);
+            $this->assertSame(['order.dispatched', 'order.cancelled'], $entregas()->pluck('event_type')->all());
+            $this->assertSame('CLIENTE', json_decode($entregas()->last()->payload, true)['data']['reason_code']);
+
+            // Un registro que no existe no rompe nada ni publica.
+            Events::emit('payment.registered', 'payments', (string) Str::uuid(), []);
+            $this->assertCount(2, $entregas());
+            $this->assertTrue(DB::table('domain_events')->where('event_name', 'payment.registered')->exists(), 'El evento de dominio sí queda');
+        });
+    }
+
+    public function test_procesar_reintentos_se_ofrece_solo_con_permiso(): void
+    {
+        $this->assertTrue($this->como(self::ADMIN)->getJson('/api/v1/api/destinos')->assertOk()->json('puede_reenviar'));
+        $puede = $this->enEmpresa(fn () => ($u = User::where('email', self::AUDITOR)->first()) && (Access::can($u, 'api.webhook.resend') || Access::can($u, 'api.webhook.manage')));
+        $this->assertSame($puede, $this->como(self::AUDITOR)->getJson('/api/v1/api/destinos')->assertOk()->json('puede_reenviar'));
+        if (! $puede) {
+            $this->como(self::AUDITOR)->postJson('/api/v1/api/entregas/procesar', [])->assertForbidden();
+        }
     }
 }

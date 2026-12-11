@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ArrowLeft, Building2, CheckCircle2, Circle, Clock } from "lucide-react";
-import { Alert, Badge } from "@/components/ui";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Building2, CheckCircle2, Circle, Clock, ImagePlus } from "lucide-react";
+import { Alert, Badge, Button, Field } from "@/components/ui";
 import { api } from "@/lib/api";
 import { porcentaje } from "@/lib/formato";
 
@@ -18,7 +18,8 @@ const ESTADOS_ALTA: Record<string, { label: string; tone: "ok" | "info" | "neutr
 };
 
 export type PasoAlta = {
-  id: string;
+  /** null mientras el alta no empieza (la primera acción que guarda crea la corrida). */
+  id: string | null;
   seq: number;
   step_code: string;
   name: string;
@@ -160,6 +161,46 @@ export function IconoPaso({ status }: { status: string }) {
   if (status === "DONE") return <CheckCircle2 size={16} className="shrink-0 text-ok" />;
   if (status === "SKIPPED") return <Circle size={16} className="shrink-0 text-muted" />;
   return <Clock size={16} className="shrink-0 text-warn" />;
+}
+
+export const TIPOS_LOGO = ["image/png", "image/jpeg", "image/webp"];
+
+/**
+ * Elegir el logo como archivo (PNG, JPG o WEBP de hasta 1 MB, como en Plataforma). Muestra la vista previa
+ * que le pasan; quien lo usa decide si lo sube al momento o al guardar.
+ */
+export function ElegirLogo({ vista, onArchivo, hint, cargando = false, alt = "Logo" }:
+  { vista: string | null; onArchivo: (archivo: File) => void; hint?: string; cargando?: boolean; alt?: string }) {
+  const [aviso, setAviso] = useState("");
+  const entrada = useRef<HTMLInputElement>(null);
+
+  function elegir(archivo: File | undefined) {
+    if (!archivo) return;
+    if (!TIPOS_LOGO.includes(archivo.type)) return setAviso("El logo debe ser una imagen PNG, JPG o WEBP.");
+    if (archivo.size > 1024 * 1024) return setAviso("El logo no puede pesar más de 1 MB.");
+    setAviso("");
+    onArchivo(archivo);
+  }
+
+  return (
+    <Field label="Logo" error={aviso || undefined} hint={hint ?? "PNG, JPG o WEBP de hasta 1 MB. Mejor con fondo transparente."}>
+      <div className="flex items-center gap-3">
+        <div className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-[9px] border border-line bg-surface-2/60">
+          {vista ? (
+            // eslint-disable-next-line @next/next/no-img-element -- imagen local (blob) del logo.
+            <img src={vista} alt={alt} className="max-h-14 max-w-24 object-contain" />
+          ) : (
+            <span className="text-[12px] text-muted">Sin logo</span>
+          )}
+        </div>
+        <input ref={entrada} type="file" accept={TIPOS_LOGO.join(",")} className="sr-only" tabIndex={-1} aria-hidden="true"
+          onChange={(e) => { elegir(e.target.files?.[0]); e.target.value = ""; }} />
+        <Button size="sm" icon={ImagePlus} loading={cargando} onClick={() => entrada.current?.click()}>
+          {vista ? "Cambiar" : "Subir logo"}
+        </Button>
+      </div>
+    </Field>
+  );
 }
 
 export function descargarCsv(nombre: string, contenido: string) {

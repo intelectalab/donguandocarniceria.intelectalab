@@ -430,3 +430,58 @@ Cómo se probó:
     - el buscador filtra («suspender» deja 2 grupos);
     - el «?» de Mora abre su ayuda y el enlace lleva a su pestaña;
     - se revisó a 375 px.
+
+### Arreglos de la verificación (10/12/2026)
+
+Se arreglaron los riesgos de seguridad y las funciones rotas que salieron reales.
+
+**Alta de empresas**
+- Las consultas piden permiso y ya no crean la corrida al leer.
+- «Enviar invitación» manda el correo de invitación de Seguridad solo a esa persona. Nada se manda a los usuarios ya invitados ni de forma masiva.
+- El primer comprobante cuenta solo si SUNAT lo acepta de verdad; si no, se muestra pendiente o rechazado.
+- Los logos de la empresa y de la marca se suben como imagen.
+- En producción no hay proveedor simulado ni error simulado al importar.
+
+**Logos**
+- Además del tipo de archivo, se comprueba que sea una imagen de verdad. Un texto renombrado a .png ya no pasa, tampoco en Plataforma.
+
+**Integraciones**
+- Archivos:
+  - Sin el permiso de confidenciales no se ven los confidenciales, los de datos personales ni los adjuntos de tickets.
+  - Cada tipo de registro exige acceso a su módulo.
+- El correo de los avisos se envía con un barrido de cada minuto:
+  - Va según las preferencias de cada persona; los críticos van siempre.
+  - Al desplegar, los avisos que ya existen quedan marcados como enviados, así que no sale correo viejo.
+- Se puede activar un conector «Por configurar».
+- Una credencial vencida ya no se entrega.
+
+**API pública**
+- Los webhooks de producción se envían de verdad. El DNS se revisa, la IP queda fijada, las redes privadas se bloquean y no se siguen redirecciones. Los de pruebas siguen simulados.
+- Los eventos de pedidos, comprobantes y cobros de la app se publican a los webhooks sin duplicar los de la API.
+- «Procesar reintentos» se muestra solo con permiso.
+
+**Auditoría**
+- Historia y registros solo dentro de los locales o marcas de la persona; fuera de ellos, 404.
+- El reporte de la bitácora de cambios lo pide solo quien ve la consulta completa.
+
+**Maestros**
+- Alta, edición, importación y plantilla de trabajadores solo en los locales asignados.
+- Sin nota en el alta del tipo de cambio.
+- «Validar» deshabilitado sin permiso.
+
+**Separación**
+- «Mover al destino» crea al usuario en la empresa destino como invitado y SIN enviar correo.
+- La empresa destino se valida: debe existir y tener el RUC de la separación.
+- Pedidos y canales dicen la verdad: «avisar al cliente por fuera» y «migrar a mano». Queda registrado.
+- La nota de sep-03 ya no se llena sola.
+- El fallo simulado solo existe fuera de producción.
+
+**Ayuda**
+- Se actualizaron los textos de Alta, Integraciones, API, Maestros, Auditoría y Separación.
+
+**Pendientes**
+- Que la empresa destino acepte antes de que otra le cree cuentas.
+- `Salientes` todavía envía con conectores «Por configurar».
+- Un comprobante aceptado después en segundo plano puede publicar `document.accepted` dos veces si la API vuelve a emitir.
+- «Procesar ahora» y el barrido pueden coincidir en un envío real.
+- Dos pruebas ya fallaban antes de estos cambios: la retención trimestral (AudRetencionTest) y la ficha de trabajador (MaeTest).

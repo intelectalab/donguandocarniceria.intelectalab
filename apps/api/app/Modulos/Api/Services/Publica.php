@@ -153,7 +153,8 @@ final class Publica
             RuleError::fail('RN-PED-01', "La forma de pago {$b['payment_method']} no existe.");
         }
 
-        $o = DB::transaction(function () use ($k, $b, $quien, $marca, $cliente, $lineas, $pago) {
+        // La API publica ella misma order.created y order.confirmed (con su cuerpo completo): la app no los repite.
+        $o = Webhooks::sinEcoDeLaApp(fn () => DB::transaction(function () use ($k, $b, $quien, $marca, $cliente, $lineas, $pago) {
             $datos = ['brand_id' => $marca, 'channel' => self::canal($k), 'customer_id' => $cliente, 'fulfillment' => $b['fulfillment'] ?? 'DELIVERY',
                 'address_id' => $b['address_id'] ?? null, 'delivery_date' => $b['delivery_date'] ?? null, 'slot_id' => $b['slot_id'] ?? null,
                 'payment_method_id' => $pago, 'contact_phone' => $b['contact_phone'] ?? null, 'notes' => $b['notes'] ?? null, 'external_ref' => $b['external_ref'] ?? null,
@@ -167,7 +168,7 @@ final class Publica
             DB::table('api_key_orders')->insert(['key_id' => $k->id, 'order_id' => $o->id]);
 
             return $o;
-        });
+        }));
         Events::emit('api.order_created', 'sales_orders', $o->id, ['key' => $k->prefix, 'number' => $o->number]);
         $salida = self::verPedido($k, $o->number);
         Webhooks::publicar('order.created', $salida, ['brand_id' => $o->brand_id, 'customer_id' => $o->customer_id, 'source_id' => $o->id]);
@@ -195,7 +196,8 @@ final class Publica
             if (! $quien || ($quien->status ?? 'ACTIVE') !== 'ACTIVE') {
                 RuleError::fail('RN-API-11', 'Quien creó la clave ya no está activo en la empresa: crea una clave nueva.');
             }
-            $existente = Emision::desdePedido($o->id, [], $quien);
+            // Su document.accepted lo publica la API más abajo: la app no lo repite.
+            $existente = Webhooks::sinEcoDeLaApp(fn () => Emision::desdePedido($o->id, [], $quien));
         }
         $salida = [
             'type' => $existente->doc_type,

@@ -63,9 +63,10 @@ function FichaConector() {
   }
 
   async function cambiarEstado() {
-    const activar = c!.status === "DISABLED";
+    // Uno desactivado o «Por configurar» se activa; el resto se desactiva.
+    const activar = c!.status === "DISABLED" || c!.status === "PENDING";
     const r = await confirmAction({ title: activar ? `¿Activar ${c!.name}?` : `¿Desactivar ${c!.name}?`, confirmLabel: activar ? "Activar" : "Desactivar", danger: !activar,
-      message: activar ? "Vuelve a usarse para enviar y recibir." : "Deja de usarse: sus envíos no salen y sus pruebas de conexión no se hacen.",
+      message: activar ? (c!.status === "PENDING" ? "Empieza a usarse para enviar y recibir." : "Vuelve a usarse para enviar y recibir.") : "Deja de usarse: sus envíos no salen y sus pruebas de conexión no se hacen.",
       reason: { min: 10, label: "Motivo (queda en la bitácora)" } });
     if (!r) return;
     try {
@@ -97,7 +98,7 @@ function FichaConector() {
       </div>
       <PageHeader description={`${c.kind_name} · ${c.adapter_name} · módulo dueño: ${nombreModulo(c.owner_module)}. La configuración que se ve aquí no es secreta; los secretos están en Credenciales y nunca se muestran completos.`}
         actions={gestiona ? <div className="flex flex-wrap gap-2">
-          <Button icon={Power} onClick={cambiarEstado}>{c.status === "DISABLED" ? "Activar" : "Desactivar"}</Button>
+          <Button icon={Power} onClick={cambiarEstado}>{c.status === "DISABLED" || c.status === "PENDING" ? "Activar" : "Desactivar"}</Button>
           <Button variant="primary" icon={Zap} loading={probando} onClick={probar} disabled={c.status === "DISABLED"}>Probar conexión</Button>
         </div> : undefined} />
 

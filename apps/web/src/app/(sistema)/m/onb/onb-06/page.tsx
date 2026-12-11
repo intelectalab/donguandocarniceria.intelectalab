@@ -34,6 +34,8 @@ type RespuestaSeries = {
       message: string;
     } | null;
   };
+  /** Proveedores que se pueden elegir (el de desarrollo no llega en producción). */
+  providers: string[];
   step_series: PasoAlta | null;
   step_einvoice: PasoAlta | null;
 };
@@ -44,6 +46,12 @@ const TIPOS_DOC: Record<string, string> = {
   CREDIT_NOTE: "Nota de crédito",
   DEBIT_NOTE: "Nota de débito",
   DISPATCH_GUIDE: "Guía de remisión",
+};
+
+const PROVEEDORES: Record<string, string> = {
+  OSE_GENERICO: "OSE homologado (genérico)",
+  SUNAT_SEE: "SEE SUNAT (sistema del contribuyente)",
+  FAKE: "Simulado (solo pruebas)",
 };
 
 export default function Onb06SeriesOsePage() {
@@ -71,7 +79,8 @@ export default function Onb06SeriesOsePage() {
     api<RespuestaSeries>("/v1/onb/series")
       .then((r) => {
         setDatos(r);
-        setProvider(r.company.einvoice_provider || "OSE_GENERICO");
+        const guardado = r.company.einvoice_provider || "OSE_GENERICO";
+        setProvider(r.providers.includes(guardado) ? guardado : "OSE_GENERICO");
         setUser(r.company.einvoice_user || "");
       })
       .catch((e) => toast.error(mensajeDe(e)))
@@ -209,15 +218,17 @@ export default function Onb06SeriesOsePage() {
           <h2 className="text-[15px] font-semibold">Credenciales del OSE</h2>
           <Field label="Proveedor">
             <Select value={provider} onChange={(e) => setProvider(e.target.value)}>
-              <option value="OSE_GENERICO">OSE homologado (genérico)</option>
-              <option value="SUNAT_SEE">SEE SUNAT (sistema del contribuyente)</option>
-              <option value="FAKE">FAKE (desarrollo)</option>
+              {(datos?.providers ?? ["OSE_GENERICO", "SUNAT_SEE"]).map((p) => (
+                <option key={p} value={p}>
+                  {PROVEEDORES[p] ?? p}
+                </option>
+              ))}
             </Select>
           </Field>
           <Field label="Usuario SOL / OSE" required>
             <Input value={user} onChange={(e) => setUser(e.target.value)} required />
           </Field>
-          <Field label="Clave (al menos 8 caracteres)" required hint="Se guarda cifrada; se muestran solo los 4 últimos caracteres.">
+          <Field label="Clave (al menos 8 caracteres)" required hint="Por seguridad solo se guardan los 4 últimos caracteres.">
             <Input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} required />
           </Field>
           <div className="flex justify-end">

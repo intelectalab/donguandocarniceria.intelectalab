@@ -96,7 +96,10 @@ class SeparacionController extends Controller
 
     public function ejecutar(Request $r, string $id)
     {
-        return response()->json(Separacion::ejecutar($id, $r->user(), $r->only(['fail_on', 'item_id'])));
+        // El fallo simulado (fail_on) es para pruebas: en producción se ignora.
+        $opciones = app()->environment('production') ? $r->only(['item_id']) : $r->only(['fail_on', 'item_id']);
+
+        return response()->json(Separacion::ejecutar($id, $r->user(), $opciones));
     }
 
     public function generarPaquete(Request $r, string $id)

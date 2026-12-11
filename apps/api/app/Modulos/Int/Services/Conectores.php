@@ -143,8 +143,13 @@ final class Conectores
                 RuleError::fail('RN-INT-01', 'El adaptador falso no se activa en producción.');
             }
         }
-        if ($activar === ($c->status !== 'DISABLED')) {
-            RuleError::fail('RN-INT-10', $activar ? 'El conector ya está activo.' : 'El conector ya está desactivado.');
+        // Se activa uno «Por configurar» (PENDING), desactivado o en error (vuelve a contar los fallos desde cero);
+        // «ya está activo» es solo para ACTIVE. Se desactiva cualquiera que no lo esté ya.
+        if ($activar && $c->status === 'ACTIVE') {
+            RuleError::fail('RN-INT-10', 'El conector ya está activo.');
+        }
+        if (! $activar && $c->status === 'DISABLED') {
+            RuleError::fail('RN-INT-10', 'El conector ya está desactivado.');
         }
         DB::table('integration_connectors')->where('id', $id)->update(['status' => $activar ? 'ACTIVE' : 'DISABLED', 'consecutive_failures' => 0,
             'status_reason' => trim($motivo), 'updated_at' => now()]);

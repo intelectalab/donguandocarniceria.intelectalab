@@ -110,7 +110,7 @@ export const pantallasOnb2: Record<string, AyudaPantalla> = {
     ],
     dudas: [
       { pregunta: "¿Por qué no puedo vender el stock que importé?", respuesta: "Porque el stock inicial entra en cuarentena. Alguien con el permiso de Calidad debe pulsar «Liberar … lotes (Calidad)»." },
-      { pregunta: "¿Qué pasa si falla un lote?", respuesta: "Cada lote de 500 filas va completo o no va: si una fila falla de forma inesperada, ese lote se revierte y los demás quedan." },
+      { pregunta: "¿Qué pasa si falla un lote?", respuesta: "Cada lote de 500 filas va completo o no va: si una fila falla de forma inesperada, ese lote se revierte y los demás quedan. En los entornos de prueba hay un error simulado para ensayarlo; en producción no existe." },
     ],
     claves: ["resultado de importación", "lo importado", "revertir importación", "deshacer importación", "cuarentena", "liberar stock"],
   },
@@ -118,37 +118,38 @@ export const pantallasOnb2: Record<string, AyudaPantalla> = {
     queHaces:
       "Creas los usuarios del personal de tu empresa. Arriba ves los usuarios del personal frente al límite del plan, las invitaciones pendientes y cuántos tienen segundo factor. La tabla muestra cada usuario con nombre, correo, rol, alcance (sus marcas y locales, o «Todo»), segundo factor (Activo, Obligatorio u Opcional) y estado (Activo o Invitado). Abajo está el formulario «Invitar usuario». Gerencia, administración del sistema, administración y contabilidad exigen segundo factor.",
     acciones: [
-      { boton: "«Enviar invitación»", hace: "Crea el usuario como invitado con su nombre, correo (único), rol y, si quieres, sus marcas y locales. Una vendedora necesita al menos una marca. No deja pasar el límite de usuarios del plan. Hoy, desde aquí no sale el correo con el código: hay que enviarlo con «Reenviar invitación» en Seguridad, Ficha del usuario. Necesita los pasos Marcas y Locales hechos y permiso para configurar el alta." },
-      { boton: "«Aceptar invitación (simulado)»", hace: "Aparece en los usuarios invitados: atajo de demostración que solo existe fuera de producción. Deja activo al invitado como si hubiera aceptado; el segundo factor lo activa la persona al ingresar." },
+      { boton: "«Enviar invitación»", hace: "Crea el usuario como invitado con su nombre, correo (único), rol y, si quieres, sus marcas y locales. Una vendedora necesita al menos una marca. No deja pasar el límite de usuarios del plan. Además le envía el correo «Invitación a GestionCarnica» con su código, el mismo que manda Seguridad; solo a esa persona, nunca a los demás invitados. Necesita los pasos Marcas y Locales hechos y permiso para configurar el alta." },
+      { boton: "«Aceptar invitación (simulado)»", hace: "Aparece en los usuarios invitados: atajo de demostración que solo existe fuera de producción (en producción no aparece). Deja activo al invitado como si hubiera aceptado, pero no da por hecho el segundo factor: si su rol lo exige, la persona lo activa al ingresar." },
     ],
     pasos: [
       "Escribe el nombre completo y el correo.",
       "Elige el rol (los marcados con 2FA exigen segundo factor).",
       "Marca las marcas y los locales que verá.",
       "Pulsa «Enviar invitación».",
-      "Revisa que quede como «Invitado» y envíale el código con «Reenviar invitación» en su ficha de Seguridad.",
+      "Revisa que quede como «Invitado»: el correo con su código ya salió. Si no le llega, usa «Reenviar invitación» en su ficha de Seguridad.",
     ],
     dudas: [
-      { pregunta: "¿Cómo entra la persona invitada?", respuesta: "Necesita el código de invitación por correo. Como esta pantalla no lo envía, abre su ficha en Seguridad, Ficha del usuario, y pulsa «Reenviar invitación». Con ese código entra desde «¿Olvidaste tu contraseña?» y «Ya tengo un código»." },
+      { pregunta: "¿Cómo entra la persona invitada?", respuesta: "Con el código de invitación que le llega por correo al pulsar «Enviar invitación». Si no lo recibió o venció, abre su ficha en Seguridad, Ficha del usuario, y pulsa «Reenviar invitación». Con ese código entra desde «¿Olvidaste tu contraseña?» y «Ya tengo un código»." },
     ],
     claves: ["invitar usuario", "usuarios", "personal", "accesos", "segundo factor", "roles", "invitaciones"],
   },
   "ONB-15": {
     queHaces:
-      "Cierras el alta y empiezas a operar. A la izquierda, el checklist final con cada paso, si es obligatorio y su estado, más el primer comprobante real aceptado. A la derecha, «Primer comprobante real»: si ya se emitió, ves su número, total y cliente; si no, eliges la serie (con el número que saldrá), la descripción y el total con IGV para emitirlo. Debajo, «Inicio de operación» con la fecha en que empiezas a operar; si quedan pasos pendientes, un aviso los nombra. Cuando el alta termina, ves desde qué fecha opera la empresa.",
+      "Cierras el alta y empiezas a operar. A la izquierda, el checklist final con cada paso, si es obligatorio y su estado, más el primer comprobante real aceptado. A la derecha, «Primer comprobante real»: si SUNAT ya lo aceptó, ves su número, total y cliente; si no, eliges la serie (con el número que saldrá), la descripción y el total con IGV para emitirlo. Si el último que emitiste quedó en cola de SUNAT, un aviso lo muestra como pendiente; si SUNAT lo rechazó, lo muestra como rechazado con su motivo. Debajo, «Inicio de operación» con la fecha en que empiezas a operar; si quedan pasos pendientes, un aviso los nombra. Cuando el alta termina, ves desde qué fecha opera la empresa.",
     acciones: [
-      { boton: "«Emitir y enviar a SUNAT»", hace: "Emite un comprobante real a «Clientes varios» con la serie, descripción y total que pusiste, y lo envía a SUNAT. Si SUNAT lo deja en cola, el sistema lo da por aceptado para el alta. Necesita el paso Comprobante electrónico hecho y permiso para configurar el alta." },
+      { boton: "«Emitir y enviar a SUNAT»", hace: "Emite un comprobante real a «Clientes varios» con la serie, descripción y total que pusiste, y lo envía a SUNAT. Solo cuenta para el alta cuando SUNAT lo acepta de verdad: si queda en cola, se muestra pendiente (se reintenta solo y puedes ver su estado en Comprobantes); si lo rechaza, se muestra rechazado y puedes emitir otro. Necesita el paso Comprobante electrónico hecho y permiso para configurar el alta." },
       { boton: "«Salir a producción»", hace: "Completa el alta con la fecha de inicio de operación (no anterior a hoy). Exige que todos los pasos estén hechos u omitidos, los obligatorios hechos, y el primer comprobante real aceptado." },
     ],
     pasos: [
       "Revisa el checklist: todo debe estar hecho u omitido.",
       "Elige la serie, escribe la descripción y el total del primer comprobante.",
-      "Pulsa «Emitir y enviar a SUNAT» y espera el «Aceptado».",
+      "Pulsa «Emitir y enviar a SUNAT» y espera el «Aceptado»; si sale pendiente, vuelve cuando SUNAT lo acepte.",
       "Elige la fecha de inicio de operación.",
       "Pulsa «Salir a producción».",
     ],
     dudas: [
       { pregunta: "¿Por qué no me deja salir a producción?", respuesta: "Porque queda algún paso pendiente (el aviso lo nombra) o falta el primer comprobante real aceptado por SUNAT." },
+      { pregunta: "Mi comprobante quedó «Pendiente de SUNAT», ¿qué hago?", respuesta: "Esperar: queda en la cola de reintentos y se reenvía solo. Puedes ver su estado en Comprobantes. La salida a producción se habilita cuando SUNAT lo acepte; si lo rechaza, revisa el motivo y emite otro." },
       { pregunta: "¿El primer comprobante es de verdad?", respuesta: "Sí: es una venta real con número de tu serie, enviada a SUNAT. Úsalo con una venta que de verdad hagas." },
     ],
     claves: ["salida a producción", "empezar a operar", "primer comprobante", "inicio de operación", "checklist final", "go live"],

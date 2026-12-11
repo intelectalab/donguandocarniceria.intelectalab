@@ -45,6 +45,41 @@ final class Archivos
 
     public const ADJUNTABLES = ['sales_orders', 'payments', 'sales_documents', 'employees', 'suppliers'];
 
+    /** Registro => módulos que lo muestran: basta poder leer uno (los trabajadores están en Maestros y en Personal). */
+    public const DUENOS = [
+        'sales_orders' => ['PED'], 'payments' => ['CAJ'], 'sales_documents' => ['FAC'], 'employees' => ['MAE', 'PER'], 'suppliers' => ['COM'],
+        'integration_runs' => ['INT'], 'brand_separations' => ['SEP'], 'data_imports' => ['ONB'], 'support_tickets' => ['OPS'],
+    ];
+
+    /** Puede ver los registros de ese tipo (su nombre: el número del pedido, el nombre del trabajador…). */
+    public static function puedeVerRegistro(User $quien, string $registro): bool
+    {
+        foreach (self::DUENOS[$registro] ?? [] as $modulo) {
+            if (Access::module($quien, $modulo, 'L')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Ve los confidenciales y de datos personales (y los adjuntos de los tickets de soporte). */
+    public static function veConfidenciales(User $quien): bool
+    {
+        return Access::can($quien, 'int.file.view_confidential');
+    }
+
+    /** Lo que la persona puede ver de la lista: sin el permiso, ni los sensibles ni los adjuntos de tickets de soporte. */
+    private static function visibles($q, User $quien)
+    {
+        if (! self::veConfidenciales($quien)) {
+            $q->whereNotIn('classification', self::SENSIBLES)
+                ->where(fn ($w) => $w->whereNull('entity')->orWhere('entity', '<>', 'support_tickets'));
+        }
+
+        return $q;
+    }
+
     /** Tipo permitido => tipos de contenido que se aceptan (lo que dice el propio archivo, no su nombre). */
     private const CONTENIDOS = [
         'JPG' => ['image/jpeg'], 'PNG' => ['image/png'], 'WEBP' => ['image/webp'], 'PDF' => ['application/pdf'],
@@ -170,9 +205,9 @@ final class Archivos
         return self::ver($id);
     }
 
-    public static function lista(array $f): array
+    public static function lista(array $f, User $quien): array
     {
-        $q = DB::table('file_attachments');
+        $q = self::visibles(DB::table('file_attachments'), $quien);
         foreach (['entity' => 'entity', 'entity_id' => 'entity_id', 'classification' => 'classification', 'status' => 'status'] as $k => $col) {
             if (! empty($f[$k])) {
                 $q->where($col, $f[$k]);
@@ -185,10 +220,10 @@ final class Archivos
         Paginas::ordenar($q, ['file_name' => 'file_name', 'entity' => 'entity', 'size_bytes' => 'size_bytes', 'classification' => 'classification',
             'uploaded_at' => 'uploaded_at', 'status' => 'status'], 'id', $f);
         $pagina = Paginas::de($q, fn ($x) => (array) $x, $f);
-        $etiquetas = self::etiquetas(collect($pagina['data']));
+        $etiquetas = self::etiquetas(collect($pagina['data']), $quien);
         $pagina['data'] = array_map(fn ($x) => self::presentar((object) $x, $etiquetas), $pagina['data']);
 
-        $c = DB::table('file_attachments')->selectRaw(<<<'SQL'
+        $c = self::visibles(DB::table('file_attachments'), $quien)->selectRaw(<<<'SQL'
             count(*) FILTER (WHERE status = 'ACTIVE') AS activos, coalesce(sum(size_bytes) FILTER (WHERE status = 'ACTIVE'), 0) AS bytes,
             count(*) FILTER (WHERE status = 'ACTIVE' AND classification IN ('CONFIDENTIAL','PERSONAL_DATA')) AS sensibles,
             count(*) FILTER (WHERE status = 'DELETED') AS eliminados
@@ -196,16 +231,18 @@ final class Archivos
 
         return $pagina + [
             'cifras' => ['activos' => (int) $c->activos, 'bytes' => (int) $c->bytes, 'sensibles' => (int) $c->sensibles, 'eliminados' => (int) $c->eliminados],
-            'clasificaciones' => self::CLASIFICACIONES, 'registros' => collect(self::REGISTROS)->map(fn ($r) => $r[0]),
-            'adjuntables' => collect(self::ADJUNTABLES)->mapWithKeys(fn ($r) => [$r => self::REGISTROS[$r][0]]),
+            'clasificaciones' => self::CLASIFICACIONES,
+            'registros' => collect(self::REGISTROS)->map(fn ($r) => $r[0])->when(! self::veConfidenciales($quien), fn ($c) => $c->except('support_tickets')),
+            'adjuntables' => collect(self::ADJUNTABLES)->filter(fn ($r) => self::puedeVerRegistro($quien, $r))->mapWithKeys(fn ($r) => [$r => self::REGISTROS[$r][0]]),
             'permitidos' => self::permitidos(), 'max_mb' => self::maxMb(), 'minutos' => (int) (Params::get('int_file_link_minutes') ?? 10),
         ];
     }
 
     /** Registros recientes de un tipo, para elegir a cuál adjuntar (con buscador). */
-    public static function registros(string $registro, ?string $buscar): array
+    public static function registros(string $registro, ?string $buscar, User $quien): array
     {
-        if (! in_array($registro, self::ADJUNTABLES, true)) {
+        // Solo los tipos que la persona puede ver en su propio módulo (pedidos, cobros, trabajadores…).
+        if (! in_array($registro, self::ADJUNTABLES, true) || ! self::puedeVerRegistro($quien, $registro)) {
             return [];
         }
         $col = self::REGISTROS[$registro][1];
@@ -221,7 +258,7 @@ final class Archivos
     {
         $f = self::fila($id);
 
-        return self::presentar($f, self::etiquetas(collect([(array) $f]))) + ['links' => json_decode($f->links ?? '[]', true) ?: []];
+        return self::presentar($f, self::etiquetas(collect([(array) $f]), null)) + ['links' => json_decode($f->links ?? '[]', true) ?: []];
     }
 
     private static function fila(string $id): object
@@ -229,13 +266,14 @@ final class Archivos
         return DB::table('file_attachments')->where('id', $id)->first() ?? abort(response()->json(['message' => 'No encontrado.', 'code' => 'NOT_FOUND'], 404));
     }
 
-    /** Nombre de cada registro (el número del pedido, el nombre del trabajador…), en una consulta por tipo. */
-    private static function etiquetas($filas): array
+    /** Nombre de cada registro (el número del pedido, el nombre del trabajador…), en una consulta por tipo.
+     *  Con $quien, solo de los tipos que esa persona puede ver; del resto queda solo el tipo («Trabajador»). */
+    private static function etiquetas($filas, ?User $quien): array
     {
         $out = [];
         foreach ($filas->groupBy('entity') as $registro => $grupo) {
             $col = self::REGISTROS[$registro][1] ?? null;
-            if (! $registro || ! $col) {
+            if (! $registro || ! $col || ($quien && ! self::puedeVerRegistro($quien, $registro))) {
                 continue;
             }
             $ids = $grupo->pluck('entity_id')->filter()->unique()->values()->all();

@@ -44,11 +44,13 @@ final class Usuarios
     private const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
     /**
-     * Crea el usuario en estado INVITED y le manda el código para fijar su contraseña.
+     * Crea el usuario en estado INVITED y le manda el código para fijar su contraseña. Con $enviarInvitacion = false
+     * (p. ej. la separación de marcas crea la cuenta en la empresa destino) no manda el correo: queda invitado y el
+     * código se envía después con «Reenviar invitación» (reinvitar()).
      *
      * @param  array{name: string, email: string, role_id: string, employee_id?: ?string, brand_ids?: string[], establishment_ids?: string[]}  $d
      */
-    public static function crear(array $d, User $quien): User
+    public static function crear(array $d, User $quien, bool $enviarInvitacion = true): User
     {
         $email = mb_strtolower(trim($d['email']));
         if (User::whereRaw('lower(email) = ?', [$email])->exists()) {
@@ -62,7 +64,7 @@ final class Usuarios
         }
         Suscripcion::exigirLimite('users');   // RN-SUS-06: usuarios del personal del plan
 
-        return DB::transaction(function () use ($d, $email, $roles, $quien) {
+        return DB::transaction(function () use ($d, $email, $roles, $quien, $enviarInvitacion) {
             $u = new User;
             $u->forceFill([
                 'name' => trim($d['name']), 'email' => $email, 'role' => $roles->first()->code, 'status' => 'INVITED',
@@ -71,8 +73,13 @@ final class Usuarios
                 'invited_at' => now(), 'invited_by' => mb_substr($quien->email, 0, 40),
             ])->save();
             self::guardarRolesYAlcance($u, $roles, $d['brand_ids'] ?? [], $d['establishment_ids'] ?? []);
-            self::invitar($u, $quien);
-            Events::emit('user.invited', 'users', $u->id, ['email' => $u->email, 'roles' => $roles->pluck('code')->all()]);
+            if ($enviarInvitacion) {
+                self::invitar($u, $quien);
+            } else {
+                Bitacora::registrar('USER_INVITED', ['user' => $quien, 'entity' => 'users', 'entity_id' => $u->id,
+                    'detail' => "Creó la cuenta de {$u->email} como invitada, sin enviar el correo (se envía con «Reenviar invitación»)"]);
+            }
+            Events::emit('user.invited', 'users', $u->id, ['email' => $u->email, 'roles' => $roles->pluck('code')->all(), 'email_sent' => $enviarInvitacion]);
 
             return $u->fresh();
         });

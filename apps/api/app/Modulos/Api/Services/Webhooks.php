@@ -12,6 +12,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 /**
  * API-04 Destinos de webhooks, API-05 Crear o editar destino, API-06 Entregas y API-07 Detalle de entrega
@@ -19,6 +20,10 @@ use Illuminate\Support\Facades\DB;
  *
  *  - URL https pública, sin localhost, dominios internos ni IP privadas o de loopback; al enviar se resuelve el host y
  *    se bloquea si apunta a una IP privada (protección contra SSRF, RN-API-05).
+ *  - Los destinos de producción (LIVE) reciben un POST de verdad: se resuelve el DNS real, se rechaza si alguna IP es
+ *    privada, de loopback, link-local o reservada, y la conexión se fija a la IP revisada (CURLOPT_RESOLVE) para que un
+ *    cambio de DNS entre la revisión y el envío no la desvíe (DNS rebinding). Sin seguir redirecciones.
+ *    Los de pruebas (TEST) y los receptores ficticios de la demostración (DNS_DEMO) siguen con el simulador (sim_mode).
  *  - Solo eventos vigentes del catálogo (RN-API-06); si el módulo dueño o API está apagado, no se publica.
  *  - Cada entrega lleva la cabecera GestionCarnica-Signature: t=<segundos>, v1=<HMAC-SHA256 hex de "t.cuerpo">. Al rotar
  *    el secreto, el anterior sigue firmando 24 horas en una segunda v1 (RN-API-07).
@@ -42,7 +47,13 @@ final class Webhooks
         'ERROR_500' => 'Responde 500 (error del receptor)',
     ];
 
-    /** DNS determinista para los receptores de demostración (RN-API-05: se resuelve al enviar). */
+    /** User-Agent de las entregas reales. */
+    public const AGENTE = 'GestionCarnica-Webhooks/1.0';
+
+    /** Resolvedor de DNS de las entregas reales: host => lista de IP. Null usa el DNS del servidor (las pruebas lo cambian). */
+    public static ?\Closure $resolvedor = null;
+
+    /** DNS determinista para los receptores de demostración (RN-API-05: se resuelve al enviar). Solo con el simulador. */
     private const DNS_DEMO = [
         'erp.elcuydorado.pe' => '190.12.88.41',
         'bi.estudiorojas.pe' => '181.176.40.9',
@@ -90,6 +101,56 @@ final class Webhooks
             || ($a === 192 && $b === 168)
             || ($a === 172 && $b >= 16 && $b <= 31)
             || ($a === 100 && $b >= 64 && $b <= 127);
+    }
+
+    /** Una IP a la que nunca se envía: privada, de loopback, link-local, reservada, multicast o no válida (RN-API-05). */
+    public static function ipNoPublica(string $ip): bool
+    {
+        $ip = strtolower(trim($ip, '[]'));
+        // IPv6 con una IPv4 adentro (::ffff:10.0.0.1): se revisa la IPv4.
+        if (preg_match('/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/', $ip, $m)) {
+            return self::ipNoPublica($m[1]);
+        }
+        if (! filter_var($ip, FILTER_VALIDATE_IP)) {
+            return true;
+        }
+        if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) || self::esIpPrivada($ip)) {
+            return true;
+        }
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            $a = (int) explode('.', $ip)[0];
+
+            return $a >= 224;   // multicast y reservadas (224.0.0.0/4 y 240.0.0.0/4)
+        }
+
+        // IPv6: sin especificar, multicast, local única, link-local, documentación y las de transición sin revisar.
+        return $ip === '::' || (bool) preg_match('/^(ff|f[cd]|fe[89ab]|2001:db8:|64:ff9b:|2002:)/', $ip);
+    }
+
+    /** Las IP reales del host, con el DNS del servidor (o el resolvedor de las pruebas). */
+    public static function resolverDeVerdad(string $host): array
+    {
+        $host = strtolower(trim($host, '[]'));
+        if (self::esIp($host)) {
+            return [$host];
+        }
+        if (self::$resolvedor) {
+            return array_values(array_filter(array_map('strval', (array) (self::$resolvedor)($host))));
+        }
+        $ips = @gethostbynamel($host) ?: [];
+        foreach ((@dns_get_record($host, DNS_AAAA) ?: []) as $r) {
+            if (! empty($r['ipv6'])) {
+                $ips[] = $r['ipv6'];
+            }
+        }
+
+        return array_values(array_unique($ips));
+    }
+
+    /** El destino recibe entregas de verdad: producción (LIVE) y no es un receptor ficticio de la demostración. */
+    public static function entregaReal(object $ep): bool
+    {
+        return $ep->environment === 'LIVE' && ! isset(self::DNS_DEMO[self::hostDe((string) $ep->url)]);
     }
 
     public static function hostDe(string $url): string
@@ -154,8 +215,10 @@ final class Webhooks
     {
         $u = self::validarUrl($url);
         $host = self::hostDe($u);
-        $ip = self::resolverHost($host);
-        $privada = self::esIpPrivada($ip);
+        // Los receptores ficticios de la demostración, con su DNS fijo; el resto, con el DNS de verdad.
+        $ips = isset(self::DNS_DEMO[$host]) ? [self::resolverHost($host)] : self::resolverDeVerdad($host);
+        $ip = collect($ips)->first(fn ($x) => self::ipNoPublica($x)) ?? ($ips[0] ?? null);
+        $privada = $ip !== null && self::ipNoPublica($ip);
 
         return [
             'ok' => true,
@@ -163,9 +226,11 @@ final class Webhooks
             'host' => $host,
             'ip' => $ip,
             'ip_privada' => $privada,
-            'aviso' => $privada
+            'aviso' => $ip === null
+                ? "URL válida, pero {$host} no resuelve hoy a ninguna IP: revisa el dominio."
+                : ($privada
                 ? "URL válida, pero {$host} resuelve hoy a {$ip} (red privada): los envíos se bloquearán al enviar."
-                : "URL válida · {$host} → {$ip}",
+                : "URL válida · {$host} → {$ip}"),
         ];
     }
 
@@ -279,7 +344,9 @@ final class Webhooks
         $evs = json_decode((string) $e->events, true) ?: [];
         $brands = json_decode((string) $e->brand_ids, true) ?: [];
         $host = self::hostDe($e->url);
-        $ip = self::resolverHost($host);
+        $real = self::entregaReal($e);
+        // Los reales muestran la IP a la que se envió la última vez (no se consulta el DNS al listar).
+        $ip = $real ? DB::table('api_webhook_attempts')->where('endpoint_id', $e->id)->whereNotNull('resolved_ip')->orderByDesc('at')->value('resolved_ip') : self::resolverHost($host);
         $prevVigente = $e->prev_valid_until && Carbon::parse($e->prev_valid_until)->gte(now());
 
         return [
@@ -289,7 +356,8 @@ final class Webhooks
             'url' => $e->url,
             'host' => $host,
             'resolved_ip' => $ip,
-            'ip_privada' => self::esIpPrivada($ip),
+            'ip_privada' => $ip ? self::ipNoPublica($ip) : false,
+            'entrega_real' => $real,
             'environment' => $e->environment,
             'entorno' => Claves::ENTORNOS[$e->environment] ?? $e->environment,
             'events' => $evs,
@@ -416,6 +484,8 @@ final class Webhooks
             ],
             'limite_fallos' => self::limiteFallos(),
             'puede' => Access::can($u, 'api.webhook.manage'),
+            // «Procesar reintentos» pide reenviar o gestionar (lo mismo que exige su ruta).
+            'puede_reenviar' => Access::can($u, 'api.webhook.resend') || Access::can($u, 'api.webhook.manage'),
         ];
     }
 
@@ -619,6 +689,118 @@ final class Webhooks
         return sprintf('WD-%06d', $n);
     }
 
+    /**
+     * Eventos de la app que también salen por webhook: evento de dominio (Events::emit) => evento del catálogo.
+     * Se usan los cambios de estado de Pedidos (Estados::cambiar), que cubren el reparto, la provincia y la app del
+     * repartidor; los eventos propios del reparto (order.dispatched, order.delivered_pod) los repetirían.
+     * stock.low no tiene todavía un evento de dominio en la app.
+     */
+    public const DESDE_LA_APP = [
+        'order.created' => 'order.created',
+        'order.confirmed' => 'order.confirmed',
+        'order.in_route' => 'order.dispatched',
+        'order.delivered' => 'order.delivered',
+        'order.not_delivered' => 'order.not_delivered',
+        'order.cancelled' => 'order.cancelled',
+        'document.accepted' => 'document.accepted',
+        'document.rejected' => 'document.rejected',
+        'payment.registered' => 'payment.confirmed',
+        'payment.reversed' => 'payment.reversed',
+    ];
+
+    /** Mientras es mayor que cero, la API pública publica ella misma sus eventos (con su propio cuerpo): la app no los repite. */
+    private static int $publicaLaApi = 0;
+
+    /** Corre $f sin que los eventos de la app salgan por webhook (los publica quien llama, como la API pública). */
+    public static function sinEcoDeLaApp(callable $f): mixed
+    {
+        self::$publicaLaApi++;
+        try {
+            return $f();
+        } finally {
+            self::$publicaLaApi--;
+        }
+    }
+
+    /**
+     * Lo llama Events::emit: si el evento de dominio está en DESDE_LA_APP, lo deja en la cola de los destinos de
+     * producción suscritos, con un cuerpo mínimo (ids, número y estado; sin datos personales). No intenta el envío aquí
+     * (lo hace el barrido de cada minuto) y nunca rompe la operación: va en su propio punto de guardado y si falla se
+     * reporta y se sigue.
+     */
+    public static function desdeEvento(string $nombre, ?string $registro, ?string $id, array $payload): void
+    {
+        $tipo = self::DESDE_LA_APP[$nombre] ?? null;
+        if (! $tipo || ! $id || self::$publicaLaApi > 0) {
+            return;
+        }
+        try {
+            DB::transaction(function () use ($tipo, $nombre, $registro, $id, $payload) {
+                if (! DB::table('api_webhook_endpoints')->where('environment', 'LIVE')->whereIn('status', ['ACTIVE', 'PAUSED'])
+                    ->whereRaw('events @> ?::jsonb', [json_encode([$tipo])])->exists()) {
+                    return;
+                }
+                $cuerpo = self::cuerpoDeLaApp($tipo, $registro, $id, $payload);
+                if (! $cuerpo) {
+                    return;
+                }
+                [$datos, $marca, $cliente] = $cuerpo;
+                $ahora = now();
+                self::publicar($tipo, $datos, ['brand_id' => $marca, 'customer_id' => $cliente, 'occurred_at' => $ahora->toIso8601String(),
+                    'source_id' => "{$id}|{$nombre}", 'attempt_now' => false]);
+            });
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** [datos, marca, cliente] del evento: solo ids, número, estado y montos (sin nombres, documentos ni direcciones). */
+    private static function cuerpoDeLaApp(string $tipo, ?string $registro, string $id, array $payload): ?array
+    {
+        if (str_starts_with($tipo, 'order.') && $registro === 'sales_orders') {
+            $o = DB::table('sales_orders')->where('id', $id)->first(['id', 'number', 'status', 'brand_id', 'customer_id', 'channel']);
+            if (! $o) {
+                return null;
+            }
+            $estado = match ($tipo) {
+                'order.dispatched' => 'DISPATCHED', 'order.delivered' => 'DELIVERED', 'order.not_delivered' => 'NOT_DELIVERED',
+                'order.cancelled' => 'CANCELLED', 'order.confirmed' => 'CONFIRMED', default => $o->status,
+            };
+            $datos = ['id' => $o->id, 'number' => $o->number, 'status' => $estado, 'brand' => self::codigoMarca($o->brand_id), 'channel' => $o->channel];
+            if (in_array($tipo, ['order.cancelled', 'order.not_delivered'], true) && is_string($payload['reason'] ?? null)) {
+                $datos['reason_code'] = mb_substr($payload['reason'], 0, 40);
+            }
+
+            return [$datos, $o->brand_id, $o->customer_id];
+        }
+        if (str_starts_with($tipo, 'document.') && $registro === 'sales_documents') {
+            $d = DB::table('sales_documents')->where('id', $id)->first(['id', 'full_number', 'doc_type', 'sunat_status', 'order_id', 'total', 'currency', 'brand_id', 'customer_id']);
+            if (! $d) {
+                return null;
+            }
+            $pedido = $d->order_id ? DB::table('sales_orders')->where('id', $d->order_id)->value('number') : null;
+
+            return [['id' => $d->id, 'number' => $d->full_number, 'doc_type' => $d->doc_type, 'sunat_status' => $d->sunat_status, 'order' => $pedido,
+                'total' => (float) $d->total, 'currency' => $d->currency ?: 'PEN', 'brand' => self::codigoMarca($d->brand_id)], $d->brand_id, $d->customer_id];
+        }
+        if (str_starts_with($tipo, 'payment.') && $registro === 'payments') {
+            $p = DB::table('payments')->where('id', $id)->first(['id', 'number', 'status', 'amount', 'brand_id', 'customer_id']);
+            if (! $p) {
+                return null;
+            }
+
+            return [['id' => $p->id, 'number' => $p->number, 'status' => $tipo === 'payment.reversed' ? 'REVERSED' : 'CONFIRMED', 'amount' => (float) $p->amount,
+                'currency' => 'PEN', 'brand' => self::codigoMarca($p->brand_id)], $p->brand_id, $p->customer_id];
+        }
+
+        return null;
+    }
+
+    private static function codigoMarca(?string $marca): ?string
+    {
+        return $marca ? DB::table('brands')->where('id', $marca)->value('code') : null;
+    }
+
     /** Publica un evento del catálogo a todos los destinos suscritos del entorno (RN-API-06, RN-API-07, RN-API-17). */
     public static function publicar(string $tipo, array $datos, array $opc = []): array
     {
@@ -653,7 +835,8 @@ final class Webhooks
                 continue;
             }
             $d = self::encolar($ep, $tipo, $eventId, $datos, $cuando, $et->version, false);
-            if ($intentarYa && (int) $d->attempts === 0 && $ep->status === 'ACTIVE') {
+            // Los envíos reales no hacen esperar a quien publica: los manda el barrido de cada minuto (api:procesar-webhooks).
+            if ($intentarYa && (int) $d->attempts === 0 && $ep->status === 'ACTIVE' && ! self::entregaReal($ep)) {
                 $d = self::intentar($d->id, $cuando);
             }
             $entregas[] = $d;
@@ -726,6 +909,65 @@ final class Webhooks
         };
     }
 
+    /**
+     * Entrega real (RN-API-05 y 07): POST con el cuerpo JSON firmado, a la IP revisada y sin seguir redirecciones.
+     * Devuelve lo mismo que el simulador: código HTTP, tiempo, IP, extracto de la respuesta y error.
+     */
+    private static function enviarDeVerdad(object $ep, object $d, string $firma, int $tmoMs): array
+    {
+        $partes = parse_url((string) $ep->url);
+        $host = strtolower(trim((string) ($partes['host'] ?? ''), '[]'));
+        if (strtolower((string) ($partes['scheme'] ?? '')) !== 'https' || $host === '') {
+            return ['http' => 0, 'ms' => 0, 'ip' => null, 'body' => '', 'error' => 'El destino debe usar https.'];
+        }
+        $puerto = (int) ($partes['port'] ?? 443);
+        $ips = self::resolverDeVerdad($host);
+        if (! $ips) {
+            return ['http' => 0, 'ms' => 0, 'ip' => null, 'body' => '', 'error' => "No se pudo resolver {$host} (DNS)."];
+        }
+        foreach ($ips as $x) {
+            if (self::ipNoPublica($x)) {
+                return ['http' => 0, 'ms' => 0, 'ip' => mb_substr($x, 0, 45), 'body' => '', 'error' => "{$host} resolvió a {$x} (red privada o reservada); el envío se bloqueó."];
+            }
+        }
+        if (! extension_loaded('curl')) {
+            return ['http' => 0, 'ms' => 0, 'ip' => $ips[0], 'body' => '', 'error' => 'El servidor no puede fijar la IP del destino (falta curl); el envío se bloqueó.'];
+        }
+        // Se prefiere IPv4; la conexión va solo a esa IP aunque el DNS cambie después (DNS rebinding).
+        $ip = collect($ips)->first(fn ($x) => (bool) filter_var($x, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) ?? $ips[0];
+        $fijada = str_contains($ip, ':') ? "[{$ip}]" : $ip;
+        $segundos = max(1, (int) ceil($tmoMs / 1000));
+        $inicio = microtime(true);
+        try {
+            $r = Http::withHeaders([
+                'User-Agent' => self::AGENTE,
+                'GestionCarnica-Signature' => $firma,
+                'GestionCarnica-Event' => (string) $d->event_type,
+                'GestionCarnica-Event-Id' => (string) $d->event_id,
+                'GestionCarnica-Delivery' => (string) $d->number,
+            ])->withOptions([
+                'allow_redirects' => false,
+                'connect_timeout' => min(5, $segundos),
+                'curl' => [CURLOPT_RESOLVE => ["{$host}:{$puerto}:{$fijada}"], CURLOPT_PROTOCOLS => CURLPROTO_HTTPS],
+            ])->timeout($segundos)->withBody((string) $d->payload, 'application/json')->post((string) $ep->url);
+            $ms = (int) round((microtime(true) - $inicio) * 1000);
+
+            return ['http' => $r->status(), 'ms' => $ms, 'ip' => $ip, 'body' => self::extracto($r->body()), 'error' => null];
+        } catch (\Throwable $e) {
+            $ms = (int) round((microtime(true) - $inicio) * 1000);
+            $agotado = $ms >= $tmoMs - 50 || str_contains(strtolower($e->getMessage()), 'timed out');
+
+            return ['http' => 0, 'ms' => min($ms, $tmoMs), 'ip' => $ip, 'body' => '',
+                'error' => $agotado ? 'Sin respuesta en '.$segundos.' s: tiempo de espera agotado.' : 'No se pudo conectar: '.mb_substr(self::extracto($e->getMessage()), 0, 160)];
+        }
+    }
+
+    /** Un extracto corto y en UTF-8 válido de lo que respondió el receptor. */
+    private static function extracto(string $texto): string
+    {
+        return mb_substr(mb_scrub(str_replace("\0", '', substr($texto, 0, 800)), 'UTF-8'), 0, 200);
+    }
+
     /** Un intento de entrega (RN-API-07, RN-API-08, RN-API-12). */
     public static function intentar(string $deliveryId, ?Carbon $cuando = null, bool $silencioso = false): object
     {
@@ -737,11 +979,13 @@ final class Webhooks
         if (! $ep || $ep->status !== 'ACTIVE') {
             return $d;
         }
-        $cuando ??= now();
+        $real = self::entregaReal($ep);
+        // Un envío real ocurre ahora: su firma y sus tiempos son los de verdad (no los de una cola adelantada).
+        $cuando = $real ? now() : ($cuando ?? now());
         $n = ((int) $d->attempts) + 1;
         $tmoMs = self::timeoutSegundos() * 1000;
         $firma = self::cabeceraFirma($ep, (string) $d->payload, $cuando);
-        $res = self::simularReceptor($ep, $d, $n);
+        $res = $real ? self::enviarDeVerdad($ep, $d, $firma, $tmoMs) : self::simularReceptor($ep, $d, $n);
         if ($res['ms'] > $tmoMs) {
             $res = ['http' => 0, 'ms' => $tmoMs, 'ip' => $res['ip'], 'body' => '', 'error' => 'Sin respuesta en '.($tmoMs / 1000).' s: tiempo de espera agotado.'];
         }
@@ -1051,7 +1295,7 @@ final class Webhooks
         return self::presentarEntrega($d) + [
             'cabeceras' => [
                 'Content-Type' => 'application/json',
-                'User-Agent' => 'GestionCarnica-Webhooks/1.0',
+                'User-Agent' => self::AGENTE,
                 'GestionCarnica-Event' => $d->event_type,
                 'GestionCarnica-Event-Id' => $d->event_id,
                 'GestionCarnica-Delivery' => $d->number,

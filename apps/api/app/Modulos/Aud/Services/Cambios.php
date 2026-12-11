@@ -52,6 +52,17 @@ final class Cambios
         'parameters' => 'key', 'users' => 'name',
     ];
 
+    /**
+     * Alcance por local y marca de los registros elegibles: tabla => [columna => 'establishments' | 'brands'].
+     * Quien tiene locales o marcas asignados no ve la historia de los registros de otros (los clientes son de toda la empresa).
+     */
+    private const CON_ALCANCE = [
+        'employees' => ['establishment_id' => 'establishments'],
+        'sales_orders' => ['establishment_id' => 'establishments', 'brand_id' => 'brands'],
+        'sales_documents' => ['establishment_id' => 'establishments', 'brand_id' => 'brands'],
+        'brands' => ['id' => 'brands'],
+    ];
+
     /** Campos que nunca se muestran en el detalle (técnicos). */
     private const OCULTOS = ['id', 'tenant_id', 'created_at', 'updated_at'];
 
@@ -146,6 +157,10 @@ final class Cambios
         if (! isset(self::ELEGIBLES[$tabla])) {
             RuleError::fail('RN-AUD-09', 'Ese tipo de registro no tiene historia para consultar.');
         }
+        // Un registro de un local o una marca fuera del alcance responde como si no existiera.
+        if (! self::dentroDelAlcance($tabla, $id, $quien)) {
+            abort(response()->json(['message' => 'No encontrado.', 'code' => 'NOT_FOUND'], 404));
+        }
         $ocultar = Access::can($quien, 'aud.change_log.view') ? self::OCULTOS : [...self::OCULTOS, ...self::SUELDOS];
         $revelar = self::revelar($f, $quien, 'AUD-02');
         // Desde su alta más reciente: si la base se volvió a cargar con el mismo registro, la historia es la de hoy.
@@ -185,6 +200,12 @@ final class Cambios
         }
         $q = DB::table("{$tabla} as r")->whereExists(fn ($w) => $w->from('audit.change_log as a')->whereColumn('a.row_id', 'r.id')->where('a.table_name', $tabla))
             ->select('r.id', DB::raw("r.{$col}::text AS label"));
+        $alcance = Access::for($quien);
+        foreach (self::CON_ALCANCE[$tabla] ?? [] as $columna => $tipo) {
+            if ($alcance[$tipo]) {
+                $q->whereIn("r.{$columna}", $alcance[$tipo]);
+            }
+        }
         if ($buscar) {
             $q->whereRaw("r.{$col}::text ILIKE ?", ['%'.addcslashes(trim($buscar), '%_\\').'%']);
         }
@@ -203,6 +224,34 @@ final class Cambios
     }
 
     /* ------------------------------------------------------------------ apoyo */
+
+    /**
+     * ¿El registro está en los locales y marcas de quien consulta? Sin locales o marcas asignados, sin límite. Si el
+     * registro ya se borró, se mira su último dato en la bitácora.
+     */
+    private static function dentroDelAlcance(string $tabla, string $id, User $quien): bool
+    {
+        $columnas = self::CON_ALCANCE[$tabla] ?? [];
+        $alcance = Access::for($quien);
+        $limitadas = array_filter($columnas, fn ($tipo) => (bool) $alcance[$tipo]);
+        if (! $limitadas) {
+            return true;
+        }
+        $fila = Schema::hasTable($tabla) ? (array) (DB::table($tabla)->where('id', $id)->first() ?? []) : [];
+        if (! $fila) {
+            $ultimo = DB::table('audit.change_log')->where(['table_name' => $tabla, 'row_id' => $id])->orderByDesc('changed_at')->orderByDesc('id')
+                ->first(['old_data', 'new_data']);
+            $fila = $ultimo ? (json_decode($ultimo->new_data ?? 'null', true) ?? json_decode($ultimo->old_data ?? 'null', true) ?? []) : [];
+            $fila['id'] ??= $id;
+        }
+        foreach ($limitadas as $columna => $tipo) {
+            if (! in_array((string) ($fila[$columna] ?? ''), $alcance[$tipo], true)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private static function base()
     {

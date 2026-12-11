@@ -26,7 +26,7 @@ import { CuentasPorCobrarSep } from "@/modulos/sep/CuentasPorCobrarSep";
 type Pestana = "clientes" | "pedidos" | "cobranza";
 
 const ACCIONES_PEDIDO_OTRO_DESTINO = [
-  { value: "CANCEL_NOTIFY", label: "Cancelar y registrar aviso al cliente" },
+  { value: "CANCEL_NOTIFY", label: "Cancelar (avisar al cliente por fuera)" },
   { value: "EXPORT", label: "Solo exportar" },
 ];
 

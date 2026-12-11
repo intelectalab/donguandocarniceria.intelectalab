@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Modulos;
 
+use App\Support\Access;
 use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -257,5 +258,49 @@ class AudTest extends TestCase
         $this->assertSame(['REJECTED', 'No hace falta exportar los celulares'], [$r->json('status'), $r->json('reject_reason')]);
         $this->como(self::GERENTE)->postJson('/api/v1/aud/exportaciones/'.$y->json('id').'/enlace')->assertStatus(422)->assertJsonPath('code', 'RN-AUD-06');
         $this->comoPersona(self::GERENTE, fn () => $this->assertDatabaseHas('domain_events', ['event_name' => 'export.rejected', 'aggregate_id' => $y->json('id')]));
+    }
+
+    public function test_historia_y_registros_solo_de_los_locales_del_usuario(): void
+    {
+        // Dos trabajadores de locales distintos, con cambios; administración queda limitada al local del primero.
+        [$dentro, $fuera] = $this->comoPersona(self::GERENTE, function () {
+            $a = DB::table('employees')->orderBy('full_name')->first(['id', 'establishment_id']);
+            $b = DB::table('employees')->where('establishment_id', '<>', $a->establishment_id)->orderBy('full_name')->first(['id', 'establishment_id']);
+            foreach ([$a, $b] as $e) {
+                DB::table('employees')->where('id', $e->id)->update(['position' => 'Cargo de prueba', 'updated_at' => now()]);
+            }
+            $u = DB::table('users')->where('email', self::ADMINISTRACION)->value('id');
+            DB::table('roles')->whereIn('id', DB::table('user_roles')->where('user_id', $u)->pluck('role_id'))->update(['scope_mode' => 'ASSIGNED']);
+            DB::table('user_scopes')->where('user_id', $u)->delete();
+            DB::table('user_scopes')->insert(['user_id' => $u, 'establishment_id' => $a->establishment_id]);
+
+            return [$a, $b];
+        });
+        $this->assertNotNull($fuera, 'La demostración tiene trabajadores en más de un local');
+        Access::forget();
+
+        // AUD-02: para elegir, solo los de su local; la historia de otro local responde como si no existiera.
+        $ids = array_column($this->como(self::ADMINISTRACION)->getJson('/api/v1/aud/historia/registros?tabla=employees')->assertOk()->json('registros'), 'id');
+        $this->assertContains($dentro->id, $ids);
+        $this->assertNotContains($fuera->id, $ids);
+        $this->como(self::ADMINISTRACION)->getJson("/api/v1/aud/historia?tabla=employees&id={$dentro->id}")->assertOk();
+        $this->como(self::ADMINISTRACION)->getJson("/api/v1/aud/historia?tabla=employees&id={$fuera->id}")->assertNotFound();
+        // Sin límite de locales (gerencia), se ve todo.
+        $this->como(self::GERENTE)->getJson("/api/v1/aud/historia?tabla=employees&id={$fuera->id}")->assertOk();
+        $this->assertContains($fuera->id, array_column($this->como(self::GERENTE)->getJson('/api/v1/aud/historia/registros?tabla=employees')->json('registros'), 'id'));
+    }
+
+    public function test_bitacora_de_cambios_solo_la_exporta_quien_ve_la_consulta_completa(): void
+    {
+        Storage::fake('local');
+        // La contadora exporta, pero no ve la consulta completa de cambios: ni se le ofrece ni la puede pedir.
+        $lista = $this->como(self::CONTADORA)->getJson('/api/v1/aud/exportaciones')->assertOk();
+        $this->assertNotContains('change_log', array_column($lista->json('reportes'), 'value'));
+        $this->assertContains('payments', array_column($lista->json('reportes'), 'value'));
+        $this->como(self::CONTADORA)->postJson('/api/v1/aud/exportaciones', ['report' => 'change_log', 'reason' => 'Revisar los cambios del mes pasado'])
+            ->assertStatus(422)->assertJsonPath('code', 'RN-AUD-09');
+        // Gerencia sí.
+        $this->assertContains('change_log', array_column($this->como(self::GERENTE)->getJson('/api/v1/aud/exportaciones')->json('reportes'), 'value'));
+        $this->como(self::GERENTE)->postJson('/api/v1/aud/exportaciones', ['report' => 'change_log', 'reason' => 'Revisar los cambios del mes pasado'])->assertCreated();
     }
 }

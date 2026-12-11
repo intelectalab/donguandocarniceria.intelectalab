@@ -28,6 +28,10 @@ final class Logos
     {
         $request->validate(['logo' => self::REGLAS], self::MENSAJES);
         $archivo = $request->file('logo');
+        // Además del tipo, que sea de verdad una imagen (un texto renombrado a .png no pasa).
+        if (@getimagesize($archivo->getRealPath()) === false) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['logo' => self::MENSAJES['logo.mimes']]);
+        }
         $extension = $archivo->extension() === 'jpeg' ? 'jpg' : $archivo->extension();
         $nombre = $base.'.'.$extension;
 

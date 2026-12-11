@@ -2,12 +2,15 @@
 
 namespace App\Modulos\Sep\Services;
 
+use App\Models\Role;
 use App\Models\User;
 use App\Modulos\Alm\Services\InventarioService;
 use App\Modulos\Aud\Services\Exportaciones as ExportacionesAud;
 use App\Modulos\Fac\Services\Emision;
 use App\Modulos\Int\Services\Archivos;
+use App\Modulos\Ped\Services\Estados;
 use App\Modulos\Plt\Services\Ruc;
+use App\Modulos\Seg\Services\Usuarios;
 use App\Support\Access;
 use App\Support\Events;
 use App\Support\Listado;
@@ -85,11 +88,11 @@ final class Separacion
         'SHARE' => 'Compartir en la cuenta',
         'SHARED' => 'Compartidos (no se copian)',
         'EXPORT_CUSTOMERS' => 'Exportar clientes de la marca',
-        'CANCEL_NOTIFY' => 'Cancelar y avisar al cliente',
+        'CANCEL_NOTIFY' => 'Cancelar (avisar al cliente por fuera)',
         'KEEP_ORIGIN' => 'Cobrar en empresa origen',
         'ASSIGN' => 'Ceder a empresa destino',
         'KEEP_INBOX' => 'Seguir en la bandeja con sus conversaciones',
-        'MIGRATE' => 'Migrar con el proveedor oficial',
+        'MIGRATE' => 'Marcar para migrar con el proveedor oficial',
         'DISCONNECT' => 'Desconectar',
         'REASSIGN' => 'Reasignar a la empresa nueva',
         'SHARE' => 'Mantener compartido',
@@ -800,7 +803,7 @@ final class Separacion
                 } elseif ($it->item_type === 'ORDER') {
                     $it->action_name = match ($it->action) {
                         'KEEP' => 'Mantener y facturar con la empresa destino',
-                        'CANCEL_NOTIFY' => 'Cancelar y registrar aviso · exportar',
+                        'CANCEL_NOTIFY' => 'Cancelar (avisar al cliente por fuera) · exportar',
                         'EXPORT' => 'Solo exportar',
                         default => self::ACCIONES_ITEM[$it->action] ?? $it->action,
                     };
@@ -1006,11 +1009,16 @@ final class Separacion
             if (mb_strlen($tName) < 3 && empty($d['dest_tenant_id'])) {
                 RuleError::fail('RN-SEP-03', 'Indica la empresa destino en la plataforma.');
             }
+            // Si se indica la empresa de la plataforma, tiene que existir y ser otra (ahí se crean las cuentas de los usuarios que pasan).
+            $tId = $d['dest_tenant_id'] ?? null;
+            if ($tId !== null && $tId !== '' && (! is_string($tId) || ! Str::isUuid($tId) || ! TenantContext::find($tId) || $tId === TenantContext::id())) {
+                RuleError::fail('RN-SEP-03', 'La empresa destino indicada no existe en la plataforma o es esta misma empresa.');
+            }
 
             return [
                 'dest_type' => $tipo,
                 'dest_company_id' => null,
-                'dest_tenant_id' => $d['dest_tenant_id'] ?? null,
+                'dest_tenant_id' => ($d['dest_tenant_id'] ?? null) ?: null,
                 'dest_tenant_name' => $tName ?: 'Empresa destino',
                 'dest_system_name' => null,
                 'dest_legal_name' => trim((string) ($d['dest_legal_name'] ?? '')) ?: ($tName ?: 'Empresa destino'),
@@ -2179,7 +2187,8 @@ final class Separacion
             RuleError::fail('RN-SEP-01', "El período contable de {$s->cutoff_date} debe estar cerrado en la empresa origen antes de ejecutar.");
         }
 
-        $failOn = $opciones['fail_on'] ?? null;
+        // Fallo simulado para pruebas: nunca en producción.
+        $failOn = app()->environment('production') ? null : ($opciones['fail_on'] ?? null);
 
         DB::table('brand_separations')->where('id', $id)->update([
             'status' => 'EXECUTING',
@@ -2617,6 +2626,67 @@ final class Separacion
         return $docsPorItem;
     }
 
+    /** Quién ejecuta (la persona de la petición o, en la cola, quien aprobó o preparó la separación). */
+    private static function quienEjecuta(object $s): ?User
+    {
+        return auth()->user() instanceof User ? auth()->user() : User::find($s->approved_by ?? $s->prepared_by);
+    }
+
+    /**
+     * Usuario «Mover al destino» hacia otra empresa de la plataforma: crea su cuenta allí con el mismo nombre, correo y
+     * rol (si el destino tiene ese rol activo y de alcance total), como invitada y SIN enviar el correo: la invitación se
+     * manda desde Seguridad con «Reenviar invitación» cuando se decida. Devuelve el texto para el resultado, o null con el
+     * motivo en $motivo si no se pudo (otro RUC, sistema externo, empresa destino no registrada, rol que no existe…).
+     */
+    private static function crearCuentaEnDestino(object $s, User $usuario, ?User $quien, ?string &$motivo): ?string
+    {
+        $destino = $s->dest_type === 'OTHER_TENANT' && ! empty($s->dest_tenant_id) ? TenantContext::find($s->dest_tenant_id) : null;
+        $origen = TenantContext::tenant();
+        if (! $destino || ($origen && $destino['id'] === $origen['id'])) {
+            $motivo = 'el destino no es otra empresa registrada en la plataforma';
+
+            return null;
+        }
+        if (! $quien) {
+            $motivo = 'no se sabe quién ejecuta la separación';
+
+            return null;
+        }
+        $usuarioActual = DB::selectOne("SELECT current_setting('app.user_id', true) AS v")->v ?? null;
+        try {
+            TenantContext::set($destino);
+
+            return DB::transaction(function () use ($s, $usuario, $quien, $destino, &$motivo) {
+                $nombre = $destino['name'] ?? 'la empresa destino';
+                // La empresa destino debe ser la del RUC de la separación: no se crean cuentas en una empresa cualquiera.
+                if (empty($s->dest_ruc) || ! DB::table('companies')->where('ruc', $s->dest_ruc)->exists()) {
+                    $motivo = 'la empresa destino de la plataforma no tiene el RUC indicado en la separación';
+
+                    return null;
+                }
+                if (User::whereRaw('lower(email) = ?', [mb_strtolower($usuario->email)])->exists()) {
+                    return "Ya tenía una cuenta con su correo en {$nombre}: no se creó otra";
+                }
+                $rol = Role::where('code', $usuario->role)->where('status', 'ACTIVE')->first();
+                if (! $rol || $rol->scope_mode === 'ASSIGNED' || in_array($rol->code, Usuarios::NO_ASIGNABLES, true)) {
+                    $motivo = $rol ? 'su rol en el destino pide elegir locales o marcas' : 'el destino no tiene su rol';
+
+                    return null;
+                }
+                Usuarios::crear(['name' => $usuario->name, 'email' => $usuario->email, 'role_id' => $rol->id], $quien, enviarInvitacion: false);
+
+                return "Su cuenta se creó en {$nombre} como invitada, sin enviar el correo: la invitación se manda desde Seguridad con «Reenviar invitación»";
+            });
+        } catch (RuleError $e) {
+            $motivo = mb_strtolower(rtrim($e->getMessage(), '.'), 'UTF-8');
+
+            return null;
+        } finally {
+            TenantContext::set($origen);
+            TenantContext::setUser($usuarioActual ?: null);
+        }
+    }
+
     private static function ejecutarItemIndividual(
         object $s,
         object $brand,
@@ -2739,14 +2809,21 @@ final class Separacion
                 ];
 
             case 'ORDER':
+                // El sistema no avisa al cliente por su cuenta (sin proveedor de mensajes no sale nada): el pedido se cancela,
+                // queda en su historial de estados y el resultado pide avisarle por fuera.
                 if ($it->action === 'CANCEL_NOTIFY' && $it->ref_id) {
-                    DB::table('sales_orders')->where('id', $it->ref_id)->update([
-                        'status' => 'CANCELLED',
-                        'cancel_reason' => "Cancelado por separación de marca {$s->number}",
-                        'updated_at' => now(),
-                    ]);
+                    $pedido = DB::table('sales_orders')->where('id', $it->ref_id)->first();
+                    $motivo = "Cancelado por separación de marca {$s->number}";
+                    if ($pedido && $pedido->status !== 'CANCELLED') {
+                        DB::table('sales_orders')->where('id', $it->ref_id)->update([
+                            'status' => 'CANCELLED',
+                            'cancel_reason' => $motivo,
+                            'updated_at' => now(),
+                        ]);
+                        Estados::historial($pedido, $pedido->status, 'CANCELLED', $motivo.'; avisar al cliente por fuera del sistema', self::quienEjecuta($s));
+                    }
 
-                    return ['result' => 'Pedido cancelado y aviso registrado para el cliente'];
+                    return ['result' => 'Pedido cancelado: el sistema no le envía aviso, avisa al cliente por fuera'];
                 }
 
                 return ['result' => $it->action === 'KEEP' ? 'Pedido continúa en la marca con la nueva razón social' : 'Incluido en paquete de exportación'];
@@ -2765,8 +2842,20 @@ final class Separacion
                 if ($it->action === 'KEEP_INBOX') {
                     return ['result' => "El canal permanece en la bandeja con sus {$conversaciones} conversaciones"];
                 }
+                // Sin integración con el proveedor no se migra nada aquí: queda la decisión registrada para hacerlo a mano.
                 if ($it->action === 'MIGRATE') {
-                    return ['result' => "Canal marcado para migración con el proveedor oficial; sus {$conversaciones} conversaciones se incluyen en el paquete"];
+                    $refs = json_decode((string) ($it->refs ?? '{}'), true) ?: [];
+                    $refs['migracion'] = ['estado' => 'MANUAL_PENDING', 'registrada' => now()->toIso8601String()];
+                    if ($it->ref_id) {
+                        Events::emit('brand.separation.channel_migration_pending', 'messaging_channels', $it->ref_id, [
+                            'separation' => $s->number, 'dest_tenant' => $s->dest_tenant_name, 'conversations' => $conversaciones,
+                        ]);
+                    }
+
+                    return [
+                        'refs' => json_encode($refs, JSON_UNESCAPED_UNICODE),
+                        'result' => "Canal marcado para migrar a mano con el proveedor oficial (el sistema no lo migra); sus {$conversaciones} conversaciones se incluyen en el paquete",
+                    ];
                 }
                 return ['result' => "Canal desconectado; sus {$conversaciones} conversaciones se incluyen en el paquete"];
 
@@ -2814,18 +2903,23 @@ final class Separacion
                     DB::table('user_scopes')->where('user_id', $it->ref_id)->where('brand_id', $brand->id)->delete();
                     return ['result' => 'Se retiró el acceso del usuario a esta marca'];
                 }
-                // Mover al destino: queda inactivo en el origen, sin sesiones ni celulares, y su cuenta se crea en el destino.
+                // Mover al destino: queda inactivo en el origen, sin sesiones ni celulares. Si el destino es otra empresa de la
+                // plataforma, su cuenta se crea allí como invitada, sin enviar el correo; si no, se dice que hay que darlo de alta.
                 if ($it->action === 'MOVE_DEST' && $it->ref_id) {
                     $usuario = User::find($it->ref_id);
                     if (! $usuario) {
                         RuleError::fail('RN-SEP-09', 'El usuario ya no existe.');
                     }
+                    $quien = self::quienEjecuta($s);
+                    $motivo = null;
+                    $enDestino = self::crearCuentaEnDestino($s, $usuario, $quien, $motivo);
                     if ($usuario->status !== 'INACTIVE') {
-                        $quien = auth()->user() instanceof User ? auth()->user() : User::find($s->approved_by ?? $s->prepared_by);
-                        \App\Modulos\Seg\Services\Usuarios::desactivar($usuario, "Pasa al destino de la separación {$s->number}", $quien);
+                        Usuarios::desactivar($usuario, "Pasa al destino de la separación {$s->number}", $quien);
                     }
 
-                    return ['result' => 'Desactivado en el origen: su cuenta se crea en el destino'];
+                    return ['result' => $enDestino
+                        ? "Desactivado en el origen. {$enDestino}"
+                        : "Desactivado en el origen. Su cuenta no se creó en el destino ({$motivo}): hay que darla de alta allí con su correo {$usuario->email}"];
                 }
 
                 return ['result' => 'Se mantiene el acceso del usuario a esta marca'];

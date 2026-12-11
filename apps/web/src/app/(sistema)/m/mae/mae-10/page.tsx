@@ -81,7 +81,7 @@ export default function ImportarTrabajadores() {
           nombre="plantilla-trabajadores.xlsx" disabled={!gestiona} onTexto={(t) => { setTexto(t); setFilas(null); }} />
         <Textarea aria-label="Contenido CSV" value={texto} onChange={(e) => { setTexto(e.target.value); setFilas(null); }} className="min-h-[160px] font-mono text-[12.5px]" />
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" loading={ocupado && !filas} disabled={!texto.trim()} onClick={validar}>Validar</Button>
+          <Button variant="primary" loading={ocupado && !filas} disabled={!texto.trim() || !gestiona} onClick={validar}>Validar</Button>
           <Button onClick={() => { setTexto(EJEMPLO); setFilas(null); }}>Restaurar ejemplo</Button>
         </div>
       </section>
