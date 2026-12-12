@@ -44,14 +44,14 @@ const css = (rgb: number[]) => `rgb(${rgb.map(Math.round).join(" ")})`;
 function Sello({ nombre, logo }: { nombre: string; logo: string | null | undefined }) {
   if (logo?.startsWith("/api/v1/tenant/logo") || logo?.startsWith("data:image/") || logo?.startsWith("https://")) {
     return (
-      <span className="grid h-12 max-w-[180px] shrink-0 place-items-center rounded-xl bg-white px-2.5 shadow-[0_0_0_4px_rgba(255,198,118,.2)] lg:h-20 lg:max-w-[260px] lg:rounded-2xl lg:px-3.5">
+      <span className="grid h-12 max-w-[180px] shrink-0 place-items-center rounded-xl bg-white px-2.5 shadow-[0_0_0_4px_rgba(245,196,103,.2)] lg:h-20 lg:max-w-[260px] lg:rounded-2xl lg:px-3.5">
         {/* eslint-disable-next-line @next/next/no-img-element -- logo subido por la empresa. */}
         <img src={logo} alt={nombre} className="max-h-9 max-w-[160px] object-contain lg:max-h-14 lg:max-w-[232px]" />
       </span>
     );
   }
   return (
-    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-gold font-display text-[17px] font-extrabold shadow-[0_0_0_4px_rgba(255,198,118,.18),0_10px_30px_rgba(255,198,118,.25)] lg:size-20 lg:text-[28px] lg:shadow-[0_0_0_6px_rgba(255,198,118,.18),0_14px_44px_rgba(255,198,118,.3)]"
+    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-gold font-display text-[17px] font-extrabold shadow-[0_0_0_4px_rgba(245,196,103,.18),0_10px_30px_rgba(245,196,103,.25)] lg:size-20 lg:text-[28px] lg:shadow-[0_0_0_6px_rgba(245,196,103,.18),0_14px_44px_rgba(245,196,103,.3)]"
       style={{ color: "var(--franja-base)" }}>
       {iniciales(nombre)}
     </span>
@@ -78,7 +78,7 @@ export default function AuthShell({ title, subtitle, children, footer, empresa, 
   const deEmpresa = empresa?.general === false;
   // Fondo del panel de color liso, como el prototipo 2.5: el granate de la marca o, con dominio propio, el color
   // de la empresa oscurecido para que el texto blanco se lea.
-  const fondo = deEmpresa && empresa?.primary_color ? css(legibleConBlanco(empresa.primary_color).map((v) => v * 0.75)) : "#6d102b";
+  const fondo = deEmpresa && empresa?.primary_color ? css(legibleConBlanco(empresa.primary_color).map((v) => v * 0.75)) : "#6E1423";
   const nombre = deEmpresa ? (empresa.trade_name ?? empresa.short ?? empresa.name) : "GestionCarnica";
   const marcas = empresa?.brands ?? [];
   const frase = deEmpresa
@@ -89,7 +89,7 @@ export default function AuthShell({ title, subtitle, children, footer, empresa, 
     <div className="grid min-h-screen w-full grid-rows-[auto_1fr] bg-bg lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-rows-1">
       <aside className="relative isolate flex flex-col overflow-hidden px-[22px] pt-7 pb-6 text-white lg:px-[clamp(48px,6vw,104px)] lg:py-12" style={{ background: fondo }}>
         {/* El aro dorado tenue de la esquina, como el prototipo. */}
-        <span aria-hidden="true" className="pointer-events-none absolute -right-[120px] -bottom-[120px] -z-10 hidden size-[360px] rounded-full border-[42px] border-[#ffc6761f] lg:block" />
+        <span aria-hidden="true" className="pointer-events-none absolute -right-[120px] -bottom-[120px] -z-10 hidden size-[360px] rounded-full border-[42px] border-[#f5c4671f] lg:block" />
 
         {/* En escritorio, el contenido va centrado en el alto del panel y crece con la pantalla. */}
         <div className="relative flex flex-col gap-4 lg:my-auto lg:max-w-[min(780px,100%)] lg:gap-[clamp(26px,2.4vw,40px)]">
@@ -97,7 +97,7 @@ export default function AuthShell({ title, subtitle, children, footer, empresa, 
             <>
               <div className="flex items-center gap-4 lg:block">
                 {deEmpresa ? <Sello nombre={nombre} logo={empresa.logo_url} />
-                  : <LogoMarca className="size-12 rounded-[14px] shadow-[0_0_0_4px_rgba(255,198,118,.2)] lg:size-20 lg:rounded-[22px]" />}
+                  : <LogoMarca className="size-12 rounded-[14px] shadow-[0_0_0_4px_rgba(245,196,103,.2)] lg:size-20 lg:rounded-[22px]" />}
                 <div className="min-w-0 lg:mt-7">
                   <h1 className="font-display text-[26px] leading-none font-bold tracking-[-0.02em] text-white lg:text-[clamp(2.7rem,4.4vw,5.2rem)] lg:drop-shadow-[0_2px_18px_rgba(0,0,0,.18)]">{nombre}</h1>
                   <p className="mt-2 flex items-center gap-3 text-[11px] font-semibold tracking-[.14em] text-gold uppercase lg:mt-4 lg:text-[clamp(12.5px,0.85vw,16px)]">

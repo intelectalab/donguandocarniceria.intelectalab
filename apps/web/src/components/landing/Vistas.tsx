@@ -38,7 +38,7 @@ export function VistaTablero() {
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-[1.3fr_1fr] [&>*]:min-w-0">
         <div className="rounded-xl border border-line p-3">
-          <div className="flex items-center justify-between text-[11px] font-semibold tracking-wide text-muted uppercase"><span className="flex items-center gap-1.5"><Latido color="#922242" /> Despachos en vivo</span><span className="text-primary">14:28 hrs</span></div>
+          <div className="flex items-center justify-between text-[11px] font-semibold tracking-wide text-muted uppercase"><span className="flex items-center gap-1.5"><Latido color="#6E1423" /> Despachos en vivo</span><span className="text-primary">14:28 hrs</span></div>
           {[["YP", "Restaurante El Asador", "14.2 kg Lomo fino · S/ 546.00", "Pagado Yape", "ok"], [<Bike key="b" size={13} />, "Sra. Patricia Mendoza", "3 Pollos brasa + 2 kg Chuleta", "En moto #3", "warn"], [<Scissors key="s" size={13} />, "Parrillas Los Leños", "8 Cuyes beneficiados vaciado", "Listo corte", "bad"]].map(([ico, n, d, e, t], i) => (
             <motion.div key={i} className="mt-2 flex items-center gap-2 rounded-lg bg-surface-2 px-2 py-1.5"
               initial={quieto ? false : { opacity: 0, x: -14 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }}
@@ -56,7 +56,7 @@ export function VistaTablero() {
             <span className="absolute top-2 right-2 rounded bg-surface px-1.5 text-[10px] shadow">San Borja</span>
             <span className="absolute right-2 bottom-2 rounded bg-surface px-1.5 text-[10px] shadow">Miraflores</span>
             <svg aria-hidden="true" viewBox="0 0 100 60" preserveAspectRatio="none" className="absolute inset-0 size-full">
-              <path d="M8 46 C 30 40, 34 22, 55 26 S 82 18, 92 10" fill="none" stroke="#922242" strokeOpacity=".35" strokeWidth="1.4" strokeDasharray="3 3" />
+              <path d="M8 46 C 30 40, 34 22, 55 26 S 82 18, 92 10" fill="none" stroke="#6E1423" strokeOpacity=".35" strokeWidth="1.4" strokeDasharray="3 3" />
             </svg>
             <motion.span className="absolute top-1/2 left-1/2 rounded-md bg-primary px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap text-primary-ink shadow"
               style={{ translateX: "-50%", translateY: "-50%" }}

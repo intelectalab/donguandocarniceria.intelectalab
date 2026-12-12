@@ -137,7 +137,7 @@ function BarraLateral({ compacta, ruta, usuario, saliendo, onSalir, onNavegar }:
                   onMouseEnter={mostrar(it.label)} onMouseLeave={ocultar} onFocus={mostrar(it.label)} onBlur={ocultar}
                   className={`group relative flex w-full items-center text-[13.5px] font-medium transition-colors ${compacta ? "h-10 justify-center rounded-lg" : "gap-3 px-[22px] py-2.5"} ${
                     activa ? "bg-white/[.14] text-white" : "text-white/85 hover:bg-white/[.07] hover:text-white"}`}>
-                  {activa && !compacta && <span className="absolute inset-y-0 left-0 w-1 bg-primary" />}
+                  {activa && !compacta && <span className="absolute inset-y-0 left-0 w-1 bg-gold" />}
                   <it.icon size={18} strokeWidth={2} className="shrink-0 opacity-90" />
                   {!compacta && <span className="min-w-0 break-words">{it.label}</span>}
                 </Link>

@@ -37,7 +37,7 @@ export function capaOsm(L: typeof Leaflet, onFallo: () => void) {
 }
 
 /** Color primario del tema actual (para dibujar dentro del mapa, que no ve las clases de Tailwind). */
-export const colorPrimario = () => getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "#922242";
+export const colorPrimario = () => getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "#6E1423";
 
 /** Pin en forma de gota; la punta queda sobre el punto. */
 export function iconoPin(L: typeof Leaflet, color: string) {

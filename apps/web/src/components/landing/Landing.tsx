@@ -266,7 +266,7 @@ function ContenidoLanding() {
 
       {/* Cierre y pedido de demo */}
       <section id="contacto" className="relative isolate scroll-mt-20 overflow-hidden bg-[#6e1423] text-white">
-        <span aria-hidden="true" className="pointer-events-none absolute -top-40 -right-32 -z-10 size-[520px] rounded-full bg-[rgba(255,198,118,.18)] blur-[120px]" />
+        <span aria-hidden="true" className="pointer-events-none absolute -top-40 -right-32 -z-10 size-[520px] rounded-full bg-[rgba(245,196,103,.18)] blur-[120px]" />
         <div className="mx-auto grid max-w-[1200px] gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1fr_1fr] lg:items-center">
           <div>
             <h2 className="font-display text-[clamp(2rem,3.6vw,3rem)] leading-[1.08] font-bold tracking-[-0.02em]">Ordena tu negocio de carne esta misma semana</h2>

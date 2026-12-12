@@ -45,7 +45,7 @@ function Pantalla() {
     ...(datos?.entregas ?? []).filter((e) => e.lat !== null && e.lng !== null).map((e) => ({
       id: `ent-${e.seq}`, lat: e.lat!, lng: e.lng!, label: String(e.seq), color: colorTono(ENTREGA[e.status]?.[1] ?? "neutral"), title: `${e.number} · ${ENTREGA[e.status]?.[0] ?? e.status}${e.closed_at ? ` · ${hora(e.closed_at)}` : ""}`,
     })),
-    ...(enMapa ? [{ id: "aqui", lat: enMapa.lat, lng: enMapa.lng, label: hora(enMapa.t), color: "#922242" }] : []),
+    ...(enMapa ? [{ id: "aqui", lat: enMapa.lat, lng: enMapa.lng, label: hora(enMapa.t), color: "#6E1423" }] : []),
   ];
   const fijar = () => setIdxMapa(idx);
   const colParadas: Column<Recorrido["paradas"][number]>[] = [

@@ -580,7 +580,7 @@ final class Asistente
             'fiscal_address' => mb_substr(trim($d['fiscal_address']), 0, 255),
             'fiscal_ubigeo' => ! empty($d['fiscal_ubigeo']) ? mb_substr(trim($d['fiscal_ubigeo']), 0, 20) : $co->fiscal_ubigeo,
             'tax_regime' => $d['tax_regime'] ?? $co->tax_regime,
-            'primary_color' => $d['primary_color'] ?? ($co->primary_color ?: '#922242'),
+            'primary_color' => $d['primary_color'] ?? ($co->primary_color ?: '#6E1423'),
             'secondary_color' => $d['secondary_color'] ?? $co->secondary_color,
             'updated_at' => now(),
         ]);
@@ -637,7 +637,7 @@ final class Asistente
             'company_id' => $co->id,
             'code' => $code,
             'name' => mb_substr($name, 0, 40),
-            'primary_color' => ! empty($d['color']) ? $d['color'] : '#922242',
+            'primary_color' => ! empty($d['color']) ? $d['color'] : '#6E1423',
             'description' => $d['description'] ?? null,
             'legal_footer' => mb_substr("{$name} es una marca de {$co->legal_name} · RUC {$co->ruc}", 0, 255),
             'whatsapp_display_name' => mb_substr(trim((string) ($d['wa_name'] ?? '')) ?: $name, 0, 40),

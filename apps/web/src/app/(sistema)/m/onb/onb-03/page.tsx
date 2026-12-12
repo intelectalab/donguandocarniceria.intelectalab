@@ -34,8 +34,8 @@ export default function Onb03EmpresaPage() {
   const [regime, setRegime] = useState("MYPE");
   const [logo, setLogo] = useState<string | null>(null);
   const [subiendoLogo, setSubiendoLogo] = useState(false);
-  const [primaryColor, setPrimaryColor] = useState("#922242");
-  const [secondaryColor, setSecondaryColor] = useState("#FFC676");
+  const [primaryColor, setPrimaryColor] = useState("#6E1423");
+  const [secondaryColor, setSecondaryColor] = useState("#F5C467");
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
@@ -47,8 +47,8 @@ export default function Onb03EmpresaPage() {
           setAddress(r.company.fiscal_address ?? "");
           setUbigeo(r.company.fiscal_ubigeo ?? "");
           setRegime(r.company.tax_regime ?? "MYPE");
-          setPrimaryColor(r.company.primary_color || "#922242");
-          setSecondaryColor(r.company.secondary_color || "#FFC676");
+          setPrimaryColor(r.company.primary_color || "#6E1423");
+          setSecondaryColor(r.company.secondary_color || "#F5C467");
         }
       })
       .catch((e) => toast.error(mensajeDe(e)));
@@ -201,7 +201,7 @@ export default function Onb03EmpresaPage() {
         <div className="space-y-4">
           <div
             className="rounded-xl border border-line bg-surface p-5 shadow-card"
-            style={{ borderTop: `6px solid ${primaryColor || "#922242"}` }}
+            style={{ borderTop: `6px solid ${primaryColor || "#6E1423"}` }}
           >
             <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-muted">Vista previa</h3>
             <div className="flex items-center gap-3.5">
@@ -211,7 +211,7 @@ export default function Onb03EmpresaPage() {
               ) : (
                 <div
                   className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-[15px] font-bold text-white"
-                  style={{ backgroundColor: primaryColor || "#922242" }}
+                  style={{ backgroundColor: primaryColor || "#6E1423" }}
                 >
                   {iniciales}
                 </div>

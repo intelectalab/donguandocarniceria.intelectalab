@@ -78,7 +78,7 @@ class ManualPdf
     public static function generar(array $d, User $user): string
     {
         $col = Exportar::coloresDeLaEmpresa();
-        $p = '#'.ltrim((string) ($col['primary'] ?? '922242'), '#');
+        $p = '#'.ltrim((string) ($col['primary'] ?? '6E1423'), '#');
         $empresa = e((string) (TenantContext::tenant()['name'] ?? 'GestionCarnica'));
         $persona = e((string) $user->name);
         $alcance = e($d['alcance']);

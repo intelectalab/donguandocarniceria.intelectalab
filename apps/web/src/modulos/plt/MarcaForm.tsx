@@ -18,7 +18,7 @@ export function MarcaForm({ marca, empresas, siguienteOrden, onClose, onGuardada
   { marca: Marca | null; empresas: Empresa[]; siguienteOrden: number; onClose: () => void; onGuardada: () => void }) {
   const [v, setV] = useState<Valores>(() => ({
     company_id: marca?.company_id ?? empresas[0]?.id ?? "", code: marca?.code ?? "", name: marca?.name ?? "",
-    primary_color: marca?.primary_color ?? "#922242", whatsapp_display_name: marca?.whatsapp_display_name ?? "",
+    primary_color: marca?.primary_color ?? "#6E1423", whatsapp_display_name: marca?.whatsapp_display_name ?? "",
     website: marca?.website ?? "", description: marca?.description ?? "", legal_footer: marca?.legal_footer ?? "",
     print_legends: marca?.print_legends ?? "", print_show_logo: marca?.print_show_logo ?? true,
     sort_order: String(marca?.sort_order ?? siguienteOrden), status: marca?.status ?? "ACTIVE",
@@ -106,7 +106,7 @@ export function MarcaForm({ marca, empresas, siguienteOrden, onClose, onGuardada
         </Field>
         <Field label="Color principal" required error={errores.primary_color} hint="Se usa en chips, etiquetas y reportes.">
           <div className="flex items-center gap-2">
-            <input type="color" aria-label="Elegir color" value={/^#[0-9a-f]{6}$/i.test(v.primary_color) ? v.primary_color : "#922242"}
+            <input type="color" aria-label="Elegir color" value={/^#[0-9a-f]{6}$/i.test(v.primary_color) ? v.primary_color : "#6E1423"}
               onChange={(e) => set("primary_color")(e.target.value.toUpperCase())}
               className="h-10 w-12 shrink-0 cursor-pointer rounded-[9px] border border-line bg-surface p-1" />
             <Input value={v.primary_color} onChange={(e) => set("primary_color")(e.target.value.toUpperCase())} maxLength={7} className="font-mono uppercase" />

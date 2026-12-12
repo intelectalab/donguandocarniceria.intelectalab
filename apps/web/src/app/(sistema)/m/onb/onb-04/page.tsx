@@ -31,7 +31,7 @@ export default function Onb04MarcasPage() {
   const [cargando, setCargando] = useState(true);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
-  const [color, setColor] = useState("#922242");
+  const [color, setColor] = useState("#6E1423");
   const [waName, setWaName] = useState("");
   const [logo, setLogo] = useState<{ archivo: File; vista: string } | null>(null);
   const [description, setDescription] = useState("");
@@ -124,7 +124,7 @@ export default function Onb04MarcasPage() {
             header: "Marca",
             render: (r) => (
               <div className="flex items-center gap-2">
-                <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: r.primary_color || "#922242" }} />
+                <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: r.primary_color || "#6E1423" }} />
                 <span className="font-medium">{r.name}</span>
               </div>
             ),

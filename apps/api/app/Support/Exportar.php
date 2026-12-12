@@ -284,7 +284,7 @@ final class Exportar
     /** Colores del tema de la empresa (PLT-06), o los de GestionCarnica. Solo #RRGGBB. */
     private static function colores(): array
     {
-        $base = ['primary' => '922242', 'primary_dark' => '6D102B', 'accent' => 'B9781A'];
+        $base = ['primary' => '6E1423', 'primary_dark' => '6D102B', 'accent' => 'B9781A'];
         $tema = DB::table('ui_themes')->whereNull('brand_id')->where('status', 'ACTIVE')->orderByDesc('created_at')->value('light');
         foreach (array_keys($base) as $k) {
             $c = $tema ? (json_decode($tema, true)[$k] ?? null) : null;
