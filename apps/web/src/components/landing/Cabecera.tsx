@@ -79,7 +79,14 @@ export function Cabecera({ conSesion, actual, onProbar }: { conSesion: boolean; 
       {/* Línea fina vino y dorado: separa la cabecera del resto de la página. */}
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-primary via-[#c0536e] to-gold opacity-70" />
       <div className="mx-auto grid h-20 max-w-[1200px] grid-cols-[minmax(0,auto)_1fr_auto] items-center gap-3 px-4 sm:gap-6 sm:px-6">
-        <Link href="/" aria-label="GestionCarnica, página de inicio" className="min-w-0"><Logo /></Link>
+        <Link href="/" aria-label="GestionCarnica, página de inicio" className="min-w-0" onClick={(e) => {
+          // Ya en el inicio, Next solo cambia la dirección y no se mueve: se sube al principio de la página.
+          if (window.location.pathname !== "/") return;
+          e.preventDefault();
+          cerrar();
+          if (window.location.hash) history.replaceState(null, "", "/");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}><Logo /></Link>
 
         <nav className="hidden items-center justify-center gap-1 lg:flex" aria-label="Secciones">
           <div ref={caja} className="relative">
