@@ -8,9 +8,10 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * Adaptador de Google Maps (GoogleMapsAdapter): geocodificación de direcciones (texto → pin con su confianza).
- * Qué necesita: en Credenciales del conector, «api_key» (clave de un proyecto de Google Cloud con la Geocoding API
- * activa y facturación). La clave se queda en el servidor: el navegador nunca la ve.
- * El mapa de la pantalla sigue con OpenStreetMap, que no necesita clave.
+ * La clave es de la plataforma (GOOGLE_MAPS_GEOCODING_KEY en el .env del servidor, una sola para todas las empresas,
+ * con el costo dentro del plan): una empresa recién registrada ubica sus direcciones sin configurar nada.
+ * Una empresa que prefiera usar su propia cuenta la carga en Integraciones («api_key» del conector) y esa va primero.
+ * La clave se queda en el servidor: el navegador nunca la ve. Las calles del mapa son de otro proveedor (Stadia Maps).
  */
 final class GoogleMaps
 {
@@ -30,7 +31,7 @@ final class GoogleMaps
             return $c->simulate_down ? ['ok' => false, 'error' => 'Google Maps no respondió'] : ['ok' => true];
         }
         try {
-            self::consultar($c, 'Plaza de Armas, Lima');
+            self::geocodificar($c, 'Plaza de Armas, Lima');
 
             return ['ok' => true];
         } catch (\Throwable $e) {
@@ -55,7 +56,30 @@ final class GoogleMaps
      */
     public static function geocodificar(object $c, string $texto): ?array
     {
-        $j = self::consultar($c, $texto);
+        $clave = Credenciales::secreto($c->id, 'api_key');
+        if (! $clave) {
+            throw new \RuntimeException('Falta la credencial api_key de Google Maps: cárgala en Integraciones › Credenciales');
+        }
+
+        return self::conClave($clave, $texto);
+    }
+
+    /** La clave de Google de la plataforma, o null si el servidor no la tiene. */
+    public static function clavePlataforma(): ?string
+    {
+        $k = trim((string) config('services.google_maps.geocoding_key'));
+
+        return $k !== '' ? $k : null;
+    }
+
+    /**
+     * Pin con una clave dada (la de la plataforma o la de la empresa).
+     *
+     * @return array{lat: float, lng: float, confidence: float, district: ?string, formatted: ?string}|null
+     */
+    public static function conClave(string $clave, string $texto): ?array
+    {
+        $j = self::consultar($clave, $texto);
         $r = $j['results'][0] ?? null;
         if (! $r || ! isset($r['geometry']['location']['lat'], $r['geometry']['location']['lng'])) {
             return null;
@@ -79,12 +103,8 @@ final class GoogleMaps
             'confidence' => $confianza, 'district' => $distrito, 'formatted' => $r['formatted_address'] ?? null];
     }
 
-    private static function consultar(object $c, string $texto): array
+    private static function consultar(string $clave, string $texto): array
     {
-        $clave = Credenciales::secreto($c->id, 'api_key');
-        if (! $clave) {
-            throw new \RuntimeException('Falta la credencial api_key de Google Maps: cárgala en Integraciones › Credenciales');
-        }
         $r = Http::acceptJson()->timeout(8)->connectTimeout(4)->withOptions(['allow_redirects' => false])
             ->get(self::API, ['address' => mb_substr($texto, 0, 255), 'components' => 'country:PE', 'region' => 'pe', 'language' => 'es', 'key' => $clave]);
         $estado = $r->json('status');

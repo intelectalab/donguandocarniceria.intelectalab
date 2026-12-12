@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
-import { MapPin } from "lucide-react";
+import { Map as MapaIcono, MapPin, Spline } from "lucide-react";
 import { capaOsm, colorPrimario, crearMapa, encuadrar, iconoEtiqueta, iconoPin, type LatLng } from "./mapa-base";
 
 export type MapPoint = LatLng & {
@@ -26,13 +26,18 @@ export type MapRoute = {
 /**
  * Mapa de solo lectura con varios puntos (todos los locales, las paradas de una ruta…) y recorridos opcionales,
  * encuadrados para que se vean todos. Con onSelect, un clic en un punto lo abre.
+ * Con esquema, un botón alterna «Ver esquema / Ver calles», y si las calles no cargan (sin señal, proveedor caído)
+ * pasa solo al plano esquemático: los puntos y el recorrido sobre fondo liso, que se ven igual sin internet.
  *   <MapView points={locales.map((l) => ({ id: l.id, lat: l.lat, lng: l.lng, label: l.code }))} onSelect={editar} />
  */
-export function MapView({ points, routes, onSelect, height = 320 }: { points: MapPoint[]; routes?: MapRoute[]; onSelect?: (id: string) => void; height?: number }) {
+export function MapView({ points, routes, onSelect, height = 320, esquema = false }: { points: MapPoint[]; routes?: MapRoute[]; onSelect?: (id: string) => void; height?: number; esquema?: boolean }) {
   const holder = useRef<HTMLDivElement>(null);
   const elegir = useRef(onSelect);
   const [fallo, setFallo] = useState(false);
   const [intento, setIntento] = useState(0);
+  // Plano esquemático: sin calles. «solo» cuando pasó por sí mismo porque las calles no cargaron.
+  const [plano, setPlano] = useState<null | "elegido" | "solo">(null);
+  const calles = plano === null;
   useEffect(() => {
     elegir.current = onSelect;
   });
@@ -50,7 +55,13 @@ export function MapView({ points, routes, onSelect, height = 320 }: { points: Ma
       // Mientras la persona no lo haya movido, al cambiar de tamaño se vuelve a encuadrar todo.
       let movido = false;
       const m = crearMapa(L, holder.current, () => { if (!movido) encuadrar(L, m, todos); });
-      capaOsm(L, () => { if (!cancelado) setFallo(true); }).addTo(m);
+      if (calles) {
+        capaOsm(L, () => {
+          if (cancelado) return;
+          if (esquema) setPlano("solo");
+          else setFallo(true);
+        }).addTo(m);
+      }
       const color = colorPrimario();
       for (const r of rutas) {
         if (r.points.length >= 2) {
@@ -77,7 +88,7 @@ export function MapView({ points, routes, onSelect, height = 320 }: { points: Ma
       cancelado = true;
       quitar();
     };
-  }, [clave, intento]);
+  }, [clave, intento, calles, esquema]);
 
   if (fallo) {
     return (
@@ -90,9 +101,27 @@ export function MapView({ points, routes, onSelect, height = 320 }: { points: Ma
   }
 
   return (
-    <div className="isolate">
-      <div ref={holder} style={{ height }} className="overflow-hidden rounded-[9px] border border-line" role="img"
+    <div className="relative isolate">
+      <div ref={holder} style={{ height, ...(calles ? {} : PLANO) }} className="overflow-hidden rounded-[9px] border border-line" role="img"
         aria-label={`Mapa con ${points.length} ${points.length === 1 ? "punto" : "puntos"}: ${points.map((p) => p.title ?? p.label).join(", ")}`} />
+      {esquema && (
+        <div className="pointer-events-none absolute inset-x-2 top-2 z-[1000] flex items-start justify-between gap-2">
+          <span className="text-[11.5px] font-medium">
+            {plano === "solo" && <span className="rounded-md bg-surface/90 px-2 py-1 text-muted shadow-card">No cargaron las calles: plano esquemático</span>}
+          </span>
+          <button type="button" onClick={() => setPlano(calles ? "elegido" : null)}
+            className="pointer-events-auto flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[12.5px] font-semibold text-ink shadow-card hover:border-primary">
+            {calles ? <><Spline size={14} aria-hidden="true" /> Ver esquema</> : <><MapaIcono size={14} aria-hidden="true" /> Ver calles</>}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
+
+/** Fondo del plano esquemático: cuadrícula suave, para que se lea como un plano y no como un mapa que no cargó. */
+const PLANO = {
+  backgroundColor: "var(--surface-2)",
+  backgroundImage: "linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px)",
+  backgroundSize: "28px 28px",
+} as const;

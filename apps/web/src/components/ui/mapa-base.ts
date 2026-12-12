@@ -1,19 +1,33 @@
 import type * as Leaflet from "leaflet";
 
-// Piezas comunes de MapPicker y MapView: las calles de OpenStreetMap y los íconos.
+// Piezas comunes de MapPicker y MapView: las calles (proveedor configurable) y los íconos.
 
 export type LatLng = { lat: number; lng: number };
 
 /** Lima, para cuando todavía no hay ningún punto. */
 export const LIMA: LatLng = { lat: -12.0464, lng: -77.0428 };
 
-/** Calles de OpenStreetMap. Si no carga ninguna imagen, avisa con onFallo (sin internet, bloqueado…). */
+const OSM_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const OSM_ATRIBUCION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>';
+
+/**
+ * Proveedor de las calles: NEXT_PUBLIC_MAP_TILES_URL (p. ej. Stadia Maps) con su atribución en
+ * NEXT_PUBLIC_MAP_TILES_ATTRIBUTION. Sin configurar, OpenStreetMap (solo para desarrollo: no admite uso comercial).
+ * Se cambia de proveedor aquí, sin tocar ninguna pantalla.
+ */
+const TESELAS_URL = (() => {
+  const u = process.env.NEXT_PUBLIC_MAP_TILES_URL?.trim() ?? "";
+  return u.startsWith("https://") && u.includes("{z}") && u.includes("{x}") && u.includes("{y}") ? u : OSM_URL;
+})();
+const TESELAS_ATRIBUCION = TESELAS_URL === OSM_URL ? OSM_ATRIBUCION : (process.env.NEXT_PUBLIC_MAP_TILES_ATTRIBUTION?.trim() || OSM_ATRIBUCION);
+
+/** Calles del proveedor configurado. Si no carga ninguna imagen, avisa con onFallo (sin internet, bloqueado…). */
 export function capaOsm(L: typeof Leaflet, onFallo: () => void) {
   let cargadas = 0;
   let errores = 0;
-  return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  return L.tileLayer(TESELAS_URL, {
     maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
+    attribution: TESELAS_ATRIBUCION,
   })
     .on("tileload", () => { cargadas += 1; })
     .on("tileerror", () => {

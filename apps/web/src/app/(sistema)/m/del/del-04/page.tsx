@@ -2,14 +2,15 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ChevronRight, LifeBuoy, MessageSquare, Navigation, Receipt, Wallet } from "lucide-react";
+import { ArrowLeft, ChevronRight, LifeBuoy, MessageSquare, Navigation, Route, Receipt, Wallet } from "lucide-react";
 import { Alert, Button, Checkbox, Field, Input, Modal, PageHeader, StatusBadge, Textarea, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { soles } from "@/lib/formato";
 import { BarraApp, BarraCola, usePosicion } from "@/modulos/del/App";
 import { nuevoId } from "@/modulos/del/cola";
 import { Avance, Seccion, Vacio, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
-import { PARADA, R, RUTA, hora, navegar, type Hoja, type RutaResumen } from "@/modulos/del/tipos";
+import { MapaRuta } from "@/modulos/del/MapaRuta";
+import { PARADAS_POR_ENLACE, PARADA, R, RUTA, conWaze, hora, navegar, rutaCompleta, type Hoja, type RutaResumen } from "@/modulos/del/tipos";
 
 /** DEL-04 App: mis rutas del día, avance y paradas pendientes. Funciona sin conexión (las acciones se guardan y se envían luego). */
 export default function MisRutas() {
@@ -61,13 +62,39 @@ function Ruta({ id }: { id: string }) {
   if (cargando) return <Vacio>Cargando…</Vacio>;
   if (error || !h) return <Alert tone="bad">{error || "No se encontró la ruta."}</Alert>;
   const r = h.ruta;
-  const pendientes = h.paradas.filter((p) => ["PENDING", "ARRIVED"].includes(p.status));
+  const pendientes = h.paradas.filter((p) => ["PENDING", "ARRIVED"].includes(p.status)).sort((a, b) => a.seq - b.seq);
   const sig = pendientes[0];
+  const activa = ["PLANNED", "LOADING", "IN_ROUTE"].includes(r.status);
+  // Antes de salir, el recorrido parte del local; en ruta, de donde está el teléfono.
+  const enlaceRuta = activa ? rutaCompleta(pendientes, r.status === "IN_ROUTE" ? null : { lat: h.local[0], lng: h.local[1] }) : null;
 
   return (
     <div className="mx-auto max-w-[640px] space-y-4 pb-20 md:pb-6">
       <Button variant="ghost" icon={ArrowLeft} onClick={() => router.push(R.app)}>Mis rutas</Button>
       <BarraCola onSincronizado={recargar} />
+      <MapaRuta hoja={h} onParada={(pid) => router.push(`${R.parada}?id=${pid}&ruta=${r.id}`)} />
+      {(sig && r.status === "IN_ROUTE") || enlaceRuta ? (
+        <div className="grid grid-cols-2 gap-2">
+          {sig && r.status === "IN_ROUTE" && (
+            <>
+              <a href={navegar(sig.lat, sig.lng)} target="_blank" rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 rounded-xl bg-primary px-3 py-3 text-[15px] font-semibold text-primary-ink">
+                <Navigation size={18} /> Ir a la parada {sig.seq}
+              </a>
+              <a href={conWaze(sig.lat, sig.lng)} target="_blank" rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 py-3 text-[15px] font-semibold text-ink">
+                <Navigation size={18} /> Ir con Waze
+              </a>
+            </>
+          )}
+          {enlaceRuta && (
+            <a href={enlaceRuta} target="_blank" rel="noopener noreferrer"
+              className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 py-3 text-[15px] font-semibold text-ink">
+              <Route size={18} /> Ruta completa{pendientes.length > PARADAS_POR_ENLACE ? ` (próximas ${PARADAS_POR_ENLACE} de ${pendientes.length})` : ` (${pendientes.length} parada${pendientes.length === 1 ? "" : "s"})`}
+            </a>
+          )}
+        </div>
+      ) : null}
       <Seccion>
         <div className="flex items-center justify-between gap-2">
           <span className="text-[17px] font-bold text-ink">{r.code}</span>
@@ -85,12 +112,6 @@ function Ruta({ id }: { id: string }) {
           {r.status === "IN_ROUTE" && !pendientes.length && <Button className="col-span-2" variant="primary" onClick={() => router.push(`${R.hoja}?id=${r.id}`)}>Volver al local</Button>}
         </div>
       </Seccion>
-      {sig && r.status === "IN_ROUTE" && (
-        <a href={navegar(sig.lat, sig.lng)} target="_blank" rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-[15px] font-semibold text-primary-ink">
-          <Navigation size={18} /> Ir a la parada {sig.seq}
-        </a>
-      )}
       <Seccion titulo="Paradas">
         <ol className="divide-y divide-line">
           {h.paradas.map((p) => (

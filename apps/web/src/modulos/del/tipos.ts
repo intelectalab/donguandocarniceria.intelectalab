@@ -135,3 +135,28 @@ export const mesLima = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Ameri
 
 /** Enlace de navegación a la parada (Google Maps abre la app en el celular). */
 export const navegar = (lat: number, lng: number) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
+
+/** Lo mismo con Waze, que muchos repartidores prefieren en Lima por el tráfico. */
+export const conWaze = (lat: number, lng: number) => `https://waze.com/ul?ll=${lat}%2C${lng}&navigate=yes`;
+
+/** Google Maps admite un destino y 9 puntos intermedios por enlace: «Ruta completa» lleva las próximas 10 paradas. */
+export const PARADAS_POR_ENLACE = 10;
+
+const punto = (p: { lat: number; lng: number }) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
+
+/**
+ * Enlace de Google Maps con las paradas en orden, armado con sus coordenadas (no con el texto de la dirección).
+ * Sin origen, Google parte de donde está el teléfono; con origen (el local), del local.
+ * Lleva las primeras PARADAS_POR_ENLACE: al cerrar paradas, el enlace toma las siguientes.
+ */
+export function rutaCompleta(paradas: { lat: number; lng: number }[], origen?: { lat: number; lng: number } | null) {
+  const tramo = paradas.slice(0, PARADAS_POR_ENLACE);
+  if (!tramo.length) return null;
+  const destino = tramo[tramo.length - 1];
+  const intermedios = tramo.slice(0, -1).map(punto).join("|");
+  return "https://www.google.com/maps/dir/?api=1"
+    + (origen ? `&origin=${encodeURIComponent(punto(origen))}` : "")
+    + `&destination=${encodeURIComponent(punto(destino))}`
+    + (intermedios ? `&waypoints=${encodeURIComponent(intermedios)}` : "")
+    + "&travelmode=driving";
+}

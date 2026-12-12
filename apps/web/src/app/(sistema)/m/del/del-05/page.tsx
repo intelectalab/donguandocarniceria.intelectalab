@@ -10,7 +10,8 @@ import { BarraApp, BarraCola, posicionActual, usePosicion } from "@/modulos/del/
 import { Firma, Foto } from "@/modulos/del/Captura";
 import { enviar, nuevoId } from "@/modulos/del/cola";
 import { Seccion, Vacio, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
-import { PARADA, R, hora, lista, navegar, type Hoja, type Opciones, type Parada, type RutaResumen } from "@/modulos/del/tipos";
+import { MapaRuta } from "@/modulos/del/MapaRuta";
+import { PARADA, R, conWaze, hora, lista, navegar, type Hoja, type Opciones, type Parada, type RutaResumen } from "@/modulos/del/tipos";
 import { RechazoParcial } from "@/modulos/del/RechazoParcial";
 
 /** DEL-05 App: parada. Navegar, «Llegué», llamar o escribir, cobro contra entrega, entrega con foto y código o firma, entrega con rechazo parcial, no entregado e incidencias. */
@@ -98,6 +99,7 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
     <div className="mx-auto max-w-[640px] space-y-4 pb-20 md:pb-6">
       <Button variant="ghost" icon={ArrowLeft} onClick={() => router.push(`${R.app}?ruta=${ruta}`)}>Paradas</Button>
       <BarraCola onSincronizado={() => { setLocal({}); recargar(); }} />
+      <MapaRuta hoja={h} parada={p.id} height={180} />
       <Seccion>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -124,7 +126,8 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
       {abierta && (
         <>
           <div className="grid grid-cols-2 gap-2">
-            <a href={navegar(p.lat, p.lng)} target="_blank" rel="noopener noreferrer" className="col-span-2 flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-[15px] font-semibold text-primary-ink"><Navigation size={18} /> Navegar</a>
+            <a href={navegar(p.lat, p.lng)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-primary px-3 py-3 text-[15px] font-semibold text-primary-ink"><Navigation size={18} /> Navegar</a>
+            <a href={conWaze(p.lat, p.lng)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 py-3 text-[15px] font-semibold text-ink"><Navigation size={18} /> Ir con Waze</a>
             {p.status === "PENDING" && <Button className="col-span-2" variant="secondary" icon={MapPin} onClick={() => void llegue()}>Llegué</Button>}
             <Button icon={Phone} disabled={p.senal === "WHATSAPP_ONLY"} onClick={() => void contacto("CALL")}>Llamar</Button>
             <Button icon={MessageCircle} onClick={() => void contacto("WHATSAPP")}>WhatsApp</Button>

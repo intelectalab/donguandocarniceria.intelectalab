@@ -167,11 +167,19 @@ export const ayudaDel: AyudaModulo = {
 
     "DEL-04": {
       queHaces:
-        "Es la app del repartidor en el celular. Ves tus rutas de hoy con su avance y la siguiente parada. Al abrir una ruta ves cuánto llevas cobrado, las paradas en orden con hora estimada, bolsas y monto por cobrar, y un aviso si vas atrasado para la franja. Funciona sin señal: lo que haces se guarda en el teléfono y se envía solo al volver la conexión. Con la ruta en curso, la app envía tu posición cada cierto tiempo.",
+        "Es la app del repartidor en el celular. Ves tus rutas de hoy con su avance y la siguiente parada. Al abrir una ruta ves arriba el mapa con el local, tus paradas numeradas (verde entregada, rojo no entregada), tu última posición y el recorrido que falta; debajo, cuánto llevas cobrado, las paradas en orden con hora estimada, bolsas y monto por cobrar, y un aviso si vas atrasado para la franja. Funciona sin señal: lo que haces se guarda en el teléfono y se envía solo al volver la conexión. Con la ruta en curso, la app envía tu posición cada cierto tiempo.",
       acciones: [
         { boton: "Clic en una ruta / en una parada", hace: "La ruta abre sus paradas; la parada abre la pantalla de la parada para entregar." },
         { boton: "Cargar bolsas y salir", hace: "Aparece antes de salir. Te lleva a la Hoja de ruta para escanear las bolsas y marcar la salida." },
-        { boton: "Ir a la parada", hace: "Con la ruta en curso, abre la navegación del mapa hacia la siguiente parada pendiente." },
+        { boton: "Ir a la parada / Ir con Waze", hace: "Con la ruta en curso, abre la navegación de Google Maps o de Waze hacia la siguiente parada pendiente." },
+        {
+          boton: "Ruta completa",
+          hace: "Abre Google Maps con tus paradas pendientes en orden, como el enlace que antes se armaba a mano. Google acepta hasta 10 paradas por enlace: si tienes más, lleva las próximas 10 y, al cerrar paradas, el botón toma las siguientes.",
+        },
+        {
+          boton: "Ver esquema / Ver calles",
+          hace: "Cambia el mapa a un plano sin calles con las paradas y el recorrido. Si las calles no cargan (sin señal), el mapa pasa solo al plano. Toca un número del mapa para abrir esa parada.",
+        },
         {
           boton: "Pedir apoyo",
           hace: "Con la ruta en curso y paradas pendientes, eliges qué paradas no alcanzas, el motivo y el atraso estimado. Control las pasa a otra ruta o autoriza un motorizado externo.",
@@ -186,7 +194,7 @@ export const ayudaDel: AyudaModulo = {
       pasos: [
         "Abre la app y elige tu ruta de hoy.",
         "Si aún no sales, pulsa «Cargar bolsas y salir» y carga todas las bolsas.",
-        "Con la ruta en curso, pulsa «Ir a la parada» para navegar a la siguiente.",
+        "Con la ruta en curso, pulsa «Ir a la parada» (o «Ir con Waze») para navegar a la siguiente, o «Ruta completa» para llevar todas en Google Maps.",
         "Toca la parada para registrar la llegada, el cobro y la entrega.",
         "Si no llegas a tiempo, pulsa «Pedir apoyo».",
         "Al terminar, vuelve al local y entra a «Liquidación».",
@@ -201,14 +209,15 @@ export const ayudaDel: AyudaModulo = {
           respuesta: "No tienes rutas asignadas hoy. Pide a coordinación que te asigne en la pantalla Asignación.",
         },
       ],
-      claves: ["app del repartidor", "mis rutas", "motorizado", "sin conexión", "pedir apoyo", "celular"],
+      claves: ["app del repartidor", "mis rutas", "motorizado", "sin conexión", "pedir apoyo", "celular", "mapa", "waze", "ruta completa", "google maps"],
     },
 
     "DEL-05": {
       queHaces:
         "Es la parada en la app del repartidor. Ves el cliente, la dirección con su referencia, la franja, la hora estimada, las bolsas, el teléfono enmascarado, la nota del pedido y cuánto cobrar (o si ya está pagado). Desde aquí navegas, avisas que llegaste, llamas o escribes, cobras y cierras la parada como entregada, entregada con rechazo o no entregada. Si entras sin elegir parada, se abre la siguiente pendiente de tu ruta activa. Las acciones solo se habilitan con la ruta en ruta.",
       acciones: [
-        { boton: "Navegar / «Llegué»", hace: "«Navegar» abre el mapa hacia el pin (sin pin, va al centro de la zona). «Llegué» registra la llegada con tu posición." },
+        { boton: "Mapa", hace: "Arriba ves la parada, el local y tu última posición. «Ver esquema» lo cambia a un plano sin calles; sin señal pasa solo al plano." },
+        { boton: "Navegar / Ir con Waze / «Llegué»", hace: "«Navegar» abre Google Maps y «Ir con Waze» abre Waze hacia el pin (sin pin, va al centro de la zona). «Llegué» registra la llegada con tu posición." },
         {
           boton: "Llamar / WhatsApp",
           hace: "Abre la llamada o el chat con el cliente, con un saludo listo. No ves el número completo y el contacto queda registrado. «Llamar» se apaga si el cliente solo usa WhatsApp.",

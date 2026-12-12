@@ -9,6 +9,7 @@ use App\Modulos\Int\Services\Proveedores\GoogleMaps;
 use App\Support\Params;
 use App\Support\RuleError;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Direcciones con pin (CLI-05, CLI-06 y el enlace de CLI-07).
@@ -131,7 +132,8 @@ final class Direcciones
      */
     public static function geocodificar(string $texto): ?array
     {
-        // Con Google Maps conectado en Integraciones, el pin sale de Google; si no responde, se usa la aproximación por zona.
+        // El pin sale de Google: con la cuenta propia de la empresa si la conectó en Integraciones, si no con la de la
+        // plataforma. Si Google no responde o no hay clave, se usa la aproximación por zona.
         if (trim($texto) !== '' && ($c = GoogleMaps::delaEmpresa())) {
             try {
                 if ($g = GoogleMaps::geocodificar($c, $texto)) {
@@ -142,6 +144,15 @@ final class Direcciones
                 Conectores::reportar($c->id, true);
             } catch (\Throwable $e) {
                 Conectores::reportar($c->id, false, mb_substr($e->getMessage(), 0, 200));
+            }
+        } elseif (trim($texto) !== '' && ($clave = GoogleMaps::clavePlataforma())) {
+            // La clave de la plataforma: toda empresa ubica sus direcciones sin configurar nada.
+            try {
+                if ($g = GoogleMaps::conClave($clave, $texto)) {
+                    return ['lat' => $g['lat'], 'lng' => $g['lng'], 'confidence' => $g['confidence'], 'district' => $g['district']];
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Google Maps de la plataforma no respondió: '.mb_substr($e->getMessage(), 0, 200));
             }
         }
         $t = Zonas::clave($texto);

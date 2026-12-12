@@ -171,4 +171,32 @@ class IntProveedoresTest extends TestCase
         $this->assertSame('Google Maps: REQUEST_DENIED · The provided API key is invalid.', $c->last_error);
         $this->assertSame(1, (int) $c->consecutive_failures);
     }
+
+    public function test_sin_conector_de_la_empresa_usa_la_clave_de_google_de_la_plataforma(): void
+    {
+        $respuesta = ['status' => 'OK', 'results' => [[
+            'geometry' => ['location' => ['lat' => -12.1426971, 'lng' => -76.9987754], 'location_type' => 'ROOFTOP'],
+            'address_components' => [['long_name' => 'Santiago de Surco', 'types' => ['locality', 'political']]],
+        ]]];
+
+        // Sin clave de plataforma ni conector: aproximación por zona, sin llamar a Google.
+        config(['services.google_maps.geocoding_key' => null]);
+        Http::fake(['maps.googleapis.com/*' => Http::response($respuesta)]);
+        $this->enEmpresa(fn () => Direcciones::geocodificar('Av. Los Próceres 1240, Surco'));
+        Http::assertNothingSent();
+
+        // Con la clave de la plataforma: la empresa recién creada ubica la dirección sin configurar nada.
+        config(['services.google_maps.geocoding_key' => 'AIzaClaveDeLaPlataforma456']);
+        $g = $this->enEmpresa(fn () => Direcciones::geocodificar('Av. Los Próceres 1240, Surco'));
+        $this->assertSame(['lat' => -12.142697, 'lng' => -76.998775, 'confidence' => 0.95, 'district' => 'Santiago de Surco'], $g);
+        Http::assertSent(fn (Pedido $p) => $p['key'] === 'AIzaClaveDeLaPlataforma456' && $p['components'] === 'country:PE');
+
+        // Si la empresa conectó su propia cuenta, va la suya.
+        $maps = $this->conector('MAPS');
+        $this->credencial($maps->id, 'api_key', 'AIzaClaveDeLaEmpresa789');
+        Http::fake(['maps.googleapis.com/*' => Http::response($respuesta)]);
+        $this->enEmpresa(fn () => Direcciones::geocodificar('Av. Los Próceres 1240, Surco'));
+        Http::assertSent(fn (Pedido $p) => $p['key'] === 'AIzaClaveDeLaEmpresa789');
+        Http::assertNotSent(fn (Pedido $p) => $p['key'] === 'AIzaClaveDeLaPlataforma456');
+    }
 }

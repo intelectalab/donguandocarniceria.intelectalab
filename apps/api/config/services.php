@@ -30,6 +30,11 @@ return [
 
     // Consulta de RUC (SUNAT), DNI (RENIEC) y tipo de cambio SUNAT. La contrata la plataforma: el token va solo en el
     // .env del servidor. Sin token, el sistema usa sus datos de prueba.
+    // Clave de Google Cloud con la Geocoding API, de la plataforma: una sola para todas las empresas.
+    'google_maps' => [
+        'geocoding_key' => env('GOOGLE_MAPS_GEOCODING_KEY'),
+    ],
+
     'decolecta' => [
         'token' => env('DECOLECTA_TOKEN'),
         'url' => env('DECOLECTA_URL', 'https://api.decolecta.com/v1'),
