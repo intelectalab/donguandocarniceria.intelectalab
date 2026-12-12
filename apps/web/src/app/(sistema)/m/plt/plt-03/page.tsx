@@ -14,7 +14,7 @@ const ESTADOS: Record<string, [string, Tone]> = { ACTIVE: ["Activa", "ok"], INAC
 
 /** PLT-03 Empresas: las razones sociales (RUC) con sus marcas, locales y series. */
 export default function Empresas() {
-  const { can } = useSesion();
+  const { can, permite } = useSesion();
   const lista = useListado<Empresa>("/v1/plt/empresas", { porPagina: 100 });
   const [editando, setEditando] = useState<Empresa | null | undefined>(undefined);
   const puedeEditar = can("plt.company.manage");
@@ -43,7 +43,7 @@ export default function Empresas() {
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 <StatusBadge status={e.status} labels={ESTADOS} />
-                {puedeEditar && <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEditando(e)}>Editar</Button>}
+                {puedeEditar && permite("PUT", `/v1/plt/empresas/${e.id}`) && <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEditando(e)}>Editar</Button>}
               </div>
             </div>
 

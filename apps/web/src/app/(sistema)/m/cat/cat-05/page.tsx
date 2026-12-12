@@ -115,6 +115,7 @@ function Detalle({ id, puedeEditar, onClose, onPrecios, onDialogo, onCambio }: {
   id: string; puedeEditar: boolean; onClose: () => void; onPrecios: (id: string) => void;
   onDialogo: (tipo: "editar" | "copiar" | "programar", l: ListaPrecio) => void; onCambio: () => void;
 }) {
+  const { permite } = useSesion();
   const [l, setL] = useState<ListaPrecio | null>(null);
   const [version, setVersion] = useState(0);
   const [ocupado, setOcupado] = useState(false);
@@ -146,7 +147,7 @@ function Detalle({ id, puedeEditar, onClose, onPrecios, onDialogo, onCambio }: {
           : <Button icon={CircleCheck} onClick={() => estado("ACTIVE")} disabled={ocupado}>Activar</Button>)}
         {puedeEditar && <Button icon={Copy} onClick={() => onDialogo("copiar", l)}>Copiar</Button>}
         {puedeEditar && <Button icon={CalendarClock} onClick={() => onDialogo("programar", l)}>Programar vigencia</Button>}
-        {puedeEditar && <Button icon={Pencil} onClick={() => onDialogo("editar", l)}>Editar</Button>}
+        {puedeEditar && permite("PUT", `/v1/cat/listas/${l.id}`) && <Button icon={Pencil} onClick={() => onDialogo("editar", l)}>Editar</Button>}
         <Button variant="primary" onClick={() => onPrecios(l.id)}>Ver precios</Button>
       </>}>
       {!l ? <p className="text-muted">Cargando…</p> : (

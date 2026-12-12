@@ -10,7 +10,7 @@ import { TIPOS_LOCAL, etiqueta, type Empresa, type Local } from "@/modulos/plt/t
 
 /** PLT-04 Locales: plantas, tiendas, almacenes y oficinas de cada empresa. */
 export default function Locales() {
-  const { can } = useSesion();
+  const { can, permite } = useSesion();
   const [empresa, setEmpresa] = useState("");
   const [tipo, setTipo] = useState("");
   const [estado, setEstado] = useState("");
@@ -18,6 +18,7 @@ export default function Locales() {
   const empresas = useListado<Empresa>("/v1/plt/empresas", { porPagina: 100 }).filas;
   const [editando, setEditando] = useState<Local | null | undefined>(undefined);
   const puedeEditar = can("plt.establishment.manage");
+  const puedeModificar = puedeEditar && permite("PUT", "/v1/plt/locales/x");
   const conPin = lista.filas.filter((l) => l.lat !== null && l.lng !== null)
     .map((l) => ({ id: l.id, lat: l.lat!, lng: l.lng!, label: l.code, title: l.name, muted: l.status !== "ACTIVE" }));
   const sinPin = lista.filas.length - conPin.length;
@@ -58,7 +59,7 @@ export default function Locales() {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_360px]">
         <DataTable {...lista.tabla} columns={columnas}
           search={{ ...lista.tabla.search, placeholder: "Buscar código, nombre o dirección…" }}
-          onRowClick={puedeEditar ? setEditando : undefined}
+          onRowClick={puedeModificar ? setEditando : undefined}
           empty="No hay locales con esos filtros."
           toolbar={<>
             <FiltroSelect label="Empresa" value={empresa} onChange={setEmpresa} options={empresas.map((c) => ({ value: c.id, label: c.trade_name }))} />
@@ -69,7 +70,7 @@ export default function Locales() {
         <section className="min-w-0 rounded-xl border border-line bg-surface p-4 shadow-card">
           <h2 className="mb-3 text-[15px] font-semibold">Mapa</h2>
           {conPin.length ? (
-            <MapView points={conPin} onSelect={puedeEditar ? (id) => setEditando(lista.filas.find((l) => l.id === id) ?? undefined) : undefined} />
+            <MapView points={conPin} onSelect={puedeModificar ? (id) => setEditando(lista.filas.find((l) => l.id === id) ?? undefined) : undefined} />
           ) : (
             <p className="text-[13px] text-muted">{lista.cargando ? "Cargando…" : "Ningún local de la lista tiene pin. Fíjalo al editar el local."}</p>
           )}

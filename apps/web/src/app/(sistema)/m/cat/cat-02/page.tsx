@@ -30,8 +30,10 @@ function Pantalla() {
   const params = Object.fromEntries(useSearchParams());
   const id = typeof params.id === "string" ? params.id : "";
   const router = useRouter();
-  const { can } = useSesion();
+  const { can, permite } = useSesion();
   const puedeEditar = can("cat.product.manage");
+  // Editar pide la letra E del catálogo además del permiso (lo mismo que la API).
+  const puedeModificar = puedeEditar && permite("PUT", "/v1/cat/productos/x");
 
   const productos = useListado<Producto>("/v1/cat/productos", { porPagina: 100, orden: "code", filtros: { tipo: "ALL" } }).filas;
   const [categorias, setCategorias] = useState<Categoria[]>([]);
@@ -110,7 +112,7 @@ function Pantalla() {
           <h2 className="mr-2 text-[18px] font-semibold">{p.name}</h2>
           <StatusBadge status={p.status} labels={ESTADOS} />
           <div className="ml-auto flex flex-wrap gap-2">
-            {puedeEditar && <Button size="sm" icon={Pencil} onClick={() => setForm({ modo: "editar" })}>Editar</Button>}
+            {puedeModificar && <Button size="sm" icon={Pencil} onClick={() => setForm({ modo: "editar" })}>Editar</Button>}
             {puedeEditar && <Button size="sm" icon={Copy} onClick={() => setForm({ modo: "copiar" })}>Copiar a otra marca</Button>}
             {puedeEditar && p.status === "ACTIVE" && <Button size="sm" variant="danger" icon={CircleOff} loading={cambiando} onClick={() => cambiarEstado("INACTIVE")}>Inactivar</Button>}
             {puedeEditar && p.status !== "ACTIVE" && <Button size="sm" icon={CircleCheck} loading={cambiando} onClick={() => cambiarEstado("ACTIVE")}>Activar</Button>}

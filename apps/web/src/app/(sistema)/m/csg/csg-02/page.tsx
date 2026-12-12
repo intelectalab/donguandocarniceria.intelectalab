@@ -24,7 +24,7 @@ type Ficha = Punto & {
 /** CSG-02 Ficha del punto: datos, contrato vigente, stock por lote, visitas, equipos y venta del mes. */
 export default function FichaPunto() {
   const router = useRouter();
-  const { puede } = useSesion();
+  const { puede, permite } = useSesion();
   const op = useOpcionesDe<Opciones>("/v1/csg/opciones");
   const [id, setId] = useState<string | null>(null);
   useAlAbrir((p) => setId(p.get("id") ?? ""));
@@ -74,7 +74,7 @@ export default function FichaPunto() {
       <PageHeader code={`${p.point_name} · RUC ${p.ruc}`} description={`${p.legal_name}. Almacén ${p.warehouse.code} · abastece ${p.supply_establishment}.`}
         actions={<>
           <StatusBadge status={p.status} labels={ESTADO_PUNTO} />
-          {gestiona && <Button icon={Pencil} disabled={!op} onClick={() => setEditar(true)}>Editar</Button>}
+          {gestiona && permite("PUT", `/v1/csg/puntos/${p.id}`) && <Button icon={Pencil} disabled={!op} onClick={() => setEditar(true)}>Editar</Button>}
           {gestiona && p.status === "PROSPECT" && <Button variant="primary" icon={Play} onClick={() => cambiarEstado("ACTIVE", "¿Activar el punto?", false)}>Activar</Button>}
           {gestiona && p.status === "ACTIVE" && <Button icon={Pause} onClick={() => cambiarEstado("SUSPENDED", "¿Suspender el punto?", true)}>Suspender</Button>}
           {gestiona && p.status === "SUSPENDED" && <Button icon={Play} onClick={() => cambiarEstado("ACTIVE", "¿Reactivar el punto?", false)}>Reactivar</Button>}

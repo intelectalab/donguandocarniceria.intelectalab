@@ -133,6 +133,7 @@ function Detalle({ id, puedeEditar, version, onClose, onEditar, onCambio, onBorr
   id: string; puedeEditar: boolean; version: number; onClose: () => void; onEditar: (v: Variante) => void;
   onCambio: () => void; onBorrada: () => void; onProducto: (id: string) => void;
 }) {
+  const { permite } = useSesion();
   const [v, setV] = useState<DetalleVariante | null>(null);
   const [error, setError] = useState("");
   const [propia, setPropia] = useState(0);
@@ -184,7 +185,7 @@ function Detalle({ id, puedeEditar, version, onClose, onEditar, onCambio, onBorr
         {v.status === "ACTIVE"
           ? <Button icon={CircleOff} loading={ocupado} onClick={() => estado("INACTIVE")}>Inactivar</Button>
           : <Button icon={CircleCheck} loading={ocupado} onClick={() => estado("ACTIVE")}>Activar</Button>}
-        <Button variant="primary" icon={Pencil} onClick={() => onEditar(v)}>Editar</Button>
+        {permite("PUT", `/v1/cat/variantes/${v.id}`) && <Button variant="primary" icon={Pencil} onClick={() => onEditar(v)}>Editar</Button>}
       </> : undefined}>
       {error && <Alert tone="bad">{error}</Alert>}
       {!v ? !error && <div className="h-40 animate-pulse rounded-xl bg-surface-2" /> : (

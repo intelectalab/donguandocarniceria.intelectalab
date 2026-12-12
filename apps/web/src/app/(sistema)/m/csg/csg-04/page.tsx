@@ -17,7 +17,7 @@ type Resp = { contract: Contrato; point_name: string; data: Producto[] };
 
 /** CSG-04 Productos permitidos y precios: precio al punto, precio sugerido, márgenes y mínimo/máximo en el punto. */
 export default function Productos() {
-  const { puede } = useSesion();
+  const { puede, permite } = useSesion();
   const op = useOpcionesDe<Opciones>("/v1/csg/opciones");
   const [contrato, setContrato] = useState<string | null>(null);
   useAlAbrir((p) => setContrato(p.get("contrato") ?? ""));
@@ -57,7 +57,7 @@ export default function Productos() {
         </>} />
       {r.datos && !editable && <Alert tone="info">Este contrato ya no está vigente: sus productos se muestran como referencia. <Link className="underline" href={`/m/csg/csg-03?punto=${r.datos.contract.point_id}`}>Ver contratos</Link></Alert>}
       <DataTable columns={columnas} rows={r.datos?.data ?? []} loading={r.cargando || contratos.cargando} error={r.error} empty="El contrato no tiene productos."
-        onRowClick={gestiona && editable ? (p) => setForm(p) : undefined}
+        onRowClick={gestiona && editable && permite("PUT", "/v1/csg/productos/x") ? (p) => setForm(p) : undefined}
         toolbar={<FiltroSelect label="Contrato" value={elegido} onChange={setContrato} ancho="sm:w-[300px]"
           options={(contratos.datos?.data ?? []).map((c) => ({ value: c.id, label: `${c.number} · ${c.point_name} (${ESTADO_CONTRATO[c.status]?.[0] ?? c.status})` }))} />} />
       {form && op && elegido && <FormProducto op={op} contratoId={elegido} fila={form === "nuevo" ? null : form} onClose={() => setForm(null)} onGuardado={() => { setForm(null); r.recargar(); }} />}

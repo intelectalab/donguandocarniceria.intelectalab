@@ -7,6 +7,7 @@ import { Ban, CheckCircle2, Pencil, Send, ShieldCheck } from "lucide-react";
 import { Alert, Button, DetailList, PageHeader, StatusBadge, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fechaHora, numero, soles } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { Panel, Sub, accion, useAlAbrir, useDatos, useOpcionesDe } from "@/modulos/canales/comunes";
 import { ESTADO_CAMPANA, type Campana, type Opciones } from "@/modulos/cmp/tipos";
 
@@ -18,6 +19,7 @@ type Estimacion = { target: number; excluded_consent: number; excluded_frequency
 /** CMP-05 Estimación y aprobación: a cuántos llega, cuánto cuesta y quién aprueba antes de enviar. */
 export default function Aprobacion() {
   const router = useRouter();
+  const { permite } = useSesion();
   const op = useOpcionesDe<Opciones>("/v1/cmp/opciones");
   const [id, setId] = useState<string | null>(null);
   useAlAbrir((p) => setId(p.get("id") ?? ""));
@@ -61,7 +63,7 @@ export default function Aprobacion() {
       <PageHeader code={`${c.code} · ${c.name}`} description={`${c.brand_name} · ${c.segment_name} · ${op.objectives[c.objective] ?? c.objective}. Programada para ${fechaHora(c.scheduled_at)}.`}
         actions={<>
           <StatusBadge status={c.status} labels={ESTADO_CAMPANA} />
-          {gestiona && c.status === "DRAFT" && <Button icon={Pencil} onClick={() => router.push(`/m/cmp/cmp-04?id=${c.id}`)}>Editar</Button>}
+          {gestiona && c.status === "DRAFT" && permite("PUT", `/v1/cmp/campanas/${c.id}`) && <Button icon={Pencil} onClick={() => router.push(`/m/cmp/cmp-04?id=${c.id}`)}>Editar</Button>}
           {gestiona && c.status === "DRAFT" && <Button variant="primary" icon={ShieldCheck} loading={enviando} onClick={() => hacer(`/v1/cmp/campanas/${c.id}/solicitar`, "Enviada a aprobación")}>Pedir aprobación</Button>}
           {c.status === "PENDING_APPROVAL" && aprueba && !esCreador && <Button variant="primary" icon={CheckCircle2} loading={enviando} onClick={() => accion({ title: `¿Aprobar ${c.code}?`,
             message: `Se enviarán ${numero(e.effective)} mensajes por ${soles(e.cost)}.`, confirmLabel: "Aprobar" }, () => api(`/v1/cmp/campanas/${c.id}/aprobar`, { method: "POST" }), "Campaña aprobada", r.recargar)}>Aprobar</Button>}

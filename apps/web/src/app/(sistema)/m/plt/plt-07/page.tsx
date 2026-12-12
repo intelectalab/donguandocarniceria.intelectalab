@@ -17,7 +17,7 @@ type Resumen = { total: number; activos: number; areas: number; areas_total: num
 
 /** PLT-07 Centros de costo: árbol por área, con local y marca opcionales, a los que se imputan gastos y costos. */
 export default function CentrosCosto() {
-  const { can } = useSesion();
+  const { can, permite } = useSesion();
   const [area, setArea] = useState("");
   const [estado, setEstado] = useState("");
   const lista = useListado<CentroCosto>("/v1/plt/centros-costo", { orden: "code", filtros: { area, status: estado } });
@@ -30,6 +30,7 @@ export default function CentrosCosto() {
   const sel = useSeleccion(lista.filas);
   const [cambiando, setCambiando] = useState(false);
   const puedeEditar = can("plt.cost_center.manage");
+  const puedeModificar = puedeEditar && permite("PUT", "/v1/plt/centros-costo/x");
   const limite = arbol?.resumen.limite ?? 4;
   const r = arbol?.resumen;
 
@@ -93,13 +94,13 @@ export default function CentrosCosto() {
       <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {AREAS_COSTO.map((a) => (
           <Area key={a.value} titulo={a.label} centros={(arbol?.centros ?? []).filter((c) => c.area === a.value)} cargando={!arbol}
-            limite={limite} onAbrir={puedeEditar ? (c) => abrir(c) : undefined} onHijo={puedeEditar ? (c) => abrir(null, c) : undefined} />
+            limite={limite} onAbrir={puedeModificar ? (c) => abrir(c) : undefined} onHijo={puedeEditar ? (c) => abrir(null, c) : undefined} />
         ))}
       </div>
 
       <DataTable {...lista.tabla} columns={columnas}
         search={{ ...lista.tabla.search, placeholder: "Buscar código o nombre…" }}
-        onRowClick={puedeEditar ? (c) => abrir(c) : undefined}
+        onRowClick={puedeModificar ? (c) => abrir(c) : undefined}
         empty="No hay centros de costo con esos filtros."
         selection={puedeEditar ? {
           selected: sel.ids, onChange: sel.cambiar,
