@@ -2,14 +2,18 @@
 
 namespace Tests\Feature\Modulos;
 
+use App\Modulos\Ops\Services\UsuariosPlataforma;
+use App\Support\Totp;
 use Illuminate\Database\QueryException;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Términos del servicio y política de privacidad: la versión publicada en la página, su aceptación en el registro y que lo publicado no cambia. */
+/** Términos del servicio y política de privacidad: la versión publicada en la página, su aceptación en el registro, que lo publicado no cambia y las versiones desde la consola. */
 class OpsDocumentosLegalesTest extends TestCase
 {
+    private const CLAVE_CONSOLA = 'Consola#Segura2026';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -74,5 +78,104 @@ class OpsDocumentosLegalesTest extends TestCase
         // Dos publicadas del mismo tipo, no.
         $this->expectException(QueryException::class);
         DB::table('legal_documents')->insert(['kind' => 'TERMS', 'version' => 2, 'title' => 'Términos', 'status' => 'PUBLISHED', 'published_at' => now()]);
+    }
+
+    private function consola(?string $token = null): static
+    {
+        $this->app['auth']->forgetGuards();
+        $this->flushHeaders();
+
+        return $this->withHeaders(['Accept' => 'application/json'] + ($token ? ['Authorization' => "Bearer {$token}"] : []));
+    }
+
+    private function activar(string $email, string $codigo): string
+    {
+        $prep = $this->consola()->postJson('/api/v1/consola/activar/preparar', ['email' => $email, 'codigo' => $codigo, 'password' => self::CLAVE_CONSOLA,
+            'password_confirmation' => self::CLAVE_CONSOLA])->assertOk();
+        $secreto = $prep->json('secreto');
+        $this->consola()->postJson('/api/v1/consola/activar', ['email' => $email, 'codigo' => $codigo, 'password' => self::CLAVE_CONSOLA,
+            'password_confirmation' => self::CLAVE_CONSOLA, 'totp' => Totp::codigo($secreto, Totp::pasoActual())])->assertOk();
+
+        return $secreto;
+    }
+
+    private function entrar(string $email, string $secreto): string
+    {
+        $this->travel(31)->seconds();
+
+        return $this->consola()->postJson('/api/v1/consola/ingreso', ['email' => $email, 'password' => self::CLAVE_CONSOLA,
+            'codigo' => Totp::codigo($secreto, Totp::pasoActual())])->assertOk()->json('token');
+    }
+
+    private function admin(): string
+    {
+        return $this->entrar('ana.rios@intelectalab.com', $this->activar('ana.rios@intelectalab.com', UsuariosPlataforma::primeraCuenta('ana.rios@intelectalab.com', 'Ana Ríos Paredes')));
+    }
+
+    private function cuenta(string $admin, string $email, string $rol): string
+    {
+        $this->consola($admin)->postJson('/api/v1/consola/usuarios', ['email' => $email, 'full_name' => 'Persona de Prueba', 'role' => $rol])->assertCreated();
+
+        return $this->entrar($email, $this->activar($email, UsuariosPlataforma::$ultimoCodigo));
+    }
+
+    public function test_la_consola_prepara_publica_y_revisa_versiones(): void
+    {
+        // Una aceptación de la versión 1.
+        $this->postJson('/api/v1/publico/registro', $this->datos())->assertCreated();
+        $t = $this->admin();
+        $l = $this->consola($t)->getJson('/api/v1/consola/legales/terminos')->assertOk()
+            ->assertJsonPath('vigente.version', 1)->assertJsonPath('cifras.aceptaciones_vigente', 1)->assertJsonPath('puede', true)->assertJsonPath('borrador', null);
+
+        // Nueva versión: copia del texto publicado; pedirla otra vez devuelve el mismo borrador.
+        $b = $this->consola($t)->postJson('/api/v1/consola/legales/terminos/versiones')->assertCreated()->assertJsonPath('version', 2)->assertJsonPath('status', 'DRAFT')->json();
+        $this->assertSame($l->json('vigente.title'), $b['title']);
+        $this->assertSame($b['id'], $this->consola($t)->postJson('/api/v1/consola/legales/terminos/versiones')->json('id'));
+
+        // Sin resumen de cambios no se publica.
+        $this->consola($t)->postJson("/api/v1/consola/legales/versiones/{$b['id']}/publicar")->assertUnprocessable()->assertJsonValidationErrors(['change_summary']);
+
+        // Se guarda limpio y con control de versión.
+        $g = $this->consola($t)->putJson("/api/v1/consola/legales/versiones/{$b['id']}", ['title' => 'Términos y condiciones del servicio',
+            'body_html' => '<h2>1. El servicio</h2><p>Texto nuevo.</p><script>alert(1)</script><img src="https://x.com/a.png">', 'change_summary' => 'Se completó la razón social.',
+            'lock_version' => $b['lock_version']])->assertOk()->json();
+        $this->assertSame('<h2>1. El servicio</h2><p>Texto nuevo.</p>', $g['body_html']);
+        $this->consola($t)->putJson("/api/v1/consola/legales/versiones/{$b['id']}", ['title' => 'Otro', 'lock_version' => $b['lock_version']])->assertStatus(409);
+
+        // Publicar: la 2 queda vigente y revisada; la 1, reemplazada con sus aceptaciones.
+        $this->consola($t)->postJson("/api/v1/consola/legales/versiones/{$b['id']}/publicar", ['revisado' => true])->assertOk()
+            ->assertJsonPath('status', 'PUBLISHED')->assertJsonPath('legal_reviewed', true);
+        $this->getJson('/api/v1/publico/legal/terminos')->assertJsonPath('version', 2)->assertJsonPath('revisado', true)->assertJsonPath('body_html', '<h2>1. El servicio</h2><p>Texto nuevo.</p>');
+        $l = $this->consola($t)->getJson('/api/v1/consola/legales/terminos')->assertJsonPath('vigente.version', 2)->json();
+        $v1 = collect($l['data'])->firstWhere('version', 1);
+        $this->assertSame(['REPLACED', 1], [$v1['status'], $v1['aceptaciones']]);
+
+        // Lo publicado ya no se edita ni se borra desde la consola.
+        $this->consola($t)->putJson("/api/v1/consola/legales/versiones/{$b['id']}", ['title' => 'Otro'])->assertStatus(422);
+        $this->consola($t)->deleteJson("/api/v1/consola/legales/versiones/{$b['id']}")->assertStatus(422);
+
+        // Privacidad: marcar revisada la vigente; un borrador se borra.
+        $p1 = $this->consola($t)->getJson('/api/v1/consola/legales/privacidad')->json('vigente.id');
+        $this->consola($t)->postJson("/api/v1/consola/legales/versiones/{$p1}/revisado")->assertOk()->assertJsonPath('legal_reviewed', true);
+        $pb = $this->consola($t)->postJson('/api/v1/consola/legales/privacidad/versiones')->json('id');
+        $this->consola($t)->postJson("/api/v1/consola/legales/versiones/{$pb}/revisado")->assertStatus(422);
+        $this->consola($t)->deleteJson("/api/v1/consola/legales/versiones/{$pb}")->assertOk();
+
+        // Aceptaciones: con buscador y por versión.
+        $this->consola($t)->getJson('/api/v1/consola/legales/terminos/aceptaciones?q=norte')->assertOk()->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.email', 'rosa.medina@carnesdelnorte.pe')->assertJsonPath('data.0.trade_name', 'Carnes del Norte');
+        $this->consola($t)->getJson('/api/v1/consola/legales/terminos/aceptaciones?version=2')->assertJsonPath('meta.total', 0);
+
+        // Todo queda en la bitácora.
+        foreach (['LEGAL_DRAFT_CREATED', 'LEGAL_DRAFT_UPDATED', 'LEGAL_PUBLISHED', 'LEGAL_REVIEWED', 'LEGAL_DRAFT_DELETED'] as $a) {
+            $this->assertDatabaseHas('platform_audit_log', ['action' => $a]);
+        }
+
+        // Otro rol ve las versiones, pero no prepara, no publica ni ve los datos personales de las aceptaciones.
+        $s = $this->cuenta($t, 'soporte.dos@intelectalab.com', 'SUPPORT_L2');
+        $this->consola($s)->getJson('/api/v1/consola/legales/terminos')->assertOk()->assertJsonPath('puede', false);
+        $this->consola($s)->postJson('/api/v1/consola/legales/terminos/versiones')->assertStatus(422);
+        $this->consola($s)->getJson('/api/v1/consola/legales/terminos/aceptaciones')->assertStatus(422);
+        $this->consola()->getJson('/api/v1/consola/legales/terminos')->assertUnauthorized();
     }
 }

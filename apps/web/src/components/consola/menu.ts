@@ -1,6 +1,6 @@
 // Menú de la consola de Intelectalab: lo usan el armazón (barra lateral y cabecera) y el manual de la consola.
 import {
-  Activity, AlarmClock, BarChart3, BookOpen, Building2, CircleHelp, CreditCard, Database, DatabaseBackup, Inbox, KeyRound, Layers, LifeBuoy, Megaphone, Newspaper, PackagePlus, ReceiptText, ScrollText, Settings2, Siren, Users, Wallet, Wrench, type LucideIcon,
+  Activity, AlarmClock, BarChart3, BookOpen, Building2, CircleHelp, CreditCard, Database, DatabaseBackup, Inbox, KeyRound, Layers, LifeBuoy, Megaphone, Newspaper, PackagePlus, Scale, ReceiptText, ScrollText, Settings2, Siren, Users, Wallet, Wrench, type LucideIcon,
 } from "lucide-react";
 
 export type Item = { href: string; label: string; icon: LucideIcon };
@@ -25,6 +25,7 @@ export const GRUPOS: { name: string; items: Item[] }[] = [
     { href: "/consola/incidentes", label: "Incidentes", icon: Siren },
     { href: "/consola/anuncios", label: "Anuncios", icon: Megaphone },
     { href: "/consola/blog", label: "Blog de la página", icon: Newspaper },
+    { href: "/consola/legales", label: "Documentos legales", icon: Scale },
     { href: "/consola/ayuda", label: "Contenido del manual", icon: BookOpen },
     { href: "/consola/manual", label: "Manual de la consola", icon: CircleHelp },
   ] },
@@ -48,5 +49,6 @@ export const OTRAS: Record<string, [string, string]> = {
   "/consola/empresas/ficha": ["Ficha de la empresa", "Clientes"],
   "/consola/empresas/estado": ["Suspender o reactivar", "Clientes"],
   "/consola/blog/editar": ["Artículo del blog", "Operación"],
+  "/consola/legales/editar": ["Versión de un documento legal", "Operación"],
   "/consola/ayuda/editar": ["Ayuda de una pantalla", "Operación"],
 };

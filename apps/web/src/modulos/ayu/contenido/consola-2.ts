@@ -104,6 +104,43 @@ export const pantallasConsola2: Record<string, AyudaPantalla> = {
     claves: ["editar artículo", "escribir blog", "publicar artículo", "programar publicación", "seo", "portada"],
   },
 
+  "/consola/legales": {
+    queHaces:
+      "Administras los términos del servicio y la política de privacidad que se ven en la página (/terminos y /privacidad) y que acepta cada empresa al registrarse. Cada cambio es una versión nueva: lo publicado no se modifica, para poder demostrar qué texto aceptó cada una. Pestañas por documento. Cifras: versión vigente y desde cuándo, revisión legal (pendiente o revisada, con fecha y quién), aceptaciones de la vigente y en total. La tabla muestra cada versión con su resumen de cambios, estado (borrador, publicada o reemplazada), vigencia, revisión legal, quién la publicó y cuántas aceptaciones tuvo. Si la vigente no tiene revisión legal, la página muestra el aviso «Borrador pendiente de revisión legal».",
+    acciones: [
+      { boton: "«Nueva versión»", hace: "Crea un borrador con el texto de la versión publicada y abre el editor. Solo hay un borrador por documento: si ya existe, el botón dice «Seguir con el borrador». Solo administración de plataforma." },
+      { boton: "«Marcar revisada»", hace: "Indica que el abogado ya revisó la versión publicada: la página deja de mostrar el aviso de borrador. Queda en la bitácora y no se deshace. Solo administración de plataforma." },
+      { boton: "«Ver aceptaciones» o el número de aceptaciones", hace: "Muestra quién aceptó cada versión: correo, empresa y RUC, estado del registro, fecha, IP y navegador, con buscador y filtro por versión. Solo administración de plataforma, porque son datos personales." },
+      { boton: "«Ver en la página»", hace: "Abre la versión publicada en la página, en otra pestaña." },
+      { boton: "Clic en una fila", hace: "Abre la versión: el borrador para editarlo; las publicadas y reemplazadas, en solo lectura." },
+    ],
+    pasos: [
+      "Elige la pestaña del documento que quieres cambiar.",
+      "Pulsa «Nueva versión» y haz los cambios en el editor.",
+      "Escribe qué cambió, guarda y publica.",
+      "Cuando el abogado lo revise, pulsa «Marcar revisada».",
+    ],
+    claves: ["términos", "términos y condiciones", "política de privacidad", "privacidad", "documentos legales", "ley 29733", "datos personales", "aceptación", "abogado", "versiones"],
+  },
+
+  "/consola/legales/editar": {
+    queHaces:
+      "Preparas una versión de los términos del servicio o de la política de privacidad. Arriba ves el documento, el número de versión, sus fechas y su estado. A la izquierda: el título y el texto con formato (títulos de sección, listas, negritas y enlaces). A la derecha: el resumen de los cambios, obligatorio para publicar, que queda en el historial y en la bitácora, y lo que conviene revisar antes de publicar (los datos entre corchetes y los plazos). Una versión publicada o reemplazada se ve en solo lectura: su texto ya no se cambia. Si sales con cambios sin guardar, el navegador avisa.",
+    acciones: [
+      { boton: "«Guardar»", hace: "Guarda el borrador (el asterisco indica que hay cambios). El texto se limpia al guardar. Si otra persona lo cambió mientras tanto, avisa. Solo administración de plataforma." },
+      { boton: "«Publicar»", hace: "Guarda y publica: la versión pasa a verse en la página, la anterior queda reemplazada y los registros nuevos aceptan esta. Puedes marcar que el abogado ya la revisó. No se deshace. Solo administración de plataforma." },
+      { boton: "«Borrar»", hace: "Elimina el borrador. La versión publicada no cambia. Solo administración de plataforma." },
+      { boton: "«Ver en la página»", hace: "Abre la versión publicada en la página, en otra pestaña." },
+    ],
+    pasos: [
+      "Haz los cambios en el texto y completa los datos entre corchetes.",
+      "Escribe en «Qué cambió» un resumen claro.",
+      "Pulsa «Guardar» y revisa el texto.",
+      "Pulsa «Publicar» y marca si ya lo revisó el abogado.",
+    ],
+    claves: ["editar términos", "editar privacidad", "publicar términos", "nueva versión", "revisión legal"],
+  },
+
   "/consola/ayuda": {
     queHaces:
       "Ves y editas lo que cada empresa lee en «Manual y autoayuda» y en el PDF del manual. El texto del sistema llega con cada versión; lo que se escribe aquí manda sobre él y se ve al instante en todas las empresas. Cifras: pantallas con ayuda (y el porcentaje del sistema), editadas en la consola, pantallas sin ayuda todavía y ayudas cuyo texto del sistema cambió después de editarlas (con un aviso para revisarlas). La tabla muestra de qué es la ayuda (pantalla, resumen de un módulo o preguntas del sistema), el módulo, el estado (texto del sistema, editada en la consola, editada con el sistema cambiado, o sin ayuda) y la última edición con quién y la versión. Hay buscador (pantalla, módulo o persona) y filtros de módulo, estado y tipo. Esta ayuda de la consola no se edita aquí.",

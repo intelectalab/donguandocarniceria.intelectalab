@@ -37,6 +37,8 @@ final class Plataforma
         'HEALTH_RECORDED' => 'Lectura de salud registrada', 'INCIDENT_OPENED' => 'Incidente abierto', 'INCIDENT_EDITED' => 'Incidente editado',
         'INCIDENT_UPDATED' => 'Actualización de incidente', 'INCIDENT_RESOLVED' => 'Incidente resuelto', 'INCIDENT_NOTIFIED' => 'Aviso a los clientes afectados',
         'ANNOUNCEMENT_SAVED' => 'Anuncio guardado', 'ANNOUNCEMENT_PUBLISHED' => 'Anuncio publicado', 'ANNOUNCEMENT_CANCELLED' => 'Anuncio cancelado', 'BLOG_POST_CREATED' => 'Artículo del blog creado', 'BLOG_POST_UPDATED' => 'Artículo del blog editado', 'BLOG_POST_PUBLISHED' => 'Artículo del blog publicado', 'BLOG_POST_UNPUBLISHED' => 'Artículo del blog despublicado', 'BLOG_POST_DELETED' => 'Artículo del blog borrado', 'BLOG_IMAGE_UPLOADED' => 'Imagen del blog subida',
+        'LEGAL_DRAFT_CREATED' => 'Nueva versión de un documento legal', 'LEGAL_DRAFT_UPDATED' => 'Borrador de un documento legal editado', 'LEGAL_PUBLISHED' => 'Documento legal publicado',
+        'LEGAL_REVIEWED' => 'Documento legal marcado como revisado', 'LEGAL_DRAFT_DELETED' => 'Borrador de un documento legal borrado',
         'BACKUP_REQUESTED' => 'Respaldo de la plataforma pedido', 'BACKUP_DONE' => 'Respaldo de la plataforma hecho', 'BACKUP_FAILED' => 'Respaldo de la plataforma fallido',
         'BACKUP_RESTORE_TEST' => 'Prueba de restauración pedida', 'BACKUP_LINK' => 'Enlace de descarga de un respaldo', 'BACKUP_DOWNLOADED' => 'Respaldo de la plataforma descargado',
         'BACKUP_CODE_FAILED' => 'Código incorrecto al descargar un respaldo', 'CACHE_CLEARED' => 'Caché limpiada', 'QUEUE_RETRY' => 'Trabajos fallidos reintentados',

@@ -172,6 +172,15 @@ Route::prefix('v1/consola')->group(function () {
         Route::post('/incidentes/{id}/avisar', [OperacionController::class, 'avisarIncidente'])->middleware('throttle:10,1,consola-incidente-avisar')->whereUuid('id');
         Route::put('/incidentes/{id}/postmortem', [OperacionController::class, 'postmortem'])->whereUuid('id');
         Route::post('/tickets/{ticket}/incidente', [OperacionController::class, 'vincularTicket'])->whereUuid('ticket');
+        // Términos del servicio y política de privacidad (versiones, publicar y revisión del abogado: PLATFORM_ADMIN; lo valida el servicio)
+        Route::get('/legales/{tipo}', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'index'])->where('tipo', 'terminos|privacidad');
+        Route::get('/legales/{tipo}/aceptaciones', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'aceptaciones'])->where('tipo', 'terminos|privacidad');
+        Route::post('/legales/{tipo}/versiones', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'nuevaVersion'])->where('tipo', 'terminos|privacidad');
+        Route::get('/legales/versiones/{id}', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'show'])->whereUuid('id');
+        Route::put('/legales/versiones/{id}', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'update'])->whereUuid('id');
+        Route::post('/legales/versiones/{id}/publicar', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'publicar'])->whereUuid('id');
+        Route::post('/legales/versiones/{id}/revisado', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'revisado'])->whereUuid('id');
+        Route::delete('/legales/versiones/{id}', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'destroy'])->whereUuid('id');
         // Blog de la página (escribir y publicar: PLATFORM_ADMIN; lo valida el servicio)
         Route::get('/blog', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'index']);
         Route::get('/blog/suscriptores', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'suscriptores']);

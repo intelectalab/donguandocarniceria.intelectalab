@@ -47,6 +47,8 @@ return new class extends Migration
             );
             -- Una sola versión publicada por tipo.
             CREATE UNIQUE INDEX IF NOT EXISTS legal_documents_una_publicada ON legal_documents (kind) WHERE status = 'PUBLISHED';
+            -- Y un solo borrador por tipo: la versión que se está preparando.
+            CREATE UNIQUE INDEX IF NOT EXISTS legal_documents_un_borrador ON legal_documents (kind) WHERE status = 'DRAFT';
 
             -- Lo publicado no cambia: ni su texto, ni su título, ni su número; y no vuelve a borrador.
             CREATE OR REPLACE FUNCTION legal_documents_inmutable() RETURNS trigger LANGUAGE plpgsql AS $$

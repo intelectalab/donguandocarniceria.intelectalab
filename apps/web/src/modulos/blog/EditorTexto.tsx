@@ -16,7 +16,7 @@ function Boton({ activo, titulo, onClick, disabled, children }: { activo?: boole
 }
 
 /** Barra de formato (estilo Word): cada botón muestra si está activo. */
-function Barra({ editor, onImagen, ocupado }: { editor: Editor; onImagen: () => void; ocupado: boolean }) {
+function Barra({ editor, onImagen, ocupado }: { editor: Editor; onImagen?: () => void; ocupado: boolean }) {
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -47,7 +47,7 @@ function Barra({ editor, onImagen, ocupado }: { editor: Editor; onImagen: () => 
       <Boton titulo="Lista numerada" activo={s.ordered} onClick={() => editor.chain().focus().toggleOrderedList().run()}><ListOrdered size={16} /></Boton>
       <Boton titulo="Cita" activo={s.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()}><Quote size={16} /></Boton>
       <Boton titulo="Enlace" activo={s.link} onClick={enlace}><Link2 size={16} /></Boton>
-      <Boton titulo="Imagen" onClick={onImagen} disabled={ocupado}><ImagePlus size={16} /></Boton>
+      {onImagen && <Boton titulo="Imagen" onClick={onImagen} disabled={ocupado}><ImagePlus size={16} /></Boton>}
       <Boton titulo="Separador" onClick={() => editor.chain().focus().setHorizontalRule().run()}><Minus size={16} /></Boton>
       {sep}
       <Boton titulo="Deshacer" disabled={!s.undo} onClick={() => editor.chain().focus().undo().run()}><Undo2 size={16} /></Boton>
@@ -57,7 +57,8 @@ function Barra({ editor, onImagen, ocupado }: { editor: Editor; onImagen: () => 
 }
 
 /** El texto del artículo con su barra de formato. El editor lo crea la página (useEditor) para guardar y cargar. */
-export function EditorTexto({ editor, onImagen, ocupado }: { editor: Editor; onImagen: () => void; ocupado: boolean }) {
+/** Sin onImagen no muestra el botón de imagen (p. ej. los documentos legales). */
+export function EditorTexto({ editor, onImagen, ocupado }: { editor: Editor; onImagen?: () => void; ocupado: boolean }) {
   return (
     <div className="rounded-xl border border-line bg-surface shadow-card">
       <Barra editor={editor} onImagen={onImagen} ocupado={ocupado} />
