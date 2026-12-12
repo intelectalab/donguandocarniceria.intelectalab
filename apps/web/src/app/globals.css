@@ -30,6 +30,8 @@
   --shadow: 0 1px 2px rgba(80, 20, 35, 0.06), 0 6px 18px rgba(80, 20, 35, 0.07);
   /* Barra lateral como el prototipo 2.5: granate liso, sin degradados. */
   --side-bg: #6E1423;
+  /* Cabecera de la web pública: vino de la marca; en oscuro, el vino profundo del menú lateral. */
+  --cabecera-web: #6E1423;
   --side-flyout: #6E1423;
   --side-active: rgb(255 255 255 / 0.11);
   --side-group-active: rgb(255 255 255 / 0.11);
@@ -48,7 +50,7 @@
     --ok: #7cc68d; --ok-soft: #1f3524; --warn: #f0b154; --warn-soft: #3b2c14; --bad: #f2895f; --bad-soft: #3e2116;
     --info: #79b8dc; --info-soft: #18303d; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 20px rgba(0, 0, 0, 0.35);
 
-    --side-bg: #2a0912; --side-flyout: #2a0912;
+    --side-bg: #2a0912; --side-flyout: #2a0912; --cabecera-web: #2a0912;
     --side-active: rgb(255 255 255 / 0.11); --side-group-active: rgb(255 255 255 / 0.11); --side-ring: #2a0912;
     --tooltip: #f3e9e3; --tooltip-text: #161012; --overlay: rgb(0 0 0 / 0.6);
     color-scheme: dark;
@@ -62,7 +64,7 @@
   --ok: #7cc68d; --ok-soft: #1f3524; --warn: #f0b154; --warn-soft: #3b2c14; --bad: #f2895f; --bad-soft: #3e2116;
   --info: #79b8dc; --info-soft: #18303d; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 20px rgba(0, 0, 0, 0.35);
 
-  --side-bg: #2a0912; --side-flyout: #2a0912;
+  --side-bg: #2a0912; --side-flyout: #2a0912; --cabecera-web: #2a0912;
   --side-active: rgb(255 255 255 / 0.11); --side-group-active: rgb(255 255 255 / 0.11); --side-ring: #2a0912;
   --tooltip: #f3e9e3; --tooltip-text: #161012; --overlay: rgb(0 0 0 / 0.6);
   color-scheme: dark;

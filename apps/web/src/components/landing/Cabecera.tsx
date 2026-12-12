@@ -77,8 +77,8 @@ export function Cabecera({ conSesion, actual, onProbar }: { conSesion: boolean; 
   const ingresar = conSesion ? "/inicio" : "/login";
 
   return (
-    // Cabecera en vino con el logotipo principal de la guía de marca (vino #6E1423, el mismo en modo claro y oscuro).
-    <header className="sticky top-0 z-40 bg-[#6E1423] text-white shadow-[0_8px_24px_rgba(40,8,18,.18)]">
+    // Cabecera en vino con el logotipo principal de la guía de marca (#6E1423; en modo oscuro, el vino profundo).
+    <header className="sticky top-0 z-40 bg-[var(--cabecera-web)] text-white shadow-[0_8px_24px_rgba(40,8,18,.18)]">
       {/* Línea fina dorada: separa la cabecera del resto de la página. */}
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-gold opacity-55" />
       <div className="mx-auto grid h-20 max-w-[1200px] grid-cols-[minmax(0,auto)_1fr_auto] items-center gap-3 px-4 sm:gap-6 sm:px-6">
