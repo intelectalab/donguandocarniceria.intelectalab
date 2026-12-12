@@ -204,7 +204,7 @@ function Registro() {
 
             <label className="flex items-start gap-2.5 text-[13.5px] text-muted sm:col-span-2">
               <input type="checkbox" checked={terminos} onChange={(e) => setTerminos(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]" />
-              <span>Acepto los términos del servicio y la política de privacidad de GestionCarnica.</span>
+              <span>Acepto los <a href="/terminos" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">términos del servicio</a> y la <a href="/privacidad" target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-2">política de privacidad</a> de GestionCarnica.</span>
             </label>
             {err("terms") && <p role="alert" className="-mt-2 text-[12.5px] text-bad sm:col-span-2">{err("terms")}</p>}
             {/* Trampa para robots: las personas no la ven. */}

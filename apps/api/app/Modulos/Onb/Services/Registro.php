@@ -4,6 +4,7 @@ namespace App\Modulos\Onb\Services;
 
 use App\Models\User;
 use App\Modulos\Ops\Services\Consola;
+use App\Modulos\Ops\Services\DocumentosLegales;
 use App\Modulos\Ops\Services\Empresas;
 use App\Modulos\Plt\Services\Padron;
 use App\Modulos\Plt\Services\Ruc;
@@ -91,6 +92,8 @@ final class Registro
             } else {
                 $id = DB::table('tenant_signups')->insertGetId($datos + ['status' => 'PENDING', 'created_at' => now()], 'id');
             }
+            // Qué versión de los términos y de la privacidad aceptó (cada vez que envía el registro).
+            DocumentosLegales::aceptarEnRegistro($id, $email, $ip, $agente);
             self::enviarCodigo($email, trim($d['contact_name']), $codigo);
 
             return ['id' => $id, 'email' => $email];

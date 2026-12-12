@@ -34,7 +34,7 @@ const sinSuscripcion = () => () => undefined;
  * Lo común de las páginas públicas (inicio y precios): la cabecera, el pie, la ventana del pedido de demo,
  * WhatsApp y el aviso de cookies. Los planes se piden a la API una vez.
  */
-export function MarcoPublico({ actual, children }: { actual: "inicio" | "precios" | "registro" | "blog"; children: ReactNode }) {
+export function MarcoPublico({ actual, children }: { actual: "inicio" | "precios" | "registro" | "blog" | "legal"; children: ReactNode }) {
   const router = useRouter();
   const { planes, pruebaDias, cargando } = usePlanes();
   // Con sesión, «Ingresar» lleva al sistema; en el servidor no hay cookie que leer.
@@ -104,6 +104,8 @@ function Pie({ conSesion }: { conSesion: boolean }) {
           <h2 className="text-[13px] font-semibold tracking-[.08em] text-white uppercase">Empresa</h2>
           <ul className="mt-4 space-y-2.5 text-[14px] text-[#e9e1da]/75">
             <li><Link href="/#contacto" className="hover:text-white">Contacto</Link></li>
+            <li><Link href="/terminos" className="hover:text-white">Términos del servicio</Link></li>
+            <li><Link href="/privacidad" className="hover:text-white">Política de privacidad</Link></li>
             <li><Link href={conSesion ? "/inicio" : "/login"} className="hover:text-white">{conSesion ? "Ir a mi sistema" : "Ingresar"}</Link></li>
           </ul>
         </div>

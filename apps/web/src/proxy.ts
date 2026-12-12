@@ -8,7 +8,7 @@ import { CONSOLA_COOKIE, TOKEN_COOKIE } from "@/lib/auth";
 //  - El inicio del sistema es «/inicio».
 const PUBLICAS = ["/login", "/forgot-password", "/reset-password"];
 // Páginas públicas de GestionCarnica (landing): se ven con o sin sesión; con dos dominios, en el de la página.
-const PAGINAS = ["/", "/precios", "/registro"];
+const PAGINAS = ["/", "/precios", "/registro", "/terminos", "/privacidad"];
 // El blog de la página y cada artículo (/blog/…): públicos, como las páginas de arriba.
 const PAGINAS_CON_HIJAS = ["/blog"];
 const INICIO = "/inicio";

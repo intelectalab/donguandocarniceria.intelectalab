@@ -52,8 +52,10 @@ Route::prefix('v1/publico')->group(function () {
     Route::post('/pasarela/{gateway}', PasarelaController::class)->middleware('throttle:120,1,publico-pasarela-gateway-post')->where('gateway', '[a-z]{3,12}');
     // ETQ-08: página pública del QR de un lote (sin sesión, RN-ETQ-09).
     Route::get('/lotes/{token}', [\App\Modulos\Etq\Http\Controllers\PublicoController::class, 'show'])->middleware('throttle:60,1,publico-lotes-token-get')->where('token', '[A-Za-z0-9]{8,64}');
+    // Términos del servicio y política de privacidad: la versión publicada (sin sesión).
+    Route::get('/legal/{pagina}', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'publico'])->middleware('throttle:120,1,publico-legal')->where('pagina', 'terminos|privacidad');
     // Blog de la página y boletín (sin sesión): solo lo publicado; la suscripción con límite por IP y trampa contra robots.
-    Route::get('/blog', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'publicados'])->middleware('throttle:120,1,blog-leer');
+    Route::get('/blog',[\App\Modulos\Ops\Http\Controllers\BlogController::class, 'publicados'])->middleware('throttle:120,1,blog-leer');
     Route::get('/blog/articulos/{slug}', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'articulo'])->middleware('throttle:120,1,blog-leer')->where('slug', '[a-z0-9-]{1,120}');
     Route::get('/blog/imagenes/{nombre}', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'verImagen'])->middleware('throttle:600,1,blog-imagenes')->where('nombre', '[0-9a-f-]{36}\.(webp|jpg|png)');
     Route::post('/boletin', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'suscribir'])->middleware('throttle:5,10,boletin');
