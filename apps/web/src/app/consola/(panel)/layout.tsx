@@ -103,7 +103,8 @@ function BarraLateral({ compacta, ruta, usuario, saliendo, onSalir, onNavegar }:
   return (
     <div className="relative flex h-full flex-col text-white" style={{ background: FONDO }}>
       <div className={`flex h-14 shrink-0 items-center ${compacta ? "justify-center px-2" : "gap-2.5 px-5"}`}>
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary font-display text-[16px] font-extrabold text-primary-ink">G</span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/marca/gestioncarnica-icono.svg" alt="" aria-hidden="true" className="size-9 shrink-0 rounded-lg ring-1 ring-white/15" />
         {!compacta && (
           <span className="min-w-0">
             <strong className="block truncate font-display text-[15px] leading-tight">Consola</strong>

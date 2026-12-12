@@ -21,8 +21,7 @@
     {{-- Marca --}}
     <tr><td style="padding:0 4px 20px 4px;">
       <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-        <td width="40" height="40" align="center" valign="middle" style="width:40px;height:40px;background-color:#6E1423;border-radius:10px;font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:bold;line-height:40px;color:#D4A72C;">G</td>
-        <td style="padding-left:12px;font-family:Arial,Helvetica,sans-serif;font-size:18px;font-weight:bold;color:#2B1A1D;">GestionCarnica</td>
+        <td valign="middle"><img src="{{ rtrim((string) config('app.url'), '/') }}/marca/gestioncarnica-logo-correo.png" width="175" height="40" alt="GestionCarnica" style="display:block;width:175px;height:40px;border:0;outline:none;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:18px;font-weight:bold;color:#6E1423;"></td>
       </tr></table>
     </td></tr>
 

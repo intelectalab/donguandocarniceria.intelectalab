@@ -30,23 +30,26 @@ function Blog({ movil = false, activo = false, onClick }: { movil?: boolean; act
   );
 }
 
-/** El logo de GestionCarnica, el mismo del ícono de la pestaña: la «G» dorada sobre el cuadro vino. */
+/** El ícono de GestionCarnica, el mismo de la app: el símbolo dorado sobre el cuadro vino. */
 export function LogoMarca({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 64 64" aria-hidden="true" className={`shrink-0 ${className}`}>
-      <rect width="64" height="64" rx="14" fill="#6E1423" />
-      <path d="M41.5 23.5A11 11 0 1 0 43 33H32" fill="none" stroke="#D4A72C" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/marca/gestioncarnica-icono.svg" alt="" aria-hidden="true" className={`shrink-0 overflow-hidden ${className}`} />;
 }
 
-export function Logo() {
-  return (
-    <span className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-      <LogoMarca className="size-8 sm:size-9" />
-      <strong className="truncate font-display text-[16px] font-bold tracking-[-0.01em] sm:text-[20px]">GestionCarnica</strong>
-    </span>
-  );
+/**
+ * El logotipo horizontal. «claro» es para fondos claros (texto vino) y cambia solo a la versión de fondo
+ * oscuro cuando la página está en modo oscuro; «oscuro» es siempre la de fondo oscuro (texto blanco).
+ */
+export function Logo({ fondo = "claro" }: { fondo?: "claro" | "oscuro" }) {
+  const clase = "h-8 w-auto max-w-full sm:h-10";
+  /* eslint-disable @next/next/no-img-element */
+  return fondo === "oscuro"
+    ? <img src="/marca/gestioncarnica-logo-oscuro.svg" alt="GestionCarnica" className={clase} />
+    : <>
+        <img src="/marca/gestioncarnica-logo-claro.svg" alt="GestionCarnica" className={`logo-sobre-claro ${clase}`} />
+        <img src="/marca/gestioncarnica-logo-oscuro.svg" alt="" aria-hidden="true" className={`logo-sobre-oscuro ${clase}`} />
+      </>;
+  /* eslint-enable @next/next/no-img-element */
 }
 
 /**

@@ -113,6 +113,15 @@ h1, h2, h3 {
   font-family: var(--font-archivo), "Arial Narrow", system-ui, sans-serif;
 }
 
+/* Logo horizontal: versión de texto vino en claro y de texto blanco en oscuro (components/landing/Cabecera). */
+.logo-sobre-oscuro { display: none; }
+[data-theme="dark"] .logo-sobre-claro { display: none; }
+[data-theme="dark"] .logo-sobre-oscuro { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo-sobre-claro { display: none; }
+  :root:not([data-theme="light"]) .logo-sobre-oscuro { display: block; }
+}
+
 /* Botón de tema: luna en claro, sol en oscuro (sin esperar a que React lea la preferencia). */
 .theme-sun-icon { display: none; }
 [data-theme="dark"] .theme-moon-icon { display: none; }

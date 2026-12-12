@@ -80,7 +80,7 @@ function Pie({ conSesion }: { conSesion: boolean }) {
     <footer className="bg-[#171210] text-[#e9e1da]">
       <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
-          <span className="text-white"><Logo /></span>
+          <Logo fondo="oscuro" />
           <p className="mt-4 max-w-[34ch] text-[14px] leading-relaxed text-[#e9e1da]/75">El sistema para vender, repartir y facturar en carnicerías, avícolas y distribuidoras de carne del Perú.</p>
           <div className="mt-5"><BotonWhatsApp /></div>
         </div>
