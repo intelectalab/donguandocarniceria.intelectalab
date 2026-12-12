@@ -24,7 +24,9 @@ const ENLACES = [
 function Blog({ movil = false, activo = false, onClick }: { movil?: boolean; activo?: boolean; onClick?: () => void }) {
   return (
     <Link href="/blog" onClick={onClick} aria-current={activo ? "page" : undefined}
-      className={`rounded-lg font-medium transition-colors hover:bg-surface-2 ${movil ? "block px-2 py-2.5 text-[15px]" : "px-3 py-2 text-[15px]"} ${activo ? "text-primary" : "text-ink/85 hover:text-ink"}`}>
+      className={movil
+        ? `block rounded-lg px-2 py-2.5 text-[15px] font-medium transition-colors hover:bg-surface-2 ${activo ? "text-primary" : "text-ink/85 hover:text-ink"}`
+        : `rounded-lg px-3 py-2 text-[15px] font-medium transition-colors hover:bg-white/10 ${activo ? "text-gold" : "text-white/85 hover:text-white"}`}>
       Blog
     </Link>
   );
@@ -75,9 +77,10 @@ export function Cabecera({ conSesion, actual, onProbar }: { conSesion: boolean; 
   const ingresar = conSesion ? "/inicio" : "/login";
 
   return (
-    <header className="sticky top-0 z-40 bg-surface/95 shadow-[0_1px_0_var(--line),0_8px_24px_rgba(40,8,18,.06)] backdrop-blur-md">
-      {/* Línea fina vino y dorado: separa la cabecera del resto de la página. */}
-      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-primary via-[#c0536e] to-gold opacity-70" />
+    // Cabecera en vino con el logotipo principal de la guía de marca (vino #6E1423, el mismo en modo claro y oscuro).
+    <header className="sticky top-0 z-40 bg-[#6E1423] text-white shadow-[0_8px_24px_rgba(40,8,18,.18)]">
+      {/* Línea fina dorada: separa la cabecera del resto de la página. */}
+      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-gold opacity-55" />
       <div className="mx-auto grid h-20 max-w-[1200px] grid-cols-[minmax(0,auto)_1fr_auto] items-center gap-3 px-4 sm:gap-6 sm:px-6">
         <Link href="/" aria-label="GestionCarnica, página de inicio" className="min-w-0" onClick={(e) => {
           // Ya en el inicio, Next solo cambia la dirección y no se mueve: se sube al principio de la página.
@@ -86,16 +89,16 @@ export function Cabecera({ conSesion, actual, onProbar }: { conSesion: boolean; 
           cerrar();
           if (window.location.hash) history.replaceState(null, "", "/");
           window.scrollTo({ top: 0, behavior: "smooth" });
-        }}><Logo /></Link>
+        }}><Logo fondo="oscuro" /></Link>
 
         <nav className="hidden items-center justify-center gap-1 lg:flex" aria-label="Secciones">
           <div ref={caja} className="relative">
             <button type="button" aria-expanded={funciones} aria-haspopup="true" onClick={() => setFunciones((v) => !v)}
-              className={`flex cursor-pointer items-center gap-1 rounded-lg px-3 py-2 text-[15px] font-medium transition-colors hover:bg-surface-2 ${funciones ? "text-primary" : "text-ink/85"}`}>
+              className={`flex cursor-pointer items-center gap-1 rounded-lg px-3 py-2 text-[15px] font-medium transition-colors hover:bg-white/10 ${funciones ? "text-gold" : "text-white/85 hover:text-white"}`}>
               Funciones <ChevronDown size={16} className={`transition-transform ${funciones ? "rotate-180" : ""}`} />
             </button>
             {funciones && (
-              <div className="absolute top-[calc(100%+12px)] left-1/2 grid w-[620px] -translate-x-1/2 grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-3 shadow-[0_24px_60px_rgba(40,8,18,.16)]">
+              <div className="absolute top-[calc(100%+12px)] left-1/2 grid w-[620px] -translate-x-1/2 grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-3 text-ink shadow-[0_24px_60px_rgba(40,8,18,.16)]">
                 {FUNCIONES.map(({ id, icono: Icono, titulo, texto }) => (
                   <Link key={id} href={`/#${id}`} onClick={cerrar} className="flex gap-3 rounded-xl p-3 transition-colors hover:bg-surface-2">
                     <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary"><Icono size={18} /></span>
@@ -107,27 +110,27 @@ export function Cabecera({ conSesion, actual, onProbar }: { conSesion: boolean; 
           </div>
           {ENLACES.map((n) => (
             <Link key={n.href} href={n.href} aria-current={n.clave === actual ? "page" : undefined}
-              className={`rounded-lg px-3 py-2 text-[15px] font-medium transition-colors hover:bg-surface-2 ${n.clave === actual ? "text-primary" : "text-ink/85 hover:text-ink"}`}>{n.label}</Link>
+              className={`rounded-lg px-3 py-2 text-[15px] font-medium transition-colors hover:bg-white/10 ${n.clave === actual ? "text-gold" : "text-white/85 hover:text-white"}`}>{n.label}</Link>
           ))}
           <Blog activo={actual === "blog"} />
-          <Link href="/#preguntas" className="rounded-lg px-3 py-2 text-[15px] font-medium text-ink/85 transition-colors hover:bg-surface-2 hover:text-ink">Preguntas</Link>
+          <Link href="/#preguntas" className="rounded-lg px-3 py-2 text-[15px] font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white">Preguntas</Link>
         </nav>
 
         <div className="col-start-3 flex items-center gap-1 sm:gap-3">
-          <Link href={ingresar} className="hidden rounded-[10px] px-3 py-2 text-[15px] font-medium text-ink hover:bg-surface-2 sm:block">{conSesion ? "Ir a mi sistema" : "Ingresar"}</Link>
+          <Link href={ingresar} className="hidden rounded-[10px] px-3 py-2 text-[15px] font-medium text-white hover:bg-white/10 sm:block">{conSesion ? "Ir a mi sistema" : "Ingresar"}</Link>
           <button type="button" onClick={onProbar}
-            className="cursor-pointer whitespace-nowrap rounded-xl bg-primary px-3 py-2.5 text-[13.5px] font-semibold text-primary-ink shadow-[0_8px_20px_rgba(110,20,35,.22)] transition-[filter] hover:brightness-110 sm:px-6 sm:py-3 sm:text-[15px]">
+            className="cursor-pointer whitespace-nowrap rounded-xl bg-gold px-3 py-2.5 text-[13.5px] font-semibold text-[#2a0a14] shadow-[0_8px_20px_rgba(0,0,0,.18)] transition-[filter] hover:brightness-105 sm:px-6 sm:py-3 sm:text-[15px]">
             Pruébalo gratis
           </button>
           <button type="button" onClick={() => setMovil((v) => !v)} aria-expanded={movil} aria-label={movil ? "Cerrar menú" : "Abrir menú"}
-            className="grid size-10 cursor-pointer place-items-center rounded-lg hover:bg-surface-2 lg:hidden">
+            className="grid size-10 cursor-pointer place-items-center rounded-lg text-white hover:bg-white/10 lg:hidden">
             {movil ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
       </div>
 
       {movil && (
-        <nav aria-label="Menú" className="max-h-[calc(100vh-80px)] overflow-y-auto border-t border-line bg-surface px-4 pb-6 lg:hidden">
+        <nav aria-label="Menú" className="max-h-[calc(100vh-80px)] overflow-y-auto border-t border-line bg-surface px-4 pb-6 text-ink lg:hidden">
           <p className="pt-4 pb-2 text-[12px] font-semibold tracking-[.08em] text-muted uppercase">Funciones</p>
           {FUNCIONES.map(({ id, icono: Icono, titulo }) => (
             <Link key={id} href={`/#${id}`} onClick={cerrar} className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-[15px] hover:bg-surface-2">
