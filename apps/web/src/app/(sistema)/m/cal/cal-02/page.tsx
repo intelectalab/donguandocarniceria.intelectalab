@@ -16,7 +16,7 @@ type Prog = { id: string; checklist_id: string; establishment_id: string; area: 
 
 /** CAL-02 Programación: qué checklist se hace, dónde, cada cuánto y quién; genera las tareas del día (RN-CAL-09). */
 export default function Programacion() {
-  const { local, puede } = useSesion();
+  const { local, puede, permite } = useSesion();
   const op = useOpcionesCal();
   const [frec, setFrec] = useState("");
   const { datos, error, recargar } = useDatos<{ data: Prog[] }>(`/v1/cal/programacion${qs({ site: local })}`);
@@ -36,7 +36,7 @@ export default function Programacion() {
       <PageHeader description="Cada mañana se generan las tareas del día: por turno (mañana y tarde), diarias, semanales en su día y mensuales el día 1. Una tarea sin hacer al final del día queda incumplida."
         actions={gestiona && <Button variant="primary" icon={Plus} disabled={!op} onClick={() => setEditar(null)}>Nueva programación</Button>} />
       {error && <Alert tone="bad">{error}</Alert>}
-      <DataTable rows={(datos?.data ?? []).filter((p) => !frec || p.frequency === frec)} columns={columnas} loading={!datos && !error} onRowClick={gestiona ? (p) => setEditar(p) : undefined} empty="No hay programaciones."
+      <DataTable rows={(datos?.data ?? []).filter((p) => !frec || p.frequency === frec)} columns={columnas} loading={!datos && !error} onRowClick={gestiona && permite("PUT", "/v1/cal/programacion/x") ? (p) => setEditar(p) : undefined} empty="No hay programaciones."
         toolbar={<FiltroSelect label="Frecuencia" value={frec} onChange={setFrec} options={opcionesDe(FRECUENCIA)} />} />
       {editar !== undefined && op && <FormProg p={editar} op={op} onClose={() => setEditar(undefined)} onGuardado={() => { setEditar(undefined); recargar(); }} />}
     </div>

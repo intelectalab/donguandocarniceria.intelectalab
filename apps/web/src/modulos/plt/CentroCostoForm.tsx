@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button, DetailList, Field, Input, Modal, Select, toast } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 import { numero } from "@/lib/formato";
 import { AREAS_COSTO, etiqueta, type CentroCosto, type Empresa, type Local, type Marca } from "./tipos";
 
@@ -28,6 +29,9 @@ export function CentroCostoForm({ centro, padre, todos, empresas, locales, marca
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
+  // Editar un centro de costo exige PLT,E y plt.cost_center.manage; sin eso queda en solo lectura.
+  const { permite } = useSesion();
+  const soloLectura = Boolean(centro) && !permite("PUT", `/v1/plt/centros-costo/${centro?.id}`);
   const set = <K extends keyof Valores>(campo: K) => (valor: Valores[K]) => setV((x) => ({ ...x, [campo]: valor }));
 
   // No puede depender de sí mismo ni de algo que está debajo de él, ni de un centro en el último nivel.
@@ -48,6 +52,7 @@ export function CentroCostoForm({ centro, padre, todos, empresas, locales, marca
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
+    if (soloLectura) return;
     setGuardando(true);
     setError("");
     try {
@@ -69,9 +74,10 @@ export function CentroCostoForm({ centro, padre, todos, empresas, locales, marca
       title={centro ? `${centro.code} · ${centro.name}` : padre ? `Nuevo centro bajo ${padre.code}` : "Nuevo centro de costo"}
       footer={<>
         <Button onClick={onClose} disabled={guardando}>Cancelar</Button>
-        <Button type="submit" form="f-centro" variant="primary" loading={guardando}>{centro ? "Guardar cambios" : "Crear centro"}</Button>
+        {!soloLectura && <Button type="submit" form="f-centro" variant="primary" loading={guardando}>{centro ? "Guardar cambios" : "Crear centro"}</Button>}
       </>}>
       <form id="f-centro" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
+        {soloLectura && <p className="text-[13px] text-muted sm:col-span-2">Tu rol puede ver estos datos, pero no editarlos.</p>}
         {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         {empresas.length > 1 && (
           <Field label="Empresa" required error={errores.company_id} className="sm:col-span-2">

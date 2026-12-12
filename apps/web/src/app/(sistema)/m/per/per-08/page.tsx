@@ -5,6 +5,7 @@ import { CalendarPlus, Hand, RefreshCw } from "lucide-react";
 import { Alert, Badge, Button, Cifra, DataTable, Field, FiltroFecha, Input, Modal, PageHeader, Select, Tabs, Textarea, confirmAction, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, numero } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { ErrorCarga, Estado, FiltroLocal, FiltroMes, Seccion, Vacio, useDatos, useOpciones } from "@/modulos/per/comunes";
 import { ESTADO_DIA, ESTADO_PERMISO, MARCAS, PERMISOS, hora, hoyLima, inicioMes, minutos, sumarDias, type Opciones } from "@/modulos/per/tipos";
 
@@ -33,6 +34,7 @@ export default function Asistencia() {
 }
 
 function PorDia({ op }: { op: Opciones | null }) {
+  const { permite } = useSesion();
   const [dia, setDia] = useState(hoyLima());
   const [local, setLocal] = useState("");
   const [estado, setEstado] = useState("");
@@ -84,7 +86,7 @@ function PorDia({ op }: { op: Opciones | null }) {
         <Button size="sm" variant="ghost" onClick={() => setDia(sumarDias(dia, -1))}>Día anterior</Button>
         <FiltroLocal op={op} value={local} onChange={setLocal} />
         <span className="flex-1" />
-        {aprueba && <Button size="sm" icon={Hand} onClick={() => setManual(true)}>Marcación manual</Button>}
+        {aprueba && permite("POST", "/v1/per/marcaciones") && <Button size="sm" icon={Hand} onClick={() => setManual(true)}>Marcación manual</Button>}
         {aprueba && <Button size="sm" icon={RefreshCw} loading={procesando} onClick={consolidar}>Recalcular el día</Button>}
       </div>
       {datos?.feriado && <Alert tone="info">Feriado: quien trabaja se paga como horas extra si se autorizó.</Alert>}
@@ -186,6 +188,7 @@ function PorMes() {
 }
 
 function Permisos({ op }: { op: Opciones | null }) {
+  const { permite } = useSesion();
   const { datos, error, cargando, recargar } = useDatos<{ data: Permiso[] }>("/v1/per/permisos");
   const [pedir, setPedir] = useState(false);
   if (error) return <ErrorCarga error={error} que="Los permisos los aprueban RR. HH. y los supervisores." />;
@@ -216,7 +219,7 @@ function Permisos({ op }: { op: Opciones | null }) {
   ];
   return (
     <div className="space-y-3">
-      <div className="flex justify-end"><Button variant="primary" icon={CalendarPlus} onClick={() => setPedir(true)}>Pedir permiso</Button></div>
+      {permite("POST", "/v1/per/permisos") && <div className="flex justify-end"><Button variant="primary" icon={CalendarPlus} onClick={() => setPedir(true)}>Pedir permiso</Button></div>}
       <DataTable rows={datos?.data ?? []} columns={columnas} loading={cargando} empty={<Vacio>Sin permisos ni vacaciones registrados.</Vacio>} />
       {pedir && op && <Pedir op={op} onClose={() => setPedir(false)} onListo={() => { setPedir(false); recargar(); }} />}
     </div>

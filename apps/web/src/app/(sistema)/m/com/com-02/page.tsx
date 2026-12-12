@@ -5,6 +5,7 @@ import { History, Package, Plus, TriangleAlert, Users } from "lucide-react";
 import { Button, DataTable, Field, Input, Modal, PageHeader, Select, StatusBadge, toast, type Column } from "@/components/ui";
 import { api } from "@/lib/api";
 import { fecha, numero, soles } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { useListado } from "@/lib/useListado";
 import { Dialogo } from "@/modulos/cat/Dialogo";
 import { BuscaVariante } from "@/modulos/alm/comunes";
@@ -22,6 +23,7 @@ type Cifras = { items: number; variants: number; single_source: number; stale: n
 /** COM-02 Catálogo por proveedor: qué nos vende cada uno, a qué precio y con qué plazo, con el historial de precios. */
 export default function Catalogo() {
   const op = useOpcionesCom();
+  const { permite } = useSesion();
   const [prov, setProv] = useState("");
   const [linea, setLinea] = useState("");
   const lista = useListado<Fila>("/v1/com/catalogo", { orden: "variant_name", filtros: { supplier_id: prov, line: linea } });
@@ -44,14 +46,14 @@ export default function Catalogo() {
   return (
     <div className="space-y-5">
       <PageHeader description="El catálogo de cada proveedor: código, unidad, último precio, pedido mínimo y plazo de entrega. Al recibir, el último precio se actualiza y queda en el historial."
-        actions={op?.can.order_create && <Button variant="primary" icon={Plus} onClick={() => setEditar("nuevo")}>Agregar producto</Button>} />
+        actions={op?.can.order_create && permite("POST", "/v1/com/catalogo") && <Button variant="primary" icon={Plus} onClick={() => setEditar("nuevo")}>Agregar producto</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <CifraLink destacada titulo="Productos en catálogos" valor={c.datos ? numero(c.datos.items) : undefined} icono={Package} />
         <CifraLink titulo="Variantes cubiertas" valor={c.datos ? numero(c.datos.variants) : undefined} icono={Users} />
         <CifraLink titulo="Con un solo proveedor" valor={c.datos ? numero(c.datos.single_source) : undefined} detalle="Sin alternativa si falla" icono={TriangleAlert} tono={c.datos?.single_source ? "warn" : undefined} />
         <CifraLink titulo="Precio sin actualizar" valor={c.datos ? numero(c.datos.stale) : undefined} detalle="Más de 90 días" icono={History} tono={c.datos?.stale ? "warn" : undefined} />
       </div>
-      <DataTable {...lista.tabla} columns={columnas} onRowClick={(f) => op?.can.order_create && setEditar(f)} search={{ ...lista.tabla.search, placeholder: "Buscar producto, SKU o proveedor…" }}
+      <DataTable {...lista.tabla} columns={columnas} onRowClick={op?.can.order_create && permite("PUT", "/v1/com/catalogo/x") ? (f) => setEditar(f) : undefined} search={{ ...lista.tabla.search, placeholder: "Buscar producto, SKU o proveedor…" }}
         empty="No hay productos en el catálogo con esos filtros."
         toolbar={<>
           <FiltroSelect label="Proveedor" value={prov} onChange={setProv} ancho="sm:w-[220px]" options={(op?.suppliers ?? []).map((s) => ({ value: s.id, label: s.name }))} />

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button, Checkbox, Field, Input, MapPicker, Modal, Select, toast } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 import { UbigeoInput } from "./UbigeoInput";
 import { TIPOS_LOCAL, type Empresa, type Local } from "./tipos";
 
@@ -23,6 +24,9 @@ export function LocalForm({ local, empresas, otros, onClose, onGuardado }:
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
+  // Editar un local exige PLT,E y plt.establishment.manage; sin eso queda en solo lectura.
+  const { permite } = useSesion();
+  const soloLectura = Boolean(local) && !permite("PUT", `/v1/plt/locales/${local?.id}`);
   const set = <K extends keyof Valores>(campo: K) => (valor: Valores[K]) => setV((x) => ({ ...x, [campo]: valor }));
   const pin = v.lat !== "" && v.lng !== "" && !Number.isNaN(Number(v.lat)) && !Number.isNaN(Number(v.lng))
     ? { lat: Number(v.lat), lng: Number(v.lng) } : null;
@@ -32,6 +36,7 @@ export function LocalForm({ local, empresas, otros, onClose, onGuardado }:
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
+    if (soloLectura) return;
     setGuardando(true);
     setError("");
     try {
@@ -53,9 +58,10 @@ export function LocalForm({ local, empresas, otros, onClose, onGuardado }:
       title={local ? local.name : "Nuevo local"}
       footer={<>
         <Button onClick={onClose} disabled={guardando}>Cancelar</Button>
-        <Button type="submit" form="f-local" variant="primary" loading={guardando}>{local ? "Guardar cambios" : "Crear local"}</Button>
+        {!soloLectura && <Button type="submit" form="f-local" variant="primary" loading={guardando}>{local ? "Guardar cambios" : "Crear local"}</Button>}
       </>}>
       <form id="f-local" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
+        {soloLectura && <p className="text-[13px] text-muted sm:col-span-2">Tu rol puede ver estos datos, pero no editarlos.</p>}
         {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         <Field label="Empresa" required error={errores.company_id} className="sm:col-span-2">
           <Select value={v.company_id} onChange={(e) => set("company_id")(e.target.value)}

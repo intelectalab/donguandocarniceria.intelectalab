@@ -52,12 +52,14 @@ function Editor({ id, edita, onClose, onCambio }: { id: string | null; edita: bo
 }
 
 function Formulario({ d, edita, onClose, onCambio }: { d: Detalle | null; edita: boolean; onClose: () => void; onCambio: (id: string) => void }) {
+  const { permite } = useSesion();
   const [f, setF] = useState({ code: d?.code ?? "", name: d?.name ?? "", stage: d?.stage ?? "RECEPTION" });
   const [items, setItems] = useState<Item[]>(d ? d.items.map((i) => ({ ...i, min_value: i.min_value ?? "", max_value: i.max_value ?? "" })) : [{ question: "", answer_type: "YES_NO", min_value: "", max_value: "", is_critical: false, requires_photo: false }]);
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
   const borrador = !d || d.status === "DRAFT";
-  const editable = edita && borrador;
+  // Editar un borrador existente exige CAL,E (crear solo pide CAL,C).
+  const editable = edita && borrador && (!d || permite("PUT", `/v1/cal/checklists/${d.id}`));
   const setItem = (i: number, k: keyof Item, v: string | boolean) => setItems(items.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   async function guardar() {
     setGuardando(true); setError("");
@@ -72,7 +74,7 @@ function Formulario({ d, edita, onClose, onCambio }: { d: Detalle | null; edita:
       footer={<>
         <Button onClick={onClose}>Cerrar</Button>
         {edita && d && d.status !== "DRAFT" && <Button onClick={async () => { try { const r = await api<{ id: string }>(`/v1/cal/checklists/${d.id}/version`, { method: "POST" }); toast.ok("Nueva versión en borrador"); onCambio(r.id); } catch (e) { toast.error(mensajeDe(e)); } }}>Crear nueva versión</Button>}
-        {edita && d?.status === "DRAFT" && <Button onClick={() => accion({ title: `¿Activar ${d.code} v${d.version}?`, message: "La versión anterior se retira y sus programaciones pasan a esta.", confirmLabel: "Activar" },
+        {edita && d?.status === "DRAFT" && permite("POST", `/v1/cal/checklists/${d.id}/activar`) && <Button onClick={() => accion({ title: `¿Activar ${d.code} v${d.version}?`, message: "La versión anterior se retira y sus programaciones pasan a esta.", confirmLabel: "Activar" },
           () => api(`/v1/cal/checklists/${d.id}/activar`, { method: "POST" }), "Checklist activo", () => onCambio(d.id))}>Activar</Button>}
         {editable && <Button variant="primary" loading={guardando} onClick={() => void guardar()}>Guardar</Button>}
       </>}>

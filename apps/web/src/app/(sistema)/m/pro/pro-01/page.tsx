@@ -18,7 +18,7 @@ type Linea = {
 
 /** PRO-01 Líneas de producción: por local, con su almacén de insumos y de salida, centro de costo y merma máxima. */
 export default function Lineas() {
-  const { local, puede } = useSesion();
+  const { local, puede, permite } = useSesion();
   const op = useOpcionesPro();
   const { datos, error, recargar } = useDatos<{ data: Linea[] }>(`/v1/pro/lineas${qs({ site: local })}`);
   const [editando, setEditando] = useState<Linea | null | undefined>(undefined);
@@ -39,7 +39,7 @@ export default function Lineas() {
       <PageHeader description="Cada orden se hace en una línea: de su almacén de insumos se consume y a su almacén de salida va lo producido. La merma máxima decide cuándo el cierre pide motivo."
         actions={gestiona && <Button variant="primary" icon={Plus} onClick={() => setEditando(null)}>Nueva línea</Button>} />
       {error && <Alert tone="bad">{error}</Alert>}
-      <DataTable rows={datos?.data ?? []} columns={columnas} loading={!datos && !error} empty="No hay líneas en este local." onRowClick={gestiona ? (l) => setEditando(l) : undefined} />
+      <DataTable rows={datos?.data ?? []} columns={columnas} loading={!datos && !error} empty="No hay líneas en este local." onRowClick={gestiona && permite("PUT", "/v1/pro/lineas/x") ? (l) => setEditando(l) : undefined} />
       {editando !== undefined && op && <FormLinea l={editando} op={op} onClose={() => setEditando(undefined)} onGuardado={() => { setEditando(undefined); olvidarOpcionesPro(); recargar(); }} />}
     </div>
   );

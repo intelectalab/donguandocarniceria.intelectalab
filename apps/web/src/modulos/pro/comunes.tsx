@@ -137,12 +137,13 @@ const abierta = (f: Ficha) => f.order.status === "RELEASED" || f.order.status ==
 /* ============================================================ PRO-06 consumo */
 
 export function PanelConsumo({ f, onCambio }: { f: Ficha; onCambio: () => void }) {
+  const { permite } = useSesion();
   const op = useOpcionesPro();
   const [x, setX] = useState({ variant_id: "", lot_code: "", qty: "", role: "", fefo_override_reason: "" });
   const { errores, error, enviando, enviar } = useEnvio();
   const t = f.theoretical.find((r) => r.variant_id === x.variant_id);
   const fefoDistinto = Boolean(t?.fefo && x.lot_code && x.lot_code.toUpperCase() !== t.fefo.lot_code);
-  const puede = f.can.record && abierta(f);
+  const puede = f.can.record && abierta(f) && permite("POST", `/v1/pro/ordenes/${f.order.id}/consumos`);
   const elegir = (id: string) => { const r = f.theoretical.find((y) => y.variant_id === id); setX({ ...x, variant_id: id, role: r?.role ?? "", lot_code: r?.fefo?.lot_code ?? "", fefo_override_reason: "" }); };
   return (
     <div className="space-y-4">
@@ -190,6 +191,7 @@ export function PanelConsumo({ f, onCambio }: { f: Ficha; onCambio: () => void }
 /* ============================================================ PRO-07 puntos de control */
 
 export function PanelControl({ f, onCambio }: { f: Ficha; onCambio: () => void }) {
+  const { permite } = useSesion();
   const [x, setX] = useState({ control_point_id: "", value: "", corrective_action: "" });
   const { errores, error, enviando, enviar } = useEnvio();
   const p = f.control_points.find((c) => c.id === x.control_point_id);
@@ -198,7 +200,7 @@ export function PanelControl({ f, onCambio }: { f: Ficha; onCambio: () => void }
   return (
     <div className="space-y-4">
       {f.order.critical_deviation && <Alert tone="bad" title="Desvío en un punto crítico">El lote queda retenido: Calidad decide con una no conformidad cerrada.</Alert>}
-      {f.can.record && abierta(f) && f.control_points.length > 0 && <Seccion titulo="Registrar lectura">
+      {f.can.record && abierta(f) && f.control_points.length > 0 && permite("POST", `/v1/pro/ordenes/${f.order.id}/lecturas`) && <Seccion titulo="Registrar lectura">
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void enviar(async () => {
           const r = await api<{ in_range: boolean }>(`/v1/pro/ordenes/${f.order.id}/lecturas`, { method: "POST", body: { ...x, value: v, corrective_action: x.corrective_action || null } });
           if (r.in_range) toast.ok("Lectura dentro del rango"); else toast.error("Lectura fuera de rango: se avisó al jefe y a Calidad");
@@ -231,6 +233,7 @@ export function PanelControl({ f, onCambio }: { f: Ficha; onCambio: () => void }
 /* ============================================================ PRO-08 registro de producción */
 
 export function PanelProduccion({ f, onCambio }: { f: Ficha; onCambio: () => void }) {
+  const { permite } = useSesion();
   const op = useOpcionesPro();
   const despiece = f.order.order_type === "CUTTING";
   const [x, setX] = useState({ output_role: despiece ? "CO_PRODUCT" : "MAIN", template_line_id: "", qty: "", scale_equipment_id: "", waste_reason: "", lot_code: "" });
@@ -239,7 +242,7 @@ export function PanelProduccion({ f, onCambio }: { f: Ficha; onCambio: () => voi
   const corte = f.template_lines?.find((l) => l.id === x.template_line_id);
   return (
     <div className="space-y-4">
-      {f.can.record && abierta(f) && <Seccion titulo={despiece ? "Pesar un corte" : "Registrar producción"}>
+      {f.can.record && abierta(f) && permite("POST", `/v1/pro/ordenes/${f.order.id}/produccion`) && <Seccion titulo={despiece ? "Pesar un corte" : "Registrar producción"}>
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void enviar(async () => {
           const r = await api<{ lot_code?: string | null; alert?: { out_of_standard: boolean; cut: string; actual_pct: Num; standard_pct: Num } | null }>(`/v1/pro/ordenes/${f.order.id}/produccion`, {
             method: "POST", body: { output_role: despiece ? (corte?.role ?? x.output_role) : x.output_role, template_line_id: x.template_line_id || null, variant_id: corte?.output_variant_id ?? null,
@@ -308,16 +311,19 @@ export function ResumenKg({ r }: { r: Resumen }) {
 /* ============================================================ PRO-09 personal y equipos */
 
 export function PanelPersonal({ f, onCambio }: { f: Ficha; onCambio: () => void }) {
+  const { permite } = useSesion();
   const op = useOpcionesPro();
   const [p, setP] = useState({ employee_id: "", task_role: "HELPER", hours: "" });
   const [q, setQ] = useState({ equipment_id: "", hours: "" });
   const e1 = useEnvio(), e2 = useEnvio();
   const edita = f.can.record && abierta(f);
+  const editaPersonal = edita && permite("POST", `/v1/pro/ordenes/${f.order.id}/personal`);
+  const editaEquipos = edita && permite("POST", `/v1/pro/ordenes/${f.order.id}/equipos`);
   const equipos = (op?.equipment ?? []).filter((e) => e.establishment_id === f.order.establishment_id && !["COLD_ROOM", "FREEZER", "LABEL_PRINTER", "SCALE"].includes(e.category));
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Seccion titulo="Personal">
-        {edita && <form className="mb-4 grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); void e1.enviar(async () => {
+        {editaPersonal && <form className="mb-4 grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); void e1.enviar(async () => {
           await api(`/v1/pro/ordenes/${f.order.id}/personal`, { method: "POST", body: { ...p, hours: num(p.hours) } });
           toast.ok("Horas registradas"); setP({ ...p, employee_id: "", hours: "" }); onCambio();
         }); }}>
@@ -334,7 +340,7 @@ export function PanelPersonal({ f, onCambio }: { f: Ficha; onCambio: () => void 
           filas={f.labor.map((l) => [l.employee_name, FUNCION[l.task_role] ?? l.task_role, fecha(l.work_date), numero(l.hours, 2), ...(f.can.cost ? [soles(l.cost)] : [])])} vacio="Sin horas registradas." />
       </Seccion>
       <Seccion titulo="Equipos">
-        {edita && <form className="mb-4 grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); void e2.enviar(async () => {
+        {editaEquipos && <form className="mb-4 grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); void e2.enviar(async () => {
           await api(`/v1/pro/ordenes/${f.order.id}/equipos`, { method: "POST", body: { ...q, hours: num(q.hours) } });
           toast.ok("Uso de equipo registrado"); setQ({ equipment_id: "", hours: "" }); onCambio();
         }); }}>
@@ -397,6 +403,7 @@ export function TablaCosteo({ c }: { c: Costeo }) {
 }
 
 export function PanelCierre({ f, onCambio }: { f: Ficha; onCambio: () => void }) {
+  const { permite } = useSesion();
   const { datos } = useDatos<{ summary: Resumen; mass_balance?: Balance; costing?: Costeo | null }>(`/v1/pro/ordenes/${f.order.id}/resumen?v=${f.consumptions.length}-${f.outputs.length}-${f.labor.length}-${f.equipment.length}`);
   const r = datos?.summary ?? f.summary;
   const [x, setX] = useState({ yield_deviation_reason: f.order.yield_deviation_reason ?? "", waste_reason: f.order.waste_reason ?? "", mass_balance_override: false });
@@ -409,7 +416,7 @@ export function PanelCierre({ f, onCambio }: { f: Ficha; onCambio: () => void })
       {b && <Seccion titulo="Balance de masa"><BalanceMasa b={b} /></Seccion>}
       {f.can.cost && <Seccion titulo="Costo de la orden"><CostosOrden r={r} /></Seccion>}
       {f.can.cost && datos?.costing && <Seccion titulo="Costeo conjunto por valor de mercado"><TablaCosteo c={datos.costing} /></Seccion>}
-      {f.can.close && abierta(f) && <Seccion titulo="Cerrar la orden">
+      {f.can.close && abierta(f) && permite("POST", `/v1/pro/ordenes/${f.order.id}/cerrar`) && <Seccion titulo="Cerrar la orden">
         <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void enviar(async () => {
           await api(`/v1/pro/ordenes/${f.order.id}/cerrar`, { method: "POST", body: { yield_deviation_reason: x.yield_deviation_reason || null, waste_reason: x.waste_reason || null,
             mass_balance_override: x.mass_balance_override } });

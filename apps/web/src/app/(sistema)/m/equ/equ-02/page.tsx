@@ -26,7 +26,7 @@ type Pestana = "calibraciones" | "mantenimiento" | "planes" | "uso";
 
 /** EQU-02 Ficha del equipo: compra, vida útil, carga por hora, potencia, manual; historial de calibraciones, mantenimientos, fallas, horas de uso y costo acumulado. */
 export default function FichaEquipo() {
-  const { puede } = useSesion();
+  const { puede, permite } = useSesion();
   const p = useParametrosIniciales();
   const op = useOpcionesEqu();
   const [elegido, setElegido] = useState<string | null>(null);
@@ -58,7 +58,7 @@ export default function FichaEquipo() {
       <PageHeader description="Datos de compra, vida útil, carga por hora y potencia, con el historial de calibraciones, mantenimientos, fallas, horas de uso y su costo acumulado."
         actions={e && <>
           {gestiona && <Button icon={Pencil} onClick={() => setEditando(true)}>Editar</Button>}
-          {op?.can.calibrate && e.requires_calibration && <Button onClick={() => setCalibrando(true)}>Registrar calibración</Button>}
+          {op?.can.calibrate && permite("POST", "/v1/equ/calibraciones") && e.requires_calibration && <Button onClick={() => setCalibrando(true)}>Registrar calibración</Button>}
           {op?.can.report && e.status !== "RETIRED" && <Link className={buttonClass("danger")} href={`/m/equ/equ-07?id=${e.id}`}>Reportar falla</Link>}
         </>} />
       <div className="w-full sm:max-w-[460px]">

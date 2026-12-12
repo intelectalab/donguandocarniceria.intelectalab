@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Link2 } from "lucide-react";
 import { Alert, Button, Field, Input, Modal, Select, Textarea, toast } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 import { useDatos } from "@/modulos/web/comunes";
 
 type Variante = { id: string; sku: string; name: string; marca: string | null };
@@ -15,9 +16,12 @@ export function FormVincular({ tienda, sku, onClose, onListo }: { tienda: string
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [general, setGeneral] = useState("");
   const [guardando, setGuardando] = useState(false);
+  // Quien abre el formulario ya lo oculta sin web.mapping.manage; aquí se cuida igual el envío.
+  const puede = useSesion().permite("POST", "/v1/web/mapeos");
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
+    if (!puede) return;
     setGuardando(true);
     setErrores({});
     setGeneral("");
@@ -36,7 +40,7 @@ export function FormVincular({ tienda, sku, onClose, onListo }: { tienda: string
   return (
     <Modal open onClose={onClose} title="Vincular SKU" description="El SKU de WooCommerce queda traducido a esta variante en los pedidos y en los envíos de precio y stock."
       dismissable={!guardando}
-      footer={<><Button onClick={onClose} disabled={guardando}>Cancelar</Button><Button variant="primary" type="submit" form="f-vincular" icon={Link2} loading={guardando}>Vincular</Button></>}>
+      footer={<><Button onClick={onClose} disabled={guardando}>Cancelar</Button>{puede && <Button variant="primary" type="submit" form="f-vincular" icon={Link2} loading={guardando}>Vincular</Button>}</>}>
       <form id="f-vincular" onSubmit={guardar} className="space-y-3">
         {general && <Alert tone="bad">{general}</Alert>}
         <Field label="SKU de la web" required error={errores.sku}>

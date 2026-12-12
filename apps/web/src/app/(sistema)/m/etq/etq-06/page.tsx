@@ -6,6 +6,7 @@ import { Eye, Siren, X } from "lucide-react";
 import { Alert, Badge, Button, Checkbox, Cifra, Field, PageHeader, Select, StatusBadge, Textarea, confirmAction, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { kg, numero } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { BuscarLote, ESTADO_LOTE, RIESGO, Seccion, Tabla, useAlAbrir, useOpcionesEtq, type Num } from "@/modulos/etq/comunes";
 
 type Alcance = { lots: { lot_id: string; code: string; product: string; qc_status: string; is_descendant: boolean; stock_qty: Num }[];
@@ -15,6 +16,7 @@ type Alcance = { lots: { lot_id: string; code: string; product: string; qc_statu
 export default function NuevoRetiro() {
   const router = useRouter();
   const op = useOpcionesEtq();
+  const { permite } = useSesion();
   const [lotes, setLotes] = useState<{ id: string; code: string }[]>([]);
   const [f, setF] = useState({ reason: "", risk_class: "CLASS_II", include_descendants: true });
   const [alcance, setAlcance] = useState<Alcance | null>(null);
@@ -42,7 +44,7 @@ export default function NuevoRetiro() {
       toast.ok(`Retiro ${r.number} iniciado`); router.push(`/m/etq/etq-07?id=${r.id}`);
     } catch (e) { setError(mensajeDe(e)); setOcupado(false); }
   };
-  if (op && !op.can.start_recall) return <Alert tone="info">Iniciar un retiro lo hace Calidad o Gerencia.</Alert>;
+  if (op && (!op.can.start_recall || !permite("POST", "/v1/etq/retiros"))) return <Alert tone="info">Iniciar un retiro lo hace Calidad o Gerencia.</Alert>;
   return (
     <div className="space-y-5">
       <PageHeader description="Agrega los lotes afectados. Con «incluir derivados» también se retiran los lotes producidos con ellos. Revisa el alcance antes de confirmar." />

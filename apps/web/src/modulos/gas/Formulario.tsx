@@ -43,7 +43,9 @@ function iniciales(op: Opciones, local: string, g: FichaGasto | null): Valores {
 /** GAS-01: registro desde el celular (foto, proveedor por RUC, montos, categoría y centro de costo; pide lo que exige la categoría). */
 export function FormularioGasto({ op, gasto }: { op: Opciones; gasto: FichaGasto | null }) {
   const router = useRouter();
-  const { local } = useSesion();
+  const { local, permite } = useSesion();
+  // Guardar o enviar el gasto exige gas.expense.create; sin eso solo se ven los datos.
+  const soloLectura = !permite("POST", gasto ? `/v1/gas/gastos/${gasto.id}` : "/v1/gas/gastos");
   const [v, setV] = useState<Valores>(() => iniciales(op, local, gasto));
   const [foto, setFoto] = useState<string | null>(null);
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -97,6 +99,7 @@ export function FormularioGasto({ op, gasto }: { op: Opciones; gasto: FichaGasto
 
   async function guardar(e: FormEvent, enviar: boolean) {
     e.preventDefault();
+    if (soloLectura) return;
     setGuardando(enviar ? "enviar" : "borrador");
     setErrores({});
     setError("");
@@ -123,6 +126,7 @@ export function FormularioGasto({ op, gasto }: { op: Opciones; gasto: FichaGasto
 
   return (
     <form className="mx-auto max-w-3xl space-y-4" onSubmit={(e) => guardar(e, true)}>
+      {soloLectura && <p className="text-[13px] text-muted">Tu rol puede ver estos datos, pero no editarlos.</p>}
       {error && <Alert tone="bad">{error}</Alert>}
       {gasto?.status === "REJECTED" && gasto.rejection_reason && <Alert tone="warn" title="Lo rechazaron por">{gasto.rejection_reason}</Alert>}
 
@@ -225,10 +229,10 @@ export function FormularioGasto({ op, gasto }: { op: Opciones; gasto: FichaGasto
         </div>
       </Seccion>
 
-      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap justify-end gap-2 border-t border-line bg-bg/95 px-1 py-3 backdrop-blur">
+      {!soloLectura && <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap justify-end gap-2 border-t border-line bg-bg/95 px-1 py-3 backdrop-blur">
         <Button icon={Save} loading={guardando === "borrador"} disabled={Boolean(guardando)} onClick={(e) => guardar(e as unknown as FormEvent, false)}>Guardar borrador</Button>
         <Button type="submit" variant="primary" icon={Send} loading={guardando === "enviar"} disabled={Boolean(guardando)}>Enviar a aprobación</Button>
-      </div>
+      </div>}
     </form>
   );
 }

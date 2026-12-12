@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CalendarClock, ClipboardList, Layers, Plus, ShoppingCart } from "lucide-react";
 import { Badge, Button, DataTable, Field, Input, PageHeader, Select, StatusBadge, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 import { fecha, numero, soles } from "@/lib/formato";
 import { useListado } from "@/lib/useListado";
 import { Dialogo } from "@/modulos/cat/Dialogo";
@@ -23,6 +24,9 @@ type Cifras = { pending: number; due_soon: number; ordered_month: number };
 /** COM-03 Requerimientos: lo que piden producción y los almacenes; se agrupan en órdenes por proveedor. */
 export default function Requerimientos() {
   const op = useOpcionesCom();
+  const { permite } = useSesion();
+  const puedeCrear = Boolean(op?.can.order_create) && permite("POST", "/v1/com/requerimientos");
+  const puedeCancelar = Boolean(op?.can.order_create) && permite("POST", "/v1/com/requerimientos/x/cancelar");
   const [estado, setEstado] = useState("PENDING");
   const [origen, setOrigen] = useState("");
   const lista = useListado<Fila>("/v1/com/requerimientos", { orden: "needed_date", filtros: { status: estado, source: origen } });
@@ -56,7 +60,7 @@ export default function Requerimientos() {
   return (
     <div className="space-y-5">
       <PageHeader description="Lo que hay que comprar: lo pide el plan de producción, un almacén bajo su stock mínimo o una persona. Marca varios y se agrupan en una orden por proveedor sugerido."
-        actions={op?.can.order_create && <Button variant="primary" icon={Plus} onClick={() => setNuevo(true)}>Nuevo requerimiento</Button>} />
+        actions={puedeCrear && <Button variant="primary" icon={Plus} onClick={() => setNuevo(true)}>Nuevo requerimiento</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <CifraLink destacada titulo="Pendientes" valor={c.datos ? numero(c.datos.pending) : undefined} icono={ClipboardList} onClick={() => setEstado("PENDING")} />
         <CifraLink titulo="Para los próximos 3 días" valor={c.datos ? numero(c.datos.due_soon) : undefined} icono={CalendarClock} tono={c.datos?.due_soon ? "warn" : undefined} />
@@ -65,15 +69,15 @@ export default function Requerimientos() {
       <DataTable {...lista.tabla} columns={columnas} search={{ ...lista.tabla.search, placeholder: "Buscar número o producto…" }} empty="No hay requerimientos con esos filtros."
         selection={op?.can.order_create ? { selected: elegidos, onChange: setElegidos, canSelect: (f) => f.status === "PENDING",
           actions: <Button size="sm" variant="primary" icon={Layers} onClick={agrupar}>Crear órdenes por proveedor</Button> } : undefined}
-        onRowClick={(f) => f.status === "PENDING" && op?.can.order_create && accion({ title: `¿Cancelar ${f.number}?`, reason: { min: 5 }, confirmLabel: "Cancelar requerimiento", danger: true },
-          (m) => api(`/v1/com/requerimientos/${f.id}/cancelar`, { method: "POST", body: { reason: m } }), "Requerimiento cancelado", recargar)}
+        onRowClick={puedeCancelar ? (f) => f.status === "PENDING" && accion({ title: `¿Cancelar ${f.number}?`, reason: { min: 5 }, confirmLabel: "Cancelar requerimiento", danger: true },
+          (m) => api(`/v1/com/requerimientos/${f.id}/cancelar`, { method: "POST", body: { reason: m } }), "Requerimiento cancelado", recargar) : undefined}
         toolbar={<>
           <FiltroSelect label="Estado" value={estado} onChange={setEstado} options={opciones(Object.fromEntries(Object.entries(REQUERIMIENTO).map(([k, v]) => [k, v[0]])))} />
           <FiltroSelect label="Origen" value={origen} onChange={setOrigen} options={opciones(ORIGEN_REQ)} ancho="sm:w-[200px]" />
         </>} />
       {nuevo && op && <NuevoRequerimiento almacenes={op.warehouses} onClose={() => setNuevo(false)} onGuardado={() => { setNuevo(false); recargar(); }} />}
       {orden && <FichaOrden id={orden} op={op} onClose={() => setOrden(null)} onCambio={recargar} />}
-      {filas.length > 0 && <p className="text-[12.5px] text-muted">Toca un requerimiento pendiente para cancelarlo.</p>}
+      {filas.length > 0 && puedeCancelar && <p className="text-[12.5px] text-muted">Toca un requerimiento pendiente para cancelarlo.</p>}
     </div>
   );
 }

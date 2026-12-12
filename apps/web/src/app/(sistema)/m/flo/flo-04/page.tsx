@@ -7,6 +7,7 @@ import { CalendarPlus, Gauge, Pencil } from "lucide-react";
 import { Alert, Badge, Button, Cifra, DetailList, Field, Input, Modal, PageHeader, Select, StatusBadge, Tabs, Textarea, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora, numero, soles } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { Bloqueos, ErrorCarga, Estado, Seccion, Vacio, useDatos, useOpciones } from "@/modulos/flo/comunes";
 import { ALERTA, JORNADA, MULTA, PLAN, RENDIMIENTO, SEMAFORO, hoyLima, num, type Alerta } from "@/modulos/flo/tipos";
 
@@ -69,6 +70,7 @@ function Pantalla() {
 }
 
 function Ficha({ id }: { id: string }) {
+  const { permite } = useSesion();
   const { datos: op } = useOpciones();
   const { datos: f, error, cargando, recargar } = useDatos<Ficha>(`/v1/flo/vehiculos/${id}`);
   const [tab, setTab] = useState<"documentos" | "mantenimiento" | "jornadas" | "cargas" | "multas" | "odometro">("documentos");
@@ -84,7 +86,7 @@ function Ficha({ id }: { id: string }) {
         actions={<>
           <Link href="/m/flo/flo-04" className="text-[13px] font-medium text-primary hover:underline">Todos los vehículos</Link>
           {per?.mantenimiento && <Button icon={Pencil} onClick={() => setModal("perfil")}>Editar ficha</Button>}
-          {per?.vivo && <Button icon={CalendarPlus} variant="primary" onClick={() => setModal("programar")}>Asignar a ruta</Button>}
+          {per?.vivo && permite("POST", `/v1/flo/vehiculos/${id}/programar`) && <Button icon={CalendarPlus} variant="primary" onClick={() => setModal("programar")}>Asignar a ruta</Button>}
           {per?.tablero && <Button icon={Gauge} onClick={() => setModal("tablero")}>Cambio de tablero</Button>}
         </>} />
       <h2 className="text-xl font-bold text-ink">{v.etiqueta}</h2>

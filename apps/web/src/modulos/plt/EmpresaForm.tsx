@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button, Field, Input, Modal, Select, toast } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 import { UbigeoInput } from "./UbigeoInput";
 import { REGIMENES, problemaRuc, type Empresa } from "./tipos";
 
@@ -19,12 +20,16 @@ export function EmpresaForm({ empresa, onClose, onGuardada }: { empresa: Empresa
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
+  // Editar una empresa exige PLT,E y plt.company.manage; sin eso queda en solo lectura.
+  const { permite } = useSesion();
+  const soloLectura = Boolean(empresa) && !permite("PUT", `/v1/plt/empresas/${empresa?.id}`);
   const set = (campo: keyof typeof VACIA) => (valor: string) => setV((x) => ({ ...x, [campo]: valor }));
 
   const avisoRuc = v.ruc.length === 11 ? problemaRuc(v.ruc) : null;
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
+    if (soloLectura) return;
     setGuardando(true);
     setError("");
     try {
@@ -45,9 +50,10 @@ export function EmpresaForm({ empresa, onClose, onGuardada }: { empresa: Empresa
       title={empresa ? empresa.legal_name : "Nueva empresa"}
       footer={<>
         <Button onClick={onClose} disabled={guardando}>Cancelar</Button>
-        <Button type="submit" form="f-empresa" variant="primary" loading={guardando}>{empresa ? "Guardar cambios" : "Crear empresa"}</Button>
+        {!soloLectura && <Button type="submit" form="f-empresa" variant="primary" loading={guardando}>{empresa ? "Guardar cambios" : "Crear empresa"}</Button>}
       </>}>
       <form id="f-empresa" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
+        {soloLectura && <p className="text-[13px] text-muted sm:col-span-2">Tu rol puede ver estos datos, pero no editarlos.</p>}
         {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         <Field label="Razón social" required error={errores.legal_name} className="sm:col-span-2" hint="Tal como figura en la ficha RUC.">
           <Input value={v.legal_name} onChange={(e) => set("legal_name")(e.target.value)} maxLength={255} />

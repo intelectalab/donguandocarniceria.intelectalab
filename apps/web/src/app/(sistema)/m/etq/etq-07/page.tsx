@@ -6,6 +6,7 @@ import { CheckCircle2, MessageCircle } from "lucide-react";
 import { Alert, Button, Checkbox, DataTable, DetailList, Field, Input, Modal, PageHeader, Select, StatusBadge, Textarea, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fechaHora, kg, porcentaje } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { Dialogo } from "@/modulos/cat/Dialogo";
 import { Avance, ESTADO_CONTACTO, ESTADO_LOTE, ESTADO_RETIRO, RIESGO, Seccion, Tabla, useAlAbrir, useDatos, useOpcionesEtq, type Num } from "@/modulos/etq/comunes";
 import { opcionesDe } from "@/modulos/pro/tipos";
@@ -20,6 +21,7 @@ type Aviso = { template: string; phone: string | null; text: string; whatsapp_ur
 
 /** ETQ-07 Seguimiento del retiro: por cliente, su pedido, comprobante, kg, el aviso de WhatsApp, el resultado y los kg recuperados; se cierra con todos contactados (RN-ETQ-08). */
 export default function Seguimiento() {
+  const { permite } = useSesion();
   const op = useOpcionesEtq();
   const [id, setId] = useState("");
   useAlAbrir((p) => setId(p.get("id") ?? ""));
@@ -29,7 +31,7 @@ export default function Seguimiento() {
   const [aviso, setAviso] = useState<{ c: Contacto; a: Aviso } | null>(null);
   const [cerrar, setCerrar] = useState(false);
   const abierto = r?.status === "OPEN";
-  const registra = abierto && (op?.can.start_recall || op?.can.close_recall);
+  const registra = abierto && (op?.can.start_recall || op?.can.close_recall) && permite("PUT", "/v1/etq/contactos/_");
   const verAviso = async (c: Contacto) => { try { setAviso({ c, a: await api<Aviso>(`/v1/etq/contactos/${c.id}/aviso`) }); } catch (e) { toast.error(mensajeDe(e)); } };
   const columnas: Column<Contacto>[] = [
     { key: "customer_name", header: "Cliente", cardTitle: true, render: (c) => <div><p className="font-medium">{c.customer_name ?? "Sin identificar"}</p><p className="text-[12px] text-muted">{c.phone ?? "Sin teléfono"}</p></div> },
@@ -55,7 +57,7 @@ export default function Seguimiento() {
   return (
     <div className="space-y-5">
       <PageHeader description={r ? `${r.number} · ${RIESGO[r.risk_class] ?? r.risk_class}` : "Retiro"}
-        actions={r && abierto && op?.can.close_recall && <Button variant="primary" icon={CheckCircle2} onClick={() => setCerrar(true)}>Cerrar retiro</Button>} />
+        actions={r && abierto && op?.can.close_recall && permite("POST", `/v1/etq/retiros/${r.id}/cerrar`) && <Button variant="primary" icon={CheckCircle2} onClick={() => setCerrar(true)}>Cerrar retiro</Button>} />
       {error && <Alert tone="bad">{error}</Alert>}
       {r && <>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">

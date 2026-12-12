@@ -6,6 +6,7 @@ import { Camera, CheckCircle2, ClipboardCheck, MapPin, PackageMinus, Refrigerato
 import { Alert, Badge, Button, Field, Input, StatusBadge, Textarea, confirmAction, toast } from "@/components/ui";
 import { api, apiImagen, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora, numero, soles } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { Panel, Sub, n, num, useAlAbrir, useDatos } from "@/modulos/canales/comunes";
 import type { Num } from "@/modulos/canales/comunes";
 import { ESTADO_VISITA, TIPO_EQUIPO } from "./tipos";
@@ -50,6 +51,11 @@ export function AppVisita({ paso }: { paso: Paso }) {
   const hoy = useDatos<{ data: { id: string; point_name: string; planned_date: string; status: string; urgent: boolean }[]; today: string }>(id === "" ? "/v1/csg/visitas/hoy" : null);
   const r = useDatos<VisitaApp>(id ? `/v1/csg/visitas/${id}` : null);
   const [local, setLocal] = useState<Record<string, Conteo>>({});
+  const { permite } = useSesion();
+  // Llegada, borrador, fotos y cierre exigen csg.visit.perform; la reposición, csg.delivery.dispatch.
+  // Sin ellos la visita se ve en solo lectura.
+  const trabaja = permite("POST", "/v1/csg/visitas/x/cerrar");
+  const repone = permite("POST", "/v1/csg/visitas/x/reponer");
   const v = r.datos;
 
   if (id === null) return null;
@@ -69,7 +75,7 @@ export function AppVisita({ paso }: { paso: Paso }) {
   if (r.error) return <Alert tone="bad">{r.error}</Alert>;
   if (!v) return <p className="text-sm text-muted">Cargando…</p>;
 
-  const enCurso = v.status === "IN_PROGRESS";
+  const enCurso = v.status === "IN_PROGRESS" && trabaja;
   const cuenta = (k: string): Conteo => ({ ...(v.draft.counts[k] ?? {}), ...(local[k] ?? {}) });
   async function guardar(k: string, cambio: Conteo) {
     setLocal((o) => ({ ...o, [k]: { ...(o[k] ?? {}), ...cambio } }));
@@ -93,7 +99,7 @@ export function AppVisita({ paso }: { paso: Paso }) {
           ))}
         </nav>
       </div>
-      {v.status === "PLANNED" && <Llegada v={v} onHecho={r.recargar} />}
+      {v.status === "PLANNED" && trabaja && <Llegada v={v} onHecho={r.recargar} />}
       {v.status === "IN_PROGRESS" && v.started_at && <p className="text-[12.5px] text-muted"><MapPin size={13} className="mr-1 inline" />Llegada {fechaHora(v.started_at)}{v.checkin_distance_m != null ? ` a ${numero(v.checkin_distance_m, 0)} m del punto` : ""}{v.checkin_reason ? ` · ${v.checkin_reason}` : ""}.</p>}
       {["MISSED", "CANCELLED"].includes(v.status) && <Alert tone="warn">Esta visita no se puede trabajar: está {ESTADO_VISITA[v.status]?.[0].toLowerCase()}.</Alert>}
 
@@ -155,7 +161,7 @@ export function AppVisita({ paso }: { paso: Paso }) {
       </>)}
 
       {paso === "fotos" && <Fotos v={v} enCurso={enCurso} onCambio={r.recargar} />}
-      {paso === "reposicion" && <Reposicion v={v} onCambio={r.recargar} />}
+      {paso === "reposicion" && <Reposicion v={v} puede={repone} onCambio={r.recargar} />}
 
       {enCurso && paso !== "reposicion" && <Cerrar v={v} onHecho={() => { setLocal({}); r.recargar(); }} />}
     </div>
@@ -289,7 +295,7 @@ function Cerrar({ v, onHecho }: { v: VisitaApp; onHecho: () => void }) {
   return <div className="sticky bottom-3 flex justify-end"><Button variant="primary" icon={CheckCircle2} loading={enviando} onClick={cerrar}>Cerrar visita</Button></div>;
 }
 
-function Reposicion({ v, onCambio }: { v: VisitaApp; onCambio: () => void }) {
+function Reposicion({ v, puede, onCambio }: { v: VisitaApp; puede: boolean; onCambio: () => void }) {
   const [qty, setQty] = useState<Record<string, string>>({});
   const [motivo, setMotivo] = useState<Record<string, string>>({});
   const [sobre, setSobre] = useState("");
@@ -318,19 +324,20 @@ function Reposicion({ v, onCambio }: { v: VisitaApp; onCambio: () => void }) {
                 <Sub>Hay {numero(s.counted)} · vende {numero(s.daily, 2)}/día · próxima visita en {s.days_to_next} d · máx. {numero(s.max_qty)}</Sub></div>
                 <Badge tone={s.suggested > 0 ? "info" : "neutral"}>Sugerido {numero(s.suggested)}</Badge></div>
               <div className="mt-2 grid grid-cols-[110px_1fr] gap-2">
-                <Field label="Llevar"><Input inputMode="numeric" disabled={v.status !== "DONE" || v.deliveries.length > 0} value={qty[s.variant_id] ?? String(s.qty)} onChange={(e) => setQty({ ...qty, [s.variant_id]: e.target.value })} /></Field>
-                {cambia && <Field label="Motivo del cambio" required><Input value={motivo[s.variant_id] ?? s.reason} onChange={(e) => setMotivo({ ...motivo, [s.variant_id]: e.target.value })} /></Field>}
+                <Field label="Llevar"><Input inputMode="numeric" disabled={!puede || v.status !== "DONE" || v.deliveries.length > 0} value={qty[s.variant_id] ?? String(s.qty)} onChange={(e) => setQty({ ...qty, [s.variant_id]: e.target.value })} /></Field>
+                {cambia && <Field label="Motivo del cambio" required><Input disabled={!puede} value={motivo[s.variant_id] ?? s.reason} onChange={(e) => setMotivo({ ...motivo, [s.variant_id]: e.target.value })} /></Field>}
               </div>
             </div>
           );
         })}
         {!v.suggestions.length && <p className="text-[13px] text-muted">El contrato no tiene productos habilitados.</p>}
       </div>
-      {pasa && <Field label="Motivo para superar el máximo del punto" required className="mt-3"><Textarea rows={2} value={sobre} onChange={(e) => setSobre(e.target.value)} /></Field>}
+      {pasa && puede && <Field label="Motivo para superar el máximo del punto" required className="mt-3"><Textarea rows={2} value={sobre} onChange={(e) => setSobre(e.target.value)} /></Field>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-[13.5px]">A precio al punto: <strong>{soles(total)}</strong></p>
-        {v.status !== "DONE" ? <p className="text-[13px] text-muted">Cierra la visita para crear la reposición.</p>
+        {v.status !== "DONE" ? (puede ? <p className="text-[13px] text-muted">Cierra la visita para crear la reposición.</p> : null)
           : v.deliveries.length ? <Badge tone="ok">Reposición creada</Badge>
+          : !puede ? null
           : <Button variant="primary" icon={Truck} loading={enviando} disabled={total <= 0} onClick={reponer}>Crear entrega de reposición</Button>}
       </div>
     </Panel>

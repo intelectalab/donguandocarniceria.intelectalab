@@ -1,11 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { Field, Input, Select, Textarea, toast } from "@/components/ui";
+import { Button, Field, Input, Modal, Select, Textarea, toast } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 import { Dialogo } from "@/modulos/cat/Dialogo";
 import { DiasSemana, n, num, opciones, olvidarOpcionesDe } from "@/modulos/canales/comunes";
 import { COMPENSACION, TIPO_EQUIPO, type Contrato, type Opciones, type Punto } from "./tipos";
+
+/** Dialogo que, sin permiso para guardar, muestra los datos con solo «Cerrar». */
+function Ventana({ soloLectura, ...p }: Parameters<typeof Dialogo>[0] & { soloLectura: boolean }) {
+  if (!soloLectura) return <Dialogo {...p} />;
+  return (
+    <Modal open onClose={p.onClose} title={p.titulo} footer={<Button onClick={p.onClose}>Cerrar</Button>}>
+      <fieldset disabled className="grid gap-4 sm:grid-cols-2">
+        <p className="text-[13px] text-muted sm:col-span-2">Tu rol puede ver estos datos, pero no editarlos.</p>
+        {p.children({})}
+      </fieldset>
+    </Modal>
+  );
+}
 
 const dias = (v: Punto["visit_weekdays"] | undefined): number[] => (Array.isArray(v) ? v : v ? (JSON.parse(v) as number[]) : []).map(Number);
 
@@ -19,8 +33,11 @@ export function FormPunto({ op, punto, onClose, onGuardado }: { op: Opciones; pu
   });
   const cambia = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const zonas = op.zones.filter((z) => !f.supply_establishment_id || z.establishment_id === f.supply_establishment_id);
+  // Editar un punto exige CSG,E y csg.point.manage (crearlo solo pide CSG,C).
+  const { permite } = useSesion();
+  const soloLectura = Boolean(punto) && !permite("PUT", `/v1/csg/puntos/${punto?.id}`);
   return (
-    <Dialogo titulo={punto ? `Editar ${punto.point_name}` : "Nuevo punto de consignación"} boton={punto ? "Guardar cambios" : "Crear punto"} onClose={onClose}
+    <Ventana soloLectura={soloLectura} titulo={punto ? `Editar ${punto.point_name}` : "Nuevo punto de consignación"} boton={punto ? "Guardar cambios" : "Crear punto"} onClose={onClose}
       aviso={punto ? undefined : "El punto se crea como prospecto con su almacén de consignación. Se activa cuando tenga un contrato vigente."}
       enviar={async () => {
         const body = { ...f, visit_frequency_days: Number(f.visit_frequency_days), visit_cost: num(f.visit_cost), lat: num(f.lat), lng: num(f.lng), zone_id: f.zone_id || null, visitor_user_id: f.visitor_user_id || null };
@@ -51,7 +68,7 @@ export function FormPunto({ op, punto, onClose, onGuardado }: { op: Opciones; pu
           <Field label="Longitud" error={e.lng}><Input inputMode="decimal" value={f.lng} onChange={cambia("lng")} placeholder="-76.9924" /></Field>
         </div>
       </>}
-    </Dialogo>
+    </Ventana>
   );
 }
 
@@ -100,8 +117,11 @@ export function FormProducto({ op, contratoId, fila, onClose, onGuardado }: {
     max_qty: fila ? String(Number(fila.max_qty)) : "", active: fila?.active ?? true });
   const cambia = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const v = op.variants.find((x) => x.id === f.variant_id);
+  // Editar un producto del contrato exige CSG,E y csg.point.manage.
+  const { permite } = useSesion();
+  const soloLectura = Boolean(fila) && !permite("PUT", `/v1/csg/productos/${fila?.id}`);
   return (
-    <Dialogo titulo={fila ? "Editar producto del contrato" : "Agregar producto"} boton="Guardar" onClose={onClose}
+    <Ventana soloLectura={soloLectura} titulo={fila ? "Editar producto del contrato" : "Agregar producto"} boton="Guardar" onClose={onClose}
       enviar={async () => {
         await api(fila ? `/v1/csg/productos/${fila.id}` : "/v1/csg/productos", { method: fila ? "PUT" : "POST", body: { ...f, contract_id: contratoId,
           consignor_price: num(f.consignor_price), suggested_retail_price: num(f.suggested_retail_price), min_qty: num(f.min_qty) ?? 0, max_qty: num(f.max_qty) } });
@@ -119,7 +139,7 @@ export function FormProducto({ op, contratoId, fila, onClose, onGuardado }: {
         <Field label="Mínimo en el punto" error={e.min_qty}><Input inputMode="numeric" value={f.min_qty} onChange={cambia("min_qty")} /></Field>
         <Field label="Máximo en el punto" required error={e.max_qty}><Input inputMode="numeric" value={f.max_qty} onChange={cambia("max_qty")} /></Field>
       </>}
-    </Dialogo>
+    </Ventana>
   );
 }
 

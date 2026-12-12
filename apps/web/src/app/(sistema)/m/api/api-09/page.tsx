@@ -144,8 +144,8 @@ export default function SandboxDeLaApi() {
       <PageHeader
         description="Entorno de pruebas emparejado: las claves ak_test_ operan solo aquí, con datos de demostración; los comprobantes van al OSE FAKE (sin tocar SUNAT) y los mensajes al proveedor FAKE."
         actions={
-          sbx && (
-            <Button variant="danger" icon={RotateCcw} loading={reiniciando} disabled={!sbx.puede_reiniciar} onClick={reiniciar}>
+          sbx?.puede_reiniciar && (
+            <Button variant="danger" icon={RotateCcw} loading={reiniciando} onClick={reiniciar}>
               Reiniciar sandbox
             </Button>
           )

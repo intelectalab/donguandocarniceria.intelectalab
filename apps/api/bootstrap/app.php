@@ -66,6 +66,21 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         // Dos envíos a la vez del mismo registro: la base deja pasar uno.
+        // Una dirección o un registro que no existe: el mensaje de Laravel viene en inglés («The route … could not be
+        // found», «No query results for model …»); se cambia por uno en español. Un abort(404, '…') propio se respeta.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+            $m = $e->getMessage();
+            $propio = $m !== '' && ! str_starts_with($m, 'The route ') && ! str_starts_with($m, 'No query results');
+
+            return response()->json(['message' => $propio ? $m : 'No se encontró lo que buscas: puede que ya no exista o que la dirección esté mal.', 'code' => 'NOT_FOUND'], 404);
+        });
+        $exceptions->render(fn (\Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException $e, Request $request) => $request->is('api/*')
+            ? response()->json(['message' => 'Esta acción no está disponible.', 'code' => 'METHOD_NOT_ALLOWED'], 405)
+            : null);
+
         $exceptions->render(fn (UniqueConstraintViolationException $e, Request $request) => $request->is('api/*')
             ? response()->json(['message' => 'Este registro ya existe. Actualiza la página.', 'code' => 'DUPLICATE_RESOURCE'], 409)
             : null);

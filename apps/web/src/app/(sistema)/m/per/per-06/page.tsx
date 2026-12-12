@@ -6,6 +6,7 @@ import { CloudOff, LocateFixed, QrCode, RefreshCw } from "lucide-react";
 import { Alert, Badge, Button, PageHeader, Select, Tabs, toast } from "@/components/ui";
 import { ApiError, api, mensajeDe } from "@/lib/api";
 import { fecha } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { Foto } from "@/modulos/del/Captura";
 import { Escaner, sonar } from "@/modulos/pre/Escaner";
 import { ErrorCarga, Estado, Seccion, Vacio, useDatos } from "@/modulos/per/comunes";
@@ -56,6 +57,8 @@ function ubicacion(): Promise<GeolocationPosition> {
 
 /** PER-06 App · Marcación: entrada, refrigerio y salida con GPS o leyendo el QR del local; foto opcional y funciona sin conexión (RN-PER-03, 04 y 06). */
 export default function Marcacion() {
+  const { permite } = useSesion();
+  const marca = permite("POST", "/v1/per/marcaciones");
   const { datos, error, recargar } = useDatos<App>("/v1/per/app");
   const [metodo, setMetodo] = useState<"GEO" | "QR">("GEO");
   const [tipo, setTipo] = useState("");
@@ -163,12 +166,12 @@ export default function Marcacion() {
         </div>
         {cola.length > 0 && (
           <Alert tone="warn" title={`${cola.length} marcación(es) sin enviar`}>
-            <span className="flex flex-wrap items-center gap-2">Se guardaron sin conexión. <Button size="sm" icon={RefreshCw} loading={enviando} onClick={vaciar}>Enviar ahora</Button></span>
+            <span className="flex flex-wrap items-center gap-2">Se guardaron sin conexión. {marca && <Button size="sm" icon={RefreshCw} loading={enviando} onClick={vaciar}>Enviar ahora</Button>}</span>
           </Alert>
         )}
       </Seccion>
 
-      <Seccion titulo="Marcar">
+      {marca && <Seccion titulo="Marcar">
         <div className="space-y-3">
           <Select aria-label="Tipo de marcación" value={marcaTipo} onChange={(e) => setTipo(e.target.value)} options={Object.entries(MARCAS).map(([value, label]) => ({ value, label: value === datos.siguiente ? `${label} (te toca)` : label }))} />
           <Tabs tabs={[{ key: "GEO", label: "Con GPS" }, { key: "QR", label: "Con QR del local" }]} value={metodo} onChange={(k) => setMetodo(k)} />
@@ -190,7 +193,7 @@ export default function Marcacion() {
             </Alert>
           )}
         </div>
-      </Seccion>
+      </Seccion>}
 
       <Seccion titulo="Hoy">
         {datos.marcas?.length ? (

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { Alert, Badge, Button, DataTable, PageHeader, StatusBadge, Tabs, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 import { fecha, fechaHora, numero, porcentaje, soles } from "@/lib/formato";
 import { Barras, Cifras, CifraLink, Panel, Sub, useAlAbrir, useDatos, useOpcionesDe } from "@/modulos/canales/comunes";
 import { ESTADO_CAMPANA, ESTADO_DESTINATARIO, roiTexto, type Campana, type Opciones } from "@/modulos/cmp/tipos";
@@ -16,6 +17,7 @@ type Ficha = Campana & { recipients: Dest[]; attributions: Atr[] };
 /** CMP-06 Resultados de campaña: entregados, leídos, pedidos, cobrado, retorno y efecto contra el grupo de control. */
 export default function Resultados() {
   const op = useOpcionesDe<Opciones>("/v1/cmp/opciones");
+  const { permite } = useSesion();
   const [id, setId] = useState<string | null>(null);
   useAlAbrir((p) => setId(p.get("id") ?? ""));
   const r = useDatos<Ficha>(id ? `/v1/cmp/campanas/${id}` : null);
@@ -49,7 +51,7 @@ export default function Resultados() {
   return (
     <div className="space-y-5">
       <PageHeader code={`${c.code} · ${c.name}`} description={`${c.brand_name} · ${c.segment_name} · ${op?.objectives[c.objective] ?? c.objective}. Enviada ${fechaHora(c.sent_at)}; cuenta pedidos hasta el ${fecha(x.window_end)}.`}
-        actions={<><StatusBadge status={c.status} labels={ESTADO_CAMPANA} /><Button icon={RefreshCw} onClick={atribuir}>Atribuir pedidos nuevos</Button></>} />
+        actions={<><StatusBadge status={c.status} labels={ESTADO_CAMPANA} />{permite("POST", "/v1/cmp/atribuir") && <Button icon={RefreshCw} onClick={atribuir}>Atribuir pedidos nuevos</Button>}</>} />
       <Cifras>
         <CifraLink destacada titulo="Cobrado" valor={soles(x.collected)} detalle={`${numero(x.orders)} pedidos · ${numero(x.paid_orders)} pagados`} />
         <CifraLink titulo="Retorno" valor={roiTexto(x.roi)} detalle={`Costo ${soles(x.total_cost)}${x.cost_per_order ? ` · ${soles(x.cost_per_order)} por pedido` : ""}`} tono={(x.roi ?? 0) >= 0 ? "ok" : "bad"} />

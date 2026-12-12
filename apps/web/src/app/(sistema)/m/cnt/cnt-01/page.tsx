@@ -5,6 +5,7 @@ import { BookOpen, FolderTree, Layers, Plus, Target } from "lucide-react";
 import { Badge, Button, Checkbox, DataTable, Field, Input, PageHeader, Select, toast, type Column } from "@/components/ui";
 import { api } from "@/lib/api";
 import { numero } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { Dialogo } from "@/modulos/cat/Dialogo";
 import { CifraLink, FiltroSelect, NATURALEZA, olvidarOpcionesCnt, opciones, useDatos, useOpcionesCnt, type OpcionesCnt } from "@/modulos/cnt/comunes";
 
@@ -18,6 +19,7 @@ type Cifras = { accounts: number; postable: number; with_cost_center: number; in
 /** CNT-01 Plan de cuentas: árbol PCGE de la empresa con lo que exige cada cuenta y su amarre de destino. */
 export default function PlanDeCuentas() {
   const op = useOpcionesCnt();
+  const { permite } = useSesion();
   const [tipo, setTipo] = useState("");
   const [detalle, setDetalle] = useState("");
   const [buscar, setBuscar] = useState("");
@@ -48,14 +50,14 @@ export default function PlanDeCuentas() {
   return (
     <div className="space-y-5">
       <PageHeader description="El plan contable de la empresa. Las cuentas que agrupan no reciben movimientos; las de detalle dicen si exigen centro de costo, tercero o marca y a qué cuentas de destino se amarran."
-        actions={op?.can.accounts && <Button variant="primary" icon={Plus} onClick={() => setEditar("nueva")}>Nueva cuenta</Button>} />
+        actions={op?.can.accounts && permite("POST", "/v1/cnt/cuentas") && <Button variant="primary" icon={Plus} onClick={() => setEditar("nueva")}>Nueva cuenta</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <CifraLink destacada titulo="Cuentas" valor={c.datos ? numero(c.datos.accounts) : undefined} icono={FolderTree} onClick={() => { setDetalle(""); setTipo(""); }} />
         <CifraLink titulo="Reciben movimientos" valor={c.datos ? numero(c.datos.postable) : undefined} icono={BookOpen} onClick={() => setDetalle("true")} />
         <CifraLink titulo="Exigen centro de costo" valor={c.datos ? numero(c.datos.with_cost_center) : undefined} icono={Target} />
         <CifraLink titulo="Inactivas" valor={c.datos ? numero(c.datos.inactive) : undefined} icono={Layers} />
       </div>
-      <DataTable rows={filas} rowKey={(a) => a.id} loading={!r} columns={columnas} onRowClick={op?.can.accounts ? (a) => setEditar(a) : undefined}
+      <DataTable rows={filas} rowKey={(a) => a.id} loading={!r} columns={columnas} onRowClick={op?.can.accounts && permite("PUT", "/v1/cnt/cuentas/x") ? (a) => setEditar(a) : undefined}
         search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar código o nombre…" }} empty="No hay cuentas con esos filtros."
         toolbar={<>
           <FiltroSelect label="Tipo" value={tipo} onChange={setTipo} options={opciones(tipos)} />

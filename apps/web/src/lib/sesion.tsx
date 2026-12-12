@@ -7,6 +7,7 @@ import type { TemaMarca } from "./temaMarca";
 import type { SesionSoporte } from "@/components/soporte/FranjaSoporte";
 import type { AvisoSuscripcion } from "@/components/suscripcion/FranjaSuscripcion";
 import { aplicarModo } from "./modoColor";
+import { reglaDe } from "./reglasApi";
 
 export type Accion = "C" | "L" | "E" | "A";
 
@@ -39,6 +40,11 @@ export type Sesion = {
   can: (permiso: string) => boolean;
   /** Acceso al módulo: puede('PED', 'C'). Falso si el módulo está apagado para la empresa. */
   puede: (modulo: string, accion?: Accion) => boolean;
+  /**
+   * Si el rol puede usar una acción de la API, con la misma regla que la API (módulo, letra y permiso):
+   * permite("POST", "/v1/cal/inspecciones"). Para ocultar el botón que la API rechazaría.
+   */
+  permite: (metodo: "POST" | "PUT" | "PATCH" | "DELETE", ruta: string) => boolean;
   recargar: () => Promise<void>;
 };
 
@@ -96,6 +102,11 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const sesion = useMemo<Sesion | null>(() => {
     if (!me) return null;
     const mods = new Map(me.modules.map((m) => [m.code, m]));
+    const can = (p: string) => me.permissions.includes("*") || me.permissions.includes(p);
+    const puede = (code: string, accion: Accion = "L") => {
+      const m = mods.get(code);
+      return Boolean(m?.enabled && m.actions.includes(accion));
+    };
     // Una marca o local guardado que ya no está en el alcance vuelve a "todas".
     const marcaOk = marca === "ALL" || me.brands.some((b) => b.id === marca) ? marca : "ALL";
     const localOk = local === "ALL" || me.establishments.some((e) => e.id === local) ? local : "ALL";
@@ -105,10 +116,14 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       local: localOk,
       setMarca: (id) => (setMarcaState(id), guardar("aycha-marca", id)),
       setLocal: (id) => (setLocalState(id), guardar("aycha-local", id)),
-      can: (p) => me.permissions.includes("*") || me.permissions.includes(p),
-      puede: (code, accion = "L") => {
-        const m = mods.get(code);
-        return Boolean(m?.enabled && m.actions.includes(accion));
+      can,
+      puede,
+      permite: (metodo, ruta) => {
+        const r = reglaDe(metodo, ruta);
+        if (!r) return true;
+        const [modulo, letra, permisos] = r;
+        if (modulo && !puede(modulo, (letra ?? "L") as Accion)) return false;
+        return !permisos.length || permisos.some(can);
       },
       recargar,
     };

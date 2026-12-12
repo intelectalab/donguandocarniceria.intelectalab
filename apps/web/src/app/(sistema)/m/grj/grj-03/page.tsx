@@ -6,6 +6,7 @@ import { AlertOctagon, Copy, PackageOpen, Scale, Truck, Upload } from "lucide-re
 import { Badge, Button, DataTable, Field, Input, PageHeader, Select, StatusBadge, Textarea, toast, type Column } from "@/components/ui";
 import { api } from "@/lib/api";
 import { fechaHora, kg, numero, soles } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { useListado } from "@/lib/useListado";
 import { Dialogo } from "@/modulos/cat/Dialogo";
 import { CifraLink, DOC_GRANJA, ENVIO, FiltroSelect, limpio, useDatos, useOpcionesGrj, type Num } from "@/modulos/grj/comunes";
@@ -19,6 +20,7 @@ type Cifras = { pending: number; disputed: number; errors: number; month: number
 export default function Envios() {
   const router = useRouter();
   const op = useOpcionesGrj();
+  const { permite } = useSesion();
   const [estado, setEstado] = useState("");
   const [origen, setOrigen] = useState("");
   const lista = useListado<Fila>("/v1/grj/envios", { orden: "-dispatched_at", filtros: { status: estado, source: origen } });
@@ -36,7 +38,7 @@ export default function Envios() {
   return (
     <div className="space-y-5">
       <PageHeader description="Cada envío de la granja llega una sola vez aunque el conector lo repita. Al llegar se crea su comprobante (NTI sin IGV o factura) y queda por recibir en el almacén; si un ítem no está mapeado, queda detenido."
-        actions={op?.can.receive && <Button variant="primary" icon={Upload} onClick={() => setManual(true)}>Cargar envío a mano</Button>} />
+        actions={op?.can.receive && permite("POST", "/v1/grj/envios") && <Button variant="primary" icon={Upload} onClick={() => setManual(true)}>Cargar envío a mano</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <CifraLink destacada titulo="Por recibir" valor={c.datos ? numero(c.datos.pending) : undefined} icono={PackageOpen} onClick={() => setEstado("RECEIVED_PENDING")} />
         <CifraLink titulo="En disputa" valor={c.datos ? numero(c.datos.disputed) : undefined} icono={Scale} tono={c.datos?.disputed ? "bad" : "ok"} onClick={() => setEstado("DISPUTED")} />

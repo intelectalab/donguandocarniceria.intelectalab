@@ -5,6 +5,7 @@ import { History, ListChecks, Plus, Trash2, Workflow, Zap } from "lucide-react";
 import { Alert, Badge, Button, Checkbox, DataTable, Field, IconButton, Input, Modal, PageHeader, Select, StatusBadge, toast, type Column } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { fecha, numero } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { CifraLink, FiltroSelect, accion, hoyLima, opciones, opcionesCuenta, qs, texto, useDatos, useOpcionesCnt, type Etiquetas, type OpcionesCnt } from "@/modulos/cnt/comunes";
 
 type Regla = {
@@ -26,6 +27,7 @@ const ESTADO_REGLA: Etiquetas = { ACTIVE: ["Vigente", "ok"], INACTIVE: ["Inactiv
 /** CNT-02 Reglas de asiento: por origen y subtipo, qué cuenta va al debe y al haber y qué importe toma. */
 export default function Reglas() {
   const op = useOpcionesCnt();
+  const { permite } = useSesion();
   const [origen, setOrigen] = useState("");
   const [historia, setHistoria] = useState(false);
   const { datos: r, recargar } = useDatos<Respuesta>(`/v1/cnt/reglas${qs({ source: origen, history: historia ? 1 : null })}`);
@@ -42,7 +44,7 @@ export default function Reglas() {
   return (
     <div className="space-y-5">
       <PageHeader description="Cómo se arma el asiento de cada documento. Cambiar una regla que ya generó asientos crea una versión nueva desde la fecha que indiques; los asientos anteriores no cambian."
-        actions={op?.can.rules && <Button variant="primary" icon={Plus} onClick={() => setAbierta("nueva")}>Nueva regla</Button>} />
+        actions={op?.can.rules && permite("POST", "/v1/cnt/reglas") && <Button variant="primary" icon={Plus} onClick={() => setAbierta("nueva")}>Nueva regla</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <CifraLink destacada titulo="Reglas vigentes" valor={c.datos ? numero(c.datos.active) : undefined} icono={ListChecks} onClick={() => setHistoria(false)} />
         <CifraLink titulo="Con aprobación automática" valor={c.datos ? numero(c.datos.auto_approve) : undefined} detalle="Sus asientos no pasan por la contadora" icono={Zap} />
@@ -63,13 +65,14 @@ function FichaRegla({ id, op, fuentes, importes, onClose, onCambio }: {
   id: string | null; op: OpcionesCnt; fuentes: Record<string, string>; importes: Record<string, string>; onClose: () => void; onCambio: () => void;
 }) {
   const { datos: d } = useDatos<Detalle>(id ? `/v1/cnt/reglas/${id}` : null);
+  const { permite } = useSesion();
   const [editando, setEditando] = useState(!id);
   if (id && !d) return <Modal open onClose={onClose} title="Regla" size="xl"><p className="text-muted">Cargando…</p></Modal>;
   if (editando) return <FormRegla regla={d ?? null} op={op} fuentes={fuentes} importes={importes} onClose={id ? () => setEditando(false) : onClose} onGuardado={() => { onCambio(); onClose(); }} />;
   const x = d!;
   return (
     <Modal open onClose={onClose} size="xl" title={texto(x.name)} description={`${x.source_label}${x.subtype !== "*" ? ` · ${x.subtype}` : ""} · versión ${x.version} · rige desde el ${fecha(x.valid_from)}${x.valid_to ? ` hasta el ${fecha(x.valid_to)}` : ""}`}
-      footer={op.can.rules && !x.valid_to ? <>
+      footer={op.can.rules && permite("PUT", `/v1/cnt/reglas/${x.id}`) && !x.valid_to ? <>
         <Button onClick={() => accion({ title: x.status === "ACTIVE" ? "¿Desactivar la regla?" : "¿Activar la regla?", message: x.status === "ACTIVE" ? "Los documentos nuevos de este origen irán a la bandeja de la contadora." : undefined, confirmLabel: x.status === "ACTIVE" ? "Desactivar" : "Activar", danger: x.status === "ACTIVE" },
           () => api(`/v1/cnt/reglas/${x.id}/estado`, { method: "POST", body: { status: x.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" } }), "Regla actualizada", () => { onCambio(); onClose(); })}>
           {x.status === "ACTIVE" ? "Desactivar" : "Activar"}</Button>

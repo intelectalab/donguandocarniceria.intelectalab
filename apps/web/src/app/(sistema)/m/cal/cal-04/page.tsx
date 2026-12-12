@@ -13,7 +13,7 @@ import { TIPO_PUNTO, type Opciones, type Punto } from "@/modulos/cal/tipos";
 
 /** CAL-04 Puntos de temperatura: cámaras, congeladoras, ollas, vitrinas y vehículos con su rango y frecuencia de lectura (RN-CAL-13, RN-CAL-14). */
 export default function Puntos() {
-  const { local, puede } = useSesion();
+  const { local, puede, permite } = useSesion();
   const op = useOpcionesCal();
   const [tipo, setTipo] = useState("");
   const { datos, error, recargar } = useDatos<{ data: Punto[] }>(`/v1/cal/puntos${qs({ site: local, point_type: tipo })}`);
@@ -32,7 +32,7 @@ export default function Puntos() {
       <PageHeader description="Cada punto tiene su rango en °C. Una lectura fuera de rango abre una excursión y avisa a Calidad; si pasa el tiempo de lectura sin registrarla, el punto queda atrasado."
         actions={gestiona && <Button variant="primary" icon={Plus} disabled={!op} onClick={() => setEditar(null)}>Nuevo punto</Button>} />
       {error && <Alert tone="bad">{error}</Alert>}
-      <DataTable rows={(datos?.data ?? []).filter((p) => !tipo || p.point_type === tipo)} columns={columnas} loading={!datos && !error} onRowClick={gestiona ? (p) => setEditar(p) : undefined} empty="No hay puntos."
+      <DataTable rows={(datos?.data ?? []).filter((p) => !tipo || p.point_type === tipo)} columns={columnas} loading={!datos && !error} onRowClick={gestiona && permite("PUT", "/v1/cal/puntos/x") ? (p) => setEditar(p) : undefined} empty="No hay puntos."
         toolbar={<FiltroSelect label="Tipo" value={tipo} onChange={setTipo} options={opcionesDe(TIPO_PUNTO)} />} />
       {editar !== undefined && op && <FormPunto p={editar} op={op} onClose={() => setEditar(undefined)} onGuardado={() => { setEditar(undefined); recargar(); }} />}
     </div>

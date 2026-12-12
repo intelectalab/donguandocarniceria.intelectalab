@@ -20,7 +20,9 @@ export function ProductoForm({ producto, copiarDe, categorias, onClose, onGuarda
   producto: FichaProducto | null; copiarDe?: FichaProducto | null; categorias: Categoria[];
   onClose: () => void; onGuardado: (id: string) => void;
 }) {
-  const { me, marca, can } = useSesion();
+  const { me, marca, can, permite } = useSesion();
+  // Editar un producto exige CAT,E y cat.product.manage; sin eso la ficha queda en solo lectura.
+  const soloLectura = Boolean(producto) && !permite("PUT", `/v1/cat/productos/${producto?.id}`);
   const base = producto ?? copiarDe ?? null;
   const [v, setV] = useState<Valores>(() => ({
     code: producto?.code ?? (copiarDe ? `${copiarDe.code}-M` : ""),
@@ -52,6 +54,7 @@ export function ProductoForm({ producto, copiarDe, categorias, onClose, onGuarda
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
+    if (soloLectura) return;
     setGuardando(true);
     setError("");
     setErrores({});
@@ -81,9 +84,10 @@ export function ProductoForm({ producto, copiarDe, categorias, onClose, onGuarda
       title={producto ? `${producto.code} · ${producto.name}` : copiarDe ? `Copiar ${copiarDe.name} a otra marca` : "Nuevo producto"}
       footer={<>
         <Button onClick={onClose} disabled={guardando}>Cancelar</Button>
-        <Button type="submit" form="f-producto" variant="primary" loading={guardando}>{producto ? "Guardar cambios" : "Crear producto"}</Button>
+        {!soloLectura && <Button type="submit" form="f-producto" variant="primary" loading={guardando}>{producto ? "Guardar cambios" : "Crear producto"}</Button>}
       </>}>
       <form id="f-producto" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
+        {soloLectura && <p className="text-[13px] text-muted sm:col-span-2">Tu rol puede ver estos datos, pero no editarlos.</p>}
         {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         {conVentas && (
           <div className="sm:col-span-2">

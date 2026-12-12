@@ -6,6 +6,7 @@ import { Download, FileText, Lock, Pause, Play, ShieldCheck } from "lucide-react
 import { Alert, Badge, Button, DetailList, Modal, confirmAction, toast, type Tone } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { segundos } from "@/modulos/tel/BotonLlamar";
 
 export type FilaGrabacion = {
@@ -63,6 +64,8 @@ function Reproductor({ g, onAcceso }: { g: Detalle; onAcceso: () => void }) {
   const [pos, setPos] = useState(0);
   const [sonando, setSonando] = useState(false);
   const [pidiendo, setPidiendo] = useState(false);
+  // Escuchar o descargar exige TEL,L además del permiso de escucha.
+  const escucha = useSesion().permite("POST", `/v1/tel/grabaciones/${g.id}/acceso`);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const barras = useMemo(() => {
     let x = 0;
@@ -118,6 +121,9 @@ function Reproductor({ g, onAcceso }: { g: Detalle; onAcceso: () => void }) {
   if (!g.permisos.escuchar) {
     return <Alert tone="info"><Lock size={14} className="mr-1 inline" />Solo escuchas tus grabaciones; las de otras vendedoras las escucha la supervisión.</Alert>;
   }
+  if (!escucha) {
+    return <Alert tone="info"><Lock size={14} className="mr-1 inline" />Tu rol puede ver los datos de la llamada, pero no escuchar la grabación.</Alert>;
+  }
   const avance = pos / dur;
   return (
     <div className="grid gap-3">
@@ -143,6 +149,7 @@ export function DetalleGrabacion({ id, onClose, onCambio }: { id: string; onClos
   const [g, setG] = useState<Detalle | null>(null);
   const [error, setError] = useState("");
   const [transcribiendo, setTranscribiendo] = useState(false);
+  const { permite } = useSesion();
   const cargar = useCallback(() => api<Detalle>(`/v1/tel/grabaciones/${id}`).then((r) => { setG(r); setError(""); }).catch((e) => setError(mensajeDe(e))), [id]);
   useEffect(() => { cargar(); }, [cargar]);
 
@@ -178,10 +185,10 @@ export function DetalleGrabacion({ id, onClose, onCambio }: { id: string; onClos
 
   return (
     <Modal open onClose={onClose} size="xl" title={g ? `${g.direccion} · ${g.numero}` : "Grabación"} description={g ? `${fechaHora(g.started_at)} · ${g.vendedora ?? "Sin vendedora"}` : undefined}
-      footer={g && (g.permisos.retencion || g.permisos.transcribir) ? (
+      footer={g && ((g.permisos.retencion && permite("POST", `/v1/tel/grabaciones/${g.id}/retencion`)) || (g.permisos.transcribir && permite("POST", `/v1/tel/grabaciones/${g.id}/transcribir`))) ? (
         <>
-          {g.permisos.retencion && <Button variant="ghost" icon={ShieldCheck} onClick={retencion}>{g.legal_hold ? "Quitar retención legal" : "Retención legal"}</Button>}
-          {g.permisos.transcribir && <Button variant="primary" icon={FileText} loading={transcribiendo} onClick={transcribir}>Transcribir</Button>}
+          {g.permisos.retencion && permite("POST", `/v1/tel/grabaciones/${g.id}/retencion`) && <Button variant="ghost" icon={ShieldCheck} onClick={retencion}>{g.legal_hold ? "Quitar retención legal" : "Retención legal"}</Button>}
+          {g.permisos.transcribir && permite("POST", `/v1/tel/grabaciones/${g.id}/transcribir`) && <Button variant="primary" icon={FileText} loading={transcribiendo} onClick={transcribir}>Transcribir</Button>}
         </>
       ) : undefined}>
       {error && <Alert tone="bad">{error}</Alert>}

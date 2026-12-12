@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { Alert, Badge, Button, Checkbox, DataTable, Field, Input, Modal, PageHeader, Select, StatusBadge, Textarea, toast, type Column } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { fechaHora, numero } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { useListado } from "@/lib/useListado";
 import { CAMPO, FORMATO, FiltroSelect, VistaEtiqueta, olvidarOpcionesEtq, useDatos, useOpcionesEtq, type Opciones } from "@/modulos/etq/comunes";
 import { ESTADO_PLANTILLA, opcionesDe } from "@/modulos/pro/tipos";
@@ -22,6 +23,7 @@ const llenar = (cuerpo: string) => cuerpo.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k:
 /** ETQ-01 Plantillas de etiqueta: una por marca y formato, con los campos obligatorios por ley (RN-ETQ-03) y vista previa. */
 export default function Plantillas() {
   const op = useOpcionesEtq();
+  const { permite } = useSesion();
   const [marca, setMarca] = useState("");
   const [estado, setEstado] = useState("");
   const lista = useListado<Plantilla>("/v1/etq/plantillas", { orden: "name", filtros: { brand_id: marca, status: estado } });
@@ -37,7 +39,7 @@ export default function Plantillas() {
   return (
     <div className="space-y-5">
       <PageHeader description="El cuerpo usa campos entre llaves, como {{lot}} o {{expiry_date}}. Una plantilla activa debe llevar producto, marca, peso, lote, fechas, registro sanitario y conservación."
-        actions={op?.can.manage_templates && <Button variant="primary" icon={Plus} onClick={() => setEditar(null)}>Nueva plantilla</Button>} />
+        actions={op?.can.manage_templates && permite("POST", "/v1/etq/plantillas") && <Button variant="primary" icon={Plus} onClick={() => setEditar(null)}>Nueva plantilla</Button>} />
       <DataTable {...lista.tabla} columns={columnas} onRowClick={(p) => setEditar(p.id)} empty="No hay plantillas."
         toolbar={<>{op && <FiltroSelect label="Marca" value={marca} onChange={setMarca} options={op.brands.map((b) => ({ value: b.id, label: b.name }))} />}
           <FiltroSelect label="Estado" value={estado} onChange={setEstado} options={opcionesDe(ESTADO_PLANTILLA)} /></>} />
@@ -60,7 +62,9 @@ function Formulario({ p, op, onClose, onGuardado }: { p: Plantilla | null; op: O
   const set = (k: keyof typeof f, v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
   const usados = new Set([...f.body.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]));
   const faltan = op.required_fields.filter((c) => !usados.has(c));
-  const editable = op.can.manage_templates;
+  // Editar una plantilla exige ETQ,E (crearla, ETQ,C), además de etq.template.manage.
+  const { permite } = useSesion();
+  const editable = op.can.manage_templates && (p ? permite("PUT", `/v1/etq/plantillas/${p.id}`) : permite("POST", "/v1/etq/plantillas"));
   const guardar = async () => {
     setGuardando(true); setErr({});
     try {

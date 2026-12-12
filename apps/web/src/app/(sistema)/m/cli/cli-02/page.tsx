@@ -28,7 +28,7 @@ function Pantalla() {
   const params = Object.fromEntries(useSearchParams());
   const id = typeof params.id === "string" ? params.id : "";
   const router = useRouter();
-  const { can } = useSesion();
+  const { can, permite } = useSesion();
   const [ficha, setFicha] = useState<{ id: string; datos: FichaCliente } | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -48,6 +48,9 @@ function Pantalla() {
   const c = ficha?.id === id ? ficha.datos : null;
   const fusionado = Boolean(c?.merged_into_id);
   const puedeEditar = can("cli.customer.manage") && !fusionado;
+  // Lo mismo que exige la API para cada acción (módulo con su letra y permiso).
+  const editar = puedeEditar && permite("PUT", `/v1/cli/clientes/${id}`);
+  const agregar = puedeEditar && permite("POST", `/v1/cli/clientes/${id}/direcciones`);
 
   async function bloquear() {
     if (!c) return;
@@ -102,13 +105,13 @@ function Pantalla() {
       </>}
         actions={<>
           <BuscarCliente onElegir={(x) => router.push(`/m/cli/cli-02?id=${x}`)} />
-          {puedeEditar && <Button variant="primary" icon={Pencil} onClick={() => setEditando(true)}>Editar</Button>}
+          {editar && <Button variant="primary" icon={Pencil} onClick={() => setEditando(true)}>Editar</Button>}
         </>} />
 
       <div className="flex flex-wrap gap-2">
         {!fusionado && <Button size="sm" icon={FileCheck} onClick={() => router.push(`/m/cli/cli-04?id=${c.id}`)}>Validar documento</Button>}
-        {puedeEditar && <Button size="sm" icon={MapPin} onClick={() => router.push(`/m/cli/cli-06?cliente=${c.id}`)}>Nueva dirección</Button>}
-        {puedeEditar && <Button size="sm" icon={Link2} onClick={() => router.push(`/m/cli/cli-07?cliente=${c.id}`)}>Enviar enlace de ubicación</Button>}
+        {agregar && <Button size="sm" icon={MapPin} onClick={() => router.push(`/m/cli/cli-06?cliente=${c.id}`)}>Nueva dirección</Button>}
+        {agregar && <Button size="sm" icon={Link2} onClick={() => router.push(`/m/cli/cli-07?cliente=${c.id}`)}>Enviar enlace de ubicación</Button>}
         {can("cli.customer.block") && !fusionado && (
           <Button size="sm" variant={c.status === "BLOCKED" ? "secondary" : "danger"} icon={Ban} onClick={bloquear}>{c.status === "BLOCKED" ? "Desbloquear" : "Bloquear"}</Button>
         )}
@@ -174,7 +177,7 @@ function Pantalla() {
                 <span className="text-[12px] text-muted">{c.marketing_opt_in_at ? `Registrado ${fechaHora(c.marketing_opt_in_at)}` : "Sin registro de fecha"}</span>
               </div>
             </div>
-            {puedeEditar && <Button size="sm" onClick={consentimiento}>{c.marketing_opt_in ? "Registrar baja" : "Registrar alta"}</Button>}
+            {editar && <Button size="sm" onClick={consentimiento}>{c.marketing_opt_in ? "Registrar baja" : "Registrar alta"}</Button>}
           </div>
           <p className="mb-3 text-[12.5px] text-muted">Sin consentimiento no recibe campañas; el aviso y la confirmación de su pedido sí se envían (RN-CLI-13).</p>
           {c.consentimientos.length > 0 && (

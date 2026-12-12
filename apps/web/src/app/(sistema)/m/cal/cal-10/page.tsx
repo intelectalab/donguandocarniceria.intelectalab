@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { Alert, Badge, Button, DataTable, Field, Input, Modal, PageHeader, Select, Textarea, toast, type Column, type Tone } from "@/components/ui";
 import { api } from "@/lib/api";
 import { fecha } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { Dialogo } from "@/modulos/cat/Dialogo";
 import { FiltroSelect, Tabla, qs, useDatos, useOpcionesCal } from "@/modulos/cal/comunes";
 import type { Opciones } from "@/modulos/cal/tipos";
@@ -16,10 +17,12 @@ const TIPO_REG: Record<string, string> = { SANITARY_REGISTRY: "Registro sanitari
 
 /** CAL-10 Historial de registros sanitarios: DIGESA o SENASA por producto, con su vencimiento; un producto DIGESA sin registro vigente no se libera ni se etiqueta (RN-CAL-10). */
 export default function Sanitarios() {
+  const { permite } = useSesion();
   const op = useOpcionesCal();
   const [q, setQ] = useState("");
   const [luz, setLuz] = useState("");
   const { datos, error, recargar } = useDatos<{ data: Producto[]; can_manage: boolean }>(`/v1/cal/sanitarios${qs({ q, light: luz })}`);
+  const registra = Boolean(datos?.can_manage) && permite("POST", "/v1/cal/sanitarios");
   const [nuevo, setNuevo] = useState<string | null | undefined>(undefined);
   const [hist, setHist] = useState<Producto | null>(null);
   const columnas: Column<Producto>[] = [
@@ -30,14 +33,14 @@ export default function Sanitarios() {
     { key: "light", header: "Estado", render: (p) => <Badge tone={p.light.tone}>{p.light.label}</Badge> },
     { key: "acc", header: "", render: (p) => <span className="flex gap-1">
       <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setHist(p); }}>Historial ({p.registrations.length})</Button>
-      {datos?.can_manage && <Button size="sm" onClick={(e) => { e.stopPropagation(); setNuevo(p.id); }}>Renovar</Button>}
+      {registra && <Button size="sm" onClick={(e) => { e.stopPropagation(); setNuevo(p.id); }}>Renovar</Button>}
     </span> },
   ];
   const vencidos = (datos?.data ?? []).filter((p) => ["EXPIRED", "MISSING"].includes(p.light.code)).length;
   return (
     <div className="space-y-5">
       <PageHeader description="Al registrar uno nuevo, el anterior queda como reemplazado y el producto toma el número y la fecha del nuevo. Se avisa antes del vencimiento."
-        actions={datos?.can_manage && <Button variant="primary" icon={Plus} onClick={() => setNuevo(null)}>Registrar</Button>} />
+        actions={registra && <Button variant="primary" icon={Plus} onClick={() => setNuevo(null)}>Registrar</Button>} />
       {error && <Alert tone="bad">{error}</Alert>}
       {vencidos > 0 && <Alert tone="bad">{vencidos} producto(s) sin registro vigente: sus lotes no se liberan ni se etiquetan hasta renovarlo.</Alert>}
       <DataTable rows={datos?.data ?? []} columns={columnas} loading={!datos && !error} search={{ value: q, onChange: setQ, placeholder: "Buscar producto o número…" }} empty="No hay productos con autoridad sanitaria."

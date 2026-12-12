@@ -6,6 +6,7 @@ import { Plus, Wrench } from "lucide-react";
 import { Alert, Button, Cifra, DataTable, Field, FiltroSelect, Input, Modal, PageHeader, Select, Textarea, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, numero } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { AlVehiculo, ErrorCarga, Estado, FiltroVehiculo, Vacio, useDatos, useOpciones } from "@/modulos/flo/comunes";
 import { PLAN, num, type Opciones } from "@/modulos/flo/tipos";
 
@@ -24,6 +25,7 @@ function Pantalla() {
   const sp = useSearchParams();
   const router = useRouter();
   const { datos: op } = useOpciones();
+  const { permite } = useSesion();
   const [vehiculo, setVehiculo] = useState(sp.get("vehiculo") ?? "");
   const [estado, setEstado] = useState("");
   const [editar, setEditar] = useState<Plan | "nuevo" | null>(null);
@@ -31,7 +33,7 @@ function Pantalla() {
   const { datos, error, cargando, recargar } = useDatos<{ data: Plan[] }>(`/v1/flo/planes?${q}`);
   if (error) return <ErrorCarga error={error} que="Los planes de mantenimiento son del coordinador de delivery." />;
   const filas = datos?.data ?? [];
-  const gestiona = Boolean(op?.permisos.mantenimiento);
+  const gestiona = Boolean(op?.permisos.mantenimiento) && permite("PUT", "/v1/flo/planes/x");
   const cuenta = (e: string[]) => filas.filter((p) => e.includes(p.estado)).length;
   const columnas: Column<Plan>[] = [
     { key: "task", header: "Tarea", cardTitle: true, render: (p) => <span className="flex flex-col"><span className="font-medium">{p.task}</span><span className="text-[12px] text-muted">{p.code}</span></span> },

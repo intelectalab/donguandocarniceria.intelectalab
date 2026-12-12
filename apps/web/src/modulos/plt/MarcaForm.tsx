@@ -5,6 +5,7 @@ import { ImagePlus, Trash2 } from "lucide-react";
 import { Button, Checkbox, DetailList, Field, Input, Modal, Select, Textarea, toast } from "@/components/ui";
 import { api, apiImagen, erroresDe, mensajeDe } from "@/lib/api";
 import { numero } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import type { Empresa, Marca } from "./tipos";
 
 type Valores = {
@@ -25,6 +26,8 @@ export function MarcaForm({ marca, empresas, siguienteOrden, onClose, onGuardada
   const [series, setSeries] = useState<string[] | null>(null);
   // Logo: el archivo nuevo elegido, o quitar el que tiene. Se sube después de guardar la marca.
   const [logo, setLogo] = useState<{ archivo: File | null; quitar: boolean }>({ archivo: null, quitar: false });
+  // Subir o quitar el logo exige PLT,E y plt.brand.manage (crear la marca solo pide PLT,C).
+  const cambiaLogo = useSesion().permite("POST", `/v1/plt/marcas/${marca?.id ?? "x"}/logo`);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -112,7 +115,7 @@ export function MarcaForm({ marca, empresas, siguienteOrden, onClose, onGuardada
         <Field label="Orden" required error={errores.sort_order} hint="Posición en los selectores.">
           <Input type="number" min={1} max={999} value={v.sort_order} onChange={(e) => set("sort_order")(e.target.value)} />
         </Field>
-        <Logo marca={marca} cambio={logo} onCambio={setLogo} />
+        <Logo marca={marca} cambio={logo} onCambio={setLogo} editable={cambiaLogo} />
         <Field label="Qué vende" error={errores.description} className="sm:col-span-2">
           <Input value={v.description} onChange={(e) => set("description")(e.target.value)} maxLength={500} placeholder="Carnes de granja: cuy, conejo, aves…" />
         </Field>
@@ -161,8 +164,8 @@ export function MarcaForm({ marca, empresas, siguienteOrden, onClose, onGuardada
 const TIPOS_LOGO = ["image/png", "image/jpeg", "image/webp"];
 
 /** Logo de la marca: vista previa, elegir otro o quitarlo. El cambio se guarda con la marca. */
-function Logo({ marca, cambio, onCambio }:
-  { marca: Marca | null; cambio: { archivo: File | null; quitar: boolean }; onCambio: (c: { archivo: File | null; quitar: boolean }) => void }) {
+function Logo({ marca, cambio, onCambio, editable }:
+  { marca: Marca | null; cambio: { archivo: File | null; quitar: boolean }; onCambio: (c: { archivo: File | null; quitar: boolean }) => void; editable: boolean }) {
   const [actual, setActual] = useState<string | null>(null);
   const [nuevo, setNuevo] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
@@ -192,7 +195,7 @@ function Logo({ marca, cambio, onCambio }:
 
   return (
     <Field label="Logo" error={aviso || undefined} className="sm:col-span-2"
-      hint={cambio.archivo ? "Se guarda al guardar la marca." : cambio.quitar ? "Se quita al guardar la marca." : "PNG, JPG o WEBP de hasta 1 MB. Mejor con fondo transparente."}>
+      hint={!editable ? undefined : cambio.archivo ? "Se guarda al guardar la marca." : cambio.quitar ? "Se quita al guardar la marca." : "PNG, JPG o WEBP de hasta 1 MB. Mejor con fondo transparente."}>
       <div className="flex items-center gap-3">
         <div className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-[9px] border border-line bg-surface-2/60">
           {vista ? (
@@ -202,14 +205,14 @@ function Logo({ marca, cambio, onCambio }:
             <span className="text-[12px] text-muted">{tiene ? "…" : "Sin logo"}</span>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
+        {editable && <div className="flex flex-wrap gap-2">
           <input ref={entrada} type="file" accept={TIPOS_LOGO.join(",")} className="sr-only" tabIndex={-1} aria-hidden="true"
             onChange={(e) => { elegir(e.target.files?.[0]); e.target.value = ""; }} />
           <Button size="sm" icon={ImagePlus} onClick={() => entrada.current?.click()}>{tiene ? "Cambiar" : "Subir logo"}</Button>
           {tiene && (
             <Button size="sm" variant="ghost" icon={Trash2} onClick={() => onCambio({ archivo: null, quitar: Boolean(marca?.logo_url) })}>Quitar</Button>
           )}
-        </div>
+        </div>}
       </div>
     </Field>
   );

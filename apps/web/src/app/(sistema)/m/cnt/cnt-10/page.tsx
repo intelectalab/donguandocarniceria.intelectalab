@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Calculator, Landmark, Plus, Scale } from "lucide-react";
 import { Alert, Badge, Button, DataTable, Field, Input, PageHeader, Textarea, toast } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 import { fechaHora, soles } from "@/lib/formato";
 import { Dialogo } from "@/modulos/cat/Dialogo";
 import { CifraLink, REGIMEN, Seccion, num, qs, texto, useDatos, useOpcionesCnt, type Num } from "@/modulos/cnt/comunes";
@@ -17,6 +18,9 @@ type Regimen = { year: number; uit: number | null; threshold_uit: number; limit:
 /** CNT-10 Régimen y libros del año: ingresos, valor de la UIT, umbral y resultado. */
 export default function RegimenDelAnio() {
   const op = useOpcionesCnt();
+  const { permite } = useSesion();
+  // Cargar o editar un año exige cnt.account.manage en la API (no el cierre del período).
+  const puedeCargar = permite("POST", "/v1/cnt/anios");
   const { datos: r, recargar } = useDatos<{ data: Anio[]; threshold_uit: number }>("/v1/cnt/anios");
   const [anio, setAnio] = useState<number | null>(null);
   const [simulado, setSimulado] = useState("");
@@ -28,7 +32,7 @@ export default function RegimenDelAnio() {
   return (
     <div className="space-y-5">
       <PageHeader description={`Si los ingresos del año pasan de ${r?.threshold_uit ?? 300} UIT, se lleva contabilidad completa; si no, libros simplificados. La contadora carga y confirma el valor de la UIT de cada año.`}
-        actions={op?.can.close && <Button variant="primary" icon={Plus} onClick={() => setEditar("nuevo")}>Cargar un año</Button>} />
+        actions={puedeCargar && <Button variant="primary" icon={Plus} onClick={() => setEditar("nuevo")}>Cargar un año</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <CifraLink destacada titulo={`Resultado ${elegido}`} valor={reg.datos ? REGIMEN[reg.datos.result] ?? reg.datos.result : reg.error ? "Sin UIT" : undefined} icono={Scale} tono={reg.error ? "bad" : undefined} />
         <CifraLink titulo="Ingresos del año" valor={reg.datos ? soles(reg.datos.revenue) : undefined} detalle={reg.datos ? texto(reg.datos.revenue_source) : undefined} icono={Landmark} />
@@ -50,7 +54,7 @@ export default function RegimenDelAnio() {
         { key: "regime_result", header: "Resultado", render: (a) => a.regime_result ? REGIMEN[a.regime_result] ?? a.regime_result : <span className="text-muted">Según ingresos</span> },
         { key: "uit_source", header: "Fuente y confirmación", hideOnMobile: true, render: (a) => <span className="text-[12.5px]">{texto(a.uit_source) || "—"}<span className="block text-muted">{a.confirmed_by_name} · {fechaHora(a.uit_confirmed_at)}</span></span> },
         { key: "notes", header: "Notas", hideOnMobile: true, render: (a) => <span className="text-[12.5px] text-muted">{texto(a.notes) || "—"}</span> },
-        ...(op?.can.close ? [{ key: "editar", header: "", render: (a: Anio) => <Button size="sm" onClick={(e) => { e.stopPropagation(); setEditar(a); }}>Editar</Button> }] : []),
+        ...(puedeCargar ? [{ key: "editar", header: "", render: (a: Anio) => <Button size="sm" onClick={(e) => { e.stopPropagation(); setEditar(a); }}>Editar</Button> }] : []),
       ]} />
       {editar && <FormAnio anio={editar === "nuevo" ? null : editar} onClose={() => setEditar(null)} onGuardado={() => { setEditar(null); recargar(); reg.recargar(); }} />}
     </div>

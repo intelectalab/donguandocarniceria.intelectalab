@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Button, Checkbox, Field, Input, Modal, Select, toast } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { numero, soles } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { MODOS_VENTA, type Corte, type Producto, type Variante } from "./tipos";
 
 type Valores = {
@@ -19,6 +20,9 @@ export function VarianteForm({ variante, productoId, productos, tolerancia, onCl
   variante: Variante | null; productoId?: string; productos: Producto[]; tolerancia: number;
   onClose: () => void; onGuardado: (id: string) => void;
 }) {
+  // Editar una variante exige CAT,E y cat.product.manage; sin eso queda en solo lectura.
+  const { permite } = useSesion();
+  const soloLectura = Boolean(variante) && !permite("PUT", `/v1/cat/variantes/${variante?.id}`);
   const [v, setV] = useState<Valores>(() => ({
     product_id: variante?.product_id ?? productoId ?? "",
     sku: variante?.sku ?? "", name: variante?.name ?? "", cut_type_id: variante?.cut_type_id ?? "",
@@ -50,6 +54,7 @@ export function VarianteForm({ variante, productoId, productos, tolerancia, onCl
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
+    if (soloLectura) return;
     setGuardando(true);
     setError("");
     setErrores({});
@@ -77,9 +82,10 @@ export function VarianteForm({ variante, productoId, productos, tolerancia, onCl
       title={variante ? `${variante.sku} · ${variante.name}` : "Nueva variante o corte"}
       footer={<>
         <Button onClick={onClose} disabled={guardando}>Cancelar</Button>
-        <Button type="submit" form="f-variante" variant="primary" loading={guardando}>{variante ? "Guardar cambios" : "Crear variante"}</Button>
+        {!soloLectura && <Button type="submit" form="f-variante" variant="primary" loading={guardando}>{variante ? "Guardar cambios" : "Crear variante"}</Button>}
       </>}>
       <form id="f-variante" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
+        {soloLectura && <p className="text-[13px] text-muted sm:col-span-2">Tu rol puede ver estos datos, pero no editarlos.</p>}
         {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
 
         <div className="sm:col-span-2">

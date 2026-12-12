@@ -7,6 +7,7 @@ import { Ban, PackageX, Send, Store, Timer } from "lucide-react";
 import { Alert, Badge, Button, Cifra, DataTable, DetailList, FiltroSelect, Modal, PageHeader, StatusBadge, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, numero } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { useListado } from "@/lib/useListado";
 import { ESTADO_CORRIDA, ElegirTienda, SITUACION_STOCK, Seccion, Vacio, cuando, useDatos, useTienda, type TiendaCorta } from "@/modulos/web/comunes";
 
@@ -29,6 +30,7 @@ export default function StockPublicado() {
 
 function Pantalla() {
   const params = useSearchParams();
+  const { permite } = useSesion();
   const { datos: ts } = useDatos<{ data: TiendaCorta[] }>("/v1/web/tiendas");
   const [tienda, setTienda] = useTienda(ts?.data, params.get("store"));
   const [f, setF] = useState({ situacion: "", marca: "" });
@@ -79,7 +81,7 @@ function Pantalla() {
       <PageHeader description={`Publicado = (saldo − reservado − no usable) × (1 − margen), redondeado hacia abajo. Solo cuentan los almacenes de la tienda y los lotes usables (no vencidos ni en cuarentena). Se envía cada ${r?.stock_cada ?? 10} minutos y después de cada venta.`}
         actions={<>
           <ElegirTienda tiendas={ts?.data ?? []} value={tienda} onChange={setTienda} />
-          {r?.puede_sincronizar && usable && <Button variant="primary" icon={Send} loading={enviando} onClick={enviar}>Enviar stock ahora</Button>}
+          {r?.puede_sincronizar && permite("POST", "/v1/web/sincronizacion") && usable && <Button variant="primary" icon={Send} loading={enviando} onClick={enviar}>Enviar stock ahora</Button>}
         </>} />
       {t && !t.sync_stock && <Alert tone="info" title="El stock de esta tienda no se sincroniza">Actívalo en Tiendas (WEB-01). Mientras tanto la web conserva el último stock enviado.</Alert>}
       {t && t.status !== "ACTIVE" && t.status !== "TESTING" && <Alert tone="warn">La tienda no está activa: no se envía nada.</Alert>}

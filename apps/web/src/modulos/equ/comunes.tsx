@@ -156,6 +156,7 @@ export function FormEquipo({ e, op, onClose, onGuardado }: { e?: Equipo | null; 
 
 /** Registrar una calibración (solo inserción, RN-EQU-12). Avisa cómo queda el equipo según el resultado. */
 export function FormCalibracion({ op, equipoId, onClose, onGuardado }: { op: Opciones; equipoId?: string | null; onClose: () => void; onGuardado: () => void }) {
+  const { permite } = useSesion();
   const calibran = op.equipment.filter((e) => e.requires_calibration || e.category === "SCALE");
   const [f, setF] = useState({
     equipment_id: equipoId ?? "", calibrated_on: op.today, valid_until: op.suggested_valid_until, provider_supplier_id: "", provider_name: "",
@@ -164,6 +165,8 @@ export function FormCalibracion({ op, equipoId, onClose, onGuardado }: { op: Opc
   const apto = useDatos<{ usable: boolean; rule: string | null; message: string | null }>(f.equipment_id ? `/v1/equ/equipos/${f.equipment_id}/apto` : null).datos;
   const eq = op.equipment.find((e) => e.id === f.equipment_id);
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
+  // La API pide EQU (crear) y el permiso de calibración: sin eso, el formulario no se ofrece.
+  if (!permite("POST", "/v1/equ/calibraciones")) return <SinPermiso titulo="Registrar calibración" onClose={onClose} />;
   return (
     <Dialogo titulo="Registrar calibración" boton="Registrar" onClose={onClose}
       aviso="Las calibraciones no se editan ni se borran: si hay un error, registra otra."
@@ -319,9 +322,12 @@ function TerminarOrden({ o, op, onClose, onGuardado }: { o: Orden; op: Opciones;
 
 /** Nueva orden desde EQU-06: correctiva (falla) o preventiva (de un plan del equipo). */
 export function NuevaOrden({ op, onClose, onCreada }: { op: Opciones; onClose: () => void; onCreada: (id: string) => void }) {
+  const { permite } = useSesion();
   const [f, setF] = useState({ equipment_id: "", kind: "CORRECTIVE", plan_id: "", description: "", urgency: "NORMAL" });
   const planes = useDatos<{ data: { id: string; activity: string; open_order_number: string | null }[] }>(f.equipment_id && f.kind === "PREVENTIVE" ? `/v1/equ/planes?equipment_id=${f.equipment_id}&status=ACTIVE` : null).datos?.data ?? [];
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
+  // La API pide EQU (crear) y mantener equipos o reportar fallas: sin eso, el formulario no se ofrece.
+  if (!permite("POST", "/v1/equ/ordenes")) return <SinPermiso titulo="Nueva orden de mantenimiento" onClose={onClose} />;
   return (
     <Dialogo titulo="Nueva orden de mantenimiento" boton="Abrir orden" onClose={onClose}
       aviso={f.kind === "CORRECTIVE" ? "Una orden correctiva deja el equipo fuera de servicio hasta cerrarla." : undefined}
@@ -348,6 +354,15 @@ export function NuevaOrden({ op, onClose, onCreada }: { op: Opciones; onClose: (
         </Field>
       </>}
     </Dialogo>
+  );
+}
+
+/** En lugar de un formulario que la API rechazaría: avisa que el rol no puede hacerlo. */
+function SinPermiso({ titulo, onClose }: { titulo: string; onClose: () => void }) {
+  return (
+    <Modal open onClose={onClose} title={titulo} footer={<Button onClick={onClose}>Cerrar</Button>}>
+      <Alert tone="info">Tu rol no tiene permiso para esta acción.</Alert>
+    </Modal>
   );
 }
 

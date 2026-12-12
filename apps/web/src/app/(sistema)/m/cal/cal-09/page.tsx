@@ -15,7 +15,8 @@ type Fila = { id: string; nonconformity_id: string; action_type: string; descrip
 
 /** CAL-09 Acciones correctivas: lo que hay que hacer por cada no conformidad, con responsable, plazo, evidencia y verificación. */
 export default function Acciones() {
-  const { local } = useSesion();
+  const { local, permite } = useSesion();
+  const cambiaEstado = permite("POST", "/v1/cal/acciones/_/estado");
   const router = useRouter();
   const op = useOpcionesCal();
   const [estado, setEstado] = useState("PENDING");
@@ -29,9 +30,9 @@ export default function Acciones() {
     { key: "due_date", header: "Plazo", sortable: true, render: (a) => <span className={a.overdue ? "font-medium text-bad" : ""}>{fecha(a.due_date)}</span> },
     { key: "evidence_url", header: "Evidencia", hideOnMobile: true, render: (a) => a.evidence_url ?? "—" },
     { key: "status", header: "Estado", render: (a) => <StatusBadge status={a.status} labels={ESTADO_ACCION} /> },
-    { key: "acc", header: "", render: (a) => a.status === "PENDING" && op?.can.record
+    { key: "acc", header: "", render: (a) => cambiaEstado && a.status === "PENDING" && op?.can.record
       ? <Button size="sm" onClick={(e) => { e.stopPropagation(); void accion({ title: "¿Acción hecha?", confirmLabel: "Marcar hecha", reason: { label: "Evidencia (foto, documento u orden)", min: 3 } }, (m) => api(`/v1/cal/acciones/${a.id}/estado`, { method: "POST", body: { status: "DONE", evidence_url: m } }), "Acción hecha", lista.recargar); }}>Hecha</Button>
-      : a.status === "DONE" && op?.can.close ? <Button size="sm" variant="primary" onClick={(e) => { e.stopPropagation(); void accion({ title: "¿Verificar la acción?", confirmLabel: "Verificar" }, () => api(`/v1/cal/acciones/${a.id}/estado`, { method: "POST", body: { status: "VERIFIED" } }), "Acción verificada", lista.recargar); }}>Verificar</Button> : null },
+      : cambiaEstado && a.status === "DONE" && op?.can.close ? <Button size="sm" variant="primary" onClick={(e) => { e.stopPropagation(); void accion({ title: "¿Verificar la acción?", confirmLabel: "Verificar" }, () => api(`/v1/cal/acciones/${a.id}/estado`, { method: "POST", body: { status: "VERIFIED" } }), "Acción verificada", lista.recargar); }}>Verificar</Button> : null },
   ];
   return (
     <div className="space-y-5">

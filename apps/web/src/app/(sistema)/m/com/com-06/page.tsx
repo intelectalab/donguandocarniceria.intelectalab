@@ -5,6 +5,7 @@ import { PackageCheck, PackageOpen, Scale, ThermometerSnowflake, Plus } from "lu
 import { Alert, Badge, Button, DataTable, DetailList, Field, Input, Modal, PageHeader, Select, StatusBadge, toast, type Column } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora, kg, numero, soles } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { useListado } from "@/lib/useListado";
 import { CifraLink, FiltroSelect, Seccion, limpio, useDatos, useOpcionesCom } from "@/modulos/com/comunes";
 import type { OrdenDetalle } from "@/modulos/com/Orden";
@@ -25,6 +26,7 @@ type Cifras = { today: number; month: number; kg_month: Num; observed: number; o
 /** COM-06 Recepción: contra la orden o sin ella, con kg, temperatura por línea y del vehículo, lote, vencimiento, balanza e inspección. */
 export default function Recepciones() {
   const op = useOpcionesCom();
+  const { permite } = useSesion();
   const [tipo, setTipo] = useState("");
   const [obs, setObs] = useState(false);
   const lista = useListado<Fila>("/v1/com/recepciones", { orden: "-received_at", filtros: { receipt_type: tipo, observed: obs ? 1 : null } });
@@ -47,7 +49,7 @@ export default function Recepciones() {
   return (
     <div className="space-y-5">
       <PageHeader description="Lo que entra del proveedor: se pesa, se toma la temperatura del vehículo y de cada línea, y queda el lote del proveedor con su vencimiento. Cada línea se acepta, se rechaza o se retiene para Calidad."
-        actions={op?.can.receipt_record && <Button variant="primary" icon={Plus} onClick={() => setNueva(true)}>Recibir</Button>} />
+        actions={op?.can.receipt_record && permite("POST", "/v1/com/recepciones") && <Button variant="primary" icon={Plus} onClick={() => setNueva(true)}>Recibir</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <CifraLink destacada titulo="Recepciones del mes" valor={c.datos ? numero(c.datos.month) : undefined} detalle={c.datos ? `${numero(c.datos.today)} hoy` : undefined} icono={PackageCheck} />
         <CifraLink titulo="Kg recibidos en el mes" valor={c.datos ? kg(c.datos.kg_month) : undefined} icono={Scale} />

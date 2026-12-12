@@ -82,7 +82,9 @@ function NuevoReclamo({ op, onClose, onCreado }: { op: Opciones; onClose: () => 
 }
 
 function FichaReclamo({ id, op, onClose, onCambio }: { id: string; op: Opciones; onClose: () => void; onCambio: () => void }) {
+  const { permite } = useSesion();
   const { datos: c, error, recargar } = useDatos<Detalle>(`/v1/cal/reclamos/${id}`);
+  const resuelve = Boolean(op.can.claim) && permite("POST", `/v1/cal/reclamos/${id}/resolver`);
   const [f, setF] = useState({ status: "RESOLVED", resolution: "", credit_note_id: "", resolution_notes: "" });
   const [enviando, setEnviando] = useState(false);
   const cerrado = c && ["RESOLVED", "REJECTED"].includes(c.status);
@@ -96,7 +98,7 @@ function FichaReclamo({ id, op, onClose, onCambio }: { id: string; op: Opciones;
   };
   return (
     <Modal open onClose={onClose} size="lg" title={c ? `Reclamo ${c.number}` : "Reclamo"}
-      footer={c && !cerrado && op.can.claim ? <><Button variant="ghost" onClick={onClose}>Cerrar</Button><Button variant="primary" loading={enviando} onClick={resolver}>Guardar resolución</Button></> : undefined}>
+      footer={c && !cerrado && resuelve ? <><Button variant="ghost" onClick={onClose}>Cerrar</Button><Button variant="primary" loading={enviando} onClick={resolver}>Guardar resolución</Button></> : undefined}>
       {error && <Alert tone="bad">{error}</Alert>}
       {c && <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2"><StatusBadge status={c.status} labels={ESTADO_RECLAMO} /><span className="text-[13px] text-muted">{TIPO_RECLAMO[c.claim_type]}</span></div>
@@ -110,8 +112,8 @@ function FichaReclamo({ id, op, onClose, onCambio }: { id: string; op: Opciones;
           ...(cerrado ? [{ label: "Resolución", value: c.resolution ? RESOLUCION[c.resolution] : "No procede" }, { label: "Nota de crédito", value: c.credit_note_number ?? "—" },
             { label: "Cerrado", value: `${fechaHora(c.resolved_at)}${c.resolved_by_name ? ` · ${c.resolved_by_name}` : ""}` }, { label: "Notas", value: c.resolution_notes ?? "—" }] : []),
         ]} />
-        {!cerrado && !op.can.claim && <Alert tone="info">Resolver el reclamo lo hace Calidad o Supervisión de ventas.</Alert>}
-        {!cerrado && op.can.claim && <div className="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-2">
+        {!cerrado && !resuelve && <Alert tone="info">Resolver el reclamo lo hace Calidad o Supervisión de ventas.</Alert>}
+        {!cerrado && resuelve && <div className="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-2">
           <Field label="Decisión"><Select value={f.status} options={[{ value: "RESOLVED", label: "Resolver" }, { value: "INVESTIGATING", label: "Seguir investigando" }, { value: "REJECTED", label: "No procede" }]}
             onChange={(e) => setF((x) => ({ ...x, status: e.target.value }))} /></Field>
           {f.status === "RESOLVED" && <Field label="Compensación" required><Select value={f.resolution} placeholder="Elegir" options={opcionesDe(RESOLUCION)} onChange={(e) => setF((x) => ({ ...x, resolution: e.target.value }))} /></Field>}

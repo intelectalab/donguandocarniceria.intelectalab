@@ -15,13 +15,13 @@ const FUENTE: Record<string, string> = { MANUAL: "Manual", WEB_LIST: "Lista web 
 
 /** DES-03 Precios de referencia por corte: base del costeo conjunto por valor de mercado (RN-DES-04); sin precio, el despiece no se cierra. */
 export default function Precios() {
-  const { puede } = useSesion();
+  const { permite } = useSesion();
   const op = useOpcionesPro();
   const [q, setQ] = useState("");
   const { datos, error, recargar } = useDatos<{ date: string; data: Fila[]; missing: number }>(`/v1/des/precios${qs({ q })}`);
   const [editar, setEditar] = useState<Fila | null>(null);
   const [historial, setHistorial] = useState<Fila | null>(null);
-  const gestiona = Boolean(op?.can.price) && puede("DES", "E");
+  const gestiona = Boolean(op?.can.price) && permite("POST", "/v1/des/precios");
   const columnas: Column<Fila>[] = [
     { key: "name", header: "Corte", cardTitle: true, render: (c) => <div><p className="font-medium">{c.name}</p><p className="font-mono text-[12px] text-muted">{c.sku}</p></div> },
     { key: "species", header: "Especie", render: (c) => c.species.split(", ").map((s) => ESPECIE[s] ?? s).join(", ") },

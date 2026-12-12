@@ -7,6 +7,7 @@ import { CheckCircle2, Download, ListChecks, RotateCcw } from "lucide-react";
 import { Alert, Badge, Button, Cifra, DataTable, Field, Modal, PageHeader, Select, Textarea, toast } from "@/components/ui";
 import { api, apiDescargar, mensajeDe, type Pagina } from "@/lib/api";
 import { usePagina } from "@/lib/paginas";
+import { useSesion } from "@/lib/sesion";
 import { fechaHora, numero, porcentaje, soles } from "@/lib/formato";
 import { CabeceraPaso, ESTADOS_IMPORTACION } from "@/modulos/onb/comun";
 
@@ -51,6 +52,7 @@ type DetalleImp = {
 
 function ContenidoOnb13() {
   const sp = useSearchParams();
+  const { permite } = useSesion();
   const impParam = sp.get("imp") || "";
 
   const [lista, setLista] = useState<ResumenImp[]>([]);
@@ -234,7 +236,7 @@ function ContenidoOnb13() {
                   tono={stStock.quarantine_lots > 0 ? "warn" : "ok"}
                 />
               </div>
-              {stStock.quarantine_lots > 0 && imp.status === "COMPLETED" && (
+              {stStock.quarantine_lots > 0 && imp.status === "COMPLETED" && permite("POST", `/v1/onb/importaciones/${imp.id}/liberar-stock`) && (
                 <div>
                   <Button icon={CheckCircle2} loading={liberando} onClick={liberarStock}>
                     Liberar {stStock.quarantine_lots} lotes (Calidad)

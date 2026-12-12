@@ -40,6 +40,9 @@ function RespuestasYCatalogo() {
 }
 
 function Respuestas() {
+  // Crear o editar respuestas exige crm.conversation.reply.
+  const { permite } = useSesion();
+  const responde = permite("PUT", "/v1/crm/respuestas/x");
   const [f, setF] = useState({ alcance: "", marca: "", estado: "", buscar: "" });
   const [buscar, setBuscar] = useState("");
   const [lista, setLista] = useState<ListaR | null>(null);
@@ -66,13 +69,13 @@ function Respuestas() {
   return (
     <>
       <DataTable {...pag.orden} columns={columnas} rows={lista?.data ?? []} pagination={pag.props(lista)} loading={!lista && !error} error={error} onRetry={cargar}
-        onRowClick={(r) => (r.puede_editar ? setEditar(r) : toast.info("Las respuestas de la marca las cambia la supervisión."))} empty="Ninguna respuesta con estos filtros."
+        onRowClick={!responde ? undefined : (r) => (r.puede_editar ? setEditar(r) : toast.info("Las respuestas de la marca las cambia la supervisión."))} empty="Ninguna respuesta con estos filtros."
         search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar atajo o texto…" }}
         toolbar={<>
           <FiltroSelect etiqueta="Alcance" ancho={170} value={f.alcance} onChange={(v) => setF({ ...f, alcance: v })} options={[{ value: "ME", label: "Personales" }, { value: "MARCA", label: "De la marca" }]} />
           <FiltroSelect etiqueta="Marca" todos="todas" ancho={180} value={f.marca} onChange={(v) => setF({ ...f, marca: v })} options={lista?.marcas ?? []} />
           <FiltroSelect etiqueta="Estado" ancho={150} value={f.estado} onChange={(v) => setF({ ...f, estado: v })} options={[{ value: "ACTIVE", label: "Activas" }, { value: "INACTIVE", label: "Inactivas" }]} />
-          <Button variant="primary" icon={Plus} onClick={() => setEditar("nueva")}>Nueva respuesta</Button>
+          {permite("POST", "/v1/crm/respuestas") && <Button variant="primary" icon={Plus} onClick={() => setEditar("nueva")}>Nueva respuesta</Button>}
         </>} />
       {editar && lista && <EditarRespuesta r={editar === "nueva" ? null : editar} lista={lista} onClose={() => setEditar(null)} onListo={() => { setEditar(null); cargar(); }} />}
     </>
@@ -104,7 +107,7 @@ function EditarRespuesta({ r, lista, onClose, onListo }: { r: Respuesta | null; 
 }
 
 function Catalogo() {
-  const { marca } = useSesion();
+  const { marca, permite } = useSesion();
   const [f, setF] = useState({ marca: "", estado: "", buscar: "" });
   const [buscar, setBuscar] = useState("");
   const [lista, setLista] = useState<ListaC | null>(null);
@@ -157,7 +160,7 @@ function Catalogo() {
         toolbar={<>
           <FiltroSelect etiqueta="Marca" todos="todas" ancho={180} value={f.marca} onChange={(v) => setF({ ...f, marca: v })} options={marcas} />
           <FiltroSelect etiqueta="En el catálogo" ancho={200} value={f.estado} onChange={(v) => setF({ ...f, estado: v })} options={[{ value: "PUBLICADO", label: "Publicados" }, { value: "FUERA", label: "Fuera" }]} />
-          {lista?.puede_sincronizar && <Button icon={RefreshCw} loading={sinc} onClick={sincronizar}>Sincronizar con el catálogo</Button>}
+          {lista?.puede_sincronizar && permite("POST", "/v1/crm/catalogo/sincronizar") && <Button icon={RefreshCw} loading={sinc} onClick={sincronizar}>Sincronizar con el catálogo</Button>}
         </>} />
     </>
   );

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Alert, Button, Checkbox, Field, Input, Modal, Select, toast } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 import { CANALES, ESTADOS_LISTA, TIPOS_CLIENTE, type ListaPrecio } from "./tipos";
 
 const manana = () => { const d = new Date(Date.now() + 86400000); return d.toLocaleDateString("en-CA", { timeZone: "America/Lima" }); };
@@ -12,6 +13,9 @@ export function ListaForm({ lista, marcas, marcaPorDefecto, onClose, onGuardada 
   lista: ListaPrecio | null; marcas: { id: string; name: string }[]; marcaPorDefecto: string;
   onClose: () => void; onGuardada: (id: string) => void;
 }) {
+  // Editar una lista exige CAT,E y cat.price.manage; sin eso queda en solo lectura.
+  const { permite } = useSesion();
+  const soloLectura = Boolean(lista) && !permite("PUT", `/v1/cat/listas/${lista?.id}`);
   const [v, setV] = useState(() => ({
     code: lista?.code ?? "", name: lista?.name ?? "", brand_id: lista ? (lista.brand_id ?? "") : marcaPorDefecto,
     priority: String(lista?.priority ?? 100), valid_from: lista?.valid_from ?? manana(), valid_to: lista?.valid_to ?? "",
@@ -27,6 +31,7 @@ export function ListaForm({ lista, marcas, marcaPorDefecto, onClose, onGuardada 
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
+    if (soloLectura) return;
     setGuardando(true); setError(""); setErrores({});
     try {
       const body = { ...v, brand_id: v.brand_id || null, priority: Number(v.priority), valid_to: v.valid_to || null };
@@ -46,9 +51,10 @@ export function ListaForm({ lista, marcas, marcaPorDefecto, onClose, onGuardada 
     <Modal open onClose={onClose} dismissable={!guardando} size="lg" title={lista ? `Editar ${lista.name}` : "Nueva lista de precio"}
       footer={<>
         <Button onClick={onClose} disabled={guardando}>Cancelar</Button>
-        <Button type="submit" form="f-lista" variant="primary" loading={guardando}>{lista ? "Guardar cambios" : "Crear lista"}</Button>
+        {!soloLectura && <Button type="submit" form="f-lista" variant="primary" loading={guardando}>{lista ? "Guardar cambios" : "Crear lista"}</Button>}
       </>}>
       <form id="f-lista" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
+        {soloLectura && <p className="text-[13px] text-muted sm:col-span-2">Tu rol puede ver estos datos, pero no editarlos.</p>}
         {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         <div className="sm:col-span-2">
           <Alert tone="info">Canales o tipos de cliente sin marcar = cualquiera. Entre las listas que aplican gana la de menor prioridad y, a igual prioridad, la más específica (RN-CAT-05).</Alert>

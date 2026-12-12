@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PhoneIncoming, PhoneMissed, PhoneOff, Voicemail } from "lucide-react";
 import { Alert, Badge, Button, Field, Input, PageHeader, Select, toast, type Tone } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 import { fecha, fechaHora } from "@/lib/formato";
 import { segundos, type Llamada } from "@/modulos/tel/BotonLlamar";
 import { TelefoniaApagada, useTelefonia } from "@/modulos/tel/comun";
@@ -25,6 +26,8 @@ const TONO: Record<string, Tone> = { COMPLETED: "ok", MISSED: "bad", NO_ANSWER: 
  */
 export default function TelefonoEnLaApp() {
   const encendida = useTelefonia();
+  const { permite } = useSesion();
+  const puedeAtender = permite("POST", "/v1/tel/telefono/simular");
   const [t, setT] = useState<Telefono | null>(null);
   const [error, setError] = useState("");
   const [d, setD] = useState({ from: "", option: "1", number_id: "", segundos: "120" });
@@ -85,6 +88,8 @@ export default function TelefonoEnLaApp() {
               {actual.llamada.notice_played && <p className="text-[12px] text-muted">El cliente escuchó el aviso de grabación antes de hablar.</p>}
               <Button icon={PhoneOff} variant="ghost" onClick={() => setActual(null)}>Colgar</Button>
             </div>
+          ) : t.simulador && !puedeAtender ? (
+            <Alert tone="info">Tu rol no atiende llamadas en la app: aquí ves las últimas que entraron.</Alert>
           ) : t.simulador ? (
             <div className="grid gap-3">
               <p className="text-[12px] text-muted">Entorno de prueba: el proveedor todavía no está contratado, así que aquí simulas que alguien llama.</p>

@@ -7,6 +7,7 @@ import { RefreshCw } from "lucide-react";
 import { Alert, Badge, Button, DataTable, DetailList, FiltroSelect, Modal, PageHeader, confirmAction, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fechaHora } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { ErrorCarga, Estado, FiltroVehiculo, Seccion, Vacio, useDatos, useOpciones } from "@/modulos/flo/comunes";
 import { ALERTA, REVISION, SEVERIDAD, type Alerta } from "@/modulos/flo/tipos";
 
@@ -34,6 +35,7 @@ export default function Alertas() {
 }
 
 function Pantalla() {
+  const { permite } = useSesion();
   const sp = useSearchParams();
   const { datos: op } = useOpciones();
   const [estado, setEstado] = useState("");
@@ -71,7 +73,7 @@ function Pantalla() {
   return (
     <div className="space-y-4">
       <PageHeader description="Cada problema de la flota abre una sola alerta (si se repite, suma veces). Atiéndela diciendo qué hiciste y ciérrala con la resolución. Algunas se cierran solas cuando se corrige la causa."
-        actions={<Button icon={RefreshCw} loading={revisando} onClick={barrer}>Revisar ahora</Button>} />
+        actions={permite("POST", "/v1/flo/alertas/barrido") && <Button icon={RefreshCw} loading={revisando} onClick={barrer}>Revisar ahora</Button>} />
       {resumen.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {resumen.map(([k, v]) => (

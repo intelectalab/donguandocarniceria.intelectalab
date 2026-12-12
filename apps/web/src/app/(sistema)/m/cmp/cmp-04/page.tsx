@@ -6,12 +6,14 @@ import { ArrowRight } from "lucide-react";
 import { Alert, Button, Field, Input, PageHeader, Select, toast } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { numero } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { Panel, Sub, num, opciones, useAlAbrir, useDatos, useOpcionesDe } from "@/modulos/canales/comunes";
 import type { Campana, Opciones } from "@/modulos/cmp/tipos";
 
 /** CMP-04 Nueva campaña: marca, segmento, número de WhatsApp, plantilla aprobada, objetivo, cupón, fecha, ventana de atribución y grupo de control. */
 export default function NuevaCampana() {
   const router = useRouter();
+  const { permite } = useSesion();
   const op = useOpcionesDe<Opciones>("/v1/cmp/opciones");
   const [id, setId] = useState<string | null>(null);
   useAlAbrir((p) => setId(p.get("id") ?? ""));
@@ -31,6 +33,8 @@ export default function NuevaCampana() {
   const plantilla = op.templates.find((t) => t.id === f.template_id);
   const segmento = op.segments.find((s) => s.id === f.segment_id);
   const editable = !actual.datos || actual.datos.status === "DRAFT";
+  // Cambiar un borrador ya guardado exige CMP,E (crearlo solo pide CMP,C).
+  const guarda = editable && (!id || permite("PUT", `/v1/cmp/campanas/${id}`));
 
   async function guardar() {
     setGuardando(true); setErrores({});
@@ -44,8 +48,9 @@ export default function NuevaCampana() {
   return (
     <div className="space-y-5">
       <PageHeader code={actual.datos?.code} description="La campaña se guarda en borrador. En el siguiente paso se calcula a cuántos llega, cuánto cuesta y se pide la aprobación."
-        actions={editable && <Button variant="primary" icon={ArrowRight} loading={guardando} onClick={guardar}>Guardar y estimar</Button>} />
+        actions={guarda && <Button variant="primary" icon={ArrowRight} loading={guardando} onClick={guardar}>Guardar y estimar</Button>} />
       {!editable && <Alert tone="info">La campaña ya salió del borrador: no se puede cambiar.</Alert>}
+      {editable && !guarda && <Alert tone="info">Tu rol puede ver estos datos, pero no editarlos.</Alert>}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Panel titulo="Campaña">
           <div className="grid gap-3 sm:grid-cols-2">

@@ -68,13 +68,15 @@ export function FormReprogramar({ d, onListo }: { d: Detalle; onListo: (r: Detal
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
+  const permitido = useSesion().permite("POST", `/v1/ped/pedidos/${o.id}/reprogramar`);
 
   useEffect(() => {
+    if (!permitido) return;
     let vigente = true;
     api<FranjaDisponible[]>(`/v1/ped/franjas/disponibles?establishment_id=${o.establishment_id}&fecha=${dia}${o.zone_id ? `&zone_id=${o.zone_id}` : ""}`)
       .then((f) => vigente && setFranjas(f)).catch(() => vigente && setFranjas([]));
     return () => { vigente = false; };
-  }, [dia, o.establishment_id, o.zone_id]);
+  }, [dia, o.establishment_id, o.zone_id, permitido]);
 
   const puede = ["CONFIRMED", "NOT_DELIVERED"].includes(o.status);
   const alTope = o.reschedule_count >= d.max_reprogramaciones;
@@ -93,6 +95,7 @@ export function FormReprogramar({ d, onListo }: { d: Detalle; onListo: (r: Detal
     }
   }
 
+  if (!permitido) return <Alert tone="info">Tu rol puede ver el pedido, pero no reprogramarlo.</Alert>;
   if (!puede) return <Alert tone="info">Se reprograma un pedido confirmado o no entregado. Este está {nombreEstado(o.status).toLowerCase()}.</Alert>;
   return (
     <div className="space-y-4">

@@ -14,7 +14,7 @@ type Cifras = { active: number; due: number; overdue: number; overdue_days: numb
 
 /** EQU-05 Planes preventivos: actividad, frecuencia en días u horas de uso, responsable y repuestos esperados (RN-EQU-07). */
 export default function Planes() {
-  const { local, puede } = useSesion();
+  const { local, puede, permite } = useSesion();
   const op = useOpcionesEqu();
   const [estado, setEstado] = useState("");
   const [q, setQ] = useState("");
@@ -67,7 +67,7 @@ export default function Planes() {
       </div>
       {error && <Alert tone="bad">{error}</Alert>}
       <DataTable rows={datos?.data ?? []} rowKey={(p) => p.id} columns={columnas} loading={!datos && !error} empty="No hay planes con esos filtros."
-        onRowClick={gestiona ? (p) => setEditando(p) : undefined}
+        onRowClick={gestiona && permite("PUT", "/v1/equ/planes/x") ? (p) => setEditando(p) : undefined}
         search={{ value: q, onChange: setQ, placeholder: "Buscar equipo, actividad o responsable…" }}
         toolbar={<FiltroSelect label="Estado" value={estado} onChange={setEstado} options={Object.entries(ESTADO_PLAN).map(([value, [label]]) => ({ value, label }))} />} />
       {editando !== undefined && op && <FormPlan p={editando} op={op} onClose={() => setEditando(undefined)} onGuardado={() => { setEditando(undefined); recargar(); c.recargar(); }} />}

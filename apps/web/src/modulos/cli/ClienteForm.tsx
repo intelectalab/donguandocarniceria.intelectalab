@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Field, Input, Select, Textarea, toast } from "@/components/ui";
+import { Alert, Button, Field, Input, Modal, Select, Textarea, toast } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 import { Dialogo } from "./Dialogo";
 import { DOCUMENTOS, TIPOS_CLIENTE, type FichaCliente } from "./tipos";
 
@@ -14,13 +15,25 @@ export function ClienteForm({ cliente, onClose, onGuardado }: { cliente: FichaCl
     doc_type: cliente.doc_type, doc_number: cliente.doc_number ?? "", seller_user_id: cliente.seller_user_id ?? "", notes: cliente.notes ?? "",
   });
   const [vendedoras, setVendedoras] = useState<{ id: string; name: string }[]>([]);
+  const { permite } = useSesion();
+  const puede = permite("PUT", `/v1/cli/clientes/${cliente.id}`);
   const set = (k: keyof typeof v) => (valor: string) => setV((x) => ({ ...x, [k]: valor }));
 
   useEffect(() => {
+    if (!puede) return;
     let vigente = true;
     api<{ opciones: { vendedoras: { id: string; name: string }[] } }>("/v1/cli/clientes/resumen").then((r) => vigente && setVendedoras(r.opciones.vendedoras)).catch(() => {});
     return () => { vigente = false; };
-  }, []);
+  }, [puede]);
+
+  // Sin CLI,E y cli.customer.manage la API rechaza el cambio: no se ofrece el formulario.
+  if (!puede) {
+    return (
+      <Modal open onClose={onClose} title={`Editar ${cliente.nombre}`} footer={<Button onClick={onClose}>Cerrar</Button>}>
+        <Alert tone="info">Tu rol puede ver este cliente, pero no editar sus datos.</Alert>
+      </Modal>
+    );
+  }
 
   const cambiaDoc = v.doc_type !== cliente.doc_type || (v.doc_number || null) !== cliente.doc_number;
 

@@ -6,6 +6,7 @@ import { ArrowLeft, Eye, MessageCircle, Printer } from "lucide-react";
 import { Alert, Badge, Button, FiltroFecha, PageHeader, Select, toast } from "@/components/ui";
 import { apiVerPdf, mensajeDe } from "@/lib/api";
 import { fecha, kg, soles } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { BarraApp } from "@/modulos/del/App";
 import { enviar } from "@/modulos/del/cola";
 import { Dato, Seccion, Vacio, hoyLima, useDatos } from "@/modulos/del/comunes";
@@ -40,9 +41,13 @@ function Pantalla() {
   const parada = paradaParam || paradaSel || hoja.datos?.paradas.find((p) => ["PENDING", "ARRIVED"].includes(p.status))?.id || hoja.datos?.paradas[0]?.id || "";
 
   const { datos: t, error, cargando } = useDatos<Ticket>(parada ? `/v1/del/paradas/${parada}/ticket` : null);
+  // Registrar que el cliente vio el ticket es del repartidor o de control; los demás solo lo muestran o lo envían.
+  const { permite } = useSesion();
+  const registra = permite("POST", `/v1/del/paradas/${parada || "x"}/ticket`);
   const registrar = async (via: "SHOWN" | "WHATSAPP") => {
     if (!t) return;
     if (via === "WHATSAPP" && t.telefono) window.open(`https://wa.me/${t.telefono}?text=${encodeURIComponent(texto(t))}`, "_blank", "noopener");
+    if (!registra) return;
     try {
       const r = await enviar({ type: "TICKET", stop_id: t.stop_id, resumen: `Ticket ${t.pedido}`, payload: { via } });
       toast.ok(r ? "Ticket registrado." : "Sin señal: se registrará al volver la conexión.");
@@ -75,7 +80,7 @@ function Pantalla() {
         </div>
       )}
       {error && <Alert tone="bad">{error}</Alert>}
-      {!parada ? <Vacio>No hay paradas con ticket para esta fecha.</Vacio> : cargando || !t ? <Vacio>Cargando…</Vacio> : (
+      {!parada ? <Vacio>No hay paradas con ticket para esta fecha.</Vacio> : cargando ? <Vacio>Cargando…</Vacio> : !t ? null : (
         <>
           <Seccion titulo={`${t.marca ?? ""} · ${t.pedido}`}>
             <p className="text-[12.5px] text-muted">{t.cliente ?? "—"} · {fecha(t.fecha)}</p>
@@ -102,7 +107,7 @@ function Pantalla() {
             <p className="mt-3 text-[11.5px] text-muted">Los productos de peso variable se cortan a mano; el monto final corresponde al peso exacto de balanza.</p>
           </Seccion>
           <div className="grid grid-cols-3 gap-2 print:hidden">
-            <Button icon={Eye} onClick={() => registrar("SHOWN")}>Lo vio</Button>
+            {registra && <Button icon={Eye} onClick={() => registrar("SHOWN")}>Lo vio</Button>}
             <Button variant="primary" icon={MessageCircle} disabled={!t.telefono} onClick={() => registrar("WHATSAPP")}>WhatsApp</Button>
             <Button icon={Printer} onClick={() => void apiVerPdf(`/v1/del/paradas/${t.stop_id}/ticket/pdf`, `ticket-${t.pedido}.pdf`).catch((x) => toast.error(mensajeDe(x)))}>PDF</Button>
           </div>

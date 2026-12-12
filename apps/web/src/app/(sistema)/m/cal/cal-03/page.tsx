@@ -18,12 +18,14 @@ type Lote = { id: string; code: string; product_name: string };
 
 /** CAL-03 Inspección: responder un checklist en el celular; el puntaje y los ítems críticos deciden el resultado (RN-CAL-08). */
 export default function Inspeccion() {
-  const [vista, setVista] = useState<"nueva" | "historial">("nueva");
+  // Sin permiso para registrar inspecciones solo queda el historial.
+  const registra = useSesion().permite("POST", "/v1/cal/inspecciones");
+  const [vista, setVista] = useState<"nueva" | "historial">(registra ? "nueva" : "historial");
   return (
     <div className="space-y-4">
       <PageHeader description="Responde cada pregunta. Un ítem crítico no conforme da resultado no conforme aunque el puntaje alcance el mínimo, y avisa a Calidad." />
-      <Tabs value={vista} onChange={setVista} tabs={[{ key: "nueva", label: "Nueva inspección" }, { key: "historial", label: "Inspecciones" }]} />
-      {vista === "nueva" ? <Nueva onHecha={() => setVista("historial")} /> : <Historial />}
+      <Tabs value={vista} onChange={setVista} tabs={[...(registra ? [{ key: "nueva" as const, label: "Nueva inspección" }] : []), { key: "historial" as const, label: "Inspecciones" }]} />
+      {vista === "nueva" && registra ? <Nueva onHecha={() => setVista("historial")} /> : <Historial />}
     </div>
   );
 }

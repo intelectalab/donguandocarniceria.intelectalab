@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Alert, Button, Checkbox, Field, Input, PageHeader, Select, Textarea, toast } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { kg, numero, porcentaje } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { Seccion, num, useAlAbrir, useOpcionesPro } from "@/modulos/pro/comunes";
 import { TIPO_ORDEN, opciones } from "@/modulos/pro/tipos";
 
@@ -12,6 +13,8 @@ import { TIPO_ORDEN, opciones } from "@/modulos/pro/tipos";
 export default function NuevaOrden() {
   const router = useRouter();
   const op = useOpcionesPro();
+  // Crear órdenes exige PRO,C y pro.order.create.
+  const crea = useSesion().permite("POST", "/v1/pro/ordenes");
   const [f, setF] = useState({ order_type: "RECIPE", line_id: "", recipe_id: "", cutting_template_id: "", source_variant_id: "", output_variant_id: "", planned_output_kg: "",
     planned_date: "", supervisor_user_id: "", notes: "", release: false });
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -23,6 +26,8 @@ export default function NuevaOrden() {
   const plantilla = op?.templates.find((t) => t.id === f.cutting_template_id);
   const lineas = (op?.lines ?? []).filter((l) => (f.order_type === "CUTTING" ? l.line_type === "CUTTING" : f.order_type === "PACKING" ? l.line_type === "VACUUM_PACK" || l.line_type === "OTHER" : l.line_type !== "CUTTING"));
   const factor = receta && num(f.planned_output_kg) ? (num(f.planned_output_kg) ?? 0) / Number(receta.base_output_kg) : null;
+
+  if (!crea) return <Alert tone="info">Tu rol puede ver las órdenes de producción, pero no crearlas.</Alert>;
 
   async function enviar() {
     setEnviando(true); setError(""); setErrores({});

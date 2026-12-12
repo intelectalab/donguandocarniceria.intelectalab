@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { Alert, Button, Cifra, DataTable, Field, FiltroSelect, Input, Modal, PageHeader, Select, Textarea, confirmAction, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, soles } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { ErrorCarga, Estado, OCULTO, Vacio, useDatos, useOpciones } from "@/modulos/per/comunes";
 import { ESTADO_ADELANTO, hoyLima, inicioMes, nombreMes, sumarMeses, type Opciones } from "@/modulos/per/tipos";
 
@@ -17,6 +18,7 @@ type Lista = { data: Adelanto[]; ve_sueldos: boolean; resumen: { por_aprobar: nu
 
 /** PER-09 Adelantos: solicitud, aprobación por otra persona, pago y período de descuento (RN-PER-09: tope % de la remuneración, uno abierto por persona). */
 export default function Adelantos() {
+  const { permite } = useSesion();
   const { datos: op } = useOpciones();
   const [estado, setEstado] = useState("");
   const { datos, error, cargando, recargar } = useDatos<Lista>(`/v1/per/adelantos${estado ? `?estado=${estado}` : ""}`);
@@ -58,14 +60,14 @@ export default function Adelantos() {
       <span className="flex flex-wrap justify-end gap-1">
         {a.status === "REQUESTED" && a.puede_decidir && <><Button size="sm" variant="primary" onClick={(e) => { e.stopPropagation(); decidir(a, true); }}>Aprobar</Button><Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); decidir(a, false); }}>Rechazar</Button></>}
         {a.status === "APPROVED" && a.puede_pagar && <Button size="sm" variant="primary" onClick={(e) => { e.stopPropagation(); setPagar(a); }}>Pagar</Button>}
-        {["REQUESTED", "APPROVED"].includes(a.status) && (a.employee_id === op?.yo || op?.permisos.gestiona) && <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); anular(a); }}>Anular</Button>}
+        {["REQUESTED", "APPROVED"].includes(a.status) && (a.employee_id === op?.yo || op?.permisos.gestiona) && permite("POST", `/v1/per/adelantos/${a.id}/anular`) && <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); anular(a); }}>Anular</Button>}
       </span>
     ) },
   ];
   return (
     <div className="space-y-4">
       <PageHeader description={`El adelanto no puede pasar del ${r?.tope_pct ?? op?.parametros.adelanto_pct ?? 30} % de la remuneración mensual y cada persona tiene uno abierto a la vez. Lo aprueba alguien distinto de quien lo pide; se descuenta en el pago del período elegido.`}
-        actions={<Button variant="primary" icon={Plus} onClick={() => setPedir(true)}>Pedir adelanto</Button>} />
+        actions={permite("POST", "/v1/per/adelantos") && <Button variant="primary" icon={Plus} onClick={() => setPedir(true)}>Pedir adelanto</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Por aprobar" valor={r ? String(r.por_aprobar) : undefined} tono={r?.por_aprobar ? "warn" : undefined} destacada />
         <Cifra titulo="Por pagar" valor={r ? String(r.por_pagar) : undefined} detalle="aprobados" />

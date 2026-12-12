@@ -51,6 +51,7 @@ export default function LotesPorLiberar() {
 }
 
 function FichaLote({ id, onClose, onCambio }: { id: string; onClose: () => void; onCambio: () => void }) {
+  const { permite } = useSesion();
   const { datos: d } = useDatos<Detalle>(`/v1/cal/lotes/${id}`);
   const [decision, setDecision] = useState("RELEASE");
   const [motivo, setMotivo] = useState("");
@@ -58,7 +59,8 @@ function FichaLote({ id, onClose, onCambio }: { id: string; onClose: () => void;
   const [mover, setMover] = useState("");
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const decide = d && d.can_decide && ["QUARANTINE", "BLOCKED"].includes(d.lot.qc_status);
+  const puedeDecidir = Boolean(d?.can_decide) && permite("POST", `/v1/cal/lotes/${id}/decision`);
+  const decide = d && puedeDecidir && ["QUARANTINE", "BLOCKED"].includes(d.lot.qc_status);
   const bloqueaLiberar = (d?.blocks ?? []).length > 0 && decision.startsWith("RELEASE");
   return (
     <Modal open onClose={onClose} size="lg" title={d ? `${d.lot.code} · ${d.lot.product_name}` : "Lote"}
@@ -86,7 +88,7 @@ function FichaLote({ id, onClose, onCambio }: { id: string; onClose: () => void;
             {bloqueaLiberar && <p className="text-[12.5px] text-warn sm:col-span-2">Con los avisos de arriba, la liberación se rechazará: retén el lote o resuelve lo pendiente.</p>}
           </div>
         </Seccion>}
-        {!d.can_decide && <Alert tone="info">Solo Calidad decide sobre el lote.</Alert>}
+        {!puedeDecidir && <Alert tone="info">Solo Calidad decide sobre el lote.</Alert>}
       </div>}
     </Modal>
   );

@@ -5,6 +5,7 @@ import { Trash2, Plus } from "lucide-react";
 import { Alert, Button, DataTable, DetailList, Field, IconButton, Input, Modal, Select, StatusBadge, toast, type Column } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora, numero, porcentaje, soles } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { BuscaVariante } from "@/modulos/alm/comunes";
 import type { Variante } from "@/modulos/alm/tipos";
 import { Seccion, accion, hoyLima, useDatos } from "./comunes";
@@ -25,6 +26,7 @@ export type OrdenDetalle = {
 export function FichaOrden({ id, op, onClose, onCambio }: { id: string; op: Opciones | null; onClose: () => void; onCambio: () => void }) {
   const { datos: o, error, recargar } = useDatos<OrdenDetalle>(`/v1/com/ordenes/${id}`);
   const [editar, setEditar] = useState(false);
+  const { permite } = useSesion();
   const listo = () => { recargar(); onCambio(); };
   const post = (ruta: string, body?: object) => api(`/v1/com/ordenes/${id}/${ruta}`, { method: "POST", body });
   const abierta = o && ["APPROVED", "PARTIALLY_RECEIVED"].includes(o.status);
@@ -32,15 +34,15 @@ export function FichaOrden({ id, op, onClose, onCambio }: { id: string; op: Opci
     <Modal open onClose={onClose} size="lg" title={o ? `Orden ${o.number}` : "Orden de compra"} description={o ? `${o.supplier_name} · ${o.warehouse_code} ${o.warehouse_name}` : undefined}
       footer={o && <>
         {o.status === "DRAFT" && op?.can.order_create && <>
-          <Button onClick={() => setEditar(true)}>Editar</Button>
-          <Button variant="primary" onClick={() => accion({ title: "¿Enviar la orden?", message: `Si supera ${soles(o.threshold)} pasa a aprobación; si no, queda aprobada.`, confirmLabel: "Enviar" }, () => post("enviar"), "Orden enviada", listo)}>Enviar</Button>
+          {permite("PUT", `/v1/com/ordenes/${o.id}`) && <Button onClick={() => setEditar(true)}>Editar</Button>}
+          {permite("POST", `/v1/com/ordenes/${o.id}/enviar`) && <Button variant="primary" onClick={() => accion({ title: "¿Enviar la orden?", message: `Si supera ${soles(o.threshold)} pasa a aprobación; si no, queda aprobada.`, confirmLabel: "Enviar" }, () => post("enviar"), "Orden enviada", listo)}>Enviar</Button>}
         </>}
         {o.status === "PENDING_APPROVAL" && o.can_approve && <>
           <Button onClick={() => accion({ title: "¿Devolver la orden?", reason: { min: 5, label: "Qué hay que corregir" }, confirmLabel: "Devolver" }, (m) => post("devolver", { reason: m }), "Orden devuelta", listo)}>Devolver</Button>
           <Button variant="primary" onClick={() => accion({ title: `¿Aprobar ${o.number} por ${soles(o.total)}?`, confirmLabel: "Aprobar" }, () => post("aprobar"), "Orden aprobada", listo)}>Aprobar</Button>
         </>}
-        {abierta && op?.can.order_create && <Button onClick={() => accion({ title: "¿Cerrar la orden?", message: "Lo pendiente ya no se recibirá.", reason: { min: 5 }, confirmLabel: "Cerrar" }, (m) => post("cerrar", { reason: m }), "Orden cerrada", listo)}>Cerrar con saldo</Button>}
-        {["DRAFT", "PENDING_APPROVAL", "APPROVED"].includes(o.status) && op?.can.order_create && <Button variant="danger" onClick={() => accion({ title: "¿Anular la orden?", reason: { min: 5 }, confirmLabel: "Anular", danger: true }, (m) => post("anular", { reason: m }), "Orden anulada", listo)}>Anular</Button>}
+        {abierta && op?.can.order_create && permite("POST", `/v1/com/ordenes/${o.id}/cerrar`) && <Button onClick={() => accion({ title: "¿Cerrar la orden?", message: "Lo pendiente ya no se recibirá.", reason: { min: 5 }, confirmLabel: "Cerrar" }, (m) => post("cerrar", { reason: m }), "Orden cerrada", listo)}>Cerrar con saldo</Button>}
+        {["DRAFT", "PENDING_APPROVAL", "APPROVED"].includes(o.status) && op?.can.order_create && permite("POST", `/v1/com/ordenes/${o.id}/anular`) && <Button variant="danger" onClick={() => accion({ title: "¿Anular la orden?", reason: { min: 5 }, confirmLabel: "Anular", danger: true }, (m) => post("anular", { reason: m }), "Orden anulada", listo)}>Anular</Button>}
       </>}>
       {error && <Alert tone="bad">{error}</Alert>}
       {o && <div className="space-y-5">
@@ -88,6 +90,9 @@ export function FormOrden({ op, orden, inicial, onClose, onGuardado }: { op: Opc
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
+  // Editar una orden exige COM,E y com.order.create; sin eso el formulario queda en solo lectura.
+  const { permite } = useSesion();
+  const soloLectura = Boolean(orden) && !permite("PUT", `/v1/com/ordenes/${orden?.id}`);
   const prov = op.suppliers.find((s) => s.id === f.supplier_id);
   const n = (s: string) => Number(s.replace(",", ".") || 0);
   const subtotal = lineas.reduce((a, l) => a + n(l.unit_price) * (l.price_basis === "KG" && l.est_weight_kg ? n(l.est_weight_kg) : n(l.qty)), 0);
@@ -107,9 +112,10 @@ export function FormOrden({ op, orden, inicial, onClose, onGuardado }: { op: Opc
   }
   return (
     <Modal open onClose={onClose} size="lg" dismissable={!guardando} title={orden ? `Editar ${orden.number}` : "Nueva orden de compra"}
-      footer={<><Button onClick={onClose} disabled={guardando}>Cancelar</Button><Button loading={guardando} onClick={() => guardar(false)}>Guardar borrador</Button>
-        <Button variant="primary" loading={guardando} onClick={() => guardar(true)}>Guardar y enviar</Button></>}>
+      footer={<><Button onClick={onClose} disabled={guardando}>Cancelar</Button>{!soloLectura && <><Button loading={guardando} onClick={() => guardar(false)}>Guardar borrador</Button>
+        <Button variant="primary" loading={guardando} onClick={() => guardar(true)}>Guardar y enviar</Button></>}</>}>
       <div className="space-y-4">
+        {soloLectura && <p className="text-[13px] text-muted">Tu rol puede ver estos datos, pero no editarlos.</p>}
         {error && <Alert tone="bad">{error}</Alert>}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Proveedor" required error={errores.supplier_id}>

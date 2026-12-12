@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Building2, Landmark, ShieldAlert, Tractor, Plus } from "lucide-react";
 import { Alert, Badge, Button, DataTable, DetailList, Field, Input, Modal, PageHeader, Select, StatusBadge, Textarea, toast, type Column } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 import { fecha, numero, soles } from "@/lib/formato";
 import { useListado } from "@/lib/useListado";
 import { Dialogo } from "@/modulos/cat/Dialogo";
@@ -27,6 +28,7 @@ type Cifras = { active: number; blocked: number; bank_pending: number; farms: nu
 /** COM-01 Proveedores: datos, condiciones de pago, cuenta bancaria con doble control y estado SUNAT. */
 export default function Proveedores() {
   const op = useOpcionesCom();
+  const { permite } = useSesion();
   const [tipo, setTipo] = useState("");
   const [sunat, setSunat] = useState("");
   const lista = useListado<Fila>("/v1/com/proveedores", { orden: "legal_name", filtros: { supplier_type: tipo, sunat_status: sunat } });
@@ -48,7 +50,7 @@ export default function Proveedores() {
   return (
     <div className="space-y-5">
       <PageHeader description="Quién nos vende: productores, camales, la granja relacionada, insumos y servicios. Un proveedor no habido, suspendido o de baja en SUNAT no recibe órdenes ni pagos."
-        actions={op?.can.order_create && <Button variant="primary" icon={Plus} onClick={() => setNuevo(true)}>Nuevo proveedor</Button>} />
+        actions={op?.can.order_create && permite("POST", "/v1/com/proveedores") && <Button variant="primary" icon={Plus} onClick={() => setNuevo(true)}>Nuevo proveedor</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <CifraLink destacada titulo="Proveedores activos" valor={c.datos ? numero(c.datos.active) : undefined} icono={Building2} onClick={() => setSunat("")} />
         <CifraLink titulo="Bloqueados por SUNAT" valor={c.datos ? numero(c.datos.blocked) : undefined} detalle="No habido, suspendido o de baja" icono={ShieldAlert}
@@ -73,14 +75,15 @@ function FichaProveedor({ id, op, onClose, onCambio }: { id: string; op: Opcione
   const { datos: p, error, recargar } = useDatos<Proveedor>(`/v1/com/proveedores/${id}`);
   const [editar, setEditar] = useState(false);
   const [cuenta, setCuenta] = useState(false);
+  const { permite } = useSesion();
   const listo = () => { recargar(); onCambio(); };
   return (
     <Modal open onClose={onClose} size="lg" title={p ? p.name : "Proveedor"} description={p ? `${p.doc_type} ${p.doc_number} · ${p.legal_name}` : undefined}
       footer={p && <>
-        <Button onClick={() => accion({ title: "Consultar SUNAT", message: "Se consulta el estado del contribuyente y su condición de domicilio.", confirmLabel: "Consultar" },
-          () => api(`/v1/com/proveedores/${p.id}/sunat`, { method: "POST" }), "Estado SUNAT actualizado", listo)}>Consultar SUNAT</Button>
-        {op?.can.bank_change && <Button onClick={() => setCuenta(true)}>Cambiar cuenta bancaria</Button>}
-        {op?.can.order_create && <Button variant="primary" onClick={() => setEditar(true)}>Editar</Button>}
+        {permite("POST", `/v1/com/proveedores/${p.id}/sunat`) && <Button onClick={() => accion({ title: "Consultar SUNAT", message: "Se consulta el estado del contribuyente y su condición de domicilio.", confirmLabel: "Consultar" },
+          () => api(`/v1/com/proveedores/${p.id}/sunat`, { method: "POST" }), "Estado SUNAT actualizado", listo)}>Consultar SUNAT</Button>}
+        {op?.can.bank_change && permite("POST", `/v1/com/proveedores/${p.id}/cuenta`) && <Button onClick={() => setCuenta(true)}>Cambiar cuenta bancaria</Button>}
+        {op?.can.order_create && permite("PUT", `/v1/com/proveedores/${p.id}`) && <Button variant="primary" onClick={() => setEditar(true)}>Editar</Button>}
       </>}>
       {error && <Alert tone="bad">{error}</Alert>}
       {p && <div className="space-y-5">

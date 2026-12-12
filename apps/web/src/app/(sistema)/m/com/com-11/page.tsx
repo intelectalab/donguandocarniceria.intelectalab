@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Star } from "lucide-react";
 import { Alert, Button, DataTable, Input, PageHeader, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 import { numero, porcentaje } from "@/lib/formato";
 import { mesActual, nombreMes, useDatos, useOpcionesCom } from "@/modulos/com/comunes";
 import { TIPO_PROVEEDOR, type Num } from "@/modulos/com/tipos";
@@ -17,6 +18,7 @@ const estrellas = (n: number | null) => n ? <span aria-label={`${n} de 5`} class
 /** COM-11 Evaluación de proveedores: puntualidad, recepciones observadas, diferencias de peso y de precio, por mes. */
 export default function Evaluacion() {
   const op = useOpcionesCom();
+  const { permite } = useSesion();
   const [mes, setMes] = useState(mesActual());
   const { datos: r, error, recargar } = useDatos<Respuesta>(`/v1/com/evaluacion?month=${mes}`);
   async function fijar() {
@@ -37,7 +39,7 @@ export default function Evaluacion() {
     <div className="space-y-5">
       <PageHeader description={`Cómo cumplieron los proveedores en ${nombreMes(mes)}: entregas a tiempo, recepciones observadas por Calidad y diferencias de peso y de precio. El puntaje va de 0 a 100 y se traduce en estrellas.`}
         actions={<div className="flex flex-wrap items-center gap-2"><div className="w-[170px]"><Input type="month" aria-label="Mes" value={mes} onChange={(e) => setMes(e.target.value)} /></div>
-          {op?.can.order_create && <Button icon={Star} disabled={!r?.data.length} onClick={fijar}>Fijar calificaciones</Button>}</div>} />
+          {op?.can.order_create && permite("POST", "/v1/com/evaluacion/fijar") && <Button icon={Star} disabled={!r?.data.length} onClick={fijar}>Fijar calificaciones</Button>}</div>} />
       {error && <Alert tone="bad">{error}</Alert>}
       <DataTable rows={r?.data ?? []} rowKey={(f) => f.supplier_id} loading={!r && !error} columns={columnas} empty={`Sin recepciones en ${nombreMes(mes)}.`} />
     </div>

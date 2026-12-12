@@ -6,6 +6,7 @@ import { Alert, Badge, Button, Cifra, DataTable, Field, FiltroSelect, Input, Mod
 import { api, mensajeDe } from "@/lib/api";
 import { fechaHora, numero, soles } from "@/lib/formato";
 import { usePaginaLocal } from "@/lib/paginas";
+import { useSesion } from "@/lib/sesion";
 
 type Linea = { name: string; qty: number; uom: string; amount: number; motivo: string; note: string | null };
 type Devolucion = {
@@ -22,6 +23,7 @@ type Pantalla = {
 
 /** DEL-24 Devoluciones del reparto: lo que los clientes rechazaron en la entrega; se recibe en el local y, con comprobante, sale la nota de crédito. */
 export default function DevolucionesDelReparto() {
+  const { permite } = useSesion();
   const [datos, setDatos] = useState<Pantalla | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -64,7 +66,7 @@ export default function DevolucionesDelReparto() {
       <div className="grid gap-0.5"><span><Badge tone="ok">{x.nota ? `Recibida · nota ${x.nota}` : "Recibida"}</Badge></span>
         <span className="text-[11px] text-muted">{x.almacen ?? ""}{x.received_at ? ` · ${fechaHora(x.received_at)}` : ""}</span></div>
     ) : <Badge tone="warn">En tránsito</Badge> },
-    ...(datos?.puede_recibir ? [{ key: "acciones", header: "", align: "right" as const, render: (x: Devolucion) => x.status === "IN_TRANSIT"
+    ...(datos?.puede_recibir && permite("POST", "/v1/del/devoluciones/x/recibir") ? [{ key: "acciones", header: "", align: "right" as const, render: (x: Devolucion) => x.status === "IN_TRANSIT"
       ? <Button size="sm" variant="primary" onClick={() => setRecibir(x)}>{x.con_comprobante ? "Recibir y emitir nota de crédito" : "Recibir en almacén"}</Button> : null }] : []),
   ];
 

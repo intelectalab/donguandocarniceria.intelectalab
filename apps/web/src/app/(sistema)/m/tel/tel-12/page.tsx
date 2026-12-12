@@ -6,6 +6,7 @@ import { Alert, Badge, Button, Cifra, DataTable, FiltroFecha, FiltroSelect, Page
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora, numero } from "@/lib/formato";
 import { usePagina, type Pagina } from "@/lib/paginas";
+import { useSesion } from "@/lib/sesion";
 import { DetalleGrabacion, type FilaGrabacion } from "@/modulos/tel/Grabacion";
 import { TelefoniaApagada, useTelefonia } from "@/modulos/tel/comun";
 
@@ -31,6 +32,8 @@ export default function EscuchasYRetencion() {
   const [error, setError] = useState("");
   const [ver, setVer] = useState<string | null>(null);
   const [purgando, setPurgando] = useState(false);
+  const { permite } = useSesion();
+  const puedeRetener = permite("POST", "/v1/tel/grabaciones/x/retencion");
   const pag = usePagina(JSON.stringify({ ...f, vista }));
 
   useEffect(() => {
@@ -89,7 +92,7 @@ export default function EscuchasYRetencion() {
       ? { key: "purgada", sortable: true, header: "Purgada", render: (g) => <span className="whitespace-nowrap">{fechaHora(g.purged_at)}</span> }
       : { key: "retencion", sortable: true, header: "Se conserva hasta", render: (g) => <div className="whitespace-nowrap">{fecha(g.retention_until)}{!g.legal_hold && g.dias !== null && <span className="ml-1.5"><Badge tone={g.dias <= 7 ? "bad" : "warn"}>{g.dias} días</Badge></span>}</div> },
     { key: "motivo", header: "Retención legal", hideOnMobile: true, render: (g) => g.legal_hold ? <div className="max-w-[280px] text-[12.5px]"><Badge tone="info">Sí</Badge><p className="line-clamp-2 text-muted">{g.legal_hold_reason}</p></div> : <span className="text-muted">No</span> },
-    ...(vista !== "purgadas" ? [{ key: "acciones", header: "", align: "right" as const, render: (g: FilaGrabacion) => (
+    ...(vista !== "purgadas" && puedeRetener ? [{ key: "acciones", header: "", align: "right" as const, render: (g: FilaGrabacion) => (
       <div onClick={(e) => e.stopPropagation()}><Button size="sm" variant="ghost" icon={ShieldCheck} onClick={() => retencion(g)}>{g.legal_hold ? "Quitar retención" : "Retención legal"}</Button></div>) }] : []),
   ];
   const colCorridas: Column<Corrida>[] = [

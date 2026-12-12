@@ -16,7 +16,7 @@ type Resultado = { reading: { in_range: boolean }; opened: boolean; needs_approv
 
 /** CAL-05 Registro de temperaturas: lectura rápida desde el celular; fuera de rango abre o sigue la excursión (RN-CAL-13). */
 export default function Temperaturas() {
-  const { local } = useSesion();
+  const { local, permite } = useSesion();
   const op = useOpcionesCal();
   const pts = useDatos<{ data: Punto[] }>(`/v1/cal/puntos${qs({ site: local })}`);
   const lista = useListado<Lectura>("/v1/cal/lecturas", { orden: "-read_at", filtros: { site: local } });
@@ -42,13 +42,13 @@ export default function Temperaturas() {
     { key: "range", header: "Rango", hideOnMobile: true, render: (l) => `${grados(l.min_c)} a ${grados(l.max_c)}` },
     { key: "read_by_name", header: "Leyó", render: (l) => `${l.read_by_name ?? "—"}${l.source === "SENSOR" ? " (sensor)" : ""}` },
     { key: "acc", header: "", render: (l) => l.point_type === "VEHICLE" && !l.in_range ? (l.approved_at ? <span className="text-[12px] text-muted">Aprobó {l.approved_by_name}</span>
-      : op?.can.release ? <Button size="sm" onClick={(e) => { e.stopPropagation(); void accion({ title: "¿Aprobar la carga del vehículo?", message: "La temperatura está fuera de rango: queda registrado que Calidad lo aprobó.", confirmLabel: "Aprobar" },
+      : op?.can.release && permite("POST", `/v1/cal/lecturas/${l.id}/aprobar`) ? <Button size="sm" onClick={(e) => { e.stopPropagation(); void accion({ title: "¿Aprobar la carga del vehículo?", message: "La temperatura está fuera de rango: queda registrado que Calidad lo aprobó.", confirmLabel: "Aprobar" },
         () => api(`/v1/cal/lecturas/${l.id}/aprobar`, { method: "POST" }), "Carga aprobada", lista.recargar); }}>Aprobar carga</Button> : <Badge tone="warn">Por aprobar</Badge>) : null },
   ];
   return (
     <div className="space-y-5">
       <PageHeader description="Elige el punto y escribe la temperatura. Una lectura fuera de rango abre la excursión y avisa; un vehículo fuera de rango no carga sin la aprobación de Calidad." />
-      <Seccion titulo="Nueva lectura" className="max-w-xl">
+      {permite("POST", "/v1/cal/lecturas") && <Seccion titulo="Nueva lectura" className="max-w-xl">
         <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); void leer(); }}>
           {error && <Alert tone="bad">{error}</Alert>}
           <Field label="Punto" required>
@@ -61,7 +61,7 @@ export default function Temperaturas() {
           <Field label="Comentario"><Input value={f.context} placeholder="Puerta abierta por carga, descongelamiento…" onChange={(e) => setF({ ...f, context: e.target.value })} /></Field>
           <Button type="submit" variant="primary" icon={Thermometer} loading={enviando} disabled={!f.point_id || v === null} className="w-full">Registrar lectura</Button>
         </form>
-      </Seccion>
+      </Seccion>}
       <DataTable {...lista.tabla} columns={columnas} search={{ ...lista.tabla.search, placeholder: "Buscar punto…" }} empty="Sin lecturas." />
     </div>
   );

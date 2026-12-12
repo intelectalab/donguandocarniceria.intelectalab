@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Banknote, CalendarCheck, Plus, Wallet } from "lucide-react";
 import { Alert, Badge, Button, Checkbox, DataTable, DetailList, Field, Input, Modal, PageHeader, Select, StatusBadge, toast, type Column } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
+import { useSesion } from "@/lib/sesion";
 import { fecha, fechaHora, numero, soles } from "@/lib/formato";
 import { useListado } from "@/lib/useListado";
 import { CifraLink, FiltroSelect, accion, useDatos, useOpcionesCom } from "@/modulos/com/comunes";
@@ -18,6 +19,7 @@ type Cifras = { payable: Num; overdue: Num; scheduled: Num; paid_month: Num; pay
 /** COM-10 Pagos a proveedores: desde una cuenta bancaria o caja, con número de operación, aplicado a uno o varios comprobantes. */
 export default function Pagos() {
   const op = useOpcionesCom();
+  const { permite } = useSesion();
   const [metodo, setMetodo] = useState("");
   const lista = useListado<Fila>("/v1/com/pagos", { orden: "-paid_at", filtros: { method: metodo } });
   const c = useDatos<Cifras>("/v1/com/cifras/10");
@@ -45,7 +47,7 @@ export default function Pagos() {
       </div>
       <DataTable {...lista.tabla} columns={columnas} onRowClick={(f) => setAbierto(f.id)} search={{ ...lista.tabla.search, placeholder: "Buscar número, proveedor u operación…" }} empty="No hay pagos con esos filtros."
         toolbar={<FiltroSelect label="Medio" value={metodo} onChange={setMetodo} options={opciones(METODO)} />} />
-      {abierto && <FichaPago id={abierto} puede={Boolean(op?.can.payment_record)} onClose={() => setAbierto(null)} onCambio={recargar} />}
+      {abierto && <FichaPago id={abierto} puede={Boolean(op?.can.payment_record) && permite("POST", `/v1/com/pagos/${abierto}/revertir`)} onClose={() => setAbierto(null)} onCambio={recargar} />}
       {nuevo && op && <NuevoPago op={op} onClose={() => setNuevo(false)} onGuardado={(id) => { setNuevo(false); recargar(); setAbierto(id); }} />}
     </div>
   );

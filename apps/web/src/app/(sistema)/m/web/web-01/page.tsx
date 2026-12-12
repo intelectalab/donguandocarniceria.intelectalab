@@ -8,6 +8,7 @@ import {
 } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { numero, porcentaje } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { ESTADO_TIENDA, Historial, Seccion, Vacio, cuando, useDatos, type Historia } from "@/modulos/web/comunes";
 
 type Fila = {
@@ -43,6 +44,7 @@ function Pantalla() {
   const router = useRouter();
   const inicial = useSearchParams().get("id");
   const { datos, error, recargar } = useDatos<Lista>("/v1/web/tiendas");
+  const { permite } = useSesion();
   const [abierta, setAbierta] = useState<string | null>(inicial);
   const [editando, setEditando] = useState<Detalle | "nueva" | null>(null);
   const c = datos?.cifras;
@@ -55,7 +57,7 @@ function Pantalla() {
   return (
     <div className="space-y-5">
       <PageHeader description="La tienda de cada marca en WooCommerce: lista de precios, almacenes de donde sale el stock, margen de seguridad y qué se sincroniza. Las claves de la tienda y de Mercado Pago se guardan cifradas en Integraciones."
-        actions={datos?.puede_editar && <Button variant="primary" icon={Plus} onClick={() => setEditando("nueva")}>Nueva tienda</Button>} />
+        actions={datos?.puede_editar && permite("POST", "/v1/web/tiendas") && <Button variant="primary" icon={Plus} onClick={() => setEditando("nueva")}>Nueva tienda</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Tiendas activas" icono={Globe} destacada valor={c ? `${c.activas} de ${c.total}` : undefined} detalle="Venden en la web" />
         <Cifra titulo="Pedidos web hoy" icono={ShoppingBag} valor={c ? numero(c.pedidos_hoy) : undefined} detalle="Recibidos en la bandeja" />
@@ -102,6 +104,9 @@ function Pantalla() {
 function FichaTienda({ id, onClose, onCambio, onEditar }: { id: string; onClose: () => void; onCambio: () => void; onEditar: (d: Detalle) => void }) {
   const { datos: s, error, recargar } = useDatos<Detalle>(`/v1/web/tiendas/${id}`);
   const [probando, setProbando] = useState(false);
+  // La bandera de la API mira el permiso; la regla de la ruta también pide el módulo WEB.
+  const { permite } = useSesion();
+  const edita = Boolean(s?.puede_editar) && permite("PUT", `/v1/web/tiendas/${id}`);
 
   async function probar() {
     setProbando(true);
@@ -137,8 +142,8 @@ function FichaTienda({ id, onClose, onCambio, onEditar }: { id: string; onClose:
   return (
     <Modal open onClose={onClose} title={s?.name ?? "Tienda"} description={s ? `${s.code} · ${s.url}` : undefined} size="lg"
       footer={<>
-        {s?.puede_editar && <Button icon={Plug} loading={probando} onClick={probar}>Probar conexión</Button>}
-        {s?.puede_editar && <Button icon={Pencil} onClick={() => onEditar(s)}>Editar</Button>}
+        {s && edita && <Button icon={Plug} loading={probando} onClick={probar}>Probar conexión</Button>}
+        {s && edita && <Button icon={Pencil} onClick={() => onEditar(s)}>Editar</Button>}
         <Button variant="primary" onClick={onClose}>Cerrar</Button>
       </>}>
       {error && <Alert tone="bad">{error}</Alert>}
@@ -146,7 +151,7 @@ function FichaTienda({ id, onClose, onCambio, onEditar }: { id: string; onClose:
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={s.status} labels={ESTADO_TIENDA} />
-            {s.puede_editar && estados.map((k) => (
+            {edita && estados.map((k) => (
               <Button key={k} size="sm" variant="ghost" icon={Power} onClick={() => estado(k)}>{ESTADO_TIENDA[k][0]}</Button>
             ))}
           </div>

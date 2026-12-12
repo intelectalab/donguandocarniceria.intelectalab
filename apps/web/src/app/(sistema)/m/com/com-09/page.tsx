@@ -17,7 +17,8 @@ type Cifras = { payable: Num; overdue: Num; due_7: Num; scheduled: Num };
 
 /** COM-09 Cuentas por pagar: saldo por proveedor y comprobante, vencimiento, antigüedad y programación de pagos. */
 export default function CuentasPorPagar() {
-  const { local } = useSesion();
+  const { local, permite } = useSesion();
+  const puedeProgramar = permite("POST", "/v1/com/por-pagar/x/programar");
   const op = useOpcionesCom();
   const [tramo, setTramo] = useState("");
   const [prov, setProv] = useState("");
@@ -32,7 +33,9 @@ export default function CuentasPorPagar() {
     { key: "balance_pen", header: "Saldo", align: "right", render: (d) => soles(d.balance_pen) },
     { key: "bucket", header: "Antigüedad", render: (d) => <Badge tone={d.bucket === "NOT_DUE" ? "ok" : d.bucket === "D0_30" ? "warn" : "bad"}>{TRAMO[d.bucket] ?? d.bucket}</Badge> },
     { key: "match_status", header: "Cruce", hideOnMobile: true, render: (d) => d.match_status === "OBSERVED" ? <Badge tone="bad">{CRUCE.OBSERVED[0]}: no se paga</Badge> : <span className="text-muted">—</span> },
-    { key: "scheduled_pay_date", header: "Pago programado", render: (d) => <Button size="sm" onClick={(e) => { e.stopPropagation(); setProgramar(d); }}>{d.scheduled_pay_date ? fecha(d.scheduled_pay_date) : "Programar"}</Button> },
+    { key: "scheduled_pay_date", header: "Pago programado", render: (d) => puedeProgramar
+      ? <Button size="sm" onClick={(e) => { e.stopPropagation(); setProgramar(d); }}>{d.scheduled_pay_date ? fecha(d.scheduled_pay_date) : "Programar"}</Button>
+      : d.scheduled_pay_date ? fecha(d.scheduled_pay_date) : <span className="text-muted">—</span> },
   ];
   return (
     <div className="space-y-5">

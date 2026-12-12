@@ -5,6 +5,7 @@ import { Download, FileSpreadsheet, Upload } from "lucide-react";
 import { Alert, Button, DataTable, Field, Modal, PageHeader, Select, Tabs, toast, type Column } from "@/components/ui";
 import { api, apiDescargar, mensajeDe } from "@/lib/api";
 import { fechaHora, numero, soles } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { ErrorCarga, Estado, FiltroMes, Seccion, Vacio, useDatos } from "@/modulos/per/comunes";
 import { hoyLima, inicioMes, sumarMeses } from "@/modulos/per/tipos";
 
@@ -20,6 +21,8 @@ const ESTADOS: Record<string, [string, "ok" | "warn" | "bad" | "neutral"]> = { D
 /** PER-15 Intercambio con Ayni HR: importa el costo de planilla del mes y exporta asistencia y conceptos variables; o el archivo para el contador. */
 export default function IntercambioPlanilla() {
   const [mes, setMes] = useState(sumarMeses(inicioMes(hoyLima()), -1));
+  // Importar exige per.payroll.exchange; exportar sigue disponible para quien ve la pantalla.
+  const importa = useSesion().permite("POST", "/v1/per/intercambio/importar");
   const [vista, setVista] = useState<"variables" | "historial">("variables");
   const [importar, setImportar] = useState(false);
   const [bajando, setBajando] = useState("");
@@ -66,7 +69,7 @@ export default function IntercambioPlanilla() {
       <div className="grid gap-4 md:grid-cols-2">
         <Seccion titulo="Importar costo de planilla">
           <p className="mb-3 text-[13px] text-muted">De {datos?.nombre ?? "este mes"}: por DNI, sueldo, aportes del empleador y provisiones.</p>
-          <Button variant="primary" icon={Upload} onClick={() => setImportar(true)}>Importar</Button>
+          {importa && <Button variant="primary" icon={Upload} onClick={() => setImportar(true)}>Importar</Button>}
         </Seccion>
         <Seccion titulo="Exportar variables del mes">
           <p className="mb-3 text-[13px] text-muted">Días, faltas, tardanzas, horas extra, comisiones, bonos y descuentos de cada persona.</p>

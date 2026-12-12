@@ -5,6 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 import { Alert, Button, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { soles } from "@/lib/formato";
+import { useSesion } from "@/lib/sesion";
 import { lineasApi, vaciarCarrito, type Carrito } from "./carrito";
 import { Cobro } from "./Cobro";
 import { Tickets } from "./Ticket";
@@ -40,6 +41,8 @@ export function useCotizacion(lineas: LineaCarrito[]) {
 /** POS-04: cobra el carrito y emite los comprobantes (uno por marca). */
 export function CobrarVenta({ ctx, carrito, total, onHecha }: { ctx: Contexto; carrito: Carrito; total: number; onHecha: (v: VentaHecha) => void }) {
   const [enviando, setEnviando] = useState(false);
+  // Cobrar exige POS,C y pos.sale.create: sin ellos la API rechaza la venta, así que no se pide el pago.
+  const vende = useSesion().permite("POST", "/v1/pos/ventas");
 
   async function cobrar(pagos: Pago[]) {
     setEnviando(true);
@@ -58,6 +61,7 @@ export function CobrarVenta({ ctx, carrito, total, onHecha }: { ctx: Contexto; c
   }
 
   const identificado = Boolean(carrito.cliente && carrito.cliente.id !== ctx.cliente_varios);
+  if (!vende) return <Alert tone="info">Tu rol puede armar la venta, pero no cobrarla: la cobra quien atiende la caja.</Alert>;
   return (
     <div className="space-y-3">
       {carrito.doc_type === "INVOICE" && carrito.cliente?.doc_type !== "RUC" && (

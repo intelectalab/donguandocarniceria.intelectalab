@@ -116,8 +116,8 @@ function DetalleDeEntregaVista() {
             {d && ["PENDING", "RETRYING"].includes(d.status) && d.puede_gestionar && (
               <Button variant="ghost" icon={Play} loading={procesando} onClick={intentarAhora}>Intentar ahora</Button>
             )}
-            {d && ["DEAD", "DELIVERED"].includes(d.status) && (
-              <Button variant="primary" icon={RotateCw} loading={procesando} disabled={!d.puede_reenviar} onClick={reenviar}>Reenviar</Button>
+            {d && ["DEAD", "DELIVERED"].includes(d.status) && d.puede_reenviar && (
+              <Button variant="primary" icon={RotateCw} loading={procesando} onClick={reenviar}>Reenviar</Button>
             )}
           </div>
         }

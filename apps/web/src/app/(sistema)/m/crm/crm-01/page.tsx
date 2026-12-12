@@ -25,7 +25,7 @@ const VACIO = { estado: "OPEN", canal: "", red: "", asignada: "", sin_responder:
  */
 export default function Bandeja() {
   const router = useRouter();
-  const { can, marca } = useSesion();
+  const { can, marca, permite } = useSesion();
   const permitido = Boolean(can("crm.conversation.view_own") || can("crm.conversation.view_all"));
   const [f, setF] = useState({ ...VACIO, asignada: can("crm.conversation.view_all") ? "" : "me" });
   const [buscar, setBuscar] = useState("");
@@ -97,7 +97,7 @@ export default function Bandeja() {
                 options={[{ value: "ONLINE", label: "● En línea" }, { value: "AWAY", label: "◐ Ausente" }, { value: "OFFLINE", label: "○ Desconectada" }]} />
             </div>
           )}
-          {lista?.simulador && <Button icon={FlaskConical} onClick={() => setSimular(true)}>Simular chat nuevo</Button>}
+          {lista?.simulador && permite("POST", "/v1/crm/simular") && <Button icon={FlaskConical} onClick={() => setSimular(true)}>Simular chat nuevo</Button>}
         </div>} />
       {c && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
