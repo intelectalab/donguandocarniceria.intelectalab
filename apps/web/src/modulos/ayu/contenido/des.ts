@@ -331,6 +331,28 @@ export const ayudaDes: AyudaModulo = {
         "Mira la merma por especie para ver dónde se pierde más.",
         "Revisa los cortes fuera de estándar recientes y abre el despiece si necesitas el detalle.",
       ],
+      dudas: [
+        {
+          pregunta: "¿Qué despieces entran en las cifras?",
+          respuesta:
+            "Solo los despieces cerrados en el mes y en tu local. Los que siguen abiertos aparecen cuando se cierran, con la fecha de cierre.",
+        },
+        {
+          pregunta: "¿Cuándo un corte queda fuera de estándar?",
+          respuesta:
+            "Cuando su rendimiento real se aleja del estándar de la plantilla en más de 3 puntos (o el margen que se haya fijado en Parámetros), hacia arriba o hacia abajo.",
+        },
+        {
+          pregunta: "¿Cómo se calcula la merma?",
+          respuesta:
+            "Es el peso registrado como merma dividido entre los kilos que entraron al despiece, por especie y en total.",
+        },
+        {
+          pregunta: "¿Por qué no veo el costo por kg útil?",
+          respuesta:
+            "El costo solo se muestra a quien tiene permiso para ver costos. Sin ese permiso, la cifra y la columna de costo salen vacías.",
+        },
+      ],
       claves: ["tablero de despiece", "indicadores", "merma por especie", "rendimiento", "cortes fuera de estándar"],
     },
   },

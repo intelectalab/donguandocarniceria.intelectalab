@@ -496,6 +496,28 @@ export const ayudaPed: AyudaModulo = {
         "Revisa la lista «En ruta» para seguir los repartos.",
         "Para ver cómo va el mes, abre «Cifras del mes» y elige el mes.",
       ],
+      dudas: [
+        {
+          pregunta: "¿Por qué un pedido sale en «Confirmados sin preparar pasada la hora de corte»?",
+          respuesta:
+            "Está confirmado, su franja ya pasó la hora de corte y todavía no empezó a prepararse. En un día pasado salen todos los que quedaron confirmados sin preparar.",
+        },
+        {
+          pregunta: "¿Qué pasa cuando una franja pasa su hora de corte?",
+          respuesta:
+            "Ya no se le pueden asignar pedidos nuevos para hoy: hay que elegir la siguiente franja o que la supervisora lo autorice.",
+        },
+        {
+          pregunta: "¿Tengo que recargar la pantalla?",
+          respuesta:
+            "No. La pestaña «Hoy» se actualiza sola cada minuto. Si cambias la fecha a otro día, ves ese día tal como quedó.",
+        },
+        {
+          pregunta: "¿De dónde salen las ventas de «Cifras del mes»?",
+          respuesta:
+            "De los pedidos del mes elegido, por canal y por marca. Las cancelaciones se agrupan por el motivo que se eligió al cancelar.",
+        },
+      ],
       claves: ["tablero", "resumen del día", "indicadores", "ventas del mes", "pedidos de hoy", "atrasados"],
     },
   },

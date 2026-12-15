@@ -282,6 +282,28 @@ export const ayudaCnt: AyudaModulo = {
         "Resuelve cada fila con «Resolver» y su nota.",
         "Sin diferencias pendientes, pulsa «Ir a envíos».",
       ],
+      dudas: [
+        {
+          pregunta: "¿Cómo decide el sistema si un comprobante coincide?",
+          respuesta:
+            "Busca en el sistema el mismo comprobante por tipo, serie y número (sin importar los ceros a la izquierda). Si lo encuentra y el total difiere en más de la tolerancia (S/ 1,00 si no se cambió en Parámetros), queda como «Diferencia de importe»; si la diferencia es menor, cuenta como coincidente.",
+        },
+        {
+          pregunta: "¿Qué pasa si importo la propuesta otra vez?",
+          respuesta:
+            "Reemplaza a la anterior del mismo mes, siempre que esa no se haya presentado aún, y se cruza de nuevo. Las resoluciones que ya habías puesto no se pasan a la nueva: revisa otra vez las diferencias que queden.",
+        },
+        {
+          pregunta: "Emití un comprobante después de importar, ¿tengo que importar de nuevo?",
+          respuesta:
+            "No hace falta: pulsa «Volver a cruzar» y el cruce toma los comprobantes emitidos hasta ese momento. Si el comprobante ya estaba en la propuesta como faltante, pasa a coincidir solo.",
+        },
+        {
+          pregunta: "¿Por qué no me deja preparar el envío?",
+          respuesta:
+            "Porque quedan diferencias sin resolver. Cada fila con diferencia necesita su resolución y una nota; cuando no quede ninguna, «Ir a envíos» te deja preparar la respuesta del mes.",
+        },
+      ],
       claves: ["SIRE ventas", "Registro de Ventas electrónico", "propuesta RVIE", "conciliar ventas", "comprobantes emitidos SUNAT", "diferencias de ventas"],
     },
 
@@ -551,6 +573,28 @@ export const ayudaCnt: AyudaModulo = {
         "Mira los indicadores en rojo o naranja: son lo que hay que atender primero.",
         "Haz clic en el indicador para ir a resolverlo.",
         "Revisa los asientos por origen: si los aprobados son menos que los asientos, quedan por aprobar.",
+      ],
+      dudas: [
+        {
+          pregunta: "¿Cómo se calculan los «Días para cerrar»?",
+          respuesta:
+            "Es el promedio de los últimos seis meses cerrados: cuántos días pasaron desde el último día del mes hasta el día en que se cerró. Si todavía no se cerró ningún mes, no muestra cifra.",
+        },
+        {
+          pregunta: "¿Qué cuenta como «Gasto sin comprobante válido»?",
+          respuesta:
+            "Los gastos con ticket, recibo simple, planilla de movilidad o sin comprobante, los marcados como sin comprobante válido y las compras con boleta o con factura que no da crédito de IGV. La cifra es su parte del total de gastos y compras del mes; pasa a rojo si supera el 2 %.",
+        },
+        {
+          pregunta: "¿Cuándo un pendiente de la bandeja está vencido?",
+          respuesta:
+            "Cuando lleva abierto más días que el plazo de la bandeja (3 días si no se cambió en Parámetros), sin clasificar o clasificado sin terminar.",
+        },
+        {
+          pregunta: "¿Los números cambian si miro un mes pasado?",
+          respuesta:
+            "Los asientos, las diferencias SIRE y los gastos son los de ese mes. «Días para cerrar» y «Bandeja vencida» son de hoy: no dependen del mes elegido.",
+        },
       ],
       claves: ["tablero contable", "indicadores contables", "resumen de contabilidad", "días de cierre", "pendientes contables", "dashboard contable"],
     },

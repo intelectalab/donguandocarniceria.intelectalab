@@ -429,6 +429,28 @@ export const ayudaCom: AyudaModulo = {
         "Revisa las recepciones observadas y el cumplimiento de los proveedores.",
         "Revisa lo vencido y abre Cuentas por pagar si hay que programar pagos.",
       ],
+      dudas: [
+        {
+          pregunta: "¿Qué es una recepción observada?",
+          respuesta:
+            "Una línea de recepción que no se aceptó o que quedó retenida por calidad. El porcentaje se calcula sobre todas las líneas recibidas y registradas en el mes.",
+        },
+        {
+          pregunta: "¿Cómo se mide el cumplimiento de proveedores?",
+          respuesta:
+            "Toma las órdenes de compra que se completaron en el mes y cuenta cuántas llegaron completas hasta la fecha esperada. Las órdenes que siguen abiertas no entran hasta completarse.",
+        },
+        {
+          pregunta: "¿Por qué el costo por kg no incluye todas las compras?",
+          respuesta:
+            "Solo usa las líneas aceptadas que tienen peso. Lo que se compra por unidad o se rechazó no entra en el costo por kg.",
+        },
+        {
+          pregunta: "¿La antigüedad de la deuda es del mes elegido?",
+          respuesta:
+            "No: «Antigüedad de lo que se debe» siempre muestra lo pendiente de hoy. «Cuentas por pagar vencidas» sí se mide al cierre del mes elegido (o a hoy si es el mes en curso).",
+        },
+      ],
       claves: ["tablero de compras", "indicadores", "costo por kg", "resumen de compras", "participación de la granja", "días de pago"],
     },
   },

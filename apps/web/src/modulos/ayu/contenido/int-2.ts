@@ -101,6 +101,28 @@ export const pantallasInt2: Record<string, AyudaPantalla> = {
       "Mira los gráficos para ver desde qué día empezó el problema.",
       "Atiende los conectores con problemas y rota las credenciales por vencer.",
     ],
+    dudas: [
+      {
+        pregunta: "¿De qué período es el éxito de los mensajes?",
+        respuesta:
+          "De los últimos 30 días con mensajes: cuántos se enviaron de todos los que ya terminaron, es decir, los enviados más los que fueron a la cola muerta. Los que siguen pendientes o reintentando no cuentan todavía.",
+      },
+      {
+        pregunta: "¿Cuándo un conector pasa a «En error»?",
+        respuesta:
+          "Después de varios fallos seguidos (3 si no se cambió en Parámetros). Mientras falla menos veces aparece en «Conectores con problemas» con sus fallos seguidos, pero sigue activo.",
+      },
+      {
+        pregunta: "¿Los webhooks repetidos son un problema?",
+        respuesta:
+          "No necesariamente: los proveedores reenvían el mismo aviso cuando no reciben respuesta a tiempo. El sistema procesa solo el primero y cuenta los demás; la cifra es informativa.",
+      },
+      {
+        pregunta: "¿Qué hago con una credencial que vence pronto?",
+        respuesta:
+          "Pide al proveedor una nueva y cárgala en Credenciales antes de la fecha. Al hacer clic en la fila se abre Credenciales filtrada por ese conector.",
+      },
+    ],
     claves: ["salud de integraciones", "tablero", "indicadores", "estado general", "monitoreo", "dashboard integraciones"],
   },
   "INT-13": {
