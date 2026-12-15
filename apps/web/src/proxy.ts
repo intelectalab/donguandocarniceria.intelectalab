@@ -90,5 +90,6 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Todo menos la API (va a Laravel), los archivos de Next y los estáticos. El manifiesto y el service worker
   // también quedan fuera: el celular los pide sin sesión y, si redirigen al ingreso, no ofrece instalar la app.
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest|aviso-sw.js|.*\\.(?:svg|png|jpg|ico|webp)$).*)"],
+  // robots.txt y sitemap.xml igual: los piden los buscadores, sin sesión.
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest|aviso-sw.js|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|ico|webp)$).*)"],
 };

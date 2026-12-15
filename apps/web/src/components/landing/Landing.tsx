@@ -14,6 +14,7 @@ import { Aparece } from "./Movimiento";
 import { BotonWhatsApp } from "./WhatsApp";
 import { Planes } from "./Planes";
 import { VistaBandeja, VistaBoleta, VistaCamara, VistaConsignacion, VistaMostrador, VistaRentabilidad, VistaRepartidor, VistaTablero } from "./Vistas";
+import { PREGUNTAS_INICIO } from "./preguntas";
 
 // Textos de la página pública del prototipo nuevo, con el nombre de GestionCarnica.
 
@@ -82,18 +83,6 @@ const PASOS: { titulo: string; texto: string; icono: LucideIcon; nota: string }[
   { titulo: "Empieza a vender y repartir", texto: "Abre la caja en el mostrador y la app en los celulares de tus repartidores. Todo queda registrado al momento en tu panel.", icono: CheckCircle2, nota: "Te acompañamos por WhatsApp" },
 ];
 
-const PREGUNTAS = [
-  { p: "¿GestionCarnica emite boletas y facturas electrónicas?", r: "Sí. Emites boletas, facturas y notas de crédito desde el mostrador o desde el pedido, con el peso real. Los comprobantes se envían a SUNAT a través de un operador de servicios electrónicos (OSE) autorizado." },
-  { p: "¿Funciona con mi balanza?", r: "Puedes digitar el peso, conectar una balanza compatible a la computadora o leer la etiqueta con código de barras que imprimen las balanzas etiquetadoras. Antes de contratar te ayudamos a probar tu modelo." },
-  { p: "¿Tengo que instalar algo?", r: "No. Funciona en el navegador de tu computadora, tablet o celular. Solo necesitas internet." },
-  { p: "¿Qué pasa si se cae el internet?", r: "La app del repartidor sigue funcionando sin conexión y sube lo registrado cuando vuelve la señal. En el resto del sistema, lo que no se pudo guardar se reintenta solo y te avisa en pantalla." },
-  { p: "¿Mis datos están seguros?", r: "Los datos de cada empresa están separados en la base de datos, las contraseñas se guardan cifradas, puedes activar la verificación en dos pasos y se hacen copias de seguridad automáticas." },
-  { p: "¿Qué pasa cuando termina la prueba gratis?", r: "Tus datos se quedan guardados. Puedes verlos, pero para seguir registrando eliges un plan. No pedimos tarjeta para la prueba." },
-  { p: "¿Hay contrato de permanencia?", r: "No. Pagas mes a mes y puedes cambiar de plan o cancelar cuando quieras." },
-  { p: "¿Sirve si tengo varias marcas o locales?", r: "Sí. Cada plan incluye una cantidad de marcas y locales, y ves las ventas y el stock de cada uno por separado o juntos." },
-  { p: "¿Se conecta con mi tienda en WordPress?", r: "Sí. En el plan Crecimiento conectas tu tienda WooCommerce: los pedidos entran solos y el stock se actualiza en la tienda. Los formularios y popups de tu web también entran como leads al CRM." },
-  { p: "¿Cómo empiezo?", r: "Creas tu cuenta con tu RUC y eliges empezar con datos de ejemplo para practicar o en blanco con tus productos. Si prefieres, agenda una demo y te ayudamos por WhatsApp." },
-];
 
 function Antetitulo({ children, claro = false }: { children: ReactNode; claro?: boolean }) {
   return (
@@ -252,7 +241,7 @@ function ContenidoLanding() {
       <section id="preguntas" className="mx-auto max-w-[860px] scroll-mt-24 px-4 py-20 sm:px-6">
         <Encabezado antetitulo="Respuestas claras" titulo="Preguntas frecuentes" texto="Facturación, balanzas, internet, datos y soporte." />
         <div className="mt-10 divide-y divide-line rounded-2xl border border-line bg-surface shadow-card">
-          {PREGUNTAS.map((q) => (
+          {PREGUNTAS_INICIO.map((q) => (
             <details key={q.p} className="group px-6 py-4 [&_summary::-webkit-details-marker]:hidden">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15.5px] font-semibold">
                 {q.p}

@@ -8,6 +8,7 @@ import { Boletin } from "@/components/blog/Boletin";
 import { TarjetaArticulo } from "@/components/blog/Tarjeta";
 import { articulo, conIndice, fechaLarga } from "@/modulos/blog/publico";
 import "@/components/blog/articulo.css";
+import { IMAGEN_COMPARTIR } from "@/lib/sitio";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!a) return { title: "Artículo no encontrado · GestionCarnica", robots: { index: false } };
   return {
     title: `${a.seo_title} · GestionCarnica`, description: a.seo_description, alternates: { canonical: `/blog/${a.slug}` },
-    openGraph: { type: "article", title: a.seo_title, description: a.seo_description, publishedTime: a.published_at, images: a.cover ? [a.cover] : undefined },
+    openGraph: { type: "article", title: a.seo_title, description: a.seo_description, publishedTime: a.published_at, images: a.cover ? [a.cover] : [IMAGEN_COMPARTIR] },
   };
 }
 

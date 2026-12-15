@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { metaPublica } from "@/lib/sitio";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { MarcoPublico } from "@/components/landing/MarcoPublico";
@@ -6,11 +7,12 @@ import { Boletin } from "@/components/blog/Boletin";
 import { TarjetaArticulo } from "@/components/blog/Tarjeta";
 import { listaBlog } from "@/modulos/blog/publico";
 
-export const metadata: Metadata = {
-  title: "Blog · GestionCarnica",
-  description: "Guías para carnicerías, avícolas y distribuidoras de carne: mermas, despiece, reparto, ventas por WhatsApp y facturación electrónica.",
-  alternates: { canonical: "/blog" },
-};
+export const metadata: Metadata = metaPublica({
+  titulo: "Blog · GestionCarnica",
+  descripcion:
+    "Guías para carnicerías, avícolas y distribuidoras de carne: mermas, despiece, reparto, ventas por WhatsApp y facturación electrónica.",
+  ruta: "/blog",
+});
 
 type Filtros = { q?: string; categoria?: string; pagina?: string };
 

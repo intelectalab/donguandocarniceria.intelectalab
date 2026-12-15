@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Calculator, Check, Minus, Plus } from "lucide-react";
 import { MarcoPublico, useMarco } from "./MarcoPublico";
 import { Planes, type PlanPublico } from "./Planes";
+import { PREGUNTAS_PRECIOS } from "./preguntas";
 
 // Página de precios, como la del prototipo: los planes, «¿Qué plan necesitas?», la tabla para comparar y
 // las preguntas sobre precios y pagos. Todo sale de los planes de la API (lo que incluye cada uno).
@@ -55,13 +56,6 @@ const TABLA: { grupo: string; filas: { texto: string; modulos: string[] }[] }[] 
   },
 ];
 
-const PREGUNTAS = [
-  { p: "¿Los precios incluyen IGV?", r: "No. Los precios se muestran sin IGV; el comprobante lo detalla." },
-  { p: "¿Puedo cambiar de plan después?", r: "Sí. Puedes subir o bajar de plan cuando quieras desde la misma app. Tus datos se mantienen." },
-  { p: "¿Qué incluye la prueba gratis?", r: "Todos los módulos durante la prueba, para que conozcas el sistema completo. No pedimos tarjeta. Al terminar eliges el plan que te conviene." },
-  { p: "¿Cómo se paga?", r: "Con tarjeta de crédito o débito, en un cobro mensual automático a través de Mercado Pago. Puedes cancelarlo cuando quieras." },
-  { p: "¿Cobran comisión por venta?", r: "No. Pagas solo el plan, vendas lo que vendas." },
-];
 
 const tiene = (p: PlanPublico, modulos: string[]) => modulos.every((m) => p.modulos.some((x) => x.code === m));
 const soles = (n: number) => `S/ ${n.toLocaleString("es-PE", { maximumFractionDigits: 0 })}`;
@@ -95,7 +89,7 @@ function Contenido() {
           <h2 className="mt-4 font-display text-[clamp(1.8rem,3vw,2.4rem)] font-bold tracking-[-0.02em]">Preguntas sobre precios y pagos</h2>
         </div>
         <div className="mt-10 divide-y divide-line rounded-2xl border border-line bg-surface shadow-card">
-          {PREGUNTAS.map((q) => (
+          {PREGUNTAS_PRECIOS.map((q) => (
             <details key={q.p} className="group px-6 py-4 [&_summary::-webkit-details-marker]:hidden">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15.5px] font-semibold">
                 {q.p}
