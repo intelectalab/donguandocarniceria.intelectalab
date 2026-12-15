@@ -32,7 +32,9 @@ final class Cierre
         if ($previa && mb_strlen($motivo) < 10) {
             RuleError::fail('RN-TAB-03', Base::nombreMes($mes)." ya está congelado (corrida {$previa->run_no}): para recalcularlo escribe un motivo de al menos 10 caracteres.");
         }
-        @set_time_limit(600);
+        if ((int) ini_get('max_execution_time') > 0) {
+            @set_time_limit(600); // en consola no hay límite: no ponerle uno al proceso
+        }
         $quien = $automatico ? self::AUTOMATICO : mb_substr($u?->name ?? self::AUTOMATICO, 0, 80);
         $inicio = now();
         // La corrida se numera con un candado por empresa y mes, para que dos personas no saquen el mismo número.

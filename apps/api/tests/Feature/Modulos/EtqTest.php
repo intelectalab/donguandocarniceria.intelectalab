@@ -97,9 +97,12 @@ class EtqTest extends TestCase
             $num = $max + 1 + $i;
             $id = DB::table('sales_documents')->insertGetId(array_merge((array) $base, ['id' => Str::uuid()->toString(), 'number' => $num,
                 'full_number' => $base->series.'-'.str_pad((string) $num, 8, '0', STR_PAD_LEFT), 'customer_id' => $c, 'order_id' => null, 'related_document_id' => null,
+                // Nace pendiente: las líneas de un comprobante ya enviado no cambian (RN-FAC-03); se marca como enviado después.
+                'sunat_status' => 'PENDING', 'send_attempts' => 0,
                 'created_at' => now(), 'updated_at' => now()]), 'id');
             DB::table('sales_document_lines')->insert(array_merge((array) $linea, ['id' => Str::uuid()->toString(), 'sales_document_id' => $id,
                 'line_no' => 1, 'variant_id' => $lot->variant_id, 'description' => 'Chorizo parrillero 500 g', 'qty' => 2, 'lot_id' => $lot->id]));
+            DB::table('sales_documents')->where('id', $id)->update(['sunat_status' => $base->sunat_status, 'send_attempts' => $base->send_attempts]);
             $ids[] = $id;
         }
 

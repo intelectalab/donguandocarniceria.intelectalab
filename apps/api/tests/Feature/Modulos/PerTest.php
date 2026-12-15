@@ -251,18 +251,20 @@ class PerTest extends TestCase
     public function test_asignaciones_suman_100_y_condiciones_sin_traslape(): void
     {
         $this->contexto();
+        // Una fecha siempre futura: lo que empieza después de hoy queda «programado».
+        $desde = now('America/Lima')->addMonthNoOverflow()->startOfMonth()->toDateString();
         $e = DB::table('employees')->where('full_name', 'like', 'Miguel Torres%')->value('id');
         $a = DB::table('employee_assignments')->where('employee_id', $e)->first();
         $c2 = DB::table('cost_centers')->where('code', 'ALM-L2')->value('id');
         TenantContext::set(null);
         $fila = ['position_id' => $a->position_id, 'establishment_id' => $a->establishment_id, 'cost_center_id' => $a->cost_center_id, 'allocation_pct' => 60, 'is_primary' => true];
-        $this->rrhh()->postJson("/api/v1/per/trabajadores/{$e}/asignaciones", ['valid_from' => '2026-12-01', 'filas' => [$fila, ['cost_center_id' => $c2, 'allocation_pct' => 30] + $fila]])
+        $this->rrhh()->postJson("/api/v1/per/trabajadores/{$e}/asignaciones", ['valid_from' => $desde, 'filas' => [$fila, ['cost_center_id' => $c2, 'allocation_pct' => 30] + $fila]])
             ->assertStatus(422)->assertJsonPath('code', 'RN-PER-01');
-        $this->rrhh()->postJson("/api/v1/per/trabajadores/{$e}/asignaciones", ['valid_from' => '2026-12-01', 'filas' => [$fila, ['cost_center_id' => $c2, 'allocation_pct' => 40, 'is_primary' => false] + $fila]])
+        $this->rrhh()->postJson("/api/v1/per/trabajadores/{$e}/asignaciones", ['valid_from' => $desde, 'filas' => [$fila, ['cost_center_id' => $c2, 'allocation_pct' => 40, 'is_primary' => false] + $fila]])
             ->assertOk()->assertJsonCount(2, 'programadas');
-        $this->rrhh()->postJson('/api/v1/per/condiciones', ['employee_id' => $e, 'pay_scheme' => 'MONTHLY', 'monthly_amount' => 1800, 'valid_from' => '2026-12-01'])
+        $this->rrhh()->postJson('/api/v1/per/condiciones', ['employee_id' => $e, 'pay_scheme' => 'MONTHLY', 'monthly_amount' => 1800, 'valid_from' => $desde])
             ->assertStatus(422)->assertJsonPath('code', 'RN-PER-02');
-        $this->rrhh()->postJson('/api/v1/per/condiciones', ['employee_id' => $e, 'pay_scheme' => 'MONTHLY', 'monthly_amount' => 1800, 'valid_from' => '2026-12-01', 'close_previous' => true])->assertCreated();
+        $this->rrhh()->postJson('/api/v1/per/condiciones', ['employee_id' => $e, 'pay_scheme' => 'MONTHLY', 'monthly_amount' => 1800, 'valid_from' => $desde, 'close_previous' => true])->assertCreated();
     }
 
     public function test_marcacion_manual_la_aprueba_otra_persona(): void
@@ -330,6 +332,7 @@ class PerTest extends TestCase
         $this->assertNull(collect($sup)->firstWhere('trabajador', 'Ana Torres Lazo')['neta'] ?? null);
         $this->como('mcardenas@donguando.pe')->getJson('/api/v1/per/intercambio?mes=2026-09-01')->assertOk();
         $this->como('pcondori@donguando.pe')->getJson('/api/v1/per/app')->assertOk();
-        $this->como('pcondori@donguando.pe')->getJson('/api/v1/per/pagos')->assertOk()->assertJsonCount(1, 'data');
+        // Sin mes, la lista es la del mes anterior a hoy; los pagos de la demo son de setiembre y octubre de 2026.
+        $this->como('pcondori@donguando.pe')->getJson('/api/v1/per/pagos?mes=2026-10-01')->assertOk()->assertJsonCount(1, 'data');
     }
 }

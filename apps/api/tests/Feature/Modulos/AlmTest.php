@@ -70,7 +70,8 @@ class AlmTest extends TestCase
         $v = $this->variante($sku);
 
         return DB::table('lots')->insertGetId([
-            'product_id' => $v->product_id, 'variant_id' => $v->id, 'code' => $code, 'origin' => 'PRODUCTION',
+            // De compra: un lote de producción o despiece entra en cuarentena y solo lo cambia Calidad (RN-CAL-01), y aquí se prueba el inventario.
+            'product_id' => $v->product_id, 'variant_id' => $v->id, 'code' => $code, 'origin' => 'PURCHASE',
             'production_date' => now()->toDateString(), 'expiry_date' => $vence, 'qc_status' => $estado, 'unit_cost' => 20,
         ], 'id');
     }
@@ -93,7 +94,10 @@ class AlmTest extends TestCase
     private function bloquearLotesDe(string $sku): void
     {
         $this->usuario();
+        // Entre los de la demo hay lotes de producción: su estado solo cambia como decisión de calidad (RN-CAL-01).
+        DB::statement("SELECT set_config('app.cal_decision', 'on', true)");
         DB::table('lots')->where('variant_id', $this->variante($sku)->id)->update(['qc_status' => 'BLOCKED']);
+        DB::statement("SELECT set_config('app.cal_decision', '', true)");
     }
 
     private function falla(string $regla, callable $fn): RuleError

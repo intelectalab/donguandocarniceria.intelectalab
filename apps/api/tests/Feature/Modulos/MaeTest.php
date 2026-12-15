@@ -204,8 +204,15 @@ class MaeTest extends TestCase
         $this->assertStringNotContainsString('987000', $campos['Celular']['despues']);
         $this->assertArrayNotHasKey('monthly_salary', $campos->all());
 
-        // Una sola alta aunque la base se haya rehecho antes (la bitácora conserva las copias anteriores).
-        $this->assertCount(1, collect($f->json('historia'))->where('tipo', 'alta'));
+        // La demo se siembra sin bitácora: el alta se prueba con un trabajador nuevo, que la deja una sola vez aunque luego se edite.
+        $this->empresa();
+        $nuevo = ['full_name' => 'Lucía Prueba Rojas', 'position' => 'Vendedora', 'hire_date' => '2026-11-02', 'doc_type' => 'DNI', 'doc_number' => '72651034',
+            'establishment_id' => DB::table('establishments')->where('code', 'L1')->value('id'), 'cost_center_id' => DB::table('cost_centers')->where('code', 'DEL')->value('id')];
+        $id = $this->admin()->postJson('/api/v1/mae/trabajadores', $nuevo)->assertCreated()->json('id');
+        $this->admin()->putJson("/api/v1/mae/trabajadores/{$id}", ['position' => 'Vendedora líder'] + $nuevo)->assertNoContent();
+        $historia = collect($this->admin()->getJson("/api/v1/mae/trabajadores/{$id}")->assertOk()->json('historia'));
+        $this->assertCount(1, $historia->where('tipo', 'alta'));
+        $this->assertSame(['cambio', 'alta'], $historia->pluck('tipo')->all());
 
         // Gerencia ve el dato completo; RR. HH. no ve la historia de los registros.
         $g = $this->como('rquispe@donguando.pe')->getJson("/api/v1/mae/trabajadores/{$e->id}")->assertOk();

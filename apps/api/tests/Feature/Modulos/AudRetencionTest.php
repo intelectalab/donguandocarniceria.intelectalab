@@ -200,6 +200,8 @@ class AudRetencionTest extends TestCase
 
     public function test_revision_trimestral_propone_guarda_decisiones_desactiva_y_cierra(): void
     {
+        // Los ingresos de la demo son de octubre de 2026: con el reloj real, pasados 60 días todos saldrían inactivos.
+        $this->travelTo(now('America/Lima')->setDate(2026, 11, 20)->setTime(9, 0));
         $p = $this->como(self::GERENTE)->getJson('/api/v1/aud/revision')->assertOk();
         $this->assertSame(['RA-2026-T4', 'OPEN'], [$p->json('actual.number'), $p->json('actual.status')]);
         $this->assertTrue($p->json('puede'));
