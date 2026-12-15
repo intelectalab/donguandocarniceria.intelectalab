@@ -10,7 +10,7 @@ export const ayudaDel: AyudaModulo = {
   pantallas: {
     "DEL-01": {
       queHaces:
-        "Armas las rutas del día. Ves los pedidos de delivery de la fecha y el local elegidos, en una tabla y en el mapa, con su zona, franja, peso y monto por cobrar. Arriba tienes las cifras «Pedidos del día», «Listos sin ruta», «Por preparar sin ruta» y «Rutas del día». A la derecha está la lista de rutas con sus paradas en orden y la capacidad usada del vehículo. El orden de las paradas sale del vecino más cercano desde el local.",
+        "Armas las rutas del día. Ves los pedidos de delivery de la fecha y el local elegidos, en una tabla y en el mapa, con su zona, franja, peso y monto por cobrar. Arriba tienes las cifras «Pedidos del día», «Listos sin ruta», «Por preparar sin ruta» y «Rutas del día». A la derecha está la lista de rutas con sus paradas en orden y la capacidad usada del vehículo. El orden de las paradas se calcula solo: parte de la parada más cercana al local y corrige los cruces para que el recorrido sea corto.",
       acciones: [
         {
           boton: "Filtros «Fecha de entrega», «Local» y «Zona»",
@@ -23,6 +23,10 @@ export const ayudaDel: AyudaModulo = {
         {
           boton: "Casilla de cada pedido / pin del mapa",
           hace: "Marca el pedido para la ruta. Tocar un pin libre en el mapa también lo marca (se pone verde). No se marcan pedidos que ya tienen ruta, que están en ruta o entregados.",
+        },
+        {
+          boton: "Proponer rutas",
+          hace: "Sugiere en cuántas rutas dividir los pedidos que aún no tienen ruta y qué pedidos van en cada una: respeta la franja de cada cliente, junta los pedidos de una misma zona, no pasa la capacidad de los vehículos libres del local (deja un 10 % de margen) y pone hasta 25 paradas por ruta. Muestra cada ruta en el mapa con su peso, sus km aproximados y un vehículo sugerido. Puedes desmarcar las rutas que no quieras; nada se guarda hasta que tocas «Crear». Después mueves, quitas o agregas pedidos como siempre, y el vehículo y el repartidor se asignan en «Asignar». Solo aparece para hoy o días siguientes y si hay pedidos sin ruta.",
         },
         {
           boton: "Crear ruta",

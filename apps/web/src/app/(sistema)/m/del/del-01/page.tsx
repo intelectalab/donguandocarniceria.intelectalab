@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MapPin, Plus, Route as RutaIcono } from "lucide-react";
+import { MapPin, Plus, Route as RutaIcono, Split } from "lucide-react";
 import { Alert, Badge, Button, Checkbox, Cifra, DataTable, Field, FiltroFecha, FiltroSelect, MapView, Modal, PageHeader, Select, StatusBadge, toast, type Column, type MapRoute } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { kg, soles } from "@/lib/formato";
@@ -10,6 +10,7 @@ import { usePaginaLocal } from "@/lib/paginas";
 import { useAlAbrir } from "@/modulos/alm/comunes";
 import { Avance, Seccion, TarjetaRuta, Vacio, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
 import { PEDIDO, R, type RutaResumen } from "@/modulos/del/tipos";
+import { PropuestaRutas } from "@/modulos/del/PropuestaRutas";
 
 type PedidoPlan = {
   id: string; number: string; status: string; cliente: string | null; customer_id: string | null; address_id: string | null; establishment_id: string; zona: string | null; franja: string | null; slot_id: string | null;
@@ -36,6 +37,7 @@ export default function Planificador() {
   const [sel, setSel] = useState<string[]>([]);
   const [crear, setCrear] = useState(false);
   const [agregar, setAgregar] = useState(false);
+  const [proponer, setProponer] = useState(false);
 
   const todosPedidos = useMemo(() => plan.datos?.pedidos ?? [], [plan.datos]);
   const pedidos = useMemo(() => {
@@ -148,7 +150,8 @@ export default function Planificador() {
 
   return (
     <div className="space-y-5">
-      <PageHeader description="Arma las rutas del día: elige los pedidos (por zona y franja, mirando el mapa) y crea la ruta. El orden de las paradas sale del vecino más cercano desde el local." />
+      <PageHeader description="Arma las rutas del día: pide una propuesta de rutas o elige los pedidos (por zona y franja, mirando el mapa) y crea la ruta. El orden de las paradas se calcula solo para que el recorrido sea corto."
+        actions={puede && libres.length > 0 && dia >= hoyLima() ? <Button variant="primary" icon={Split} onClick={() => setProponer(true)}>Proponer rutas</Button> : undefined} />
       <div className="flex flex-wrap items-end gap-3">
         <FiltroFecha etiqueta="Fecha de entrega" value={dia} onChange={(v) => { setDia(v || hoyLima()); setSel([]); }} />
         {(op.datos?.locales.length ?? 0) > 1 && (
@@ -284,6 +287,9 @@ export default function Planificador() {
         <CrearRuta dia={dia} local={localId} franjas={op.datos.franjas.filter((f) => f.establishment_id === localId && !f.zone_id)}
           franjaSugerida={elegidos[0]?.slot_id ?? ""} pedidos={elegidos.map((p) => p.id)}
           onClose={() => setCrear(false)} onListo={(id) => { setCrear(false); setSel([]); router.push(`${R.hoja}?id=${id}`); }} />
+      )}
+      {proponer && localId && (
+        <PropuestaRutas dia={dia} local={localId} onClose={() => setProponer(false)} onListo={() => { setProponer(false); setSel([]); plan.recargar(); }} />
       )}
       {agregar && (
         <Modal open onClose={() => setAgregar(false)} title={`Agregar ${elegidos.length} pedido(s)`} size="sm">

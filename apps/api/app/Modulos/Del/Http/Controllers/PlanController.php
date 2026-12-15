@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modulos\Del\Services\Base;
 use App\Modulos\Del\Services\Consultas;
 use App\Modulos\Del\Services\Pdf;
+use App\Modulos\Del\Services\Propuesta;
 use App\Modulos\Del\Services\Rutas;
 use App\Modulos\Del\Services\Seguimiento;
 use App\Support\Access;
@@ -36,6 +37,14 @@ class PlanController extends Controller
         $d = $request->validate(['fecha' => ['nullable', 'date_format:Y-m-d'], 'establishment_id' => ['nullable', 'uuid']]);
 
         return response()->json(Consultas::planificador($d['fecha'] ?? Base::hoy(), $d['establishment_id'] ?? null, $request->user()));
+    }
+
+    /** DEL-01: propuesta de división en rutas de los pedidos sin ruta (no guarda nada). */
+    public function propuesta(Request $request)
+    {
+        $d = $request->validate(['fecha' => ['required', 'date_format:Y-m-d'], 'establishment_id' => ['required', 'uuid']]);
+
+        return response()->json(Propuesta::calcular($d['fecha'], $d['establishment_id'], $request->user()));
     }
 
     public function rutas(Request $request)

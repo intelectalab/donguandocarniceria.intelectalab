@@ -26,6 +26,7 @@ Route::prefix('del')->group(function () {
 
     // DEL-01 Planificador, DEL-02 Asignación, DEL-03 Hoja de ruta
     Route::get('/planificador', [PlanController::class, 'planificador'])->middleware(['modulo:DEL', 'permiso:del.route.plan|del.tracking.view']);
+    Route::get('/propuesta', [PlanController::class, 'propuesta'])->middleware(array_merge($plan, ['throttle:30,1,del-propuesta']));
     Route::get('/rutas', [PlanController::class, 'rutas'])->middleware($leer);
     Route::get('/rutas/{id}', [PlanController::class, 'show'])->middleware($leer)->whereUuid('id');
     Route::get('/rutas/{id}/pdf', [PlanController::class, 'pdf'])->middleware($leer)->whereUuid('id');

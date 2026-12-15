@@ -475,6 +475,34 @@ class DelTest extends TestCase
         $this->assertTrue(collect($plan->json('pedidos'))->contains('id', $a['id']));
     }
 
+    public function test_del_01_propuesta_de_rutas_no_guarda_nada_y_se_crea_con_las_reglas_de_siempre(): void
+    {
+        $a = $this->pedido(1, 'CASH', -12.120);
+        $b = $this->pedido(1, 'CASH', -12.150);
+        $url = '/api/v1/del/propuesta?fecha='.self::FECHA.'&establishment_id='.$a['local'];
+        $this->contexto();
+        $antes = DB::table('delivery_routes')->count();
+
+        $p = $this->coordinador()->getJson($url)->assertOk()->json();
+        $this->assertSame($antes, DB::table('delivery_routes')->count(), 'La propuesta no crea rutas');
+        $propuestos = collect($p['grupos'])->flatMap(fn ($g) => collect($g['rutas'])->flatMap(fn ($r) => array_column($r['pedidos'], 'id')));
+        $this->assertTrue($propuestos->contains($a['id']) && $propuestos->contains($b['id']));
+        $this->assertSame($propuestos->count(), $propuestos->unique()->count(), 'Cada pedido va en una sola ruta');
+        $grupo = collect($p['grupos'])->first(fn ($g) => collect($g['rutas'])->contains(fn ($r) => in_array($a['id'], array_column($r['pedidos'], 'id'), true)));
+        $this->assertSame('09:00', substr((string) $grupo['franja'], 0, 5));
+
+        // Aceptarla es crear cada ruta como siempre; los pedidos que ya tienen ruta salen de la siguiente propuesta.
+        $ruta = collect($grupo['rutas'])->first(fn ($r) => in_array($a['id'], array_column($r['pedidos'], 'id'), true));
+        $this->coordinador()->postJson('/api/v1/del/rutas', ['route_date' => self::FECHA, 'establishment_id' => $a['local'], 'slot_id' => $grupo['slot_id'],
+            'order_ids' => array_column($ruta['pedidos'], 'id')])->assertCreated();
+        $otra = $this->coordinador()->getJson($url)->assertOk()->json();
+        $this->assertFalse(collect($otra['grupos'])->flatMap(fn ($g) => collect($g['rutas'])->flatMap(fn ($r) => array_column($r['pedidos'], 'id')))->contains($a['id']));
+
+        // Solo quien planifica la pide; un local fuera de su alcance o una fecha mal escrita no pasan.
+        $this->repartidor()->getJson($url)->assertForbidden();
+        $this->coordinador()->getJson('/api/v1/del/propuesta?fecha=13-10-2026&establishment_id='.$a['local'])->assertUnprocessable();
+    }
+
     public function test_rn_del_05_el_repartidor_solo_actua_en_sus_rutas_en_ruta(): void
     {
         $p = $this->pedido();
