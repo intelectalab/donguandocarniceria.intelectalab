@@ -10,7 +10,7 @@
 #   3. Hace un respaldo con backup.sh (base de datos, .env, nginx, archivos).
 #   4. Trae el código (git, solo avance rápido).
 #   5. API: composer si cambió composer.lock, migraciones pendientes con pgsql_owner,
-#      verifica rls_gaps, reconstruye cachés, corrige permisos y reinicia aycha-queue.
+#      verifica el aislamiento (plt:verificar-aislamiento; se detiene si hay huecos), reconstruye cachés, corrige permisos y reinicia aycha-queue.
 #   6. Web: npm ci si cambió package-lock.json, build y reinicio de aycha-web en pm2.
 #      Si el build falla, vuelve a dejar el anterior y no reinicia.
 #   7. Comprueba que la web y la API respondan y anota el commit como desplegado.
@@ -128,22 +128,20 @@ if grep -q "Pending" <<<"$pendientes"; then
   echo "$pendientes"
   if confirmar "¿Correr estas migraciones?"; then
     artisan migrate --database=pgsql_owner --force
-    # Tablas sin RLS después de migrar. Tinker (psysh) guarda su configuración en el HOME del usuario, y el de
-    # www-data (/var/www) no es escribible: se le da una carpeta temporal propia. Si la comprobación falla, solo
-    # avisa: las migraciones ya quedaron hechas y el despliegue sigue.
-    PSYSH_HOME="$(mktemp -d)"; chown www-data: "$PSYSH_HOME"
-    gaps="$(cd "$API" && sudo -u www-data env HOME="$PSYSH_HOME" XDG_CONFIG_HOME="$PSYSH_HOME" "$PHP_BIN" artisan tinker --execute="echo count(DB::connection('pgsql_owner')->select('SELECT * FROM rls_gaps'));" | tr -d '[:space:]')" || gaps="?"
-    rm -rf "$PSYSH_HOME"
-    if [ "$gaps" = "?" ] || ! [[ "$gaps" =~ ^[0-9]+$ ]]; then
-      echo "⚠ No se pudo comprobar rls_gaps. Revísalo a mano: sudo -u postgres psql -d aycha -c 'SELECT * FROM rls_gaps'"
-    elif [ "$gaps" != "0" ]; then
-      echo "⚠ Atención: rls_gaps devolvió $gaps tabla(s) sin RLS."
-    fi
   else
     echo "⚠ Migraciones sin correr: la API puede fallar hasta que se corran."
   fi
 else
   echo "Sin migraciones pendientes."
+fi
+
+# RN-PLT-01/02: el aislamiento por empresa sin huecos (RLS en FORCE, funciones, rol de la app). Si hay alguno, el
+# despliegue se detiene antes de reiniciar la cola y la web, y no se anota como completo: al corregirlo (con una
+# migración nueva), volver a correr este script. Con migraciones sin correr no se comprueba (la función llega con ellas).
+if ! grep -q "Pending" <<<"$(artisan migrate:status --database=pgsql_owner --pending --no-ansi || true)"; then
+  if ! artisan plt:verificar-aislamiento; then
+    falla "El aislamiento por empresa tiene huecos (arriba el detalle). No se reinició nada; corrígelos y vuelve a correr este script."
+  fi
 fi
 
 artisan config:cache > /dev/null

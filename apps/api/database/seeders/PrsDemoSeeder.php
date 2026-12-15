@@ -86,6 +86,7 @@ class PrsDemoSeeder extends Seeder
         $rol = DB::selectOne('SELECT current_user AS u')->u;
         $cambiar = $rol !== 'aycha_app' && DB::selectOne("SELECT pg_has_role(current_user, 'aycha_app', 'MEMBER') OR (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS ok")->ok;
         if ($cambiar) {
+            $antes = \App\Support\Mantenimiento::rolActual();
             DB::statement('SET ROLE aycha_app');
         }
         try {
@@ -94,7 +95,7 @@ class PrsDemoSeeder extends Seeder
             }
         } finally {
             if ($cambiar) {
-                DB::statement('RESET ROLE');
+                \App\Support\Mantenimiento::volverA($antes);
             }
             DB::select("SELECT set_config('app.tenant_id', '', false)");
         }

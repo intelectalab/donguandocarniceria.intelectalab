@@ -146,6 +146,58 @@ class PlataformaTest extends TestCase
         $this->assertSame([], DB::connection('pgsql_owner')->select('SELECT * FROM rls_gaps'));
     }
 
+    /** RN-PLT-01 y RN-PLT-02: aislamiento en FORCE, sin huecos (tablas, funciones ni roles). */
+    public function test_el_aislamiento_esta_en_force_y_plt_rls_gaps_vuelve_vacia(): void
+    {
+        $this->assertSame([], DB::connection('pgsql_owner')->select('SELECT * FROM plt_rls_gaps()'));
+        $this->assertSame(0, (int) DB::connection('pgsql_owner')->selectOne("SELECT count(*) AS n FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+            AND n.nspname IN ('public', 'audit') WHERE c.relkind = 'r' AND c.relrowsecurity AND NOT c.relforcerowsecurity")->n);
+        $this->artisan('plt:verificar-aislamiento')->assertExitCode(0);
+    }
+
+    /** RN-PLT-01/02: llaves compuestas. Ni el rol que se salta RLS puede hacer que un pedido apunte al cliente de otra empresa. */
+    public function test_una_fila_no_puede_apuntar_a_la_de_otra_empresa(): void
+    {
+        $db = \App\Support\Mantenimiento::db();
+        $this->assertSame(0, (int) $db->selectOne("SELECT count(*) AS n FROM plt_rls_gaps() WHERE problema LIKE 'Llave sin tenant_id%'")->n);
+        // Un pedido de una empresa y un cliente de otra.
+        $pedido = $db->table('sales_orders')->first(['id', 'tenant_id']);
+        $clienteAjeno = $db->table('customers')->where('tenant_id', '<>', $pedido->tenant_id)->value('id');
+        $this->assertNotNull($clienteAjeno);
+        $db->beginTransaction();
+        try {
+            $db->table('sales_orders')->where('id', $pedido->id)->update(['customer_id' => $clienteAjeno]);
+            $this->fail('El pedido quedó apuntando a un cliente de otra empresa.');
+        } catch (\Illuminate\Database\QueryException $e) {
+            $this->assertSame('23503', $e->getCode());   // violación de llave foránea
+        } finally {
+            $db->rollBack();
+        }
+    }
+
+    public function test_el_dueno_de_las_tablas_tambien_queda_filtrado_por_empresa(): void
+    {
+        $dueno = DB::connection('pgsql_owner');
+        $this->assertFalse((bool) $dueno->selectOne('SELECT rolsuper OR rolbypassrls AS x FROM pg_roles WHERE rolname = current_user')->x);
+
+        // Sin empresa elegida, el dueño no ve nada; con una, solo lo de ella; y no puede escribir en otra.
+        $this->assertSame(0, $dueno->table('customers')->count());
+        $cs = $dueno->table('tenants')->where('short', 'Carnes Selectas')->value('id');
+        $dg = $dueno->table('tenants')->where('short', 'Don Guando')->value('id');
+        $dueno->beginTransaction();
+        try {
+            $dueno->select("SELECT set_config('app.tenant_id', ?, true)", [$cs]);
+            $this->assertGreaterThan(0, $dueno->table('customers')->count());
+            $this->assertSame(0, $dueno->table('customers')->where('tenant_id', $dg)->count());
+            $this->assertSame(0, $dueno->table('customers')->where('tenant_id', $dg)->update(['notes' => 'cruzado']));
+        } finally {
+            $dueno->rollBack();
+        }
+
+        // El rol de mantenimiento (solo sembrador, traspaso y respaldos) sí ve las dos.
+        $this->assertGreaterThanOrEqual(2, \App\Support\Mantenimiento::db()->table('customers')->distinct()->count('tenant_id'));
+    }
+
     public function test_la_bitacora_registra_quien_cambio_que(): void
     {
         TenantContext::set(TenantContext::resolveHost(self::DG));

@@ -99,9 +99,9 @@ class RspTest extends TestCase
         $this->assertStringNotContainsString('totp', $encabezado);
         $this->assertStringNotContainsString('tenant_id', $encabezado);
         $clientes = $zip->getFromName('datos/clientes.csv');
-        $propio = DB::connection('pgsql_owner')->table('customers as c')->join('tenants as t', 't.id', '=', 'c.tenant_id')->where('t.short', 'Don Guando')->value('c.full_name');
-        $ajeno = DB::connection('pgsql_owner')->table('customers as c')->join('tenants as t', 't.id', '=', 'c.tenant_id')->where('t.short', '<>', 'Don Guando')
-            ->whereNotIn('c.full_name', DB::connection('pgsql_owner')->table('customers as c2')->join('tenants as t2', 't2.id', '=', 'c2.tenant_id')->where('t2.short', 'Don Guando')->select('c2.full_name'))
+        $propio = DB::connection('pgsql_mantenimiento')->table('customers as c')->join('tenants as t', 't.id', '=', 'c.tenant_id')->where('t.short', 'Don Guando')->value('c.full_name');
+        $ajeno = DB::connection('pgsql_mantenimiento')->table('customers as c')->join('tenants as t', 't.id', '=', 'c.tenant_id')->where('t.short', '<>', 'Don Guando')
+            ->whereNotIn('c.full_name', DB::connection('pgsql_mantenimiento')->table('customers as c2')->join('tenants as t2', 't2.id', '=', 'c2.tenant_id')->where('t2.short', 'Don Guando')->select('c2.full_name'))
             ->value('c.full_name');
         $this->assertStringContainsString($propio, $clientes);
         if ($ajeno) {

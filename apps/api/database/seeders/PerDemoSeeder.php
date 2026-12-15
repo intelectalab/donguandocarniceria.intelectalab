@@ -101,6 +101,7 @@ class PerDemoSeeder extends Seeder
         }
         DB::select("SELECT set_config('app.tenant_id', ?, false)", [$this->t]);
         mt_srand(66066);
+        $antes = \App\Support\Mantenimiento::rolActual();
         DB::statement('SET ROLE aycha_app');   // con RLS: todo lo que lee y escribe es de Don Guando
         try {
             $this->gerente = User::query()->where('tenant_id', $this->t)->where('email', 'rquispe@donguando.pe')->firstOrFail();
@@ -125,7 +126,7 @@ class PerDemoSeeder extends Seeder
                 .DB::table('commission_entries')->where('tenant_id', $this->t)->count().' comisiones y bonos y '.DB::table('staff_payouts')->where('tenant_id', $this->t)->count().' pagos (PER-01 a PER-15)');
         } finally {
             if (DB::transactionLevel() === 0 || ! $this->abortada()) {
-                DB::statement('RESET ROLE');
+                \App\Support\Mantenimiento::volverA($antes);
                 DB::select("SELECT set_config('app.tenant_id', '', false)");
             }
         }

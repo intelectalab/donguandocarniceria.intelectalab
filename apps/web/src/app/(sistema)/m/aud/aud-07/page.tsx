@@ -11,11 +11,12 @@ import { useSesion } from "@/lib/sesion";
 type Opcion = { value: string; label: string };
 type Corrida = {
   id: string; number: string; category: string; category_name: string; cutoff_date: string; archived_rows: number; purged_rows: number;
-  archivo: string | null; archive_sha256: string | null; status: string; status_name: string; started_at: string; finished_at: string; segundos: number; run_by: string; error: string | null;
+  archivo: string | null; archive_sha256: string | null; aparte?: boolean; status: string; status_name: string; started_at: string; finished_at: string; segundos: number; run_by: string; error: string | null;
 };
 type Lista = Pagina<Corrida> & {
   cifras: { corridas: number; depuradas: number; archivadas: number; fallidas: number; pendiente: number };
   categorias: Opcion[]; estados: Opcion[]; puede: boolean;
+  almacen?: { aparte: boolean; texto: string };
 };
 
 const ESTADOS: Record<string, [string, Tone]> = { COMPLETED: ["Completada", "ok"], FAILED: ["Falló", "bad"] };
@@ -89,6 +90,7 @@ export default function CorridasDeDepuracion() {
     <div className="grid gap-5">
       <PageHeader description="Cada corrida de archivo y depuración, con su categoría, la fecha de corte, cuántas filas se archivaron y depuraron, el archivo generado y el resultado. Corre sola el primer día de cada mes; si una falla, no se borra nada y queda el motivo. Las corridas no se modifican ni se borran."
         actions={lista?.puede ? <Button variant="primary" icon={PlayCircle} disabled={corriendo} onClick={ejecutarVencidas}>{corriendo ? "Ejecutando…" : "Ejecutar todas las vencidas"}</Button> : undefined} />
+      {lista?.almacen && !lista.almacen.aparte && <Alert tone="warn">{lista.almacen.texto}</Alert>}
       {c && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Cifra titulo="Corridas" valor={numero(c.corridas)} icono={ListChecks} destacada detalle={c.fallidas ? `${numero(c.fallidas)} fallaron` : (f.categoria || f.estado || f.desde || f.hasta || f.buscar ? "En el filtro" : "Todas completas")} />
@@ -117,6 +119,7 @@ export default function CorridasDeDepuracion() {
               { label: "Filas depuradas", value: numero(abierta.purged_rows) },
               { label: "Filas archivadas", value: numero(abierta.archived_rows) },
               { label: "Archivo", value: abierta.archivo ? <span className="break-all font-mono text-[12px]">{abierta.archivo}</span> : "Sin archivo (la política no archiva o no había filas)" },
+              ...(abierta.archivo ? [{ label: "Dónde quedó", value: abierta.aparte ? "Almacenamiento aparte, bloqueado: no se puede reemplazar ni borrar" : "En el mismo servidor" }] : []),
               { label: "Huella del archivo", value: abierta.archive_sha256 ? <span className="break-all font-mono text-[11.5px]">{abierta.archive_sha256}</span> : "—" },
               { label: "Inicio", value: fechaHora(abierta.started_at) },
               { label: "Duración", value: abierta.segundos < 60 ? `${abierta.segundos} s` : `${Math.round(abierta.segundos / 60)} min` },

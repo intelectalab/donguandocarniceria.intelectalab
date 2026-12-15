@@ -56,6 +56,23 @@ class Retencion
 
     private const DISCO = 'local';
 
+    /** Prefijo de archive_file cuando el archivo quedó en el almacenamiento aparte (D-AUD-03). */
+    private const APARTE = 's3:';
+
+    /** D-AUD-03: el almacenamiento aparte con bloqueo, si está configurado (AUD_ARCHIVO_BUCKET). */
+    private static function aparte(): ?\App\Support\S3
+    {
+        return \App\Support\S3::desdeConfig('filesystems.archivo_auditoria');
+    }
+
+    /** Para AUD-07: dónde quedan los archivos de la depuración. */
+    public static function almacen(): array
+    {
+        return self::aparte()
+            ? ['aparte' => true, 'texto' => 'Los archivos van a un almacenamiento aparte, bloqueados: no se pueden reemplazar ni borrar durante '.self::anios().' años.']
+            : ['aparte' => false, 'texto' => 'Los archivos de la depuración se guardan en el mismo servidor. Falta configurar el almacenamiento aparte con bloqueo, para que no se puedan reemplazar.'];
+    }
+
     public static function anios(): int
     {
         return max(1, (int) (Params::get('aud_retention_years') ?? 5));
@@ -142,7 +159,11 @@ class Retencion
                 if ($filas && $p->archive_before_purge) {
                     $cifrado = Crypt::encryptString(gzencode(implode("\n", $filas)."\n", 9));
                     $ruta = 'archivo/'.TenantContext::id().'/'.strtolower($cat).'/'.now('America/Lima')->format('Y-m-d')."-{$numero}.jsonl.gz.enc";
-                    if (! Storage::disk(self::DISCO)->put($ruta, $cifrado)) {
+                    if ($s3 = self::aparte()) {
+                        // D-AUD-03: aparte y bloqueado por los años de la auditoría. Si el proveedor no lo acepta, no se borra nada.
+                        $s3->guardarBloqueado($ruta, $cifrado, 'application/octet-stream', now()->addYears(self::anios()), (string) config('filesystems.archivo_auditoria.modo'));
+                        $ruta = self::APARTE.$ruta;
+                    } elseif (! Storage::disk(self::DISCO)->put($ruta, $cifrado)) {
                         throw new \RuntimeException('No se pudo guardar el archivo.');
                     }
                     $huella = hash('sha256', $cifrado);
@@ -158,8 +179,8 @@ class Retencion
         } catch (RuleError $e) {
             throw $e;
         } catch (\Throwable $e) {
-            if ($ruta) {
-                Storage::disk(self::DISCO)->delete($ruta);
+            if ($ruta && ! str_starts_with($ruta, self::APARTE)) {
+                Storage::disk(self::DISCO)->delete($ruta);   // en el almacenamiento aparte no se puede: queda bloqueado
             }
             report($e);
             $corrida = DB::transaction(function () use ($cat, $quien, $inicio, $e) {
@@ -249,6 +270,7 @@ class Retencion
                 'fallidas' => (int) $cifras->fallidas, 'pendiente' => $pendiente],
             'categorias' => collect(self::CATEGORIAS)->map(fn ($c, $k) => ['value' => $k, 'label' => $c[0]])->values()->all(),
             'estados' => collect(self::ESTADOS)->map(fn ($l, $k) => ['value' => $k, 'label' => $l])->values()->all(),
+            'almacen' => self::almacen(),
         ];
     }
 
@@ -315,6 +337,7 @@ class Retencion
             'cutoff_date' => $r->cutoff_date, 'archived_rows' => (int) $r->archived_rows, 'purged_rows' => (int) $r->purged_rows,
             // Solo el nombre del archivo: la ruta interna del almacenamiento no se muestra.
             'archivo' => $r->archive_file ? basename((string) $r->archive_file) : null, 'archive_sha256' => $r->archive_sha256,
+            'aparte' => str_starts_with((string) $r->archive_file, self::APARTE),
             'status' => $r->status, 'status_name' => self::ESTADOS[$r->status] ?? $r->status, 'started_at' => $r->started_at, 'finished_at' => $r->finished_at,
             'segundos' => max(0, Carbon::parse($r->started_at)->diffInSeconds(Carbon::parse($r->finished_at))), 'run_by' => $r->run_by,
             'error' => $r->error_message ?? null,

@@ -36,6 +36,12 @@ abstract class TestCase extends BaseTestCase
                 throw new \RuntimeException('Las pruebas solo corren sobre aycha_test y esta conexión apunta a «'.$db->getDatabaseName()
                     .'». No se borró nada. Corre «php artisan test» sin --env.');
             }
+            // Un superusuario se salta RLS aunque esté en FORCE: las pruebas no verían lo que se rompe para el dueño
+            // del servidor (que no lo es). En aycha_test se entra con DB_OWNER_TEST_USERNAME, sin superusuario.
+            if ($db->selectOne('SELECT rolsuper FROM pg_roles WHERE rolname = current_user')->rolsuper) {
+                throw new \RuntimeException('El dueño de aycha_test es superusuario. Configura DB_OWNER_TEST_USERNAME y DB_OWNER_TEST_PASSWORD '
+                    .'con un dueño sin superusuario (ver docs/base-de-datos.md). No se borró nada.');
+            }
             $db->statement('DROP SCHEMA IF EXISTS audit CASCADE');
             foreach (array_chunk($db->select("SELECT tablename FROM pg_tables WHERE schemaname = 'public'"), 40) as $lote) {
                 $tablas = implode(', ', array_map(fn ($t) => '"'.$t->tablename.'"', $lote));

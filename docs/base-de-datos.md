@@ -54,6 +54,8 @@ Se pierden 34 filas de 47 590, que apuntan a pedidos o productos que el prototip
 | Base | `aycha` (y `aycha_test` para `php artisan test`) |
 | Dueño (solo para migrar) | `aycha_owner` / `aycha_owner_local` |
 | App (respeta RLS) | `aycha_app` / `aycha_app_local` |
+| Dueño de las pruebas (sin superusuario) | `aycha_owner_prueba`, en `DB_OWNER_TEST_USERNAME` / `DB_OWNER_TEST_PASSWORD` del `.env` |
+| Mantenimiento (se salta RLS, sin ingreso) | `aycha_mantenimiento` |
 | Redis | `127.0.0.1:6380` |
 
 Para empezar de cero, **esto borra todos los datos locales**:
@@ -72,6 +74,29 @@ Estado verificado el 03/11/2026:
 - Con dos empresas, cada una solo ve y modifica lo suyo; escribir con el tenant de otra la rechaza RLS.
 - La app no puede borrar la bitácora, cambiar tablas de solo inserción, escribir en catálogos globales ni crear tablas.
 - `migrate:reset` deshace las 26 migraciones sin errores.
+
+## Aislamiento en modo FORCE (RN-PLT-01 y RN-PLT-02)
+
+Desde el 15/12/2026 (`2026_12_15_000200_plt_aislamiento_force.php`) todas las tablas con RLS están en `FORCE ROW LEVEL SECURITY`: **el dueño de las tablas también queda filtrado por `app.tenant_id`**. Si algo se conectara como dueño por error, no verá ni escribirá datos de otra empresa.
+
+Lo que de verdad cruza empresas usa el rol `aycha_mantenimiento` (NOLOGIN, BYPASSRLS), siempre a la vista:
+- las funciones `SECURITY DEFINER` que buscan la empresa antes de conocerla (ingreso, token, enlaces públicos, consola, bitácora) son de ese rol;
+- el sembrador, el traspaso de RMD y las pruebas que leen varias empresas usan `App\Support\Mantenimiento` (conexión `pgsql_mantenimiento`, que hace `SET ROLE` al conectarse);
+- `pg_dump` de los respaldos de la plataforma entra con `--role=aycha_mantenimiento`.
+
+Reglas para lo nuevo:
+- Una migración que **cambie datos de varias empresas** después de la de FORCE debe hacerlo con `SET ROLE aycha_mantenimiento` (y `RESET ROLE` al final), o fijando `app.tenant_id` empresa por empresa.
+- Una función nueva `SECURITY DEFINER` que deba ver todas las empresas se pasa a ese rol: `ALTER FUNCTION f(...) OWNER TO aycha_mantenimiento`. Si debe obedecer RLS a propósito, su comentario empieza con `rls:`.
+- `SELECT * FROM plt_rls_gaps()` debe volver vacía; `php artisan plt:verificar-aislamiento` falla si no.
+
+El rol lo crea un superusuario **una vez por servidor** (`aycha_owner` no puede dar BYPASSRLS):
+```sql
+CREATE ROLE aycha_mantenimiento NOLOGIN NOSUPERUSER BYPASSRLS NOCREATEDB NOCREATEROLE;
+GRANT aycha_mantenimiento TO aycha_owner;
+GRANT aycha_app TO aycha_mantenimiento;
+```
+
+**Pruebas.** En Docker `aycha_owner` es superusuario, y un superusuario se salta RLS aunque esté en FORCE. Por eso `aycha_test` es de `aycha_owner_prueba` (sin superusuario, como el dueño del servidor) y `TestCase` se niega a correr si el dueño de las pruebas es superusuario. `aycha_owner_prueba` es miembro de `aycha_mantenimiento`, de `aycha_app` y de `aycha_alm_inventario` (con ADMIN), y tiene `SET` sobre `session_replication_role` (lo usa el sembrador).
 
 ## Cómo está armado
 

@@ -10,6 +10,18 @@ class DatabaseSeeder extends Seeder
     // Cada módulo agrega aquí su seeder de demo, después de la base.
     public function run(): void
     {
+        // Las tablas están en FORCE: el sembrador escribe en todas las empresas, así que entra con el rol de
+        // mantenimiento (BYPASSRLS) y al terminar vuelve al dueño.
+        \App\Support\Mantenimiento::entrar();
+        try {
+            $this->sembrar();
+        } finally {
+            \App\Support\Mantenimiento::salir();
+        }
+    }
+
+    private function sembrar(): void
+    {
         $this->call(PrototipoSeeder::class);
         \App\Modulos\Equ\Permisos::asegurar(); // permisos de EQU que la spec no trae
         \App\Modulos\Rsp\Permisos::asegurar(); // RSP: pedir la copia completa de los datos

@@ -129,6 +129,7 @@ class RspPlataformaTest extends TestCase
         $this->assertSame(64, strlen($v->json('files.0.sha256')));
         $this->assertFalse($v->json('puede_descargar'), 'Ingeniería no descarga: trae a todas las empresas');
         Process::assertRan(fn (PendingProcess $p) => basename((string) $p->command[0]) === 'pg_dump' && in_array('-Fc', $p->command, true)
+            && in_array('--role=aycha_mantenimiento', $p->command, true)   // las tablas están en FORCE: solo ese rol ve todas las empresas
             && ($p->environment['PGPASSWORD'] ?? null) === config('database.connections.pgsql_owner.password'));
 
         // Descargar: solo administración, con el código de su app; el enlace vence en minutos.

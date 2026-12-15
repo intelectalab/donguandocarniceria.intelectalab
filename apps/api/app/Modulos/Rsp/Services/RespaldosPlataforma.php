@@ -205,8 +205,11 @@ final class RespaldosPlataforma
         try {
             $c = config('database.connections.pgsql_owner');
             $base = "{$dir}/base_{$c['database']}.dump";
+            // Las tablas están en FORCE: el dueño solo vería «ninguna empresa». pg_dump entra con el rol de
+            // mantenimiento, el único que se salta el aislamiento, para llevarse los datos de todas.
             $r = Process::timeout(3600)->env(['PGPASSWORD' => (string) $c['password']])
-                ->run([config('aycha.pg_dump'), '-Fc', '--no-password', '-h', (string) $c['host'], '-p', (string) $c['port'], '-U', (string) $c['username'], '-d', (string) $c['database'], '-f', $base]);
+                ->run([config('aycha.pg_dump'), '-Fc', '--no-password', '-h', (string) $c['host'], '-p', (string) $c['port'], '-U', (string) $c['username'],
+                    '--role='.\App\Support\Mantenimiento::ROL, '-d', (string) $c['database'], '-f', $base]);
             if (! $r->successful() || ! is_file($base) || filesize($base) === 0) {
                 throw new \RuntimeException('pg_dump no terminó bien: '.self::limpiarError($r->errorOutput()));
             }
@@ -266,10 +269,21 @@ final class RespaldosPlataforma
                 $anotar('Contenido de la base', $l->successful() && $datos > 0, $l->successful() ? "Trae los datos de {$datos} tablas." : 'pg_restore no pudo leerlo: '.self::limpiarError($l->errorOutput()));
 
                 $prueba = self::basePrueba();
-                if ($prueba) {
+                if ($prueba && ! $l->successful()) {
+                    $anotar('Restaurar en la base de prueba', false, 'No se restauró: pg_restore no pudo leer el respaldo.');
+                } elseif ($prueba) {
                     $c = config('database.connections.pgsql_owner');
-                    $r = Process::timeout(3600)->env(['PGPASSWORD' => (string) $c['password']])->run([config('aycha.pg_restore'), '--clean', '--if-exists', '--no-owner',
-                        '--no-privileges', '--no-password', '-h', (string) $c['host'], '-p', (string) $c['port'], '-U', (string) $c['username'], '-d', $prueba, $ruta]);
+                    // Sin las extensiones (pgcrypto, citext, btree_gist): son del superusuario y ya están creadas en la base de
+                    // prueba; con --clean, pg_restore intentaría borrarlas y terminaría con error aunque los datos queden bien.
+                    $lista = Storage::disk(self::DISCO)->path('tmp/restaurar-'.$x->id.'.list');
+                    @mkdir(dirname($lista), 0750, true);
+                    file_put_contents($lista, implode("\n", array_filter(explode("\n", $l->output()), fn ($s) => ! preg_match('/ (EXTENSION|COMMENT - EXTENSION) /', $s)))."\n");
+                    try {
+                        $r = Process::timeout(3600)->env(['PGPASSWORD' => (string) $c['password']])->run([config('aycha.pg_restore'), '--clean', '--if-exists', '--no-owner',
+                            '--no-privileges', '--no-password', '-L', $lista, '-h', (string) $c['host'], '-p', (string) $c['port'], '-U', (string) $c['username'], '-d', $prueba, $ruta]);
+                    } finally {
+                        @unlink($lista);
+                    }
                     $anotar('Restaurar en la base de prueba', $r->successful(), $r->successful() ? "Se restauró completa en «{$prueba}»." : 'pg_restore falló: '.self::limpiarError($r->errorOutput()));
                     if ($r->successful()) {
                         $anotar('Datos restaurados', true, self::contarEnPrueba($prueba, $c));
@@ -408,9 +422,22 @@ final class RespaldosPlataforma
         config(['database.connections.rsp_prueba' => array_merge($c, ['database' => $base])]);
         try {
             $db = DB::connection('rsp_prueba');
-            $n = fn (string $t) => (int) $db->selectOne("SELECT count(*) AS n FROM {$t}")->n;
+            // La copia restaurada conserva el FORCE: el dueño cuenta empresa por empresa, con su app.tenant_id.
+            $empresas = array_map(fn ($x) => (string) $x->id, $db->select('SELECT id FROM tenants'));
+            $n = function (string $t) use ($db, $empresas): int {
+                $total = 0;
+                foreach ($empresas as $id) {
+                    $total += (int) $db->transaction(function () use ($db, $t, $id) {
+                        $db->select("SELECT set_config('app.tenant_id', ?, true)", [$id]);
 
-            return sprintf('%d empresas, %d usuarios, %d pedidos y %d comprobantes.', $n('tenants'), $n('users'), $n('sales_orders'), $n('sales_documents'));
+                        return $db->selectOne("SELECT count(*) AS n FROM {$t}")->n;
+                    });
+                }
+
+                return $total;
+            };
+
+            return sprintf('%d empresas, %d usuarios, %d pedidos y %d comprobantes.', count($empresas), $n('users'), $n('sales_orders'), $n('sales_documents'));
         } catch (\Throwable $e) {
             return 'Se restauró, pero no se pudieron contar las filas: '.mb_substr($e->getMessage(), 0, 150);
         } finally {

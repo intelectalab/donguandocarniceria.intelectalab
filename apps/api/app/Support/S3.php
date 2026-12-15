@@ -26,9 +26,10 @@ final class S3
         private bool $porRuta = false,
     ) {}
 
-    public static function desdeConfig(): ?self
+    /** $ruta: dónde está su configuración (los adjuntos usan disks.s3; el archivo de la auditoría, archivo_auditoria). */
+    public static function desdeConfig(string $ruta = 'filesystems.disks.s3'): ?self
     {
-        $c = (array) config('filesystems.disks.s3');
+        $c = (array) config($ruta);
         if (empty($c['key']) || empty($c['secret']) || empty($c['bucket'])) {
             return null;
         }
@@ -44,6 +45,29 @@ final class S3
         $r = $this->pedir('PUT', $llave, $huella, ['content-type' => $tipo], Utils::streamFor(fopen($rutaLocal, 'rb')));
         if (! $r->successful()) {
             throw new \RuntimeException('El almacenamiento S3 no guardó el archivo: HTTP '.$r->status().' '.self::codigo($r->body()));
+        }
+    }
+
+    /**
+     * Guarda un contenido que no se puede reemplazar ni borrar hasta $hasta (S3 Object Lock; el bucket tiene que
+     * haberse creado con el bloqueo activo, si no el proveedor rechaza la subida y no se guarda nada).
+     * If-None-Match: * hace además que nunca se escriba encima de un archivo con el mismo nombre.
+     */
+    public function guardarBloqueado(string $llave, string $contenido, string $tipo, \DateTimeInterface $hasta, string $modo = 'COMPLIANCE'): void
+    {
+        $modo = strtoupper($modo) === 'GOVERNANCE' ? 'GOVERNANCE' : 'COMPLIANCE';
+        $r = $this->pedir('PUT', $llave, hash('sha256', $contenido), [
+            'content-type' => $tipo,
+            'content-md5' => base64_encode(md5($contenido, true)),
+            'if-none-match' => '*',
+            'x-amz-object-lock-mode' => $modo,
+            'x-amz-object-lock-retain-until-date' => \Carbon\CarbonImmutable::instance($hasta)->utc()->format('Y-m-d\\TH:i:s\\Z'),
+        ], $contenido);
+        if ($r->status() === 412) {
+            throw new \RuntimeException('Ya hay un archivo con ese nombre en el almacenamiento aparte: no se escribe encima.');
+        }
+        if (! $r->successful()) {
+            throw new \RuntimeException('El almacenamiento aparte no guardó el archivo: HTTP '.$r->status().' '.self::codigo($r->body()));
         }
     }
 

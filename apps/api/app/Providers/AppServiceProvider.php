@@ -22,6 +22,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
+        // PLT · la conexión de mantenimiento entra siempre con el rol que se salta RLS (ver App\Support\Mantenimiento).
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\ConnectionEstablished::class, function ($e) {
+            if ($e->connectionName === \App\Support\Mantenimiento::CONEXION) {
+                $e->connection->statement('SET ROLE '.\App\Support\Mantenimiento::ROL);
+            }
+        });
         // CRM instala en INT el procesador de los webhooks de WhatsApp y lo que pasa cuando el proveedor acepta un mensaje.
         \App\Modulos\Int\Services\Webhooks::$procesadores['WHATSAPP_CLOUD'] = [\App\Modulos\Crm\Services\Recepcion::class, 'webhookWhatsApp'];
         \App\Modulos\Int\Services\Webhooks::$procesadores['META_MESSAGING'] = [\App\Modulos\Crm\Services\Recepcion::class, 'webhookMeta'];

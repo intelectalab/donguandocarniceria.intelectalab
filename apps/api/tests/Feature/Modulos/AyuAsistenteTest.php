@@ -256,8 +256,8 @@ class AyuAsistenteTest extends TestCase
         $this->assertContains('¿Cuántos pedidos tenemos hoy?', $sug);
 
         // El pedido de otra vendedora responde como si no existiera.
-        $ana = DB::connection('pgsql_owner')->table('users')->where('email', self::VENDEDORA)->value('id');
-        $ajeno = DB::connection('pgsql_owner')->table('sales_orders')->whereNotNull('seller_id')->where('seller_id', '<>', $ana)->value('number');
+        $ana = DB::connection('pgsql_mantenimiento')->table('users')->where('email', self::VENDEDORA)->value('id');
+        $ajeno = DB::connection('pgsql_mantenimiento')->table('sales_orders')->whereNotNull('seller_id')->where('seller_id', '<>', $ana)->value('number');
         $r = $this->desde(self::DG, $vendedora)->postJson('/api/v1/asistente/preguntar', ['pregunta' => "¿Cómo va el pedido {$ajeno}?"])->assertOk();
         $r->assertJson(['tipo' => 'respuesta', 'consulta' => 'pedido']);
         $this->assertSame('No encontré ese pedido entre los que puedes ver.', $r->json('tarjeta.texto'));

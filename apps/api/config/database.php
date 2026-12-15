@@ -3,6 +3,23 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
+// En aycha_test el dueño es uno SIN superusuario (DB_OWNER_TEST_*), como en el servidor: un superusuario se
+// salta RLS aunque esté en FORCE, y las pruebas no notarían lo que se rompe.
+$pruebas = env('DB_DATABASE') === 'aycha_test' && env('DB_OWNER_TEST_USERNAME');
+$dueno = [
+    'driver' => 'pgsql',
+    'host' => env('DB_HOST', '127.0.0.1'),
+    'port' => env('DB_PORT', '5432'),
+    'database' => env('DB_DATABASE', 'laravel'),
+    'username' => $pruebas ? env('DB_OWNER_TEST_USERNAME') : env('DB_OWNER_USERNAME', 'aycha_owner'),
+    'password' => $pruebas ? env('DB_OWNER_TEST_PASSWORD', '') : env('DB_OWNER_PASSWORD', ''),
+    'charset' => env('DB_CHARSET', 'utf8'),
+    'prefix' => '',
+    'prefix_indexes' => true,
+    'search_path' => 'public',
+    'sslmode' => env('DB_SSLMODE', 'prefer'),
+];
+
 return [
 
     /*
@@ -101,19 +118,12 @@ return [
 
         // Dueño de las tablas: solo para migrar. La app usa 'pgsql' (aycha_app), que sí respeta RLS.
         //   php artisan migrate --database=pgsql_owner
-        'pgsql_owner' => [
-            'driver' => 'pgsql',
-            'host' => env('DB_HOST', '127.0.0.1'),
-            'port' => env('DB_PORT', '5432'),
-            'database' => env('DB_DATABASE', 'laravel'),
-            'username' => env('DB_OWNER_USERNAME', 'aycha_owner'),
-            'password' => env('DB_OWNER_PASSWORD', ''),
-            'charset' => env('DB_CHARSET', 'utf8'),
-            'prefix' => '',
-            'prefix_indexes' => true,
-            'search_path' => 'public',
-            'sslmode' => env('DB_SSLMODE', 'prefer'),
-        ],
+        'pgsql_owner' => $dueno,
+
+        // Mismo usuario que el dueño, pero al conectarse hace SET ROLE aycha_mantenimiento (BYPASSRLS; ver
+        // AppServiceProvider). Solo para lo que de verdad cruza empresas: sembrador, traspaso de RMD, pruebas.
+        // Las tablas están en FORCE: el dueño a secas también queda filtrado por empresa.
+        'pgsql_mantenimiento' => $dueno,
 
         'sqlsrv' => [
             'driver' => 'sqlsrv',

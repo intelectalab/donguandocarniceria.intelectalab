@@ -189,7 +189,7 @@ final class Base
             return $fn();
         } finally {
             if ($cambiar) {
-                DB::statement('RESET ROLE');
+                \App\Support\Mantenimiento::volverA($rol); // al rol de antes (el dueño o el de mantenimiento)
             }
             \App\Support\TenantContext::set($antes);
             Catalogo::olvidar();

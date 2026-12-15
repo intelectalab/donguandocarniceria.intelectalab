@@ -127,6 +127,47 @@ class AudRetencionTest extends TestCase
         $this->como(self::ADMIN)->postJson('/api/v1/aud/depuraciones')->assertOk();
     }
 
+    /** D-AUD-03: con almacenamiento aparte, el archivo va bloqueado (Object Lock) y nunca encima de otro; si no lo acepta, no se borra nada. */
+    public function test_depuracion_al_almacenamiento_aparte_bloqueado_y_si_falla_no_borra_nada(): void
+    {
+        Storage::fake('local');
+        $viejo = now()->subDays(200);
+        $leida = fn (string $t) => $this->enEmpresa(function () use ($t, $viejo) {
+            $u = DB::table('users')->where('email', self::GERENTE)->value('id');
+
+            return DB::table('notifications')->insertGetId(['user_id' => $u, 'module' => 'AUD', 'tone' => 'info', 'severity' => 'INFO',
+                'type' => 'APPROVALS', 'title' => $t, 'body' => 'Prueba de depuración aparte', 'at' => $viejo, 'read_at' => $viejo], 'id');
+        });
+        $this->como(self::ADMIN)->putJson('/api/v1/aud/retencion/NOTIFICATIONS', ['months' => 90, 'archive' => true, 'reason' => 'Archivar antes de depurar'])->assertOk();
+
+        // Sin bucket aparte: AUD-07 avisa que el archivo queda en el mismo servidor.
+        $this->assertFalse($this->como(self::AUDITOR)->getJson('/api/v1/aud/depuraciones')->assertOk()->json('almacen.aparte'));
+
+        config(['filesystems.archivo_auditoria' => ['bucket' => 'auditoria-bloqueada', 'key' => 'AKPRUEBA', 'secret' => 'secreto-de-prueba',
+            'region' => 'us-east-1', 'endpoint' => 'https://s3.prueba.test', 'use_path_style_endpoint' => true, 'modo' => 'COMPLIANCE']]);
+        $respuesta = \Illuminate\Support\Facades\Http::response('', 200);
+        \Illuminate\Support\Facades\Http::fake(['s3.prueba.test/*' => function () use (&$respuesta) {
+            return $respuesta;
+        }]);
+        $id = $leida('Aviso para el archivo aparte');
+        $c = $this->como(self::ADMIN)->postJson('/api/v1/aud/retencion/NOTIFICATIONS/depurar')->assertOk();
+        $this->assertSame(['COMPLETED', true], [$c->json('status'), $c->json('aparte')]);
+        $this->assertTrue($this->como(self::AUDITOR)->getJson('/api/v1/aud/depuraciones')->json('almacen.aparte'));
+        \Illuminate\Support\Facades\Http::assertSent(fn ($r) => $r->method() === 'PUT' && str_starts_with($r->url(), 'https://s3.prueba.test/auditoria-bloqueada/archivo/')
+            && $r->header('x-amz-object-lock-mode') === ['COMPLIANCE'] && $r->header('if-none-match') === ['*']
+            && str_starts_with($r->header('x-amz-object-lock-retain-until-date')[0] ?? '', (string) now()->addYears(5)->year)
+            && $r->header('content-md5') === [base64_encode(md5($r->body(), true))] && hash('sha256', $r->body()) === $c->json('archive_sha256'));
+        $this->assertSame([], Storage::disk('local')->allFiles(), 'No queda copia en el servidor');
+        $this->enEmpresa(fn () => $this->assertFalse(DB::table('notifications')->where('id', $id)->exists()));
+
+        // El proveedor no lo acepta (p. ej. bucket sin bloqueo, o ya existe): corrida «Falló» y no se borra nada.
+        $respuesta = \Illuminate\Support\Facades\Http::response('<Error><Code>InvalidRequest</Code></Error>', 400);
+        $id = $leida('Aviso que no se debe borrar');
+        $f = $this->como(self::ADMIN)->postJson('/api/v1/aud/retencion/NOTIFICATIONS/depurar')->assertOk();
+        $this->assertSame(['FAILED', 0], [$f->json('status'), $f->json('purged_rows')]);
+        $this->enEmpresa(fn () => $this->assertTrue(DB::table('notifications')->where('id', $id)->exists(), 'Si no se archiva, no se borra'));
+    }
+
     public function test_la_aplicacion_no_puede_borrar_la_auditoria_ni_saltarse_la_politica(): void
     {
         $this->enEmpresa(function () {

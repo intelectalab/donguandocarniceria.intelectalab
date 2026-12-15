@@ -3,6 +3,7 @@
 namespace App\Modulos\Seg\Services;
 
 use App\Models\User;
+use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -40,8 +41,12 @@ final class Bitacora
         $u = $o['user'] ?? null;
         $ua = (string) ($r?->userAgent() ?? '');
 
+        // Quien actúa desde otra empresa (p. ej. la separación crea su cuenta en la empresa destino) queda con su nombre
+        // y su rol, pero sin enlazar su usuario: esa fila no existe en esta empresa y la llave (tenant_id, user_id) lo impide.
+        $suyo = $u && (! isset($u->tenant_id) || ! TenantContext::id() || (string) $u->tenant_id === (string) TenantContext::id());
+
         DB::table('access_log')->insert([
-            'user_id' => $u?->id,
+            'user_id' => $suyo ? $u->id : null,
             'email_attempted' => isset($o['email']) ? mb_substr(mb_strtolower(trim($o['email'])), 0, 80) : null,
             'event' => $evento,
             'module_code' => $o['modulo'] ?? 'SEG',

@@ -19,6 +19,21 @@ return [
     // compatible con S3 con las variables AWS_*; App\Support\Almacen). Los ya guardados se leen de donde estén.
     'adjuntos' => env('ADJUNTOS_ALMACEN', 'local'),
 
+    // AUD · D-AUD-03: los archivos cifrados de la depuración (AUD-07) van a un bucket APARTE, creado con bloqueo de
+    // objetos (Object Lock), para que nadie —ni desde este servidor— pueda reemplazarlos ni borrarlos antes de tiempo.
+    // Sin AUD_ARCHIVO_BUCKET se quedan en el disco privado del servidor, y AUD-07 lo avisa.
+    // Las claves y el proveedor son los de AWS_* salvo que se den otros (conviene una clave que solo pueda subir).
+    'archivo_auditoria' => [
+        'bucket' => env('AUD_ARCHIVO_BUCKET'),
+        'key' => env('AUD_ARCHIVO_KEY', env('AWS_ACCESS_KEY_ID')),
+        'secret' => env('AUD_ARCHIVO_SECRET', env('AWS_SECRET_ACCESS_KEY')),
+        'region' => env('AUD_ARCHIVO_REGION', env('AWS_DEFAULT_REGION')),
+        'endpoint' => env('AUD_ARCHIVO_ENDPOINT', env('AWS_ENDPOINT')),
+        'use_path_style_endpoint' => env('AUD_ARCHIVO_PATH_STYLE', env('AWS_USE_PATH_STYLE_ENDPOINT', false)),
+        // COMPLIANCE: nadie puede acortar el bloqueo, ni la cuenta dueña. GOVERNANCE: una clave con permiso especial sí.
+        'modo' => env('AUD_ARCHIVO_MODO', 'COMPLIANCE'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

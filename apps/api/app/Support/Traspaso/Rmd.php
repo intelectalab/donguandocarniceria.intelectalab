@@ -71,7 +71,16 @@ class Rmd
 
     public function __construct(private DumpMysql $dump, private string $tenantId)
     {
-        $this->db = DB::connection('pgsql_owner');
+        // Cruza empresas a propósito: las tablas están en FORCE, así que entra con el rol de mantenimiento.
+        $this->db = \App\Support\Mantenimiento::db();
+    }
+
+    /** ALTER TABLE (apagar o prender disparadores) solo lo puede el dueño: se vuelve a él para esa sentencia. */
+    private function comoDueno(string $sql): void
+    {
+        \App\Support\Mantenimiento::salir($this->db);
+        $this->db->statement($sql);
+        \App\Support\Mantenimiento::entrar($this->db);
     }
 
     public static function id(string $tabla, string|int $id): string
@@ -130,7 +139,7 @@ class Rmd
             ->reject(fn ($t) => in_array($t, self::CONSERVAR, true))->values()->all();
 
         foreach ($tablas as $t) {
-            $this->db->statement('ALTER TABLE "'.$t.'" DISABLE TRIGGER USER');
+            $this->comoDueno('ALTER TABLE "'.$t.'" DISABLE TRIGGER USER');
         }
         // Las referencias que se pueden dejar en blanco (columna opcional) se limpian antes: así se rompen los
         // ciclos entre tablas que se borran, y lo que se conserva deja de apuntar a datos de la demostración.
@@ -157,11 +166,11 @@ class Rmd
                 $this->db->statement('SAVEPOINT limpiar');
                 try {
                     if ($conservadas) {
-                        $this->db->statement('ALTER TABLE "'.$tabla.'" DISABLE TRIGGER USER');
+                        $this->comoDueno('ALTER TABLE "'.$tabla.'" DISABLE TRIGGER USER');
                     }
                     $n = $this->db->affectingStatement('UPDATE "'.$tabla.'" SET '.$set.' WHERE tenant_id = ? AND '.$cols[0].' IS NOT NULL', [$this->tenantId]);
                     if ($conservadas) {
-                        $this->db->statement('ALTER TABLE "'.$tabla.'" ENABLE TRIGGER USER');
+                        $this->comoDueno('ALTER TABLE "'.$tabla.'" ENABLE TRIGGER USER');
                         if ($n) {
                             $this->conteo["borrado referencia {$tabla}.".trim($k->columnas, '{}')] = $n;
                         }
@@ -189,7 +198,7 @@ class Rmd
             if (! isset($borrar[$destino]) || isset($borrar[$tabla]) || $k->opcional || count($cols) !== 1) {
                 continue;
             }
-            $this->db->statement('ALTER TABLE "'.$tabla.'" DISABLE TRIGGER USER');
+            $this->comoDueno('ALTER TABLE "'.$tabla.'" DISABLE TRIGGER USER');
             $apagadas[] = $tabla;
             $filtro = $destino === 'brands' ? " AND code <> 'DG'" : '';
             $tareas["{$tabla} → {$destino}"] = ['tabla' => "{$tabla} (de la demostración)",
@@ -230,7 +239,7 @@ class Rmd
             $pendientes = $siguen;
         }
         foreach (array_unique([...$tablas, ...$apagadas]) as $t) {
-            $this->db->statement('ALTER TABLE "'.$t.'" ENABLE TRIGGER USER');
+            $this->comoDueno('ALTER TABLE "'.$t.'" ENABLE TRIGGER USER');
         }
         if ($pendientes) {
             $detalle = implode("\n", array_map(fn ($t) => "  {$t}: ".($errores[$t] ?? ''), $pendientes));
