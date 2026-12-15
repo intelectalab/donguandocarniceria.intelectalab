@@ -139,7 +139,7 @@ final class Rutas
             }
             $id = DB::table('delivery_routes')->insertGetId([
                 'code' => $codigo, 'route_date' => $d['route_date'], 'establishment_id' => $d['establishment_id'],
-                'slot_from' => $franja?->slot_from, 'slot_to' => $franja?->slot_to, 'mode' => $d['mode'] ?? 'OWN', 'sequence_method' => 'NEAREST_NEIGHBOR',
+                'slot_from' => $franja?->slot_from, 'slot_to' => $franja?->slot_to, 'mode' => $d['mode'] ?? 'OWN', 'sequence_method' => 'TWO_OPT',
                 'planned_km' => 0, 'status' => 'PLANNED', 'created_by' => $u->id,
             ], 'id');
             foreach ($d['order_ids'] ?? [] as $oid) {
@@ -254,7 +254,8 @@ final class Rutas
     }
 
     /**
-     * Orden de las paradas (RN-DEL-02): vecino más cercano desde el local o el orden manual del coordinador.
+     * Orden de las paradas (RN-DEL-02): vecino más cercano desde el local, mejorado con 2-opt, o el orden manual
+     * del coordinador.
      * Las paradas cerradas quedan primero; no se repite el número de parada.
      */
     public static function ordenar(string $routeId, ?array $manual = null): void
@@ -277,7 +278,8 @@ final class Rutas
             $porId = $abiertas->keyBy('id');
             $secuencia = array_map(fn ($id) => $porId[$id], $pedido);
         } else {
-            $actual = $cerradas->isNotEmpty() ? $pt($cerradas->last()) : self::puntoLocal($r->establishment_id);
+            $inicio = $cerradas->isNotEmpty() ? $pt($cerradas->last()) : self::puntoLocal($r->establishment_id);
+            $actual = $inicio;
             $resto = $abiertas->all();
             $secuencia = [];
             while ($resto) {
@@ -286,6 +288,9 @@ final class Rutas
                 $secuencia[] = $s;
                 $actual = $pt($s);
             }
+            // Refinamiento 2-opt sobre el vecino más cercano: el recorrido termina en el local, como los km planificados.
+            $orden = self::dosOpt(array_map($pt, $secuencia), $inicio, self::puntoLocal($r->establishment_id));
+            $secuencia = array_map(fn ($i) => $secuencia[$i], $orden);
         }
         $final = array_merge($cerradas->all(), $secuencia);
         foreach ($final as $i => $s) {
@@ -307,12 +312,47 @@ final class Rutas
         }
         $km += self::km($prev, self::puntoLocal($r->establishment_id)) * 1.35;
         DB::table('delivery_routes')->where('id', $routeId)->update([
-            'sequence_method' => $manual !== null ? 'MANUAL' : 'NEAREST_NEIGHBOR', 'planned_km' => round($km, 3), 'updated_at' => now(),
+            'sequence_method' => $manual !== null ? 'MANUAL' : 'TWO_OPT', 'planned_km' => round($km, 3), 'updated_at' => now(),
         ]);
         self::calcularEta($routeId);
         foreach ($final as $s) {
             Reparto::sincronizar($s->order_id);
         }
+    }
+
+    /**
+     * 2-opt (RN-DEL-02): mejora un orden de paradas invirtiendo tramos mientras el recorrido se acorte. El inicio
+     * (local o última parada cerrada) y el final (vuelta al local) quedan fijos. Sin costo por uso: corre aquí, sin
+     * llamar a ningún servicio. Devuelve los índices de $puntos en el orden nuevo; si no hay mejora, el mismo orden.
+     *
+     * @param  list<array{0: ?float, 1: ?float}>  $puntos
+     * @return list<int>
+     */
+    public static function dosOpt(array $puntos, array $inicio, array $fin): array
+    {
+        $n = count($puntos);
+        $orden = range(0, $n - 1);
+        if ($n < 3) {
+            return $n ? $orden : [];
+        }
+        // Posición k del recorrido: 0 es el inicio, 1..n las paradas y n+1 el final.
+        $p = fn (array $o, int $k) => $k === 0 ? $inicio : ($k === $n + 1 ? $fin : $puntos[$o[$k - 1]]);
+        $vueltas = 0;
+        do {
+            $mejoro = false;
+            for ($i = 1; $i < $n; $i++) {
+                for ($k = $i + 1; $k <= $n; $k++) {
+                    $antes = self::km($p($orden, $i - 1), $p($orden, $i)) + self::km($p($orden, $k), $p($orden, $k + 1));
+                    $despues = self::km($p($orden, $i - 1), $p($orden, $k)) + self::km($p($orden, $i), $p($orden, $k + 1));
+                    if ($despues < $antes - 1e-9) {
+                        array_splice($orden, $i - 1, $k - $i + 1, array_reverse(array_slice($orden, $i - 1, $k - $i + 1)));
+                        $mejoro = true;
+                    }
+                }
+            }
+        } while ($mejoro && ++$vueltas < 50);
+
+        return $orden;
     }
 
     /** Hora estimada de cada parada abierta: 22 km/h, 1,35 por calles y 7 minutos por parada. */
