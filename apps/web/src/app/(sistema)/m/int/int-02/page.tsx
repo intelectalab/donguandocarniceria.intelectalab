@@ -8,12 +8,13 @@ import { Alert, Button, Checkbox, DataTable, DetailList, Field, Input, Modal, Pa
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
+import { PasosConector } from "@/modulos/int/pasos";
 import { Entorno, EstadoConector, claveLegible, nombreModulo, useDatos, venceEn, type Conector, type Credencial } from "@/modulos/int/tipos";
 
 type Ficha = Conector & {
   config: Record<string, unknown>; errores: { at: string; msg: string }[]; credenciales: Credencial[];
   webhooks: { id: string; name: string; url: string; status: string }[];
-  actividad: { enviados: number; reintentando: number; cola_muerta: number; webhooks: number; corridas: number }; umbral_errores: number;
+  actividad: { enviados: number; reintentando: number; cola_muerta: number; webhooks: number; corridas: number }; umbral_errores: number; pasos: string[];
   requisitos: { instalado: boolean; campos: Campo[]; credenciales: { name: string; label: string; cargada: boolean }[] };
 };
 type Campo = { key: string; label: string; type: string; hint: string };
@@ -126,6 +127,12 @@ function FichaConector() {
         </Tarjeta>
 
         <div className="grid content-start gap-5">
+          {c.pasos.length > 0 && (
+            <Tarjeta titulo="Cómo dejarlo funcionando">
+              <PasosConector pasos={c.pasos} />
+            </Tarjeta>
+          )}
+
           {c.requisitos.instalado && c.environment === "PRODUCTION" && c.requisitos.credenciales.length > 0 && (
             <Tarjeta titulo="Para conectar">
               <p className="text-[13px] text-muted">Credenciales que pide {c.adapter_name}. Se cargan en Credenciales con estos nombres y quedan cifradas.</p>

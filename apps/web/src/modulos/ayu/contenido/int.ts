@@ -24,7 +24,7 @@ export const ayudaInt: AyudaModulo = {
         "Haz clic en el conector para abrir su ficha y probar la conexión.",
       ],
       dudas: [
-        { pregunta: "¿Cómo agrego un conector nuevo?", respuesta: "Desde esta pantalla no se crean conectores: la lista ya trae los de la empresa, uno por proveedor, marca y entorno. Si falta uno, pídelo a soporte de la plataforma. Lo que sí puedes hacer es configurarlo, cargar sus credenciales y activarlo desde su ficha: uno «Por configurar» se activa con el botón «Activar»." },
+        { pregunta: "¿Cómo agrego un conector nuevo?", respuesta: "Desde esta pantalla no se crean conectores: si falta uno, pídelo a soporte de la plataforma, que lo crea «Por configurar» (el de WooCommerce se crea solo al conectar la tienda en Tienda web). Después, en su ficha, la tarjeta «Cómo dejarlo funcionando» te dice paso a paso qué pedir al proveedor, qué credenciales cargar y dónde; al final, «Probar conexión» y «Activar»." },
         { pregunta: "¿Qué es el entorno de prueba?", respuesta: "Son conectores que usan un adaptador falso: responden como el proveedor pero no salen a internet ni mandan nada real. Sirven para probar los flujos sin riesgo. El adaptador falso nunca se puede activar en producción." },
       ],
       claves: ["conectores", "integraciones", "proveedores externos", "conexiones", "api", "whatsapp", "adaptador", "estado de conexión"],

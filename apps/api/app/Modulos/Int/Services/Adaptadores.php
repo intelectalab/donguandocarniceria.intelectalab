@@ -198,6 +198,12 @@ final class Adaptadores
         return self::TIPOS[$tipo][0] ?? $tipo;
     }
 
+    /** ¿El adaptador real ya está instalado en el sistema? */
+    public static function instalado(string $adaptador): bool
+    {
+        return isset(self::INSTALADOS[$adaptador]);
+    }
+
     public static function nombreAdaptador(object $c): string
     {
         return $c->adapter === 'FAKE' ? 'Falso de prueba (sin internet)' : (self::REALES[$c->adapter] ?? $c->adapter);

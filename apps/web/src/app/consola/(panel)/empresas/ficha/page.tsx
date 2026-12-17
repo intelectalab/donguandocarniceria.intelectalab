@@ -10,6 +10,7 @@ import { PedirAcceso } from "@/components/consola/PedirAcceso";
 import { ESTADOS_ACCESO, type Acceso } from "@/components/soporte/AccesosEmpresa";
 import { EstadoTicket, PrioridadTicket, type TicketFila } from "@/components/soporte/tickets";
 import { AccionesSuscripcion } from "@/components/consola/AccionesSuscripcion";
+import { ConectoresEmpresa } from "@/components/consola/ConectoresEmpresa";
 import { BarraUso, ESTADOS_SUSCRIPCION, TONO_SALUD, type Empresa, type Salud, type Uso } from "@/components/consola/empresas";
 import { useUsuarioConsola } from "@/components/consola/sesion";
 import { mensajeDe } from "@/lib/api";
@@ -34,7 +35,7 @@ const ACCIONES_SOPORTE: Record<string, string> = { SESSION_STARTED: "Entró a la
 type ComprobanteFila = { id: string; number: string | null; doc_type_name: string; period_start: string | null; period_end: string | null; total: number; saldo: number;
   due_date: string | null; status: string; payment_status_name: string; vencido: boolean; sunat_status_name: string };
 type IncidenteFila = { id: string; number: string; title: string; severity_name: string; started_at: string; status_name: string };
-type Pestana = "suscripcion" | "uso" | "salud" | "comprobantes" | "tickets" | "incidentes" | "accesos" | "acciones";
+type Pestana = "suscripcion" | "uso" | "salud" | "comprobantes" | "tickets" | "incidentes" | "accesos" | "conectores" | "acciones";
 const BARRA: Record<Salud["level"], string> = { HEALTHY: "bg-ok", AT_RISK: "bg-warn", CRITICAL: "bg-bad" };
 const colorParte = (n: number) => (n < 40 ? "bg-bad" : n < 70 ? "bg-warn" : "bg-ok");
 const diasDeMora = (v: string | null) => (v ? Math.max(0, Math.floor((Date.now() - new Date(v).getTime()) / 86400000)) : 0);
@@ -169,7 +170,7 @@ function FichaEmpresa() {
 
       <Tabs value={tab} onChange={setTab} tabs={[
         { key: "suscripcion", label: "Suscripción" }, { key: "uso", label: "Uso" }, { key: "salud", label: "Salud" }, { key: "comprobantes", label: "Comprobantes del SaaS" },
-        { key: "tickets", label: "Tickets", count: f.tickets_abiertos || undefined }, { key: "incidentes", label: "Incidentes" }, { key: "accesos", label: "Accesos de soporte" },
+        { key: "tickets", label: "Tickets", count: f.tickets_abiertos || undefined }, { key: "incidentes", label: "Incidentes" }, { key: "accesos", label: "Accesos de soporte" }, { key: "conectores", label: "Conectores" },
         { key: "acciones", label: "Acciones de la consola" },
       ]} />
 
@@ -262,6 +263,7 @@ function FichaEmpresa() {
         <BitacoraSoporte tenant={f.id} />
         </div>
       )}
+      {tab === "conectores" && <ConectoresEmpresa empresa={f.id} />}
       {tab === "acciones" && <AccionesConsola filas={f.acciones_consola} />}
       {pedir && <PedirAcceso empresa={f.id} onClose={() => setPedir(false)} onPedido={() => { setPedir(false); cargar(); setTab("accesos"); }} />}
 

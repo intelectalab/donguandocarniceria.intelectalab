@@ -64,7 +64,9 @@ class IntTest extends TestCase
         $f = $this->como(self::ADMIN)->getJson("/api/v1/int/conectores/{$wa['id']}")->assertOk();
         $this->assertTrue($f->json('config.coexistence'), 'La configuración no secreta se muestra');
         $this->assertStringNotContainsString('enc:', $f->getContent(), 'Ningún secreto cifrado sale de la API');
-        $this->assertStringNotContainsString('secret', $f->getContent());
+        // Ni el campo del secreto («secret_enc»). La palabra «secreta» sí sale: los pasos dicen «copia la clave secreta de la app».
+        $this->assertStringNotContainsString('secret_enc', $f->getContent());
+        $this->assertNotEmpty($f->json('pasos'), 'La ficha trae los pasos para dejarlo funcionando');
 
         // Otra empresa no ve los conectores de Don Guando (RLS): solo el suyo del SIRE.
         $otra = $this->como('hsalas@carnesselectas.pe', self::CS)->getJson('/api/v1/int/conectores')->assertOk();

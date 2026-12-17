@@ -115,6 +115,8 @@ Route::prefix('v1/consola')->group(function () {
         Route::post('/empresas/salud', [EmpresaController::class, 'recalcularSalud'])->middleware('throttle:5,1,consola-empresas-salud-post');
         Route::get('/empresas/opciones', [EmpresaController::class, 'opciones']);
         Route::get('/empresas/{id}', [EmpresaController::class, 'show'])->whereUuid('id');
+        Route::get('/empresas/{id}/conectores', [EmpresaController::class, 'conectores'])->whereUuid('id');
+        Route::post('/empresas/{id}/conectores', [EmpresaController::class, 'crearConector'])->middleware('throttle:20,1,consola-empresas-conectores-post')->whereUuid('id');
         Route::post('/empresas', [EmpresaController::class, 'store'])->middleware('throttle:10,1,consola-empresas-post');
         // SUS-09 Catálogo de planes, SUS-11 Suscripciones y OPS-04 Suspender o reactivar (roles: lo valida el servicio)
         Route::get('/planes', [PlanController::class, 'catalogo']);

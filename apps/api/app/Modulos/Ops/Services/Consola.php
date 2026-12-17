@@ -30,7 +30,7 @@ final class Consola
         'SUPPORT_L1' => ['ticket.manage', 'access.request_ro'],
         'SUPPORT_L2' => ['ticket.manage', 'access.request_ro', 'access.request_rw', 'reprocess', 'health.recompute', 'help.manage'],
         'ENGINEER' => ['health.record', 'incident.manage', 'access.request_ro', 'access.request_rw', 'announce.manage', 'ticket.manage', 'health.recompute',
-            'backup.manage', 'maintenance.manage', 'help.manage'],
+            'backup.manage', 'maintenance.manage', 'help.manage', 'connectors.manage'],
         'READ_ONLY' => [],
     ];
 
@@ -43,13 +43,14 @@ final class Consola
         'health.recompute' => 'recalcular la salud de las empresas', 'blog.manage' => 'escribir ni publicar artículos del blog',
         'backup.manage' => 'hacer ni probar respaldos de la plataforma', 'backup.download' => 'descargar respaldos de la plataforma',
         'maintenance.manage' => 'limpiar la caché ni manejar los trabajos de la cola', 'help.manage' => 'editar el contenido del manual',
-        'legal.manage' => 'preparar ni publicar los términos del servicio y la política de privacidad'];
+        'legal.manage' => 'preparar ni publicar los términos del servicio y la política de privacidad',
+        'connectors.manage' => 'crear conectores de las empresas'];
 
     /** Qué hace cada rol, en palabras (para la tarjeta de Usuarios de plataforma). Las frases de ACCION son de los avisos «No puedes…», por eso «ni» pasa a «y». */
     public static function capacidades(): array
     {
         return collect(self::ROLES)->map(fn ($nombre, $rol) => ['code' => $rol, 'name' => $nombre, 'puede' => in_array('*', self::PUEDE[$rol] ?? [], true)
-            ? ['Todo: usuarios, parámetros, empresas, planes, cobranza, soporte, salud, incidentes, anuncios, blog, documentos legales, respaldos, mantenimiento y manual']
+            ? ['Todo: usuarios, parámetros, empresas, planes, cobranza, soporte, salud, incidentes, anuncios, blog, documentos legales, respaldos, mantenimiento, manual y conectores de las empresas']
             : array_values(array_map(fn ($a) => str_replace(' ni ', ' y ', self::ACCION[$a]), array_filter(self::PUEDE[$rol] ?? [], fn ($a) => isset(self::ACCION[$a]))))])->values()->all();
     }
 
