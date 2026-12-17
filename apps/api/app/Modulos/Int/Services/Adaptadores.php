@@ -69,7 +69,7 @@ final class Adaptadores
         'TikTokMessagingAdapter' => ['access_token' => 'Access Token de TikTok for Business con permiso de mensajes directos'],
         // Un mismo adaptador de anuncios, con lo que pide cada plataforma (adaptador:proveedor).
         'AdsApiAdapter:META_ADS' => ['access_token' => 'Token de un usuario del sistema del Business Manager con ads_read'],
-        'AdsApiAdapter:GOOGLE_ADS' => ['developer_token' => 'Developer token del Centro de API de Google Ads', 'client_id' => 'Client ID del cliente OAuth de Google Cloud',
+        'AdsApiAdapter:GOOGLE_ADS' => ['client_id' => 'Client ID del cliente OAuth de Google Cloud',
             'client_secret' => 'Client secret del cliente OAuth', 'refresh_token' => 'Refresh token de quien autorizó el acceso a las cuentas'],
         'AdsApiAdapter:TIKTOK_ADS' => ['access_token' => 'Access Token de TikTok API for Business con permiso de reportes'],
         'FcmAdapter' => ['service_account' => 'JSON completo de la cuenta de servicio de Firebase (rol Firebase Cloud Messaging API Admin)'],
@@ -101,7 +101,7 @@ final class Adaptadores
         'TikTokMessagingAdapter' => ['api_version' => ['Versión de la API', 'version', 'Por ejemplo v1.3. Vacío usa la del sistema.']],
         'AdsApiAdapter:META_ADS' => ['graph_version' => ['Versión de la Graph API', 'version', 'Por ejemplo v23.0. Vacío usa la del sistema.']],
         'AdsApiAdapter:GOOGLE_ADS' => [
-            'api_version' => ['Versión de la API de Google Ads', 'version_google', 'Por ejemplo v22. Vacío usa la del sistema.'],
+            'api_version' => ['Versión de la API de Google Ads', 'version_google', 'Por ejemplo v26. Vacío usa la del sistema.'],
             'login_customer_id' => ['ID de la cuenta administradora (MCC)', 'id_cliente', '10 dígitos. Solo si entras a las cuentas por una MCC.'],
         ],
         'AdsApiAdapter:TIKTOK_ADS' => ['api_version' => ['Versión de la API', 'version', 'Por ejemplo v1.3. Vacío usa la del sistema.']],

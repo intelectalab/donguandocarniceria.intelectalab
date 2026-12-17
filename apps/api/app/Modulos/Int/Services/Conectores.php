@@ -59,6 +59,7 @@ final class Conectores
                 'corridas' => DB::table('integration_runs')->where('connector_id', $id)->count(),
             ],
             'umbral_errores' => self::umbral(),
+            'antes' => Catalogo::antes($c->provider),   // trámites con el proveedor antes de empezar
             'pasos' => Catalogo::pasos($c->provider),   // cómo dejarlo funcionando (los mismos que ve la consola al crearlo)
             'requisitos' => Adaptadores::requisitos($c, DB::table('integration_credentials')->where('connector_id', $id)->where('status', 'ACTIVE')
                 ->where('secret_enc', 'like', 'enc:v2:%')->pluck('name')->all()),   // las de ejemplo de la demo no cuentan como cargadas

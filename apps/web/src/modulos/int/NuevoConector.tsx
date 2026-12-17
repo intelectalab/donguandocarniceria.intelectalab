@@ -4,9 +4,9 @@ import { useMemo, useState } from "react";
 import { Plug } from "lucide-react";
 import { Alert, Button, Field, Input, Modal, Select, toast } from "@/components/ui";
 import { erroresDe, mensajeDe } from "@/lib/api";
-import { PasosConector } from "@/modulos/int/pasos";
+import { AntesConector, PasosConector, type AntesDeEmpezar } from "@/modulos/int/pasos";
 
-export type ProveedorConector = { code: string; name: string; kind: string; kind_name: string; owner_module: string; scope: "EMPRESA" | "MARCA" | "LOCAL"; instalado: boolean; pasos: string[] };
+export type ProveedorConector = { code: string; name: string; kind: string; kind_name: string; owner_module: string; scope: "EMPRESA" | "MARCA" | "LOCAL"; instalado: boolean; antes: AntesDeEmpezar; pasos: string[] };
 export type OpcionesConector = { marcas: { id: string; name: string }[]; locales: { id: string; name: string }[]; proveedores: ProveedorConector[] };
 
 /**
@@ -75,9 +75,15 @@ export function NuevoConector({ datos, crear, onClose, onCreado }: { datos: Opci
         {p && f.environment === "PRODUCTION" && !p.instalado && (
           <Alert tone="warn">La conexión real con {p.name} todavía no está construida en el sistema: el conector se crea, pero «Probar conexión» avisará que falta y no podrá enviar nada.</Alert>
         )}
+        {p?.antes && (
+          <div className="grid gap-2 rounded-lg border border-line bg-surface-2 p-4">
+            <p className="text-[13px] font-semibold text-ink">Antes de empezar: lo que se tramita con {p.name}</p>
+            <AntesConector antes={p.antes} />
+          </div>
+        )}
         {p && p.pasos.length > 0 && (
           <div className="grid gap-2 rounded-lg border border-line bg-surface-2 p-4">
-            <p className="text-[13px] font-semibold text-ink">Cómo dejarlo funcionando</p>
+            <p className="text-[13px] font-semibold text-ink">Después, en el sistema</p>
             <PasosConector pasos={p.pasos} />
           </div>
         )}

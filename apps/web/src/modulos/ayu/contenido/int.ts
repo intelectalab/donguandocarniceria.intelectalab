@@ -16,7 +16,7 @@ export const ayudaInt: AyudaModulo = {
         { boton: "Buscador", hace: "Encuentra por nombre, código o adaptador del conector, sin importar tildes ni mayúsculas." },
         { boton: "Filtros «Tipo», «Marca», «Entorno» y «Estado»", hace: "Muestran solo los conectores de un tipo (mensajería, comprobantes, pagos…), de una marca, del entorno de producción o de prueba, o en un estado." },
         { boton: "Clic en una fila", hace: "Abre la ficha del conector, donde se prueba la conexión, se activa o desactiva y se ve su historial de errores." },
-        { boton: "Nuevo conector", hace: "Crea un conector: proveedor, entorno (producción, o prueba con el adaptador falso que nunca sale a internet), marca y local opcionales y nombre. Al elegir el proveedor muestra los pasos para dejarlo funcionando. Nace «Por configurar» y, si el proveedor envía avisos (WhatsApp, Mercado Pago, GPS…), con su webhook de entrada. Los de toda la empresa (correo, SIRE, mapas, anuncios…) van uno por entorno. Solo con el permiso de gestionar conectores." },
+        { boton: "Nuevo conector", hace: "Crea un conector: proveedor, entorno (producción, o prueba con el adaptador falso que nunca sale a internet), marca y local opcionales y nombre. Al elegir el proveedor muestra lo que hay que tramitar antes con él y los pasos para dejarlo funcionando. Nace «Por configurar» y, si el proveedor envía avisos (WhatsApp, Mercado Pago, GPS…), con su webhook de entrada. Los de toda la empresa (correo, SIRE, mapas, anuncios…) van uno por entorno. Solo con el permiso de gestionar conectores." },
       ],
       pasos: [
         "Mira la cifra «En error»: si no es cero, hay proveedores que no responden.",
@@ -25,7 +25,7 @@ export const ayudaInt: AyudaModulo = {
         "Haz clic en el conector para abrir su ficha y probar la conexión.",
       ],
       dudas: [
-        { pregunta: "¿Cómo agrego un conector nuevo?", respuesta: "Con «Nuevo conector»: elige el proveedor y el entorno, y la marca o el local si va por uno. Nace «Por configurar» y se abre su ficha, donde la tarjeta «Cómo dejarlo funcionando» te dice paso a paso qué pedir al proveedor, qué credenciales cargar y dónde; al final, «Probar conexión» y «Activar». El de WooCommerce no se crea aquí: se crea solo al conectar la tienda en Tienda web." },
+        { pregunta: "¿Cómo agrego un conector nuevo?", respuesta: "Con «Nuevo conector»: elige el proveedor y el entorno, y la marca o el local si va por uno. Al elegir el proveedor verás «Antes de empezar»: lo que se tramita con el proveedor (cuentas, número, verificación de la empresa, tarjeta) y cuánto suele tardar. Nace «Por configurar» y se abre su ficha, donde la tarjeta «Cómo dejarlo funcionando» te dice paso a paso qué copiar del proveedor y dónde pegarlo; al final, «Probar conexión» y «Activar». El de WooCommerce no se crea aquí: se crea solo al conectar la tienda en Tienda web." },
         { pregunta: "¿Qué es el entorno de prueba?", respuesta: "Son conectores que usan un adaptador falso: responden como el proveedor pero no salen a internet ni mandan nada real. Sirven para probar los flujos sin riesgo. El adaptador falso nunca se puede activar en producción." },
       ],
       claves: ["conectores", "integraciones", "proveedores externos", "conexiones", "api", "whatsapp", "adaptador", "estado de conexión"],

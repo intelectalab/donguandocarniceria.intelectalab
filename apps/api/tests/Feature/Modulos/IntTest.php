@@ -709,7 +709,11 @@ class IntTest extends TestCase
         $l = $this->como(self::ADMIN)->getJson('/api/v1/int/conectores')->assertOk();
         $wa = collect($l->json('proveedores'))->firstWhere('code', 'WHATSAPP_CLOUD');
         $this->assertTrue($wa['instalado']);
-        $this->assertNotEmpty($wa['pasos'], 'Cada proveedor trae sus pasos');
+        foreach ($l->json('proveedores') as $p) {
+            $this->assertNotEmpty($p['pasos'], "{$p['code']} trae sus pasos");
+            $this->assertNotEmpty($p['antes']['items'] ?? [], "{$p['code']} trae sus trámites de «Antes de empezar»");
+            $this->assertNotEmpty($p['antes']['tiempo'] ?? '');
+        }
         $this->assertNull(collect($l->json('proveedores'))->firstWhere('code', 'WOOCOMMERCE'), 'WooCommerce lo crea Tienda web');
         $this->assertNotEmpty($l->json('locales'));
 
@@ -728,7 +732,9 @@ class IntTest extends TestCase
             $this->assertTrue(DB::table('domain_events')->where('event_name', 'connector.created')->where('aggregate_id', $id)->exists());
         });
         // Su ficha trae los mismos pasos.
-        $this->assertSame($wa['pasos'], $this->como(self::ADMIN)->getJson("/api/v1/int/conectores/{$id}")->assertOk()->json('pasos'));
+        $ficha = $this->como(self::ADMIN)->getJson("/api/v1/int/conectores/{$id}")->assertOk();
+        $this->assertSame($wa['pasos'], $ficha->json('pasos'));
+        $this->assertSame($wa['antes'], $ficha->json('antes'));
 
         // Entorno de prueba: adaptador falso. Un segundo WhatsApp sí se puede (un número por conector).
         $sbx = $this->como(self::ADMIN)->postJson('/api/v1/int/conectores', ['provider' => 'WHATSAPP_CLOUD', 'environment' => 'SANDBOX', 'name' => 'WhatsApp de prueba'])->assertCreated();

@@ -11,20 +11,21 @@ use Illuminate\Support\Facades\Http;
 /**
  * Gasto de Google Ads con la API de Google Ads (GAQL sobre ad_group_ad, por día).
  *
- * Qué necesita, en Credenciales del conector: «developer_token» (del Centro de API de la cuenta administradora),
- * «client_id» y «client_secret» (cliente OAuth de Google Cloud) y «refresh_token» (de quien autorizó el acceso a las
- * cuentas). En la configuración: «login_customer_id» si se entra por una cuenta administradora (MCC) y la versión de la
+ * Qué necesita, en Credenciales del conector: «client_id» y «client_secret» (cliente OAuth del proyecto de Google
+ * Cloud que tiene aprobado el acceso a la API) y «refresh_token» (de quien autorizó el acceso a las cuentas). Desde el
+ * 09/09/2026 Google ya no usa el developer token: el acceso va por el proyecto de Google Cloud, y Google anunció que
+ * rechazará la cabecera en una versión futura, así que no se envía. En la configuración: «login_customer_id» si se entra por una cuenta administradora (MCC) y la versión de la
  * API. En ADS › Cuentas publicitarias, el identificador de cada cuenta es su ID de cliente (10 dígitos).
  */
 final class GoogleAds
 {
     public const API = 'https://googleads.googleapis.com';
 
-    public const VERSION = 'v22';
+    public const VERSION = 'v26';   // vigente hasta noviembre de 2027 (developers.google.com/google-ads/api/docs/sunset-dates)
 
     private const TOKEN = 'https://oauth2.googleapis.com/token';
 
-    public const CREDENCIALES = ['developer_token', 'client_id', 'client_secret', 'refresh_token'];
+    public const CREDENCIALES = ['client_id', 'client_secret', 'refresh_token'];
 
     public static function listo(object $c): bool
     {
@@ -84,7 +85,7 @@ final class GoogleAds
         return self::API.'/'.(preg_match('/^v\d{2}$/', $v) ? $v : self::VERSION).'/'.$ruta;
     }
 
-    /** Pide a Google un token de acceso de una hora con el refresh token; con él y el developer token, la consulta. */
+    /** Pide a Google un token de acceso de una hora con el refresh token; con él, la consulta. */
     private static function http(object $c): PendingRequest
     {
         $s = [];
@@ -100,11 +101,11 @@ final class GoogleAds
         }
         $mcc = preg_replace('/\D/', '', (string) (self::config($c)['login_customer_id'] ?? ''));
 
-        return Http::withToken($acceso)->withHeaders(array_filter(['developer-token' => $s['developer_token'], 'login-customer-id' => strlen($mcc) === 10 ? $mcc : null]))
+        return Http::withToken($acceso)->withHeaders(array_filter(['login-customer-id' => strlen($mcc) === 10 ? $mcc : null]))
             ->acceptJson()->asJson()->timeout(20)->connectTimeout(5)->withOptions(['allow_redirects' => false]);
     }
 
-    /** «Google Ads: The developer token is not approved. (DEVELOPER_TOKEN_NOT_APPROVED)» */
+    /** «Google Ads: … (CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION)»: el proyecto solo tiene acceso de prueba. */
     private static function error(Response $r): string
     {
         $j = $r->json();
@@ -113,6 +114,10 @@ final class GoogleAds
         $detalle = $e['details'][0]['errors'][0] ?? null;
         $codigo = $detalle ? implode(',', array_values((array) ($detalle['errorCode'] ?? []))) : ($e['status'] ?? null);
         $msg = $detalle['message'] ?? $e['message'] ?? 'HTTP '.$r->status();
+
+        if ($codigo && str_contains($codigo, 'NOT_APPROVED_FOR_PRODUCTION')) {
+            $msg = 'Tu proyecto de Google Cloud solo tiene acceso de prueba: pide el nivel Explorer o Basic en console.cloud.google.com › Google Ads API.';
+        }
 
         return mb_substr('Google Ads: '.$msg.($codigo ? " ({$codigo})" : ''), 0, 250);
     }

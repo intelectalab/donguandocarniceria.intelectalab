@@ -96,7 +96,7 @@ class ProveedoresTanda4Test extends TestCase
                     ['campaign_id' => '23850000000001', 'ad_id' => '120219999999999', 'spend' => '5.00', 'impressions' => '400', 'clicks' => '6'],
                 ]]),
                 $ruta === '/token' => Http::response(['access_token' => 'ya29.acceso-de-prueba', 'expires_in' => 3599, 'token_type' => 'Bearer']),
-                $ruta === '/v22/customers/1234567890/googleAds:search' => Http::response(['results' => [
+                $ruta === '/v26/customers/1234567890/googleAds:search' => Http::response(['results' => [
                     ['campaign' => ['id' => '20000000001'], 'adGroupAd' => ['ad' => ['id' => '700000000001']], 'metrics' => ['costMicros' => '25500000', 'impressions' => '3000', 'clicks' => '45', 'conversions' => 4.0]],
                 ]]),
                 default => Http::response(['message' => 'No encontrado'], 404),
@@ -313,15 +313,15 @@ class ProveedoresTanda4Test extends TestCase
         $google = $this->conector('GADS');
         $tiktok = $this->conector('TT-ADS');
         $this->credencial($meta->id, 'access_token', 'EAAG-token-meta-ads');
-        foreach (['developer_token' => 'dev-token-google', 'client_id' => 'cliente.apps.googleusercontent.com', 'client_secret' => 'secreto-oauth', 'refresh_token' => '1//refresh-de-prueba'] as $k => $v) {
+        foreach (['client_id' => 'cliente.apps.googleusercontent.com', 'client_secret' => 'secreto-oauth', 'refresh_token' => '1//refresh-de-prueba'] as $k => $v) {
             $this->credencial($google->id, $k, $v);
         }
         $this->credencial($tiktok->id, 'access_token', 'tiktok-ads-token');
 
         // La ficha dice qué pide cada plataforma, y la configuración se valida y normaliza.
         $f = $this->como(self::ADMIN)->getJson("/api/v1/int/conectores/{$google->id}")->assertOk();
-        $this->assertSame(['developer_token', 'client_id', 'client_secret', 'refresh_token'], array_column($f->json('requisitos.credenciales'), 'name'));
-        $this->assertSame([true, true, true, true], array_column($f->json('requisitos.credenciales'), 'cargada'));
+        $this->assertSame(['client_id', 'client_secret', 'refresh_token'], array_column($f->json('requisitos.credenciales'), 'name'));
+        $this->assertSame([true, true, true], array_column($f->json('requisitos.credenciales'), 'cargada'));
         $this->como(self::ADMIN)->putJson("/api/v1/int/conectores/{$google->id}/configuracion", ['config' => ['login_customer_id' => '12-34']])->assertStatus(422);
         $g = $this->como(self::ADMIN)->putJson("/api/v1/int/conectores/{$google->id}/configuracion", ['config' => ['login_customer_id' => '111-222-3333']])->assertOk();
         $this->assertSame('1112223333', $g->json('config.login_customer_id'));
@@ -354,8 +354,8 @@ class ProveedoresTanda4Test extends TestCase
             $this->assertSame('OK', Publicidad::importarRango($ct->id, $dia, $dia)->status);
             $this->assertSame(7.5, (float) DB::table('ad_spend_daily')->where('ad_id', $at)->where('spend_date', $dia)->value('spend'));
         });
-        Http::assertSent(fn (Pedido $p) => str_starts_with($p->url(), 'https://googleads.googleapis.com/v22/customers/1234567890/googleAds:search')
-            && $p->hasHeader('developer-token', 'dev-token-google') && $p->hasHeader('login-customer-id', '1112223333') && $p->hasHeader('Authorization', 'Bearer ya29.acceso-de-prueba')
+        Http::assertSent(fn (Pedido $p) => str_starts_with($p->url(), 'https://googleads.googleapis.com/v26/customers/1234567890/googleAds:search')
+            && ! $p->hasHeader('developer-token') && $p->hasHeader('login-customer-id', '1112223333') && $p->hasHeader('Authorization', 'Bearer ya29.acceso-de-prueba')
             && str_contains($p['query'], "segments.date = '2026-11-20'"));
         Http::assertSent(fn (Pedido $p) => str_starts_with($p->url(), 'https://business-api.tiktok.com/open_api/v1.3/report/integrated/get/')
             && $p->hasHeader('Access-Token', 'tiktok-ads-token') && str_contains($p->url(), 'advertiser_id=7012345678901234567'));
