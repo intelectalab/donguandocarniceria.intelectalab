@@ -7,6 +7,7 @@ use App\Support\Events;
 use App\Support\Params;
 use App\Support\RuleError;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * INT-01 Conectores e INT-02 Ficha del conector.
@@ -35,7 +36,9 @@ final class Conectores
             ],
             'tipos' => collect(Adaptadores::TIPOS)->map(fn ($t, $k) => ['code' => $k, 'name' => $t[0]])->values(),
             'marcas' => DB::table('brands')->orderBy('sort_order')->get(['id', 'name']),
+            'locales' => DB::table('establishments')->orderBy('name')->get(['id', 'name']),
             'estados' => self::ESTADOS,
+            'proveedores' => Catalogo::opciones(),   // para «Nuevo conector»
         ];
     }
 
@@ -60,6 +63,65 @@ final class Conectores
             'requisitos' => Adaptadores::requisitos($c, DB::table('integration_credentials')->where('connector_id', $id)->where('status', 'ACTIVE')
                 ->where('secret_enc', 'like', 'enc:v2:%')->pluck('name')->all()),   // las de ejemplo de la demo no cuentan como cargadas
         ];
+    }
+
+    /**
+     * INT-01 «Nuevo conector»: la empresa lo crea «Por configurar». Entorno de prueba = adaptador
+     * falso, que nunca sale a internet. Los que reciben avisos llevan su webhook de entrada (el secreto lo carga la empresa).
+     * Los de toda la empresa (correo, SIRE, mapas, anuncios…) van uno por entorno, marca y local; los de mensajería,
+     * pagos y la granja pueden ser varios (un número de WhatsApp por conector). Corre con el contexto de la empresa (RLS).
+     *
+     * @param  array{provider: string, environment: string, name: string, brand_id?: ?string, establishment_id?: ?string}  $d
+     * @return array{id: string, code: string, status: string}
+     */
+    public static function crear(array $d, string $quien, array $evento = []): array
+    {
+        $proveedor = $d['provider'];
+        if (! Catalogo::existe($proveedor)) {
+            RuleError::fail('RN-INT-01', 'Elige un proveedor de la lista.');
+        }
+        [, $tipo, $adaptador, $modulo, $prefijo, $alcance] = Catalogo::PROVEEDORES[$proveedor];
+        $prueba = $d['environment'] === 'SANDBOX';
+        $entorno = $prueba ? 'SANDBOX' : 'PRODUCTION';
+        $marca = $d['brand_id'] ?? null;
+        $local = $d['establishment_id'] ?? null;
+
+        return DB::transaction(function () use ($d, $proveedor, $tipo, $adaptador, $modulo, $prefijo, $alcance, $prueba, $entorno, $marca, $local, $quien, $evento) {
+            if ($marca && ! DB::table('brands')->where('id', $marca)->exists()) {
+                RuleError::fail('RN-INT-01', 'Esa marca no es de esta empresa.');
+            }
+            if ($local && ! DB::table('establishments')->where('id', $local)->exists()) {
+                RuleError::fail('RN-INT-01', 'Ese local no es de esta empresa.');
+            }
+            if ($alcance === 'EMPRESA' && DB::table('integration_connectors')->where('provider', $proveedor)->where('environment', $entorno)
+                ->where(fn ($q) => $marca ? $q->where('brand_id', $marca) : $q->whereNull('brand_id'))
+                ->where(fn ($q) => $local ? $q->where('establishment_id', $local) : $q->whereNull('establishment_id'))->exists()) {
+                RuleError::fail('RN-INT-01', 'Ya tienes ese conector en ese entorno: configúralo desde su ficha en lugar de crear otro.');
+            }
+            $base = $prefijo.($prueba ? '-SBX' : '');
+            $codigo = $base;
+            for ($n = 2; DB::table('integration_connectors')->where('code', $codigo)->exists(); $n++) {
+                $codigo = "{$base}-{$n}";
+            }
+            $id = (string) DB::table('integration_connectors')->insertGetId([
+                'code' => $codigo, 'name' => trim($d['name']), 'kind' => $tipo, 'interface' => Adaptadores::TIPOS[$tipo][1],
+                'provider' => $proveedor, 'adapter' => $prueba ? 'FAKE' : $adaptador, 'environment' => $entorno, 'owner_module' => $modulo,
+                'brand_id' => $marca, 'establishment_id' => $local, 'status' => 'PENDING', 'config' => '{}', 'consecutive_failures' => 0,
+                'errors' => '[]', 'latency_ms' => 0, 'status_reason' => mb_substr("Creado por {$quien}", 0, 300),
+                'created_at' => now(), 'updated_at' => now(),
+            ], 'id');
+            if ($w = Catalogo::WEBHOOK[$proveedor] ?? null) {
+                $token = Str::random(32);
+                DB::table('webhook_endpoints')->insert([
+                    'connector_id' => $id, 'name' => mb_substr($w[0].($prueba ? ' (prueba)' : ''), 0, 80), 'owner_module' => $modulo, 'token' => $token,
+                    'url' => Webhooks::url($token), 'signature_scheme' => $w[1], 'secret_enc' => '', 'status' => 'ACTIVE', 'received_count' => 0,
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+            Events::emit('connector.created', 'integration_connectors', $id, $evento + ['by_name' => $quien, 'provider' => $proveedor, 'environment' => $entorno]);
+
+            return ['id' => $id, 'code' => $codigo, 'status' => 'PENDING'];
+        });
     }
 
     /** INT-02: cambia la configuración no secreta (servidor de correo, remitente, versión de la API…). Queda en la bitácora. */

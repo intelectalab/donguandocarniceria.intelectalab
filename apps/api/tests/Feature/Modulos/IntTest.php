@@ -701,4 +701,59 @@ class IntTest extends TestCase
             $this->assertNull(Credenciales::secreto($c['id'], 'zz_vencida'));
         });
     }
+
+    public function test_la_empresa_crea_conectores_por_configurar_con_su_webhook_y_sus_pasos(): void
+    {
+        $antes = $this->enDonGuando(fn () => DB::table('integration_connectors')->count());
+        $marca = $this->enDonGuando(fn () => DB::table('brands')->orderBy('sort_order')->value('id'));
+        $l = $this->como(self::ADMIN)->getJson('/api/v1/int/conectores')->assertOk();
+        $wa = collect($l->json('proveedores'))->firstWhere('code', 'WHATSAPP_CLOUD');
+        $this->assertTrue($wa['instalado']);
+        $this->assertNotEmpty($wa['pasos'], 'Cada proveedor trae sus pasos');
+        $this->assertNull(collect($l->json('proveedores'))->firstWhere('code', 'WOOCOMMERCE'), 'WooCommerce lo crea Tienda web');
+        $this->assertNotEmpty($l->json('locales'));
+
+        // WhatsApp de producción con marca: nace «Por configurar», con el adaptador real y su webhook sin secreto.
+        $r = $this->como(self::ADMIN)->postJson('/api/v1/int/conectores', ['provider' => 'WHATSAPP_CLOUD', 'environment' => 'PRODUCTION', 'name' => 'WhatsApp Ventas', 'brand_id' => $marca])
+            ->assertCreated()->assertJsonPath('status', 'PENDING');
+        $id = $r->json('id');
+        $this->assertStringStartsWith('WA', $r->json('code'));
+        $this->enDonGuando(function () use ($id, $marca) {
+            $c = DB::table('integration_connectors')->where('id', $id)->first();
+            $this->assertSame(['PENDING', 'WhatsAppCloudAdapter', 'CRM', $marca], [$c->status, $c->adapter, $c->owner_module, $c->brand_id]);
+            $ep = DB::table('webhook_endpoints')->where('connector_id', $id)->first();
+            $this->assertNotNull($ep, 'WhatsApp recibe avisos: lleva su webhook');
+            $this->assertSame('', $ep->secret_enc, 'El secreto lo carga la empresa');
+            $this->assertStringEndsWith('/api/hooks/'.$ep->token, $ep->url);
+            $this->assertTrue(DB::table('domain_events')->where('event_name', 'connector.created')->where('aggregate_id', $id)->exists());
+        });
+        // Su ficha trae los mismos pasos.
+        $this->assertSame($wa['pasos'], $this->como(self::ADMIN)->getJson("/api/v1/int/conectores/{$id}")->assertOk()->json('pasos'));
+
+        // Entorno de prueba: adaptador falso. Un segundo WhatsApp sí se puede (un número por conector).
+        $sbx = $this->como(self::ADMIN)->postJson('/api/v1/int/conectores', ['provider' => 'WHATSAPP_CLOUD', 'environment' => 'SANDBOX', 'name' => 'WhatsApp de prueba'])->assertCreated();
+        $this->assertStringContainsString('SBX', $sbx->json('code'));
+        $this->assertSame('FAKE', $this->enDonGuando(fn () => DB::table('integration_connectors')->where('id', $sbx->json('id'))->value('adapter')));
+
+        // Los de toda la empresa van uno por entorno, marca y local (la demo ya trae el correo de la empresa); el correo no lleva webhook.
+        $this->como(self::ADMIN)->postJson('/api/v1/int/conectores', ['provider' => 'SMTP', 'environment' => 'PRODUCTION', 'name' => 'Otro correo'])
+            ->assertStatus(422)->assertJsonPath('code', 'RN-INT-01');
+        $smtp = $this->como(self::ADMIN)->postJson('/api/v1/int/conectores', ['provider' => 'SMTP', 'environment' => 'PRODUCTION', 'name' => 'Correo de la marca', 'brand_id' => $marca])
+            ->assertCreated()->json('id');
+        $this->assertFalse($this->enDonGuando(fn () => DB::table('webhook_endpoints')->where('connector_id', $smtp)->exists()));
+
+        // Validaciones: proveedor fuera del catálogo, marca de otra empresa y nombre con etiquetas.
+        $this->como(self::ADMIN)->postJson('/api/v1/int/conectores', ['provider' => 'WOOCOMMERCE', 'environment' => 'PRODUCTION', 'name' => 'Tienda'])
+            ->assertStatus(422)->assertJsonPath('code', 'RN-INT-01');
+        $otraMarca = DB::table('brands')->where('tenant_id', '<>', DB::table('tenants')->where('short', 'Don Guando')->value('id'))->value('id');
+        $this->como(self::ADMIN)->postJson('/api/v1/int/conectores', ['provider' => 'GOOGLE_MAPS', 'environment' => 'SANDBOX', 'name' => 'Mapas', 'brand_id' => $otraMarca ?? (string) \Ramsey\Uuid\Uuid::uuid4()])
+            ->assertStatus(422)->assertJsonPath('code', 'RN-INT-01');
+        $this->como(self::ADMIN)->postJson('/api/v1/int/conectores', ['provider' => 'GOOGLE_MAPS', 'environment' => 'SANDBOX', 'name' => '<b>Mapas</b>'])->assertStatus(422);
+
+        // Sin el permiso de gestionar conectores no se crea.
+        $this->como(self::SIN_PERMISO)->postJson('/api/v1/int/conectores', ['provider' => 'GOOGLE_MAPS', 'environment' => 'SANDBOX', 'name' => 'Mapas'])->assertForbidden();
+        $this->assertSame($antes + 3, $this->enDonGuando(fn () => DB::table('integration_connectors')->count()));
+        // Otra empresa no ve los conectores nuevos de Don Guando (RLS).
+        $this->assertNull(collect($this->como('hsalas@carnesselectas.pe', self::CS)->getJson('/api/v1/int/conectores')->assertOk()->json('data'))->firstWhere('id', $id));
+    }
 }

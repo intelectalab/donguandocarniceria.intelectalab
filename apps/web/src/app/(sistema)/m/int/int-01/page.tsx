@@ -2,13 +2,16 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, FlaskConical, MessageCircle, Plug } from "lucide-react";
-import { Cifra, DataTable, FiltroSelect, PageHeader, type Column } from "@/components/ui";
+import { AlertTriangle, FlaskConical, MessageCircle, Plug, Plus } from "lucide-react";
+import { Button, Cifra, DataTable, FiltroSelect, PageHeader, type Column } from "@/components/ui";
+import { api } from "@/lib/api";
 import { fechaHora } from "@/lib/formato";
 import { useOrdenLocal, usePaginaLocal } from "@/lib/paginas";
+import { useSesion } from "@/lib/sesion";
+import { NuevoConector, type OpcionesConector } from "@/modulos/int/NuevoConector";
 import { Entorno, EstadoConector, nombreModulo, useDatos, type Conector } from "@/modulos/int/tipos";
 
-type Datos = {
+type Datos = OpcionesConector & {
   data: Conector[]; cifras: { activos: number; total: number; en_error: number; whatsapp: number; prueba: number };
   tipos: { code: string; name: string }[]; marcas: { id: string; name: string }[]; estados: Record<string, string>;
 };
@@ -22,6 +25,9 @@ export default function Conectores() {
   const router = useRouter();
   const { datos, error, recargar } = useDatos<Datos>("/v1/int/conectores");
   const [f, setF] = useState({ buscar: "", kind: "", brand: "", environment: "", status: "" });
+  const [nuevo, setNuevo] = useState(false);
+  const { can, puede } = useSesion();
+  const crea = can("int.connector.manage") && puede("INT", "C");
 
   const visibles = useMemo(() => {
     const q = sinTildes(f.buscar.trim());
@@ -50,7 +56,8 @@ export default function Conectores() {
 
   return (
     <div className="grid gap-5">
-      <PageHeader description="Cada proveedor externo (WhatsApp, comprobantes, pagos, anuncios, mapas…) se usa a través de su conector. En el entorno de prueba trabaja un adaptador falso que no sale a internet; en producción, el adaptador real del proveedor. Los secretos están aparte, en Credenciales." />
+      <PageHeader description="Cada proveedor externo (WhatsApp, comprobantes, pagos, anuncios, mapas…) se usa a través de su conector. En el entorno de prueba trabaja un adaptador falso que no sale a internet; en producción, el adaptador real del proveedor. Los secretos están aparte, en Credenciales."
+        actions={crea ? <Button variant="primary" icon={Plus} onClick={() => setNuevo(true)} disabled={!datos}>Nuevo conector</Button> : undefined} />
       {c && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Cifra titulo="Conectores activos" valor={`${c.activos} de ${c.total}`} icono={Plug} destacada />
@@ -66,7 +73,11 @@ export default function Conectores() {
           <FiltroSelect etiqueta="Entorno" ancho={150} value={f.environment} onChange={(v) => setF({ ...f, environment: v })} options={[{ value: "PRODUCTION", label: "Producción" }, { value: "SANDBOX", label: "Prueba" }]} />
           <FiltroSelect etiqueta="Estado" ancho={150} value={f.status} onChange={(v) => setF({ ...f, status: v })} options={Object.entries(datos?.estados ?? {}).map(([value, label]) => ({ value, label }))} />
         </>} {...ord.orden} columns={columnas} rows={pagina.filas} pagination={pagina.props} loading={!datos && !error} error={error} onRetry={recargar}
-        onRowClick={(x) => router.push(`/m/int/int-02?id=${x.id}`)} empty="No hay conectores con estos filtros." />
+        onRowClick={(x) => router.push(`/m/int/int-02?id=${x.id}`)}
+        empty={datos?.data.length ? "No hay conectores con estos filtros." : crea ? "Todavía no tienes conectores: crea el primero con «Nuevo conector»." : "Todavía no hay conectores."} />
+      {nuevo && datos && <NuevoConector datos={datos} onClose={() => setNuevo(false)}
+        crear={(body) => api<{ id: string; code: string }>("/v1/int/conectores", { method: "POST", body })}
+        onCreado={(r) => { setNuevo(false); recargar(); router.push(`/m/int/int-02?id=${r.id}`); }} />}
     </div>
   );
 }

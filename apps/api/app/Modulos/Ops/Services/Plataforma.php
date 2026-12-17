@@ -25,7 +25,7 @@ final class Plataforma
         'PLATFORM_USER_CREATED' => 'Alta de usuario de plataforma', 'PLATFORM_USER_UPDATED' => 'Usuario de plataforma editado',
         'PLATFORM_USER_INVITED' => 'Invitación enviada', 'PLATFORM_USER_ACTIVATED' => 'Cuenta activada', 'PLATFORM_USER_ACTIVE' => 'Usuario reactivado',
         'PLATFORM_USER_LOCKED' => 'Usuario bloqueado', 'PLATFORM_USER_DISABLED' => 'Usuario dado de baja', 'PLATFORM_USER_2FA_RESET' => 'Segundo factor reiniciado',
-        'TENANT_CREATED' => 'Alta de empresa', 'CONNECTOR_CREATED' => 'Conector creado', 'TENANT_SUSPENDED' => 'Empresa suspendida', 'TENANT_REACTIVATED' => 'Empresa reactivada',
+        'TENANT_CREATED' => 'Alta de empresa', 'TENANT_SUSPENDED' => 'Empresa suspendida', 'TENANT_REACTIVATED' => 'Empresa reactivada',
         'SUBSCRIPTION_STATUS' => 'Cambio de estado de suscripción', 'TRIAL_EXTENDED' => 'Prueba extendida', 'SUBSCRIPTION_DISCOUNT' => 'Descuento pactado',
         'PLAN_DRAFT_CREATED' => 'Borrador de plan', 'PLAN_DRAFT_DELETED' => 'Borrador de plan borrado', 'PLAN_PUBLISHED' => 'Plan publicado',
         'PLAN_RETIRED' => 'Plan retirado', 'PARAMETER_CHANGED' => 'Parámetro cambiado', 'CATALOG_IMPORTED' => 'Catálogo global importado',

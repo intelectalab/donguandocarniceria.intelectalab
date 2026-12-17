@@ -3,7 +3,6 @@
 namespace App\Modulos\Ops\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Modulos\Ops\Services\ConectoresEmpresa;
 use App\Modulos\Ops\Services\Empresas;
 use App\Modulos\Ops\Services\SaludEmpresas;
 use App\Modulos\Plt\Http\Controllers\EmpresaController as EmpresaPlt;
@@ -27,26 +26,6 @@ class EmpresaController extends Controller
     public function show(string $id)
     {
         return response()->json(Empresas::ficha($id));
-    }
-
-    /** Pestaña «Conectores» de la ficha: los de la empresa, sus marcas y locales y el catálogo de proveedores. */
-    public function conectores(string $id)
-    {
-        return response()->json(ConectoresEmpresa::lista($id));
-    }
-
-    /** «Nuevo conector»: nace «Por configurar»; la empresa carga sus credenciales y lo activa desde su ficha. */
-    public function crearConector(Request $request, string $id)
-    {
-        $d = $request->validate([
-            'provider' => ['required', 'string', Rule::in(array_keys(\App\Modulos\Int\Services\Catalogo::PROVEEDORES))],
-            'name' => ['required', 'string', 'min:3', 'max:120', 'regex:/^[^\x00-\x1F<>]+$/u'],
-            'environment' => ['required', Rule::in(['PRODUCTION', 'SANDBOX'])],
-            'brand_id' => ['nullable', 'uuid'],
-            'establishment_id' => ['nullable', 'uuid'],
-        ], [], ['provider' => 'proveedor', 'name' => 'nombre', 'environment' => 'entorno', 'brand_id' => 'marca', 'establishment_id' => 'local']);
-
-        return response()->json(ConectoresEmpresa::crear($id, $d, $request->attributes->get('consola_usuario')), 201);
     }
 
     public function opciones()

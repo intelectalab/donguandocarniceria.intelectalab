@@ -3,10 +3,10 @@
 namespace App\Modulos\Int\Services;
 
 /**
- * Catálogo de proveedores con los que se crea un conector nuevo (desde la consola, para una empresa):
+ * Catálogo de proveedores con los que la empresa crea un conector nuevo (INT-01 «Nuevo conector»):
  * tipo, adaptador real, módulo dueño, prefijo del código, si va por marca o por local y los pasos para dejarlo funcionando.
  *
- * Los pasos se muestran en el formulario «Nuevo conector» de la consola y en la tarjeta «Para conectar» de la ficha
+ * Los pasos se muestran en el formulario «Nuevo conector» y en la tarjeta «Cómo dejarlo funcionando» de la ficha
  * del conector (INT-02), para que quien lo configure en la empresa sepa qué hacer.
  */
 final class Catalogo

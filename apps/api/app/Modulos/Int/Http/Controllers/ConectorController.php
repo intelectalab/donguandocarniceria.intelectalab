@@ -15,6 +15,25 @@ class ConectorController extends Controller
         return response()->json(Conectores::lista());
     }
 
+    /** INT-01 «Nuevo conector»: nace «Por configurar»; luego se cargan sus credenciales y se activa en su ficha. */
+    public function store(Request $request)
+    {
+        $d = $request->validate(self::REGLAS_NUEVO, [], self::NOMBRES_NUEVO);
+
+        return response()->json(Conectores::crear($d, $request->user()->name, ['by' => $request->user()->id]), 201);
+    }
+
+    /** Lo que pide «Nuevo conector». */
+    public const NOMBRES_NUEVO = ['provider' => 'proveedor', 'name' => 'nombre', 'environment' => 'entorno', 'brand_id' => 'marca', 'establishment_id' => 'local'];
+
+    public const REGLAS_NUEVO = [
+        'provider' => ['required', 'string', 'max:40'],
+        'name' => ['required', 'string', 'min:3', 'max:120', 'regex:/^[^\x00-\x1F<>]+$/u'],
+        'environment' => ['required', 'in:PRODUCTION,SANDBOX'],
+        'brand_id' => ['nullable', 'uuid'],
+        'establishment_id' => ['nullable', 'uuid'],
+    ];
+
     public function show(string $id)
     {
         return response()->json(Conectores::ficha($id));

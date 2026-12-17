@@ -15,6 +15,7 @@ Route::prefix('int')->group(function () {
 
     // INT-01 Conectores e INT-02 Ficha del conector
     Route::get('/conectores', [ConectorController::class, 'index'])->middleware('modulo:INT');
+    Route::post('/conectores', [ConectorController::class, 'store'])->middleware(['modulo:INT,C', $conector, 'throttle:20,1,int-conectores-post']);
     Route::get('/conectores/{id}', [ConectorController::class, 'show'])->middleware('modulo:INT')->whereUuid('id');
     Route::post('/conectores/{id}/probar', [ConectorController::class, 'probar'])->middleware(['modulo:INT,E', $conector, 'throttle:20,1,int-conectores-id-probar-post'])->whereUuid('id');
     Route::post('/conectores/{id}/estado', [ConectorController::class, 'estado'])->middleware(['modulo:INT,E', $conector])->whereUuid('id');

@@ -450,6 +450,7 @@
 "POST /v1/int/archivos":["INT","C",["int.file.upload"]],
 "POST /v1/int/archivos/{id}/eliminar":["INT","E",["int.file.delete"]],
 "POST /v1/int/archivos/{id}/enlace":["INT","L",[]],
+"POST /v1/int/conectores":["INT","C",["int.connector.manage"]],
 "POST /v1/int/conectores/{id}/estado":["INT","E",["int.connector.manage"]],
 "POST /v1/int/conectores/{id}/probar":["INT","E",["int.connector.manage"]],
 "POST /v1/int/conectores/{id}/simular-caida":["INT","E",["int.connector.manage"]],
