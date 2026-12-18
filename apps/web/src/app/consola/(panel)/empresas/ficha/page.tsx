@@ -3,10 +3,11 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CalendarClock, HeartPulse, Headset, KeyRound, Layers, Loader2, Power, RefreshCw, TrendingUp } from "lucide-react";
+import { ArrowLeft, CalendarClock, HeartPulse, Headset, KeyRound, Layers, Loader2, Pencil, Power, RefreshCw, TrendingUp } from "lucide-react";
 import { Alert, Badge, Button, Cifra, DataTable, DetailList, FiltroSelect, PageHeader, StatusBadge, Tabs, toast } from "@/components/ui";
 import { usePagina, usePaginaLocal } from "@/lib/paginas";
 import { PedirAcceso } from "@/components/consola/PedirAcceso";
+import { AdministradorDeLaEmpresa, EditarEmpresa, type AdministradorEmpresa } from "@/components/consola/DatosEmpresa";
 import { ESTADOS_ACCESO, type Acceso } from "@/components/soporte/AccesosEmpresa";
 import { EstadoTicket, PrioridadTicket, type TicketFila } from "@/components/soporte/tickets";
 import { AccionesSuscripcion } from "@/components/consola/AccionesSuscripcion";
@@ -18,13 +19,15 @@ import { fecha, fechaHora, soles } from "@/lib/formato";
 
 type Evento = { event: string; from_status: string | null; to_status: string | null; reason: string; actor_name: string; occurred_at: string };
 type Ficha = Empresa & {
-  hostname: string; contact_name: string | null; contact_email: string | null; contact_phone: string | null; creada_por: string | null;
+  hostname: string; address: string | null; phone: string | null; email: string | null; website: string | null; administrador: AdministradorEmpresa | null;
+  contact_name: string | null; contact_email: string | null; contact_phone: string | null; creada_por: string | null;
   dominios: { hostname: string; is_primary: boolean; status: string }[];
   suscripcion: null | { id: string; plan_code: string; status: string; status_name: string; started_at: string; status_changed_at: string;
     trial_ends_at: string | null; trial_days_granted: number; historial: Evento[];
     discount_pct: number; discount_reason: string | null; tenant_status: string; transiciones: string[]; efectos: Record<string, string> };
   modulos_encendidos: { module_code: string; name: string; phase: number; sus_source: string | null }[];
-  acciones_consola: { action: string; action_name: string; actor_name: string; reason: string | null; occurred_at: string }[];
+  acciones_consola: { action: string; action_name: string; actor_name: string; reason: string | null; occurred_at: string;
+    detail?: { antes?: Record<string, unknown>; despues?: Record<string, unknown> } | null }[];
   salud_evolucion: { day: string; score: number; level: Salud["level"] }[]; salud_cortes: [number, number];
   limites: (Uso & { tipo?: string; complementos?: number })[]; volumen: { pedidos_mes: number; mensajes_mes: number };
 };
@@ -74,7 +77,26 @@ function AccionesConsola({ filas }: { filas: Ficha["acciones_consola"] }) {
         { key: "actor_name", header: "Usuario", render: (a) => a.actor_name },
         { key: "action_name", header: "Acción", cardTitle: true, render: (a) => <span className="font-semibold text-ink">{a.action_name}</span> },
         { key: "reason", header: "Motivo", render: (a) => a.reason ?? <span className="text-muted">—</span> },
+        { key: "cambio", header: "Antes → después", render: (a) => <AntesDespues d={a.detail} /> },
       ]} />
+  );
+}
+
+const CAMPOS: Record<string, string> = { name: "Nombre", short: "Nombre comercial", ruc: "RUC", business_type: "Rubro", address: "Dirección", phone: "Teléfono",
+  email: "Correo", website: "Sitio web", status: "Acceso" };
+const ESTADOS_USUARIO: Record<string, string> = { INVITED: "Sin contraseña", ACTIVE: "Activo", LOCKED: "Bloqueado", INACTIVE: "Deshabilitado" };
+const valor = (k: string, v: unknown) => (v === null || v === undefined || v === "" ? "—" : k === "status" ? ESTADOS_USUARIO[String(v)] ?? String(v) : String(v));
+
+/** El antes y el después de una corrección de la consola (los demás cambios no lo guardan). */
+function AntesDespues({ d }: { d?: { antes?: Record<string, unknown>; despues?: Record<string, unknown> } | null }) {
+  const campos = Object.keys(d?.despues ?? {});
+  if (!d || !campos.length) return <span className="text-muted">—</span>;
+  return (
+    <ul className="grid gap-0.5 text-[12.5px]">
+      {campos.map((k) => (
+        <li key={k} className="break-words"><span className="text-muted">{CAMPOS[k] ?? k}:</span> <s className="text-muted">{valor(k, d.antes?.[k])}</s> → <b className="font-semibold text-ink">{valor(k, d.despues?.[k])}</b></li>
+      ))}
+    </ul>
   );
 }
 
@@ -117,6 +139,7 @@ function FichaEmpresa() {
   const router = useRouter();
   const [tab, setTab] = useState<Pestana>("suscripcion");
   const [pedir, setPedir] = useState(false);
+  const [editar, setEditar] = useState(false);
   const cargar = () => { if (id) apiConsola<Ficha>(`/empresas/${id}`).then(setF).catch((e) => setError(mensajeDe(e))); };
 
   useEffect(cargar, [id]);
@@ -263,22 +286,32 @@ function FichaEmpresa() {
         </div>
       )}
       {tab === "acciones" && <AccionesConsola filas={f.acciones_consola} />}
+      {editar && <EditarEmpresa e={f} onClose={() => setEditar(false)} onGuardado={() => { setEditar(false); cargar(); }} />}
       {pedir && <PedirAcceso empresa={f.id} onClose={() => setPedir(false)} onPedido={() => { setPedir(false); cargar(); setTab("accesos"); }} />}
 
       {tab === "suscripcion" && <>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Tarjeta titulo="Datos de la empresa">
+        <div className="grid content-start gap-5">
+        <Tarjeta titulo="Datos de la empresa" extra={yo.puede["tenant.edit"] ? <Button size="sm" icon={Pencil} onClick={() => setEditar(true)} title="Corregir la razón social, el RUC, la dirección y los datos de contacto">Editar datos</Button> : undefined}>
           <DetailList items={[
             { label: "Razón social", value: f.name },
+            { label: "Nombre comercial", value: f.short },
             { label: "RUC", value: f.ruc },
             { label: "Rubro", value: f.business_type_name },
+            { label: "Dirección", value: f.address },
+            { label: "Teléfono", value: f.phone },
+            { label: "Correo", value: f.email ? <span className="break-all">{f.email}</span> : null },
+            { label: "Sitio web", value: f.website ? <a href={f.website} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">{f.website.replace(/^https?:\/\//, "")}</a> : null },
             { label: "Dominio", value: f.dominios.length ? f.dominios.map((d) => d.hostname).join(", ") : "Sin dominio propio" },
-            { label: "Contacto del alta", value: f.contact_name ? <>{f.contact_name}<br /><span className="text-muted">{[f.contact_email, f.contact_phone].filter(Boolean).join(" · ")}</span></> : null },
             { label: "Alta", value: `${fecha(f.created_at)}${f.creada_por ? ` · por ${f.creada_por}` : ""}` },
             { label: "Último ingreso de sus usuarios", value: f.last_login ? fechaHora(f.last_login) : "Nadie ingresó todavía" },
           ]} />
         </Tarjeta>
+        <Tarjeta titulo="Su administrador">
+          <AdministradorDeLaEmpresa empresa={f.id} a={f.administrador} puede={Boolean(yo.puede["tenant.edit"])} onCambio={cargar} />
+        </Tarjeta>
+        </div>
 
         <div id="suscripcion" className="scroll-mt-20"><Tarjeta titulo="Suscripción">
           {s ? (

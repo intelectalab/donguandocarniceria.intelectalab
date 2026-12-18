@@ -3,6 +3,7 @@
 namespace App\Modulos\Ops\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modulos\Ops\Services\DatosEmpresa;
 use App\Modulos\Ops\Services\Empresas;
 use App\Modulos\Ops\Services\SaludEmpresas;
 use App\Modulos\Plt\Http\Controllers\EmpresaController as EmpresaPlt;
@@ -55,5 +56,54 @@ class EmpresaController extends Controller
         ]);
 
         return response()->json(Empresas::alta($d, $request->attributes->get('consola_usuario')), 201);
+    }
+
+    /** OPS-03 «Editar datos»: corrige los datos de la empresa (RUC con su dígito verificador; RN-ONB-01 y 02 en el servicio). */
+    public function editar(Request $request, string $id)
+    {
+        $d = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:200'],
+            'short' => ['required', 'string', 'min:2', 'max:80'],
+            'ruc' => ['required', 'string', 'size:11', 'regex:/^\d{11}$/'],
+            'business_type' => ['nullable', Rule::in(array_keys(Empresas::RUBROS))],
+            'address' => ['nullable', 'string', 'max:250'],
+            'phone' => ['nullable', 'string', 'regex:/^\+?[0-9 ()-]{6,20}$/'],
+            'email' => ['nullable', 'email:rfc,strict', 'max:120'],
+            'website' => ['nullable', 'string', 'max:200'],
+        ], ['ruc.regex' => 'El RUC tiene 11 dígitos.', 'phone.regex' => 'Escribe solo números (puede empezar con +).'], [
+            'name' => 'razón social', 'short' => 'nombre comercial', 'business_type' => 'rubro', 'address' => 'dirección',
+            'phone' => 'teléfono', 'email' => 'correo', 'website' => 'sitio web',
+        ]);
+
+        return response()->json(DatosEmpresa::editar($id, $d, $request->attributes->get('consola_usuario')));
+    }
+
+    /** «Corregir datos» de su administrador: nombre, correo (que no use otro usuario de la empresa) y celular. */
+    public function corregirAdministrador(Request $request, string $id)
+    {
+        $d = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:120'],
+            'email' => ['required', 'email:rfc,strict', 'max:80'],
+            'phone' => ['nullable', 'string', 'regex:/^\+?\d{9,15}$/'],
+        ], ['phone.regex' => 'El celular tiene de 9 a 15 dígitos (puede empezar con +).'], ['name' => 'nombre', 'email' => 'correo', 'phone' => 'celular']);
+
+        return response()->json(DatosEmpresa::corregirAdmin($id, $d, $request->attributes->get('consola_usuario')));
+    }
+
+    /** Deshabilitar (con motivo) o habilitar el acceso de su administrador. */
+    public function accesoAdministrador(Request $request, string $id)
+    {
+        $d = $request->validate([
+            'habilitar' => ['required', 'boolean'],
+            'reason' => ['required_if:habilitar,false', 'nullable', 'string', 'min:5', 'max:250'],
+        ], ['reason.required_if' => 'Escribe el motivo para deshabilitar el acceso.'], ['reason' => 'motivo']);
+
+        return response()->json(DatosEmpresa::accesoAdmin($id, (bool) $d['habilitar'], $d['reason'] ?? null, $request->attributes->get('consola_usuario')));
+    }
+
+    /** «Reenviar acceso»: código nuevo para que cree su contraseña. */
+    public function reenviarAcceso(Request $request, string $id)
+    {
+        return response()->json(DatosEmpresa::reenviarAcceso($id, $request->attributes->get('consola_usuario')));
     }
 }

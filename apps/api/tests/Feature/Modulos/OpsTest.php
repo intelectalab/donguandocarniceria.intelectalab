@@ -322,6 +322,96 @@ class OpsTest extends TestCase
         $this->assertArrayNotHasKey('customers', $f->json());
     }
 
+    public function test_editar_datos_de_la_empresa_desde_su_ficha_con_bitacora_del_antes_y_el_despues(): void
+    {
+        [$token] = $this->admin();
+        $id = $this->consola($token)->postJson('/api/v1/consola/empresas', $this->datosAlta())->assertCreated()->json('id');
+        $datos = ['name' => 'Distribuidora Carnica del Norte S.A.C.', 'short' => 'Norte Carnes', 'ruc' => '20131312955', 'business_type' => 'DISTRIBUIDORA',
+            'address' => 'Av. Industrial 456, Trujillo', 'phone' => '044 612345', 'email' => 'Ventas@CarnesDelNorte.pe', 'website' => 'www.carnesdelnorte.pe'];
+
+        // RUC con dígito verificador malo, el de otra empresa (Don Guando), correo inválido y web inválida.
+        $this->consola($token)->putJson("/api/v1/consola/empresas/{$id}", ['ruc' => '20131312956'] + $datos)->assertStatus(422)->assertJsonPath('code', 'RN-ONB-01');
+        $this->consola($token)->putJson("/api/v1/consola/empresas/{$id}", ['ruc' => '20609147254'] + $datos)->assertStatus(422)->assertJsonPath('code', 'RN-ONB-02');
+        $this->consola($token)->putJson("/api/v1/consola/empresas/{$id}", ['email' => 'ventas@'] + $datos)->assertStatus(422)->assertJsonValidationErrors('email');
+        $this->consola($token)->putJson("/api/v1/consola/empresas/{$id}", ['website' => 'no es una web'] + $datos)->assertStatus(422)->assertJsonPath('code', 'RN-OPS-03');
+        // Solo el administrador de plataforma (tenant.edit).
+        [, $tokenL1] = $this->cuenta($token, 'karen.vilchez@intelectalab.com', 'SUPPORT_L1');
+        $this->consola($tokenL1)->putJson("/api/v1/consola/empresas/{$id}", $datos)->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');
+
+        $this->consola($token)->putJson("/api/v1/consola/empresas/{$id}", $datos)->assertOk()->assertJsonPath('razon_social_actualizada', true);
+        $t = DB::table('tenants')->where('id', $id)->first();
+        $this->assertSame(['DISTRIBUIDORA CARNICA DEL NORTE S.A.C.', 'Norte Carnes', '20131312955', 'ventas@carnesdelnorte.pe', 'https://www.carnesdelnorte.pe'],
+            [$t->name, $t->short, $t->ruc, $t->email, $t->website]);
+        // Su razón social del alta sigue a la corrección (dentro de la empresa, con RLS).
+        TenantContext::set(TenantContext::find($id));
+        $c = DB::table('companies')->first();
+        $this->assertSame(['20131312955', 'DISTRIBUIDORA CARNICA DEL NORTE S.A.C.', 'Av. Industrial 456, Trujillo'], [$c->ruc, $c->legal_name, $c->fiscal_address]);
+        TenantContext::set(null);
+        $log = DB::table('platform_audit_log')->where(['action' => 'TENANT_EDITED', 'target_tenant_id' => $id])->first();
+        $detalle = json_decode($log->detail, true);
+        $this->assertSame('20100047218', $detalle['antes']['ruc']);
+        $this->assertSame('20131312955', $detalle['despues']['ruc']);
+        $this->assertSame('Ana Ríos Paredes', $log->actor_name);
+        // Sin cambios no se guarda nada; la ficha muestra los datos nuevos y la acción con su detalle.
+        $this->consola($token)->putJson("/api/v1/consola/empresas/{$id}", $datos)->assertStatus(422)->assertJsonPath('code', 'RN-OPS-03');
+        $f = $this->consola($token)->getJson("/api/v1/consola/empresas/{$id}")->assertOk();
+        $f->assertJsonPath('phone', '044 612345')->assertJsonPath('acciones_consola.0.action', 'TENANT_EDITED')->assertJsonPath('acciones_consola.0.detail.despues.short', 'Norte Carnes');
+        // La base también lo exige: un usuario de soporte no corrige aunque llame a la función directamente.
+        $l1 = DB::table('platform_users')->where('email', 'karen.vilchez@intelectalab.com')->value('id');
+        $this->expectException(QueryException::class);
+        DB::select('SELECT platform_update_tenant(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [$id, 'X', 'X', '20131312955', null, null, null, null, null, $l1]);
+    }
+
+    public function test_corregir_deshabilitar_y_reenviar_el_acceso_del_administrador_de_la_empresa(): void
+    {
+        [$token] = $this->admin();
+        $r = $this->consola($token)->postJson('/api/v1/consola/empresas', $this->datosAlta(['admin_email' => 'rosa.medina@carnesdelnorte.ep']))->assertCreated();
+        $id = $r->json('id');
+        $codigoViejo = $r->json('codigo');
+        $this->consola($token)->getJson("/api/v1/consola/empresas/{$id}")->assertOk()
+            ->assertJsonPath('administrador.email', 'rosa.medina@carnesdelnorte.ep')->assertJsonPath('administrador.status', 'INVITED');
+
+        // Otro usuario de la empresa ya tiene un correo: no se repite.
+        TenantContext::set(TenantContext::find($id));
+        DB::table('users')->insert(['name' => 'Luis Caja', 'email' => 'luis@carnesdelnorte.pe', 'role' => 'CAJERO', 'status' => 'ACTIVE', 'password' => 'x', 'failed_logins' => 0]);
+        TenantContext::set(null);
+        $this->consola($token)->putJson("/api/v1/consola/empresas/{$id}/administrador", ['name' => 'Rosa Medina Paz', 'email' => 'LUIS@carnesdelnorte.pe'])
+            ->assertStatus(422)->assertJsonPath('code', 'RN-SEG-01');
+        $this->consola($token)->putJson("/api/v1/consola/empresas/{$id}/administrador", ['name' => 'Rosa Medina Paz', 'email' => 'rosa.medina@'])
+            ->assertStatus(422)->assertJsonValidationErrors('email');
+
+        // Corrige el correo mal escrito: el código que se mandó al correo equivocado deja de servir.
+        $this->consola($token)->putJson("/api/v1/consola/empresas/{$id}/administrador", ['name' => 'Rosa Medina Paz', 'email' => 'Rosa.Medina@carnesdelnorte.pe', 'phone' => '987654321'])
+            ->assertOk()->assertJsonPath('cambios', ['email'])->assertJsonPath('pide_reenviar', true);
+        $this->assertSame('rosa.medina@carnesdelnorte.pe', DB::table('tenants')->where('id', $id)->value('contact_email'));
+        $log = DB::table('platform_audit_log')->where(['action' => 'TENANT_ADMIN_EDITED', 'target_tenant_id' => $id])->first();
+        $this->assertSame(['antes' => ['email' => 'rosa.medina@carnesdelnorte.ep'], 'despues' => ['email' => 'rosa.medina@carnesdelnorte.pe'], 'codigos_anulados' => 1],
+            json_decode($log->detail, true));
+        $this->desde(self::DG)->postJson('/api/v1/auth/reset', ['email' => 'rosa.medina@carnesdelnorte.pe', 'code' => $codigoViejo, 'password' => 'Norte#Carnes2026'])->assertStatus(422);
+
+        // Reenviar acceso: un código nuevo por correo, registrado en la bitácora.
+        $this->consola($token)->postJson("/api/v1/consola/empresas/{$id}/administrador/reenviar")->assertOk()->assertJsonPath('email', 'rosa.medina@carnesdelnorte.pe');
+        $this->assertDatabaseHas('platform_audit_log', ['action' => 'TENANT_ADMIN_INVITED', 'target_tenant_id' => $id]);
+        TenantContext::set(TenantContext::find($id));
+        $this->assertSame(1, DB::table('password_reset_tokens')->whereNull('used_at')->whereNull('voided_at')->count());
+        TenantContext::set(null);
+
+        // Deshabilitar pide motivo; deshabilitado no se le reenvía y al habilitarlo vuelve a esperar su contraseña.
+        $this->consola($token)->postJson("/api/v1/consola/empresas/{$id}/administrador/acceso", ['habilitar' => false])->assertStatus(422)->assertJsonValidationErrors('reason');
+        $this->consola($token)->postJson("/api/v1/consola/empresas/{$id}/administrador/acceso", ['habilitar' => false, 'reason' => 'El correo no es de la empresa'])
+            ->assertOk()->assertJsonPath('status', 'INACTIVE');
+        $this->consola($token)->postJson("/api/v1/consola/empresas/{$id}/administrador/reenviar")->assertStatus(422)->assertJsonPath('code', 'RN-SEG-01');
+        $this->consola($token)->getJson("/api/v1/consola/empresas/{$id}")->assertJsonPath('administrador.status', 'INACTIVE');
+        $this->consola($token)->postJson("/api/v1/consola/empresas/{$id}/administrador/acceso", ['habilitar' => true])->assertOk()->assertJsonPath('status', 'INVITED');
+        $this->assertSame(2, DB::table('platform_audit_log')->where('target_tenant_id', $id)->whereIn('action', ['TENANT_ADMIN_DISABLED', 'TENANT_ADMIN_ENABLED'])->count());
+
+        // Habilitado, se le vuelve a mandar el acceso; soporte no corrige ni reenvía nada.
+        $this->consola($token)->postJson("/api/v1/consola/empresas/{$id}/administrador/reenviar")->assertOk();
+        [, $tokenL1] = $this->cuenta($token, 'karen.vilchez@intelectalab.com', 'SUPPORT_L1');
+        $this->consola($tokenL1)->postJson("/api/v1/consola/empresas/{$id}/administrador/reenviar")->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');
+        $this->consola($tokenL1)->putJson("/api/v1/consola/empresas/{$id}/administrador", ['name' => 'Otra', 'email' => 'otra@x.pe'])->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');
+    }
+
     /* ------------------------------------------------------------------ tanda 3: planes, suscripciones y suspender */
 
     /** Empresa nueva en prueba: [token de consola, id de la suscripción, id de la empresa, token de su administradora]. */

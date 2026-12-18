@@ -32,6 +32,9 @@ export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: 
   const supervisor = f.level === "RO" && !f.can_export;
   const minutos = op?.minutos_supervisor ?? 30;
   const nombre = (c: string) => MODULOS.find((m) => m.code === c)?.name ?? c;
+  const modulos = op?.modulos ?? [];
+  const todos = modulos.length > 0 && modulos.every((c) => f.modules.includes(c));
+  const algunos = f.modules.length > 0 && !todos;
   const marcar = (c: string) => setF({ ...f, modules: f.modules.includes(c) ? f.modules.filter((m) => m !== c) : [...f.modules, c] });
 
   async function enviar(e: React.FormEvent) {
@@ -88,8 +91,17 @@ export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: 
         <Checkbox checked={f.can_export} onChange={(v) => setF({ ...f, can_export: v })} label="Necesito exportar (descargar archivos)" />
         <Field label="Módulos" error={errores.modules} hint="Sin marcar ninguno: todos los módulos de la empresa.">
           {!f.tenant_id ? <p className="text-[13px] text-muted">Elige primero la empresa.</p> : (
-            <div className="grid max-h-52 grid-cols-2 gap-x-3 gap-y-1.5 overflow-y-auto rounded-lg border border-line p-2.5 sm:grid-cols-3">
-              {(op?.modulos ?? []).map((c) => <Checkbox key={c} checked={f.modules.includes(c)} onChange={() => marcar(c)} label={nombre(c)} />)}
+            <div className="overflow-hidden rounded-lg border border-line">
+              {modulos.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-2 px-2.5 py-1.5">
+                  <Checkbox checked={todos} indeterminate={algunos} onChange={() => setF({ ...f, modules: todos ? [] : [...modulos] })}
+                    label={<span className="font-semibold">Seleccionar todos</span>} />
+                  <span className="text-[12px] text-muted">{f.modules.length} de {modulos.length} marcados</span>
+                </div>
+              )}
+              <div className="grid max-h-52 grid-cols-2 gap-x-3 gap-y-1.5 overflow-y-auto p-2.5 sm:grid-cols-3">
+                {modulos.map((c) => <Checkbox key={c} checked={f.modules.includes(c)} onChange={() => marcar(c)} label={nombre(c)} />)}
+              </div>
             </div>
           )}
         </Field>

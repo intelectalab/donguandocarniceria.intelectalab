@@ -5,7 +5,7 @@ import {
   type ChangeEvent, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Minus, Search } from "lucide-react";
 
 type Ctx = { id: string; invalid: boolean; describedBy?: string; required?: boolean };
 const FieldContext = createContext<Ctx | null>(null);
@@ -249,13 +249,18 @@ function SelectConBuscador({ id, border, className, options, placeholder, value,
 }
 
 /** Casilla con su texto al lado. */
-export function Checkbox({ checked, onChange, label, disabled, hint }:
-  { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; disabled?: boolean; hint?: ReactNode }) {
+/** indeterminate: algunos marcados y otros no (la casilla «Seleccionar todos» de una lista). */
+export function Checkbox({ checked, onChange, label, disabled, hint, indeterminate = false }:
+  { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; disabled?: boolean; hint?: ReactNode; indeterminate?: boolean }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const medio = indeterminate && !checked;
+  useEffect(() => { if (ref.current) ref.current.indeterminate = medio; }, [medio]);
   return (
     <label className={`relative flex items-start gap-2.5 text-[13.5px] ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}>
-      <input type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span aria-hidden="true" className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${checked ? "border-primary bg-primary" : "border-line bg-surface"}`}>
+      <input ref={ref} type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span aria-hidden="true" className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${checked || medio ? "border-primary bg-primary" : "border-line bg-surface"}`}>
         {checked && <Check size={12} strokeWidth={3} className="text-primary-ink" />}
+        {medio && <Minus size={12} strokeWidth={3} className="text-primary-ink" />}
       </span>
       <span>
         <span className="text-ink">{label}</span>
