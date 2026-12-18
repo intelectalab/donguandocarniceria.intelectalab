@@ -51,6 +51,8 @@ Route::prefix('caj')->group(function () {
         ->whereUuid('id')->whereUuid('paymentId');
     Route::post('/abonos/{id}/cerrar', [AbonoController::class, 'cerrar'])->middleware(['modulo:CAJ', 'permiso:caj.reconciliation.manage'])->whereUuid('id');
     Route::get('/conciliacion', [AbonoController::class, 'pendientes'])->middleware('modulo:CAJ');
+    Route::post('/cobros/{id}/conciliar-banco', [AbonoController::class, 'conciliarConBanco'])
+        ->middleware(['modulo:CAJ', 'permiso:caj.reconciliation.manage', 'throttle:60,1,caj-cobros-conciliar-banco-post'])->whereUuid('id');
 
     // CAJ-10 Saldos a favor
     Route::get('/saldos', [SaldoController::class, 'index'])->middleware('modulo:CAJ');

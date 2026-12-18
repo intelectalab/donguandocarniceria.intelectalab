@@ -51,6 +51,7 @@ export type DetalleCobro = FilaCobro & {
   cuenta_tipo: string; cliente_doc_type: string | null; cliente_doc: string | null; abono: string | null; abono_estado: string | null; liquidacion: string | null;
   aplicaciones: { id: string; line_no: number; amount: string; order_id: string | null; document_id: string | null; pedido: string | null; comprobante: string | null; doc_type: string | null }[];
   sin_aplicar: number; origen: string; pendientes: Pendientes | null;
+  bank_date: string | null; bank_operation: string | null; matched_by: string | null; matched_at: string | null;
 };
 
 /* ------------------------------------------------------------------ datos */

@@ -29,6 +29,49 @@ final class Abonos
         return ($bloquear ? $q->lockForUpdate() : $q)->first() ?? abort(404, 'No se encontró el abono.');
     }
 
+    /**
+     * CAJ-09 «Conciliar con el banco» (RN-CAJ-12): un cobro por transferencia ya llegó directo a la cuenta bancaria, así
+     * que no tiene abono que lo cruce. Se concilia con su línea del estado de cuenta: fecha y número de operación del
+     * banco. Solo cobros vigentes, por conciliar y de una cuenta bancaria; la misma operación no sirve para dos cobros
+     * de la misma cuenta, y la fecha no puede ser anterior al cobro ni futura.
+     */
+    public static function conciliarConBanco(string $id, array $d, User $u): object
+    {
+        return DB::transaction(function () use ($id, $d, $u) {
+            $p = DB::table('payments')->where('id', $id)->lockForUpdate()->first() ?? abort(404, 'No se encontró el cobro.');
+            if (! Base::enAlcance($u, $p->brand_id, $p->establishment_id)) {
+                abort(404, 'No se encontró el cobro.');
+            }
+            $cuenta = DB::table('cash_accounts')->where('id', $p->cash_account_id)->first(['id', 'name', 'account_type']);
+            if ($p->status !== 'CONFIRMED') {
+                RuleError::fail('RN-CAJ-12', "El cobro {$p->number} está revertido: no se concilia.");
+            }
+            if (($cuenta->account_type ?? null) !== 'BANK') {
+                RuleError::fail('RN-CAJ-12', "El cobro {$p->number} no llegó a una cuenta bancaria: se concilia con su abono en «Abonos de pasarela y adquirente».");
+            }
+            if ($p->reconciliation_status !== 'PENDING' || $p->settlement_batch_id) {
+                RuleError::fail('RN-CAJ-12', "El cobro {$p->number} ya no está por conciliar.");
+            }
+            $fecha = CarbonImmutable::parse($d['bank_date'], 'America/Lima')->startOfDay();
+            $cobrado = CarbonImmutable::parse($p->paid_at)->setTimezone('America/Lima')->startOfDay();
+            if ($fecha->lt($cobrado) || $fecha->gt(now('America/Lima')->startOfDay())) {
+                RuleError::fail('RN-CAJ-12', 'La fecha del estado de cuenta va desde el día del cobro ('.$cobrado->format('d/m/Y').') hasta hoy.');
+            }
+            $op = mb_strtoupper(trim((string) $d['bank_operation']));
+            if (DB::table('payments')->where('cash_account_id', $p->cash_account_id)->where('id', '<>', $p->id)
+                ->where('status', 'CONFIRMED')->whereRaw('upper(bank_operation) = ?', [$op])->exists()) {
+                RuleError::fail('RN-CAJ-12', "La operación {$op} del banco ya concilió otro cobro de {$cuenta->name}: revisa el número.");
+            }
+            DB::table('payments')->where('id', $p->id)->update([
+                'reconciliation_status' => 'MATCHED', 'matched_at' => now(), 'bank_date' => $fecha->toDateString(), 'bank_operation' => $op,
+                'matched_by' => mb_substr($u->name, 0, 40), 'updated_at' => now(),
+            ]);
+            Events::emit('payment.reconciled', 'payments', $p->id, ['number' => $p->number, 'bank_operation' => $op, 'bank_date' => $fecha->toDateString(), 'by' => $u->id]);
+
+            return DB::table('payments')->where('id', $p->id)->first(['id', 'number', 'reconciliation_status', 'bank_date', 'bank_operation', 'matched_by', 'matched_at']);
+        });
+    }
+
     /** Registra el abono que llegó al banco, con los cobros que incluye (puede quedar abierto para completarlo). */
     public static function crear(array $d, User $u): object
     {

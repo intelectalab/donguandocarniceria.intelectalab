@@ -61,6 +61,17 @@ class AbonoController extends Controller
         return response()->json(Abonos::cerrar($id, $d['reason'] ?? null, $request->user()));
     }
 
+    /** CAJ-09 «Conciliar con el banco»: cobro por transferencia con su línea del estado de cuenta. */
+    public function conciliarConBanco(Request $request, string $id)
+    {
+        $d = $request->validate([
+            'bank_date' => ['required', 'date_format:Y-m-d'],
+            'bank_operation' => ['required', 'string', 'min:3', 'max:40', 'regex:/^[A-Za-z0-9][A-Za-z0-9 .\/-]*$/'],
+        ], [], ['bank_date' => 'fecha del estado de cuenta', 'bank_operation' => 'número de operación del banco']);
+
+        return response()->json(Abonos::conciliarConBanco($id, $d, $request->user()));
+    }
+
     public function pendientes(Request $request)
     {
         $f = $request->validate(['cuenta' => ['nullable', 'uuid'], 'alerta' => ['nullable', 'in:0,1']]);

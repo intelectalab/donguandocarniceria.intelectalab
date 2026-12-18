@@ -369,17 +369,26 @@ export const ayudaCaj: AyudaModulo = {
           hace: "Filtra por cuenta o deja solo los cobros que pasan el plazo de alerta. El buscador encuentra por cobro, operación o cliente.",
         },
         { boton: "Clic en un cobro", hace: "Abre su detalle, igual que en la pantalla Cobros." },
+        {
+          boton: "Conciliar con el banco",
+          hace: "En el detalle de un cobro por transferencia (que llegó directo a una cuenta bancaria). Pide la fecha y el número de operación de su línea en el estado de cuenta y lo deja «Conciliado», con quién lo hizo. Solo con el permiso de conciliar.",
+        },
       ],
       pasos: [
         "Revisa la cifra de cobros atrasados.",
         "Pulsa la cuenta con más atraso en «Por cuenta».",
         "Busca esos cobros en el estado de cuenta o en la liquidación de la pasarela.",
-        "Ve a Abonos de pasarela y adquirente y regístralos en su abono para conciliarlos.",
+        "Si son de Yape, Plin, tarjeta o Mercado Pago, ve a Abonos de pasarela y adquirente y regístralos en su abono para conciliarlos.",
+        "Si son transferencias a una cuenta del banco, abre cada cobro y pulsa «Conciliar con el banco» con la fecha y el número de operación del estado de cuenta.",
       ],
       dudas: [
         {
           pregunta: "¿Cuántos días son el plazo de alerta?",
           respuesta: "Lo define la configuración de la empresa; la pantalla lo muestra en la cifra «Con más de … días» y en el filtro «Antigüedad».",
+        },
+        {
+          pregunta: "¿Cómo concilio una transferencia que llegó al banco?",
+          respuesta: "Una transferencia no tiene abono: el dinero llega directo a tu cuenta bancaria. Abre el cobro, pulsa «Conciliar con el banco» y copia la fecha y el número de operación que salen en el estado de cuenta. La misma operación no se puede usar en dos cobros de la misma cuenta.",
         },
       ],
       claves: ["sin conciliar", "cobros pendientes", "cruce bancario", "antigüedad", "alerta de conciliación"],

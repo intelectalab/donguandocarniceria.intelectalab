@@ -97,6 +97,7 @@
 "POST /v1/caj/abonos/{id}/cobros":["CAJ","L",["caj.reconciliation.manage"]],
 "POST /v1/caj/cobros":["CAJ","C",["caj.payment.register"]],
 "POST /v1/caj/cobros/{id}/aplicar":["CAJ","C",["caj.payment.register"]],
+"POST /v1/caj/cobros/{id}/conciliar-banco":["CAJ","L",["caj.reconciliation.manage"]],
 "POST /v1/caj/cobros/{id}/revertir":["CAJ","L",["caj.payment.reverse"]],
 "POST /v1/caj/cuentas":["CAJ","L",["caj.account.manage"]],
 "POST /v1/caj/liquidaciones/{id}/aprobar":["CAJ","A",["caj.driver.settle"]],

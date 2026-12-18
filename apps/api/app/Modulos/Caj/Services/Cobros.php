@@ -406,6 +406,9 @@ final class Cobros
             if ($p->settlement_batch_id || DB::table('settlement_batch_items')->where('payment_id', $p->id)->exists()) {
                 RuleError::fail('RN-CAJ-12', "El cobro {$p->number} está en un abono: quítalo del abono antes de revertirlo (un cobro conciliado no cambia).");
             }
+            if ($p->bank_operation) {
+                RuleError::fail('RN-CAJ-12', "El cobro {$p->number} ya se concilió con el banco (operación {$p->bank_operation}): el dinero llegó, se corrige con una nota de crédito o una devolución.");
+            }
             if ($p->driver_settlement_id) {
                 RuleError::fail('RN-CAJ-06', "El cobro {$p->number} ya se liquidó con el repartidor: corrígelo con un traslado o una nota de crédito.");
             }

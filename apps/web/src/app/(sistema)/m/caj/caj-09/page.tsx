@@ -18,7 +18,7 @@ export default function ConciliacionPendiente() {
   const [alerta, setAlerta] = useState("");
   const [abierto, setAbierto] = useState<string | null>(null);
   const lista = useListado<Fila>("/v1/caj/conciliacion", { orden: "paid_at", filtros: { cuenta, alerta } });
-  const { datos } = useDatos<{ resumen: Resumen }>("/v1/caj/conciliacion?per_page=1");
+  const { datos, recargar } = useDatos<{ resumen: Resumen }>("/v1/caj/conciliacion?per_page=1");
   const r = datos?.resumen;
 
   const columnas: Column<Fila>[] = [
@@ -63,7 +63,7 @@ export default function ConciliacionPendiente() {
           <FiltroSelect etiqueta="Cuenta" todos="todas" value={cuenta} onChange={setCuenta} options={(r?.por_cuenta ?? []).map((c) => ({ value: c.cuenta_id, label: c.cuenta }))} ancho={200} />
           <FiltroSelect etiqueta="Antigüedad" value={alerta} onChange={setAlerta} vacio="Todos" options={[{ value: "1", label: r ? `Más de ${r.dias_alerta} días` : "Atrasados" }]} ancho={170} />
         </>} />
-      {abierto && <DetalleCobro id={abierto} onClose={() => setAbierto(null)} onCambio={lista.recargar} />}
+      {abierto && <DetalleCobro id={abierto} onClose={() => setAbierto(null)} onCambio={() => { lista.recargar(); recargar(); }} />}
     </div>
   );
 }

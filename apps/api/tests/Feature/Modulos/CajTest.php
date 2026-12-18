@@ -484,4 +484,41 @@ class CajTest extends TestCase
         $this->como(self::GERENTE)->putJson("/api/v1/caj/cuentas/{$c}", ['status' => 'INACTIVE'])->assertOk()->assertJsonPath('status', 'INACTIVE');
         $this->como(self::GERENTE)->postJson('/api/v1/caj/cuentas', ['code' => 'DRV-X', 'name' => 'X', 'account_type' => 'DRIVER_CASH'])->assertStatus(422)->assertJsonPath('code', 'RN-CAJ-01');
     }
+
+    public function test_transferencia_se_concilia_con_el_banco(): void
+    {
+        $cli = $this->cliente();
+        $t = $this->cobro($cli, 'TRANSFER', 850, ['reference' => 'TRF-77001'])->assertCreated()->json('id');
+        $otra = $this->cobro($cli, 'TRANSFER', 120, ['reference' => 'TRF-77002'])->assertCreated()->json('id');
+        $yape = $this->cobro($cli, 'YAPE', 30, ['reference' => '70009999'])->assertCreated()->json('id');
+        $this->assertSame('PENDING', DB::table('payments')->where('id', $t)->value('reconciliation_status'));
+        $ruta = fn (string $id) => "/api/v1/caj/cobros/{$id}/conciliar-banco";
+
+        // Sin el permiso de conciliar no se puede; los datos se validan.
+        $this->como(self::CAJERO)->postJson($ruta($t), ['bank_date' => '2026-11-20', 'bank_operation' => '00123456'])->assertForbidden();
+        $this->como(self::ADMINISTRACION)->postJson($ruta($t), ['bank_date' => '20/11/2026', 'bank_operation' => '<b>1</b>'])->assertStatus(422)
+            ->assertJsonValidationErrors(['bank_date', 'bank_operation']);
+        // La fecha va desde el día del cobro hasta hoy.
+        $this->como(self::ADMINISTRACION)->postJson($ruta($t), ['bank_date' => '2026-11-19', 'bank_operation' => '00123456'])->assertStatus(422)->assertJsonPath('code', 'RN-CAJ-12');
+        $this->como(self::ADMINISTRACION)->postJson($ruta($t), ['bank_date' => '2026-11-21', 'bank_operation' => '00123456'])->assertStatus(422)->assertJsonPath('code', 'RN-CAJ-12');
+        // Yape no se concilia así: va con su abono.
+        $this->como(self::ADMINISTRACION)->postJson($ruta($yape), ['bank_date' => '2026-11-20', 'bank_operation' => '00123456'])->assertStatus(422)->assertJsonPath('code', 'RN-CAJ-12');
+
+        $this->como(self::ADMINISTRACION)->postJson($ruta($t), ['bank_date' => '2026-11-20', 'bank_operation' => 'op-00123456'])->assertOk()
+            ->assertJsonPath('reconciliation_status', 'MATCHED')->assertJsonPath('bank_operation', 'OP-00123456');
+        $p = DB::table('payments')->where('id', $t)->first();
+        $this->assertSame(['MATCHED', '2026-11-20', 'OP-00123456'], [$p->reconciliation_status, substr((string) $p->bank_date, 0, 10), $p->bank_operation]);
+        $this->assertNotNull($p->matched_at);
+        $this->assertNotEmpty($p->matched_by);
+        $this->assertTrue(DB::table('domain_events')->where('event_name', 'payment.reconciled')->where('aggregate_id', $t)->exists());
+        // El detalle lo muestra y ya no está por conciliar.
+        $this->como(self::GERENTE)->getJson("/api/v1/caj/cobros/{$t}")->assertOk()->assertJsonPath('bank_operation', 'OP-00123456');
+        $this->assertNull(collect($this->como(self::GERENTE)->getJson('/api/v1/caj/conciliacion?per_page=100')->assertOk()->json('data'))->firstWhere('id', $t));
+        // No se concilia dos veces, ni la misma operación del banco sirve para otro cobro de la misma cuenta.
+        $this->como(self::ADMINISTRACION)->postJson($ruta($t), ['bank_date' => '2026-11-20', 'bank_operation' => 'OP-00123456'])->assertStatus(422)->assertJsonPath('code', 'RN-CAJ-12');
+        $this->como(self::ADMINISTRACION)->postJson($ruta($otra), ['bank_date' => '2026-11-20', 'bank_operation' => 'op-00123456'])->assertStatus(422)->assertJsonPath('code', 'RN-CAJ-12');
+        $this->como(self::ADMINISTRACION)->postJson($ruta($otra), ['bank_date' => '2026-11-20', 'bank_operation' => '00123457'])->assertOk();
+        // Un cobro conciliado con el banco ya no se revierte: el dinero llegó.
+        $this->como(self::GERENTE)->postJson("/api/v1/caj/cobros/{$otra}/revertir", ['reason' => 'Se registró dos veces'])->assertStatus(422)->assertJsonPath('code', 'RN-CAJ-12');
+    }
 }
