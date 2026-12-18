@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { LifeBuoy, LogOut } from "lucide-react";
 
-export type SesionSoporte = { level: "RO" | "RW"; level_name: string; can_export: boolean; expires_at: string; platform_user_name: string };
+export type SesionSoporte = { level: "RO" | "RW"; level_name: string; can_export: boolean; expires_at: string; platform_user_name: string; aprobado_por_la_empresa?: boolean };
 
 const restante = (hasta: string, ahora: number) => {
   const min = Math.max(0, Math.floor((new Date(hasta).getTime() - ahora) / 60000));

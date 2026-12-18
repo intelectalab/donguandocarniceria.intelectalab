@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, CircleHelp, Cloud, Coins, Factory, Gauge, Home, Lock, Megaphone, ShieldCheck, ShoppingCart, Store, Truck } from "lucide-react";
+import { BookOpen, CircleHelp, LogOut, Cloud, Coins, Factory, Gauge, Home, Lock, Megaphone, ShieldCheck, ShoppingCart, Store, Truck } from "lucide-react";
 import { abrirAyuda } from "@/modulos/ayu/componentes";
 import { PanelAyuda } from "@/modulos/ayu/PanelAyuda";
 import { Ayudante } from "@/modulos/ayu/Ayudante";
@@ -15,7 +15,7 @@ import { FranjaAnuncios } from "@/components/soporte/FranjaAnuncios";
 import { FranjaSuscripcion } from "@/components/suscripcion/FranjaSuscripcion";
 import Sidebar, { type MenuItem } from "./Sidebar";
 import ContextSelectors from "./ContextSelectors";
-import { UiHost, toast } from "@/components/ui";
+import { Button, Modal, UiHost, toast } from "@/components/ui";
 import { api, apiImagen, mensajeDe } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import { MODULOS, menuDe, rutaPantalla } from "@/lib/modulos";
@@ -95,10 +95,18 @@ export default function AppShell({ children }: { children: ReactNode }) {
     }
   }
 
-  async function handleLogout() {
+  // OPS-06: el soporte, al salir, también termina su acceso. Si lo aprobó la empresa, antes se pregunta (otro pide su aprobación).
+  const [salirSoporte, setSalirSoporte] = useState(false);
+  function handleLogout() {
+    if (sesion?.me.soporte?.aprobado_por_la_empresa) setSalirSoporte(true);
+    else void salir(Boolean(sesion?.me.soporte));
+  }
+
+  async function salir(terminarAcceso: boolean) {
+    setSalirSoporte(false);
     setLoggingOut(true);
     try {
-      await api("/v1/auth/logout", { method: "POST" });
+      await api("/v1/auth/logout", { method: "POST", body: terminarAcceso ? { terminar_acceso: true } : undefined });
     } catch {
       // Si falla la llamada, igual se limpia la sesión aquí.
     } finally {
@@ -247,6 +255,17 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {sesion?.me.soporte && <FranjaSoporte s={sesion.me.soporte} onSalir={handleLogout} />}
+      {salirSoporte && (
+        <Modal open onClose={() => setSalirSoporte(false)} title="¿Terminar también el acceso?"
+          description="Este acceso lo aprobó la empresa. Si lo terminas, para volver a entrar tendrá que aprobar otro."
+          footer={<>
+            <Button onClick={() => setSalirSoporte(false)}>Volver</Button>
+            <Button onClick={() => salir(false)}>Salir y dejarlo vigente</Button>
+            <Button variant="primary" icon={LogOut} onClick={() => salir(true)}>Terminar acceso y salir</Button>
+          </>}>
+          <p className="text-[13.5px] text-muted">Si lo dejas vigente, puedes volver a entrar desde Accesos de la consola hasta que venza.</p>
+        </Modal>
+      )}
         {sesion?.me.suscripcion && !sesion.me.soporte && <FranjaSuscripcion a={sesion.me.suscripcion} puedePagar={sesion.can("sus.payment_method.manage") || sesion.can("sus.subscription.view")} />}
         <Header open={sidebarOpen || mobileOpen} currentSection={currentSection} crumbs={crumbs} onToggle={toggleSidebar}
           user={user} onLogout={handleLogout} tenantName={tenantName} screens={searchScreens} ready={Boolean(sesion)} modulosDelDia={modulosDelDia}

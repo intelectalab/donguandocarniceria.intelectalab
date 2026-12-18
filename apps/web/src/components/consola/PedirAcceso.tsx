@@ -41,7 +41,7 @@ export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: 
     e.preventDefault();
     setGuardando(true);
     try {
-      const r = await apiConsola<{ id: string; status?: string }>("/accesos", { method: "POST", body: { ...f, ticket_id: f.ticket_id || null, hours: supervisor ? null : Number(f.hours) } });
+      const r = await apiConsola<{ id: string; status?: string }>("/accesos", { method: "POST", body: { ...f, modules: todos ? [] : f.modules, ticket_id: f.ticket_id || null, hours: supervisor ? null : Number(f.hours) } });
       // Supervisor: queda vigente al pedirlo, así que se entra de una vez (en otra pestaña).
       if (r?.status === "ACTIVE") await entrarConAcceso(r.id);
       toast.ok(r?.status === "ACTIVE" ? `Entraste como supervisor por ${minutos} minutos (se abrió en otra pestaña)` : "Acceso pedido: queda por aprobar en la empresa");

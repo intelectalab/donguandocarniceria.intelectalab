@@ -8,7 +8,7 @@ import { Alert, Badge, Button, Cifra, DataTable, DetailList, FiltroSelect, PageH
 import { usePagina, usePaginaLocal } from "@/lib/paginas";
 import { PedirAcceso } from "@/components/consola/PedirAcceso";
 import { AdministradoresDeLaEmpresa, EditarEmpresa, type AdministradorEmpresa } from "@/components/consola/DatosEmpresa";
-import { ESTADOS_ACCESO, type Acceso } from "@/components/soporte/AccesosEmpresa";
+import { ESTADOS_ACCESO, ModulosDelAcceso, type Acceso } from "@/components/soporte/AccesosEmpresa";
 import { EstadoTicket, PrioridadTicket, type TicketFila } from "@/components/soporte/tickets";
 import { AccionesSuscripcion } from "@/components/consola/AccionesSuscripcion";
 import { BarraUso, ESTADOS_SUSCRIPCION, TONO_SALUD, type Empresa, type Salud, type Uso } from "@/components/consola/empresas";
@@ -275,7 +275,7 @@ function FichaEmpresa() {
           <DataTable rows={filas ?? []} loading={!filas && !err} error={err} empty="La consola no ha pedido accesos a esta empresa." onRowClick={(a) => router.push(`/consola/accesos?acceso=${a.id}`)} columns={[
             { key: "reason", header: "Motivo", cardTitle: true, render: (a) => <div><p className="text-ink">{a.reason}</p><p className="text-[12px] text-muted">{a.platform_user_name}{a.ticket_number ? ` · ${a.ticket_number}` : ""}</p></div> },
             { key: "level_name", header: "Nivel" },
-            { key: "modules", header: "Módulos", hideOnMobile: true, render: (a) => (a.modules.length ? a.modules.join(", ") : "Todos") },
+            { key: "modules", header: "Módulos", hideOnMobile: true, render: (a) => <ModulosDelAcceso mods={a.modules} /> },
             { key: "can_export", header: "Exportar", hideOnMobile: true, render: (a) => (a.can_export ? "Sí" : "No") },
             { key: "status", header: "Estado", render: (a) => <StatusBadge status={a.status} labels={ESTADOS_ACCESO} /> },
             { key: "expires_at", header: "Vence", hideOnMobile: true, render: (a) => (a.expires_at ? fechaHora(a.expires_at) : "—") },

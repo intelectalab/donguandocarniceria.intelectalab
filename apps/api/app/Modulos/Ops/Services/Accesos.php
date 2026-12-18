@@ -343,7 +343,21 @@ final class Accesos
         }
 
         return ['level' => $a->level, 'level_name' => self::NIVELES[$a->level], 'can_export' => (bool) $a->can_export, 'expires_at' => $a->expires_at,
-            'platform_user_name' => $a->platform_user_name];
+            'platform_user_name' => $a->platform_user_name, 'aprobado_por_la_empresa' => $a->decided_by !== null];
+    }
+
+    /**
+     * «Terminar sesión de soporte» con el acceso: lo termina para que la consola no lo muestre vigente. Lo usa el usuario
+     * técnico al salir (no hace falta la consola: es su propio acceso) y queda en la bitácora de la consola.
+     */
+    public static function terminarAlSalir(User $u): void
+    {
+        if ($u->user_type !== self::TIPO_USUARIO || ! ($a = self::vigenteDe($u))) {
+            return;
+        }
+        self::cerrar($a, 'FINISHED', 'FINISHED', $a->platform_user_name, 'Terminado por soporte al salir de la empresa');
+        Consola::bitacora('ACCESS_FINISHED', ['id' => $a->platform_user_id, 'full_name' => $a->platform_user_name],
+            ['tenant' => $a->tenant_id, 'entity' => 'support_accesses', 'entity_id' => $a->id, 'reason' => 'Acceso de soporte terminado al salir de la empresa']);
     }
 
     /** Módulos y letras del usuario técnico para Access: solo los del acceso (todos los encendidos si no se eligieron). */

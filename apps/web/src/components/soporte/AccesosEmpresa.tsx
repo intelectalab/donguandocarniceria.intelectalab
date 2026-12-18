@@ -10,6 +10,17 @@ import { useSesion } from "@/lib/sesion";
 import { MODULOS } from "@/lib/modulos";
 
 const nombreModulo = (c: string) => MODULOS.find((m) => m.code === c)?.name ?? c;
+
+/** Los módulos de un acceso con su nombre: «Todos los módulos» si no se eligieron y, si son muchos, los primeros y «y N más». */
+export function modulosDelAcceso(mods: string[], max = 5): string {
+  if (!mods.length) return "Todos los módulos";
+  const nombres = mods.map(nombreModulo);
+  return nombres.length > max ? `${nombres.slice(0, max).join(", ")} y ${nombres.length - max} más` : nombres.join(", ");
+}
+/** Celda de módulos: el resumen y, al pasar el mouse, la lista completa. */
+export function ModulosDelAcceso({ mods }: { mods: string[] }) {
+  return <span title={mods.length > 5 ? mods.map(nombreModulo).join(", ") : undefined}>{modulosDelAcceso(mods)}</span>;
+}
 /** De qué módulo fue una consulta del soporte (la ruta técnica queda en el globo de ayuda). */
 const moduloDeRuta = (ruta: string) => {
   const c = ruta.split("/")[3]?.toUpperCase() ?? "";
@@ -47,7 +58,7 @@ export function Alcance({ a }: { a: Acceso }) {
     <span className="inline-flex flex-wrap items-center gap-1.5">
       <Badge tone={a.level === "RW" ? "warn" : "info"}>{a.level_name}</Badge>
       {a.can_export && <Badge tone="warn">Puede exportar</Badge>}
-      <span className="text-[12.5px] text-muted">{a.modules.length ? a.modules.map(nombreModulo).join(", ") : "Todos los módulos"}</span>
+      <span className="text-[12.5px] text-muted"><ModulosDelAcceso mods={a.modules} /></span>
     </span>
   );
 }
@@ -150,7 +161,7 @@ export function AccesosEmpresa({ abierto, onAbrir, onCambio }: { abierto: string
       <div className="max-w-[300px]"><p className="line-clamp-2 text-ink">{a.reason}</p>{a.ticket_number && <p className="text-[12px] text-muted">{a.ticket_number}</p>}</div>
     ) },
     { key: "level", header: "Nivel", render: (a) => <Badge tone={a.level === "RW" ? "warn" : "info"}>{a.level_name}</Badge> },
-    { key: "modules", header: "Módulos", hideOnMobile: true, render: (a) => a.modules.length ? a.modules.map(nombreModulo).join(", ") : "Todos" },
+    { key: "modules", header: "Módulos", hideOnMobile: true, render: (a) => <ModulosDelAcceso mods={a.modules} /> },
     { key: "can_export", header: "Exportar", hideOnMobile: true, render: (a) => (a.can_export ? "Sí" : "No") },
     { key: "status", header: "Estado", render: (a) => (
       <div className="grid gap-0.5">
@@ -191,7 +202,7 @@ export function AccesosEmpresa({ abierto, onAbrir, onCambio }: { abierto: string
             </div>
             <p className="text-[13.5px] text-ink">{a.reason}</p>
             <p className="text-[12.5px] text-muted">
-              Ticket {a.ticket_number ?? "—"} · módulos {a.modules.length ? a.modules.map(nombreModulo).join(", ") : "todos"} · sugiere {a.suggested_hours} h · pedido {fechaHora(a.created_at)}
+              Ticket {a.ticket_number ?? "—"} · módulos: {modulosDelAcceso(a.modules).toLowerCase()} · sugiere {a.suggested_hours} h · pedido {fechaHora(a.created_at)}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="primary" icon={CheckCircle2} disabled={!aprueba} onClick={() => setAprobando(a)}>Aprobar</Button>

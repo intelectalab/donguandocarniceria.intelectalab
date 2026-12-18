@@ -176,8 +176,13 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        $request->validate(['terminar_acceso' => ['sometimes', 'boolean']]);
         Bitacora::registrar('LOGOUT', ['user' => $request->user()]);
         Sesiones::cerrando('REVOKED', 'Cierre de sesión', fn () => $request->user()->currentAccessToken()?->delete());
+        // OPS-06: el soporte, al salir, también puede terminar su acceso (si no, sigue vigente para volver a entrar).
+        if ($request->boolean('terminar_acceso')) {
+            Accesos::terminarAlSalir($request->user());
+        }
 
         return response()->noContent();
     }

@@ -910,6 +910,32 @@ class OpsTest extends TestCase
         $this->pedirAcceso($admin, ['level' => 'RW', 'can_export' => false, 'hours' => null])->assertStatus(422)->assertJsonPath('code', 'RN-OPS-02');
     }
 
+    public function test_terminar_la_sesion_de_soporte_puede_terminar_tambien_el_acceso(): void
+    {
+        [$admin] = $this->admin();
+        [, $soporte] = $this->cuenta($admin, 'luis.soporte@intelectalab.com', 'SUPPORT_L1');
+        $a = $this->pedirAcceso($soporte, ['can_export' => false, 'hours' => null])->assertCreated()->json();
+
+        // Sale sin terminar el acceso: sigue vigente y puede volver a entrar. La franja sabe que no lo aprobó la empresa.
+        $token = $this->consola($soporte)->postJson("/api/v1/consola/accesos/{$a['id']}/entrar")->assertOk()->json('token');
+        $this->desde(self::DG, $token)->getJson('/api/v1/me')->assertOk()->assertJsonPath('soporte.aprobado_por_la_empresa', false);
+        $this->desde(self::DG, $token)->postJson('/api/v1/auth/logout')->assertNoContent();
+        $this->app['auth']->forgetGuards();
+        $this->assertSame('ACTIVE', DB::table('support_accesses')->where('id', $a['id'])->value('status'));
+
+        // Sale terminándolo: ya no está vigente, no se puede volver a entrar y queda en la bitácora de la consola.
+        $token = $this->consola($soporte)->postJson("/api/v1/consola/accesos/{$a['id']}/entrar")->assertOk()->json('token');
+        $this->desde(self::DG, $token)->postJson('/api/v1/auth/logout', ['terminar_acceso' => true])->assertNoContent();
+        $this->app['auth']->forgetGuards();
+        $this->assertSame('FINISHED', DB::table('support_accesses')->where('id', $a['id'])->value('status'));
+        $this->assertTrue(DB::table('platform_audit_log')->where(['action' => 'ACCESS_FINISHED', 'entity_id' => $a['id']])->exists());
+        $this->consola($soporte)->postJson("/api/v1/consola/accesos/{$a['id']}/entrar")->assertStatus(422)->assertJsonPath('code', 'RN-OPS-04');
+
+        // Un usuario de la empresa que manda terminar_acceso solo cierra su sesión.
+        $gerente = $this->ingresar(self::DG, 'rquispe@donguando.pe');
+        $this->desde(self::DG, $gerente)->postJson('/api/v1/auth/logout', ['terminar_acceso' => true])->assertNoContent();
+    }
+
     public function test_acceso_con_la_hora_pasada_se_ve_vencido_aunque_la_tarea_de_cada_minuto_no_haya_corrido(): void
     {
         [$admin] = $this->admin();
