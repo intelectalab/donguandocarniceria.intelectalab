@@ -23,8 +23,8 @@ export function FranjaSoporte({ s, onSalir }: { s: SesionSoporte; onSalir: () =>
   const vencido = new Date(s.expires_at).getTime() <= ahora;
 
   return (
-    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-warn/30 bg-warn-soft px-4 py-2 text-[13px] text-ink sm:px-6">
-      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-warn px-2 py-0.5 text-[11.5px] font-semibold text-bg">
+    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b-2 border-gold bg-gold/35 px-4 py-2 text-[13px] text-ink sm:px-6">
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#6E1423] px-2 py-0.5 text-[11.5px] font-semibold text-[#F5C467]">
         <LifeBuoy size={13} aria-hidden="true" />Soporte de GestionCarnica
       </span>
       <span className="font-semibold">{s.platform_user_name}</span>
@@ -32,7 +32,7 @@ export function FranjaSoporte({ s, onSalir }: { s: SesionSoporte; onSalir: () =>
         {s.level_name}{s.can_export ? " · puede exportar" : " · sin exportar"} · {vencido ? "el acceso venció" : `quedan ${restante(s.expires_at, ahora)}`}
       </span>
       <button type="button" onClick={onSalir}
-        className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-bad px-3 py-1.5 text-[12.5px] font-bold text-bg shadow-md ring-2 ring-bad/30 ring-offset-1 ring-offset-warn-soft transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-bad">
+        className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#6E1423] px-3 py-1.5 text-[12.5px] font-bold text-white shadow-md transition hover:bg-[#8a1a2c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6E1423] focus-visible:ring-offset-2 focus-visible:ring-offset-bg">
         <LogOut size={14} aria-hidden="true" />Terminar sesión de soporte
       </button>
     </div>
