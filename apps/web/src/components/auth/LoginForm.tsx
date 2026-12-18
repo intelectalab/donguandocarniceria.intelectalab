@@ -8,6 +8,7 @@ import { ArrowLeft, Check, Eye, EyeOff, Loader2, ShieldCheck, Users } from "luci
 import AuthShell, { authButton, authError, authInput, authInputIcon, authLabel, item } from "./AuthShell";
 import { ApiError, api } from "@/lib/api";
 import { setToken } from "@/lib/auth";
+import { clienteSesion } from "@/components/layout/RegistrarApp";
 import { useEmpresa } from "@/lib/empresa";
 import { CodigosRecuperacion, PasoQr, soloCodigo, type Preparado } from "@/modulos/seg/SegundoFactor";
 
@@ -48,7 +49,8 @@ export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: 
 
   /** Guarda la sesión y entra. La contraseña vencida la maneja el armazón (lleva a Mi cuenta). */
   function entrar(data: Sesion) {
-    setToken(data.token, remember);
+    // En la app instalada la sesión se guarda siempre: si no, al cerrar la app se pierde aunque siga vigente.
+    setToken(data.token, remember || clienteSesion() !== "web");
     // «volver» solo puede ser una dirección de este sitio: «//otro.com» o «/\otro.com» llevarían a otro sitio.
     router.push(volver && /^\/(?![/\\])/.test(volver) ? volver : "/inicio");
   }
@@ -58,7 +60,7 @@ export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: 
     setError("");
     setLoading(true);
     try {
-      const data = await api<LoginResponse>("/v1/auth/login", { method: "POST", body: { email, password, remember } });
+      const data = await api<LoginResponse>("/v1/auth/login", { method: "POST", body: { email, password, remember, cliente: clienteSesion() } });
       if ("mfa" in data) {
         setDesafio(data.desafio);
         setCodigo("");
@@ -86,13 +88,13 @@ export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: 
     setLoading(true);
     try {
       if (paso === "activar") {
-        const data = await api<Sesion>("/v1/auth/mfa/activar", { method: "POST", body: { desafio, codigo } });
+        const data = await api<Sesion>("/v1/auth/mfa/activar", { method: "POST", body: { desafio, codigo, cliente: clienteSesion() } });
         setSesion(data);
         setPaso("codigos");
         setLoading(false);
         return;
       }
-      entrar(await api<Sesion>("/v1/auth/mfa/verificar", { method: "POST", body: { desafio, codigo } }));
+      entrar(await api<Sesion>("/v1/auth/mfa/verificar", { method: "POST", body: { desafio, codigo, cliente: clienteSesion() } }));
     } catch (err) {
       const msg = mensajeDe(err, "Ocurrió un error. Intenta de nuevo.");
       setError(msg);

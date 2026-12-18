@@ -101,6 +101,26 @@ class SegSesionesTest extends TestCase
         $this->assertTrue(DB::table('access_log')->where('event', 'SESSION_EXPIRED')->exists());
     }
 
+    public function test_rn_seg_09_la_app_instalada_dura_los_dias_de_la_app_movil(): void
+    {
+        // La web avisa «android» al ingresar desde la app instalada: la sesión no vence a los 30 minutos sin uso.
+        $r = $this->desde(self::DG)->postJson('/api/v1/auth/login', ['email' => self::GERENTE, 'password' => self::CLAVE, 'cliente' => 'android'])->assertOk();
+        $this->assertEqualsWithDelta(7 * 86400, now()->diffInSeconds(Carbon::parse($r->json('expires_at'))), 5, 'Dura los 7 días de la app móvil');
+        $token = $r->json('token');
+        $this->travel(3)->hours();
+        $this->desde(self::DG, $token)->getJson('/api/v1/me')->assertOk();
+        $this->travel(6)->days();
+        $this->desde(self::DG, $token)->getJson('/api/v1/me')->assertOk();
+        $this->travel(7)->days();
+        $this->travel(1)->minutes();
+        $this->desde(self::DG, $token)->getJson('/api/v1/me')->assertUnauthorized();
+
+        // Cualquier otro valor es una sesión web; uno fuera de la lista se rechaza.
+        $w = $this->desde(self::DG)->postJson('/api/v1/auth/login', ['email' => self::GERENTE, 'password' => self::CLAVE, 'cliente' => 'web'])->assertOk();
+        $this->assertEqualsWithDelta(12 * 3600, now()->diffInSeconds(Carbon::parse($w->json('expires_at'))), 5);
+        $this->desde(self::DG)->postJson('/api/v1/auth/login', ['email' => self::GERENTE, 'password' => self::CLAVE, 'cliente' => 'escritorio'])->assertUnprocessable();
+    }
+
     public function test_rn_seg_10_al_abrir_una_cuarta_sesion_se_cierra_la_de_uso_mas_antiguo(): void
     {
         $tokens = [];

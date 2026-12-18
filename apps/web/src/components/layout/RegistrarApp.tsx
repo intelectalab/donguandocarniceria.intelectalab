@@ -23,6 +23,15 @@ const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.de
 export function enModoApp(): boolean {
   return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
+/**
+ * Cliente de la sesión al ingresar: «android» o «ios» si se abrió desde la app instalada (su sesión dura
+ * los días de la app móvil, RN-SEG-09); «web» en el navegador (vence a los minutos sin uso).
+ */
+export function clienteSesion(): "web" | "android" | "ios" {
+  if (typeof window === "undefined" || !enModoApp()) return "web";
+  return esIos() ? "ios" : "android";
+}
+
 /** iPhone o iPad: Safari no avisa, se instala con Compartir → «Agregar a inicio». */
 export function esIos(): boolean {
   return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);

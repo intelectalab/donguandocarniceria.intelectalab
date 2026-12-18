@@ -36,6 +36,7 @@ class AuthController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
             'remember' => ['sometimes', 'boolean'],
+            'cliente' => ['sometimes', 'nullable', 'string', 'in:web,android,ios'],
         ]);
 
         // Si ninguna empresa lo deja entrar, se responde el motivo más útil (bloqueo, inactivo) o el genérico.
@@ -139,13 +140,27 @@ class AuthController extends Controller
         return response()->json($this->emitir($user->fresh(), $request, (bool) $desafio['recordar'], ['mfa' => 'ENROLLED']) + ['codigos' => $r['codigos']]);
     }
 
+    /**
+     * El cliente que abre la sesión: «android» o «ios» si entra desde la app instalada (lo avisa la web al
+     * ingresar y en el segundo factor); cualquier otro valor, «web». Los pasos del segundo factor validan
+     * su propio cuerpo, por eso se lee aquí y no en cada validate.
+     */
+    private static function cliente(Request $request): string
+    {
+        $c = $request->input('cliente');
+
+        return is_string($c) && in_array($c, Sesiones::MOVILES, true) ? $c : 'web';
+    }
+
     /** La sesión: el token con su vencimiento, IP y dispositivo, y el máximo de sesiones por persona. */
     private function emitir(User $user, Request $request, bool $recordar, array $detalle = []): array
     {
         $user->forceFill(['last_login' => now()])->save();
         // RN-SEG-09: la sesión web dura como máximo seg_session_max_hours, también con «Recordarme»
-        // (que solo guarda la sesión en el navegador al cerrarlo).
-        $token = $user->createToken('web', ['*'], Sesiones::vence('web'));
+        // (que solo guarda la sesión en el navegador al cerrarlo). La app instalada en el celular avisa
+        // «android» o «ios» y su sesión sigue la regla de la app móvil (seg_mobile_session_days sin uso).
+        $cliente = self::cliente($request);
+        $token = $user->createToken($cliente, ['*'], Sesiones::vence($cliente));
         // IP y dispositivo de la sesión, para SEG-07, SEG-09 y SEG-15.
         $token->accessToken->forceFill(['ip' => mb_substr((string) $request->ip(), 0, 40), 'device' => Bitacora::dispositivo((string) $request->userAgent())])->save();
         Bitacora::registrar('LOGIN_OK', ['user' => $user, 'details' => ['remember' => $recordar] + $detalle]);
