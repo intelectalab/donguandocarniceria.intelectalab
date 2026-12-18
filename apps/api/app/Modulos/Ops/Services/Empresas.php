@@ -98,7 +98,7 @@ final class Empresas
         return $fila + [
             'salud_evolucion' => SaludEmpresas::evolucion($id), 'salud_cortes' => SaludEmpresas::cortes(),
             'hostname' => $t->hostname, 'address' => $t->address, 'phone' => $t->phone, 'email' => $t->email, 'website' => $t->website,
-            'administrador' => DatosEmpresa::administrador($t),
+            'administradores' => DatosEmpresa::administradores($t), 'razon_social_facturo' => DatosEmpresa::yaFacturo($t),
             'contact_name' => $t->contact_name, 'contact_email' => $t->contact_email, 'contact_phone' => $t->contact_phone,
             'dominios' => DB::table('tenant_hostnames')->where('tenant_id', $id)->orderByDesc('is_primary')->get(['hostname', 'is_primary', 'status']),
             'creada_por' => $t->created_by_platform_user ? DB::table('platform_users')->where('id', $t->created_by_platform_user)->value('full_name') : null,

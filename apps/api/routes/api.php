@@ -118,9 +118,9 @@ Route::prefix('v1/consola')->group(function () {
         Route::post('/empresas', [EmpresaController::class, 'store'])->middleware('throttle:10,1,consola-empresas-post');
         // OPS-03 «Editar datos» de la empresa y, de su administrador, «Corregir datos», deshabilitar/habilitar y «Reenviar acceso»
         Route::put('/empresas/{id}', [EmpresaController::class, 'editar'])->middleware('throttle:30,1,consola-empresas-put')->whereUuid('id');
-        Route::put('/empresas/{id}/administrador', [EmpresaController::class, 'corregirAdministrador'])->middleware('throttle:30,1,consola-empresas-admin-put')->whereUuid('id');
-        Route::post('/empresas/{id}/administrador/acceso', [EmpresaController::class, 'accesoAdministrador'])->middleware('throttle:20,1,consola-empresas-admin-acceso')->whereUuid('id');
-        Route::post('/empresas/{id}/administrador/reenviar', [EmpresaController::class, 'reenviarAcceso'])->middleware('throttle:10,1,consola-empresas-admin-reenviar')->whereUuid('id');
+        Route::put('/empresas/{id}/administradores/{usuario}', [EmpresaController::class, 'corregirAdministrador'])->middleware('throttle:30,1,consola-empresas-admin-put')->whereUuid(['id', 'usuario']);
+        Route::post('/empresas/{id}/administradores/{usuario}/acceso', [EmpresaController::class, 'accesoAdministrador'])->middleware('throttle:20,1,consola-empresas-admin-acceso')->whereUuid(['id', 'usuario']);
+        Route::post('/empresas/{id}/administradores/{usuario}/reenviar', [EmpresaController::class, 'reenviarAcceso'])->middleware('throttle:10,1,consola-empresas-admin-reenviar')->whereUuid(['id', 'usuario']);
         // SUS-09 Catálogo de planes, SUS-11 Suscripciones y OPS-04 Suspender o reactivar (roles: lo valida el servicio)
         Route::get('/planes', [PlanController::class, 'catalogo']);
         Route::post('/planes/borradores', [PlanController::class, 'nuevoBorrador']);

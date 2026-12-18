@@ -78,8 +78,8 @@ class EmpresaController extends Controller
         return response()->json(DatosEmpresa::editar($id, $d, $request->attributes->get('consola_usuario')));
     }
 
-    /** «Corregir datos» de su administrador: nombre, correo (que no use otro usuario de la empresa) y celular. */
-    public function corregirAdministrador(Request $request, string $id)
+    /** «Corregir datos» de uno de sus administradores: nombre, correo (que no use otro usuario de la empresa) y celular. */
+    public function corregirAdministrador(Request $request, string $id, string $usuario)
     {
         $d = $request->validate([
             'name' => ['required', 'string', 'min:3', 'max:120'],
@@ -87,23 +87,23 @@ class EmpresaController extends Controller
             'phone' => ['nullable', 'string', 'regex:/^\+?\d{9,15}$/'],
         ], ['phone.regex' => 'El celular tiene de 9 a 15 dígitos (puede empezar con +).'], ['name' => 'nombre', 'email' => 'correo', 'phone' => 'celular']);
 
-        return response()->json(DatosEmpresa::corregirAdmin($id, $d, $request->attributes->get('consola_usuario')));
+        return response()->json(DatosEmpresa::corregirAdmin($id, $usuario, $d, $request->attributes->get('consola_usuario')));
     }
 
-    /** Deshabilitar (con motivo) o habilitar el acceso de su administrador. */
-    public function accesoAdministrador(Request $request, string $id)
+    /** Deshabilitar (con motivo) o habilitar el acceso de uno de sus administradores. */
+    public function accesoAdministrador(Request $request, string $id, string $usuario)
     {
         $d = $request->validate([
             'habilitar' => ['required', 'boolean'],
             'reason' => ['required_if:habilitar,false', 'nullable', 'string', 'min:5', 'max:250'],
         ], ['reason.required_if' => 'Escribe el motivo para deshabilitar el acceso.'], ['reason' => 'motivo']);
 
-        return response()->json(DatosEmpresa::accesoAdmin($id, (bool) $d['habilitar'], $d['reason'] ?? null, $request->attributes->get('consola_usuario')));
+        return response()->json(DatosEmpresa::accesoAdmin($id, $usuario, (bool) $d['habilitar'], $d['reason'] ?? null, $request->attributes->get('consola_usuario')));
     }
 
     /** «Reenviar acceso»: código nuevo para que cree su contraseña. */
-    public function reenviarAcceso(Request $request, string $id)
+    public function reenviarAcceso(Request $request, string $id, string $usuario)
     {
-        return response()->json(DatosEmpresa::reenviarAcceso($id, $request->attributes->get('consola_usuario')));
+        return response()->json(DatosEmpresa::reenviarAcceso($id, $usuario, $request->attributes->get('consola_usuario')));
     }
 }

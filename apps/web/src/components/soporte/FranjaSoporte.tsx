@@ -32,7 +32,7 @@ export function FranjaSoporte({ s, onSalir }: { s: SesionSoporte; onSalir: () =>
         {s.level_name}{s.can_export ? " · puede exportar" : " · sin exportar"} · {vencido ? "el acceso venció" : `quedan ${restante(s.expires_at, ahora)}`}
       </span>
       <button type="button" onClick={onSalir}
-        className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[12.5px] font-semibold text-primary-ink shadow-sm ring-2 ring-warn/50 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-warn">
+        className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-bad px-3 py-1.5 text-[12.5px] font-bold text-bg shadow-md ring-2 ring-bad/30 ring-offset-1 ring-offset-warn-soft transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-bad">
         <LogOut size={14} aria-hidden="true" />Terminar sesión de soporte
       </button>
     </div>

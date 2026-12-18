@@ -7,7 +7,7 @@ import { ArrowLeft, CalendarClock, HeartPulse, Headset, KeyRound, Layers, Loader
 import { Alert, Badge, Button, Cifra, DataTable, DetailList, FiltroSelect, PageHeader, StatusBadge, Tabs, toast } from "@/components/ui";
 import { usePagina, usePaginaLocal } from "@/lib/paginas";
 import { PedirAcceso } from "@/components/consola/PedirAcceso";
-import { AdministradorDeLaEmpresa, EditarEmpresa, type AdministradorEmpresa } from "@/components/consola/DatosEmpresa";
+import { AdministradoresDeLaEmpresa, EditarEmpresa, type AdministradorEmpresa } from "@/components/consola/DatosEmpresa";
 import { ESTADOS_ACCESO, type Acceso } from "@/components/soporte/AccesosEmpresa";
 import { EstadoTicket, PrioridadTicket, type TicketFila } from "@/components/soporte/tickets";
 import { AccionesSuscripcion } from "@/components/consola/AccionesSuscripcion";
@@ -19,7 +19,7 @@ import { fecha, fechaHora, soles } from "@/lib/formato";
 
 type Evento = { event: string; from_status: string | null; to_status: string | null; reason: string; actor_name: string; occurred_at: string };
 type Ficha = Empresa & {
-  hostname: string; address: string | null; phone: string | null; email: string | null; website: string | null; administrador: AdministradorEmpresa | null;
+  hostname: string; razon_social_facturo: boolean; address: string | null; phone: string | null; email: string | null; website: string | null; administradores: AdministradorEmpresa[];
   contact_name: string | null; contact_email: string | null; contact_phone: string | null; creada_por: string | null;
   dominios: { hostname: string; is_primary: boolean; status: string }[];
   suscripcion: null | { id: string; plan_code: string; status: string; status_name: string; started_at: string; status_changed_at: string;
@@ -308,9 +308,6 @@ function FichaEmpresa() {
             { label: "Último ingreso de sus usuarios", value: f.last_login ? fechaHora(f.last_login) : "Nadie ingresó todavía" },
           ]} />
         </Tarjeta>
-        <Tarjeta titulo="Su administrador">
-          <AdministradorDeLaEmpresa empresa={f.id} a={f.administrador} puede={Boolean(yo.puede["tenant.edit"])} onCambio={cargar} />
-        </Tarjeta>
         </div>
 
         <div id="suscripcion" className="scroll-mt-20"><Tarjeta titulo="Suscripción">
@@ -331,6 +328,10 @@ function FichaEmpresa() {
           )}
         </Tarjeta></div>
       </div>
+
+      <Tarjeta titulo="Administradores de la empresa" extra={<span className="text-[12.5px] text-muted">{f.administradores.length} · Gerente o Administrador del sistema</span>}>
+        <AdministradoresDeLaEmpresa empresa={f.id} filas={f.administradores} puede={Boolean(yo.puede["tenant.edit"])} puedeReenviar={Boolean(yo.puede["tenant.resend_access"])} onCambio={cargar} />
+      </Tarjeta>
       </>}
 
       {tab === "uso" && <>

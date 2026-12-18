@@ -17,7 +17,8 @@ use Illuminate\Support\Str;
 /**
  * OPS-03 Ficha de la empresa: «Editar datos» de la empresa y, en la tarjeta de su administrador, «Corregir datos»,
  * deshabilitar o habilitar su acceso y «Reenviar acceso». Sirve sobre todo para arreglar lo que se escribió mal al
- * darla de alta. Solo lo hace un administrador de plataforma (permiso tenant.edit) y cada cambio queda en la bitácora
+ * darla de alta. Solo lo hace un administrador de plataforma (permiso tenant.edit; «Reenviar acceso», también Soporte nivel 2
+ * con tenant.resend_access) y cada cambio queda en la bitácora
  * de la consola con el antes y el después.
  *
  * tenants es de solo lectura para la aplicación: se cambia con platform_update_tenant() y
@@ -26,24 +27,33 @@ use Illuminate\Support\Str;
  */
 final class DatosEmpresa
 {
-    /** Rol del administrador que crea el alta (Empresas::ROL_ADMIN). */
-    private const ROL_ADMIN = 'GERENTE';
+    /** Roles que administran la empresa: los que lista la tarjeta «Administradores de la empresa». */
+    private const ROLES_ADMIN = ['GERENTE', 'ADMIN_SISTEMA'];
 
     private const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
     public const ESTADOS_USUARIO = ['INVITED' => 'Aún no creó su contraseña', 'ACTIVE' => 'Activo', 'LOCKED' => 'Bloqueado', 'INACTIVE' => 'Deshabilitado'];
 
-    /** Los datos de su administrador para la ficha (null si la empresa no tiene uno). */
-    public static function administrador(object $t): ?array
+    /**
+     * Sus administradores para la ficha: todos los usuarios con rol Gerente o Administrador del sistema. Primero el
+     * contacto del alta (el único con celular: es el de la empresa), luego los activos y por nombre.
+     */
+    public static function administradores(object $t): array
     {
         return self::enLaEmpresa($t->id, function () use ($t) {
-            $u = self::buscarAdmin($t);
+            $contacto = self::buscarAdmin($t)?->id;
+            $roles = DB::table('user_roles')->join('roles', 'roles.id', '=', 'user_roles.role_id')->whereIn('roles.code', self::ROLES_ADMIN)
+                ->get(['user_roles.user_id', 'roles.name'])->groupBy('user_id');
 
-            return $u ? [
-                'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'phone' => $t->contact_phone, 'status' => $u->status,
-                'status_name' => self::ESTADOS_USUARIO[$u->status] ?? $u->status, 'last_login' => $u->last_login,
-                'invited_at' => $u->invited_at, 'deactivated_reason' => $u->deactivated_reason,
-            ] : null;
+            return DB::table('users')->whereIn('id', $roles->keys())->get()
+                ->map(fn ($u) => [
+                    'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'roles' => $roles[$u->id]->pluck('name')->unique()->values()->all(),
+                    'es_contacto' => $u->id === $contacto, 'phone' => $u->id === $contacto ? $t->contact_phone : null,
+                    'status' => $u->status, 'status_name' => self::ESTADOS_USUARIO[$u->status] ?? $u->status, 'last_login' => $u->last_login,
+                    'invited_at' => $u->invited_at, 'deactivated_reason' => $u->deactivated_reason,
+                ])
+                ->sortBy(fn ($a) => [$a['es_contacto'] ? 0 : 1, ['ACTIVE' => 0, 'INVITED' => 1, 'LOCKED' => 2][$a['status']] ?? 3, mb_strtolower($a['name'])])
+                ->values()->all();
         });
     }
 
@@ -82,13 +92,16 @@ final class DatosEmpresa
                     if (! $c) {
                         return null;
                     }
-                    if ($nuevo['ruc'] !== $t->ruc && DB::table('companies')->where('ruc', $nuevo['ruc'])->exists()) {
+                    $cambiaRuc = $nuevo['ruc'] !== $t->ruc;
+                    // Con comprobantes emitidos, el RUC de su razón social no se toca: esos comprobantes ya están ante SUNAT con él.
+                    $facturo = $cambiaRuc && DB::table('sales_documents')->where('company_id', $c->id)->exists();
+                    if ($cambiaRuc && ! $facturo && DB::table('companies')->where('ruc', $nuevo['ruc'])->exists()) {
                         RuleError::fail('RN-ONB-02', 'La empresa ya tiene otra razón social con ese RUC.');
                     }
-                    DB::table('companies')->where('id', $c->id)->update(['legal_name' => $nuevo['name'], 'trade_name' => $nuevo['short'], 'ruc' => $nuevo['ruc'],
-                        'fiscal_address' => $nuevo['address'] ?? $c->fiscal_address, 'updated_at' => now()]);
+                    DB::table('companies')->where('id', $c->id)->update(['legal_name' => $nuevo['name'], 'trade_name' => $nuevo['short'],
+                        'ruc' => $facturo ? $c->ruc : $nuevo['ruc'], 'fiscal_address' => $nuevo['address'] ?? $c->fiscal_address, 'updated_at' => now()]);
 
-                    return $c->id;
+                    return ['id' => $c->id, 'ruc_sin_cambiar' => $facturo];
                 });
             });
         } catch (QueryException $e) {
@@ -102,15 +115,25 @@ final class DatosEmpresa
         Consola::bitacora('TENANT_EDITED', $quien, ['tenant' => $id, 'entity' => 'tenants', 'entity_id' => $id,
             'reason' => 'Corrigió: '.implode(', ', array_map(fn ($c) => self::CAMPOS[$c], $cambios)),
             'detail' => ['antes' => array_intersect_key($antes, array_flip($cambios)), 'despues' => array_intersect_key($nuevo, array_flip($cambios)),
-                'razon_social_actualizada' => (bool) $razon]]);
+                'razon_social_actualizada' => (bool) $razon, 'ruc_de_la_razon_social_sin_cambiar' => (bool) ($razon['ruc_sin_cambiar'] ?? false)]]);
 
-        return ['cambios' => $cambios, 'razon_social_actualizada' => (bool) $razon];
+        return ['cambios' => $cambios, 'razon_social_actualizada' => (bool) $razon, 'ruc_sin_cambiar' => (bool) ($razon['ruc_sin_cambiar'] ?? false)];
+    }
+
+    /** ¿Su razón social del alta ya emitió comprobantes? Entonces «Editar datos» no le cambia el RUC (se avisa en la pantalla). */
+    public static function yaFacturo(object $t): bool
+    {
+        return $t->ruc && self::enLaEmpresa($t->id, fn () => DB::table('sales_documents')
+            ->whereIn('company_id', DB::table('companies')->where('ruc', $t->ruc)->select('id'))->exists());
     }
 
     /* ------------------------------------------------------------------ su administrador */
 
-    /** «Corregir datos»: nombre, correo y celular. Al cambiar el correo, el código que se le mandó deja de servir. */
-    public static function corregirAdmin(string $id, array $d, array $quien): array
+    /**
+     * «Corregir datos» de uno de sus administradores: nombre y correo (y el celular, si es el contacto del alta). Al
+     * cambiar el correo, el código que se le mandó deja de servir.
+     */
+    public static function corregirAdmin(string $id, string $usuario, array $d, array $quien): array
     {
         Consola::exigir($quien, 'tenant.edit');
         $t = self::empresa($id);
@@ -118,13 +141,14 @@ final class DatosEmpresa
         $email = mb_strtolower(trim($d['email']));
         $celular = self::texto($d['phone'] ?? null);
 
-        $r = DB::transaction(fn () => self::enLaEmpresa($id, function () use ($t, $nombre, $email, $celular) {
-            $u = self::buscarAdmin($t) ?? RuleError::fail('RN-OPS-03', 'La empresa no tiene un administrador que corregir.');
+        $r = DB::transaction(fn () => self::enLaEmpresa($id, function () use ($t, $usuario, $nombre, $email, $celular) {
+            $u = self::admin($usuario);
+            $contacto = self::buscarAdmin($t)?->id === $u->id;
             if (DB::table('users')->whereRaw('lower(email) = ?', [$email])->where('id', '<>', $u->id)->exists()) {
                 RuleError::fail('RN-SEG-01', 'Ese correo ya lo usa otro usuario de la empresa.');
             }
-            $antes = ['name' => $u->name, 'email' => $u->email, 'phone' => $t->contact_phone];
-            $despues = ['name' => $nombre, 'email' => $email, 'phone' => $celular];
+            $antes = ['name' => $u->name, 'email' => $u->email] + ($contacto ? ['phone' => $t->contact_phone] : []);
+            $despues = ['name' => $nombre, 'email' => $email] + ($contacto ? ['phone' => $celular] : []);
             if ($antes === $despues) {
                 RuleError::fail('RN-OPS-03', 'No cambiaste ningún dato.');
             }
@@ -136,28 +160,30 @@ final class DatosEmpresa
                     ->update(['voided_at' => 'CORREO CORREGIDO', 'updated_at' => now()]);
             }
 
-            return ['user' => $u->id, 'antes' => $antes, 'despues' => $despues, 'anulados' => $anulados, 'status' => $u->status];
+            return ['user' => $u->id, 'antes' => $antes, 'despues' => $despues, 'anulados' => $anulados, 'status' => $u->status, 'contacto' => $contacto];
         }));
-        // El contacto del alta sigue al administrador corregido.
-        DB::select('SELECT platform_update_tenant_contact(?, ?, ?, ?, ?)', [$id, $nombre, $email, $celular, $quien['id']]);
+        if ($r['contacto']) {
+            // El contacto del alta sigue al administrador corregido.
+            DB::select('SELECT platform_update_tenant_contact(?, ?, ?, ?, ?)', [$id, $nombre, $email, $celular, $quien['id']]);
+        }
 
         $cambios = array_keys(array_diff_assoc(array_map('strval', $r['despues']), array_map('strval', $r['antes'])));
         Consola::bitacora('TENANT_ADMIN_EDITED', $quien, ['tenant' => $id, 'entity' => 'users', 'entity_id' => $r['user'],
-            'reason' => 'Corrigió del administrador: '.implode(', ', array_map(fn ($c) => self::CAMPOS_ADMIN[$c], $cambios)),
+            'reason' => "Corrigió de {$r['antes']['name']}: ".implode(', ', array_map(fn ($c) => self::CAMPOS_ADMIN[$c], $cambios)),
             'detail' => ['antes' => array_intersect_key($r['antes'], array_flip($cambios)), 'despues' => array_intersect_key($r['despues'], array_flip($cambios)),
                 'codigos_anulados' => $r['anulados']]]);
 
         return ['cambios' => $cambios, 'codigos_anulados' => $r['anulados'], 'pide_reenviar' => $r['anulados'] > 0 || $r['status'] === 'INVITED' && in_array('email', $cambios, true)];
     }
 
-    /** Deshabilita (con motivo) o vuelve a habilitar el acceso del administrador. Deshabilitado: no entra y se cierran sus sesiones. */
-    public static function accesoAdmin(string $id, bool $habilitar, ?string $motivo, array $quien): array
+    /** Deshabilita (con motivo) o vuelve a habilitar el acceso de uno de sus administradores. Deshabilitado: no entra y se cierran sus sesiones. */
+    public static function accesoAdmin(string $id, string $usuario, bool $habilitar, ?string $motivo, array $quien): array
     {
         Consola::exigir($quien, 'tenant.edit');
         $t = self::empresa($id);
 
-        $r = DB::transaction(fn () => self::enLaEmpresa($id, function () use ($t, $habilitar, $motivo) {
-            $u = self::buscarAdmin($t) ?? RuleError::fail('RN-OPS-03', 'La empresa no tiene un administrador.');
+        $r = DB::transaction(fn () => self::enLaEmpresa($id, function () use ($usuario, $habilitar, $motivo) {
+            $u = self::admin($usuario);
             if ($habilitar) {
                 if ($u->status !== 'INACTIVE') {
                     RuleError::fail('RN-SEG-17', 'El acceso del administrador no está deshabilitado.');
@@ -166,7 +192,7 @@ final class DatosEmpresa
                 DB::table('users')->where('id', $u->id)->update(['status' => 'INVITED', 'deactivated_at' => null, 'deactivated_reason' => null,
                     'failed_logins' => 0, 'password' => Hash::make(Str::random(40)), 'must_change_password' => true, 'invited_at' => now(), 'updated_at' => now()]);
 
-                return ['user' => $u->id, 'antes' => $u->status, 'despues' => 'INVITED', 'sesiones' => 0];
+                return ['user' => $u->id, 'name' => $u->name, 'antes' => $u->status, 'despues' => 'INVITED', 'sesiones' => 0];
             }
             if ($u->status === 'INACTIVE') {
                 RuleError::fail('RN-SEG-17', 'El acceso del administrador ya está deshabilitado.');
@@ -177,25 +203,25 @@ final class DatosEmpresa
                 ->update(['voided_at' => 'ACCESO DESHABILITADO', 'updated_at' => now()]);
             $n = Sesiones::cerrando('REVOKED', 'Acceso deshabilitado desde la consola', fn () => User::findOrFail($u->id)->tokens()->delete());
 
-            return ['user' => $u->id, 'antes' => $u->status, 'despues' => 'INACTIVE', 'sesiones' => $n];
+            return ['user' => $u->id, 'name' => $u->name, 'antes' => $u->status, 'despues' => 'INACTIVE', 'sesiones' => $n];
         }));
 
         Consola::bitacora($habilitar ? 'TENANT_ADMIN_ENABLED' : 'TENANT_ADMIN_DISABLED', $quien, ['tenant' => $id, 'entity' => 'users', 'entity_id' => $r['user'],
-            'reason' => $habilitar ? 'Habilitó el acceso del administrador' : trim((string) $motivo),
+            'reason' => $habilitar ? "Habilitó el acceso de {$r['name']}" : "{$r['name']}: ".trim((string) $motivo),
             'detail' => ['antes' => ['status' => $r['antes']], 'despues' => ['status' => $r['despues']], 'sesiones_cerradas' => $r['sesiones']]]);
 
         return ['status' => $r['despues'], 'sesiones_cerradas' => $r['sesiones']];
     }
 
     /** «Reenviar acceso»: un código nuevo para crear su contraseña (el anterior deja de servir). Solo si aún no la creó. */
-    public static function reenviarAcceso(string $id, array $quien): array
+    public static function reenviarAcceso(string $id, string $usuario, array $quien): array
     {
-        Consola::exigir($quien, 'tenant.edit');
+        Consola::exigir($quien, 'tenant.resend_access');
         $t = self::empresa($id);
         $codigo = self::codigo();
 
-        $u = DB::transaction(fn () => self::enLaEmpresa($id, function () use ($t, $codigo) {
-            $u = self::buscarAdmin($t) ?? RuleError::fail('RN-OPS-03', 'La empresa no tiene un administrador.');
+        $u = DB::transaction(fn () => self::enLaEmpresa($id, function () use ($usuario, $codigo) {
+            $u = self::admin($usuario);
             if ($u->status !== 'INVITED') {
                 RuleError::fail('RN-SEG-01', $u->status === 'INACTIVE'
                     ? 'Su acceso está deshabilitado: habilítalo primero.'
@@ -241,19 +267,28 @@ final class DatosEmpresa
         return DB::table('tenants')->where('id', $id)->first() ?? abort(response()->json(['message' => 'No encontrado.', 'code' => 'NOT_FOUND'], 404));
     }
 
+    /** Uno de sus administradores (Gerente o Administrador del sistema); otro usuario de la empresa no se toca desde la consola. */
+    private static function admin(string $usuario): object
+    {
+        $u = DB::table('users')->where('id', $usuario)->whereIn('id', DB::table('user_roles')->join('roles', 'roles.id', '=', 'user_roles.role_id')
+            ->whereIn('roles.code', self::ROLES_ADMIN)->select('user_roles.user_id'))->first();
+
+        return $u ?? abort(response()->json(['message' => 'No es un administrador de esta empresa.', 'code' => 'NOT_FOUND'], 404));
+    }
+
     /**
-     * Su administrador: el usuario Gerente con el correo de contacto del alta o, si ya no coincide, el Gerente más antiguo
-     * (el que creó el alta). Se llama dentro del contexto de la empresa.
+     * El contacto del alta: el administrador con el correo de contacto de la empresa. Las empresas traspasadas o sin
+     * contacto no tienen uno (no se adivina). Se llama dentro del contexto de la empresa.
      */
     private static function buscarAdmin(object $t): ?object
     {
-        $gerentes = fn () => DB::table('users')->whereIn('id', DB::table('user_roles')->join('roles', 'roles.id', '=', 'user_roles.role_id')
-            ->where('roles.code', self::ROL_ADMIN)->select('user_roles.user_id'));
-        if ($t->contact_email && ($u = $gerentes()->whereRaw('lower(email) = ?', [mb_strtolower($t->contact_email)])->first())) {
-            return $u;
+        if (! $t->contact_email) {
+            return null;
         }
 
-        return $gerentes()->orderBy('created_at')->orderBy('id')->first();
+        return DB::table('users')->whereRaw('lower(email) = ?', [mb_strtolower($t->contact_email)])
+            ->whereIn('id', DB::table('user_roles')->join('roles', 'roles.id', '=', 'user_roles.role_id')->whereIn('roles.code', self::ROLES_ADMIN)->select('user_roles.user_id'))
+            ->first();
     }
 
     /** Corre $fn con el contexto de la empresa (RLS) y deja la consola sin empresa al terminar. */
