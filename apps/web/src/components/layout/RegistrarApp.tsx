@@ -20,11 +20,11 @@ if (typeof window !== "undefined") {
 const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; };
 
 /** Ya abierta como app (desde el ícono de la pantalla de inicio). */
-function enModoApp(): boolean {
+export function enModoApp(): boolean {
   return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 /** iPhone o iPad: Safari no avisa, se instala con Compartir → «Agregar a inicio». */
-function esIos(): boolean {
+export function esIos(): boolean {
   return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
@@ -44,19 +44,34 @@ export function RegistrarApp() {
  * Botón «Instalar app» del encabezado: en Android/Chrome abre el aviso del navegador; en el iPhone explica
  * cómo agregarla desde Safari. No aparece si ya está instalada o si el navegador no permite instalarla.
  */
-export function BotonInstalar({ className }: { className: string }) {
+/**
+ * Estado de la instalación para el botón del encabezado y la página /instalar: si el navegador ofrece instalarla
+ * (Android/Chrome/Edge/Samsung), si es un iPhone, si ya se instaló en esta visita y la acción de instalar.
+ * `instalar()` devuelve false cuando el navegador no dio el aviso (hay que explicar los pasos a mano).
+ */
+export function useInstalar() {
   const hay = useSyncExternalStore(suscribir, () => aviso !== null, () => false);
   const ios = useSyncExternalStore(suscribir, () => !instalada && esIos() && !enModoApp(), () => false);
+  const lista = useSyncExternalStore(suscribir, () => instalada, () => false);
+  async function instalar(): Promise<boolean> {
+    if (!aviso) return false;
+    const a = aviso;
+    await a.prompt();
+    const r = await a.userChoice.catch(() => null);
+    if (r?.outcome === "accepted") { aviso = null; instalada = true; avisar(); }
+    return true;
+  }
+  return { hay, ios, instalada: lista, instalar };
+}
+
+export function BotonInstalar({ className }: { className: string }) {
+  const { hay, ios, instalar: abrirAviso } = useInstalar();
   const [ayuda, setAyuda] = useState(false);
 
   if (!hay && !ios) return null;
 
   async function instalar() {
-    if (!aviso) { setAyuda(true); return; }
-    const a = aviso;
-    await a.prompt();
-    const r = await a.userChoice.catch(() => null);
-    if (r?.outcome === "accepted") { aviso = null; avisar(); }
+    if (!(await abrirAviso())) setAyuda(true);
   }
 
   return (

@@ -12,8 +12,9 @@ const PAGINAS = ["/", "/precios", "/registro", "/terminos", "/privacidad"];
 // El blog de la página y cada artículo (/blog/…): públicos, como las páginas de arriba.
 const PAGINAS_CON_HIJAS = ["/blog"];
 const INICIO = "/inicio";
-// Lo que abre un cliente sin cuenta (el enlace de ubicación de CLI-07, el QR de un lote de ETQ-08 y el seguimiento de DEL-08): con o sin sesión, en el dominio del sistema.
-const ABIERTAS = ["/u", "/l", "/s"];
+// Lo que abre un cliente sin cuenta (el enlace de ubicación de CLI-07, el QR de un lote de ETQ-08 y el seguimiento de DEL-08)
+// y la página para instalar la app (/instalar, el enlace que se manda por WhatsApp): con o sin sesión, en el dominio del sistema.
+const ABIERTAS = ["/u", "/l", "/s", "/instalar"];
 // Consola de Intelectalab: lo que se abre sin su sesión (ingreso y activación de la cuenta).
 const CONSOLA_PUBLICAS = ["/consola/ingreso", "/consola/activar"];
 
