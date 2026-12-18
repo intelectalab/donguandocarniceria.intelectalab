@@ -103,7 +103,14 @@ export default function AppShell({ children }: { children: ReactNode }) {
       // Si falla la llamada, igual se limpia la sesión aquí.
     } finally {
       clearToken();
-      router.push("/login");
+      if (sesion?.me.soporte) {
+        // La sesión de soporte se abrió en otra pestaña desde la consola: se cierra y se vuelve a la pestaña de la consola.
+        // Si el navegador no deja cerrarla (por ejemplo, se abrió a mano), va a los accesos de la consola, no al ingreso.
+        window.close();
+        setTimeout(() => window.location.replace("/consola/accesos"), 300);
+      } else {
+        router.push("/login");
+      }
     }
   }
 

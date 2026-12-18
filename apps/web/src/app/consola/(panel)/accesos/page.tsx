@@ -33,6 +33,12 @@ function Contenido() {
     apiConsola<Pagina<Acceso>>(`/accesos?${q}&${pag.qs}`).then((r) => { setFilas(r); setError(""); }).catch((e) => setError(mensajeDe(e)));
   }, [f, pag.qs]);
   useEffect(() => cargar(), [cargar]);
+  // Al volver de la pestaña de la empresa (al terminar la sesión de soporte), la lista se pone al día.
+  useEffect(() => {
+    const alVolver = () => { if (document.visibilityState === "visible") cargar(); };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => document.removeEventListener("visibilitychange", alVolver);
+  }, [cargar]);
   useEffect(() => {
     apiConsola<{ empresas: { id: string; short: string }[] }>("/accesos/opciones").then((r) => setEmpresas(r.empresas)).catch(() => undefined);
   }, []);
