@@ -15,8 +15,8 @@ final class Asistente
 {
     private const SALUDO = '/^(hola|holi|hey|buenas|buenos dias|buenas tardes|buenas noches|saludos|que tal|gracias|muchas gracias|ok|listo)( [a-z]+)?$/';
 
-    /** «¿Cómo registro…?», «¿Dónde veo…?»: los responde el manual, no los datos («¿cómo va…?» sí son datos). */
-    private const COMO_HAGO = '/^(como|donde|que pasos|pasos para|puedo|que hago|para que sirve|que significa|que es)\b(?! (va|van|vamos|esta|estan|anda|andan)\b)/';
+    /** «¿Cómo registro…?», «¿Dónde veo…?», «explícame…», «el video de…»: los responde el manual, no los datos («¿cómo va…?» sí son datos). */
+    private const COMO_HAGO = '/^(como|donde|que pasos|pasos para|puedo|que hago|para que sirve|que significa|que es|explica|explicame|ensename|.*\b(video|videos|tutorial))\b(?! (va|van|vamos|esta|estan|anda|andan)\b)/';
 
     private const CAPACIDADES = '/\b(ayuda|ayudame|que puedes hacer|que sabes hacer|que haces|como funcionas|que te puedo preguntar|opciones)\b/';
 

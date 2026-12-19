@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import { ArrowRight, BookOpen, LifeBuoy } from "lucide-react";
 import { Modal, Tabs } from "@/components/ui";
 import { ayudaDePantalla, filtrarAyuda, pantallaDeRuta } from "./manual";
-import { BotonPdf, BuscadorAyuda, EVENTO_AYUDA, FichaPantalla, SinResultados, useAyuda } from "./componentes";
+import { BotonPdf, BuscadorAyuda, EVENTO_AYUDA, FichaPantalla, SinResultados, VideoDelModulo, useAyuda } from "./componentes";
+import { videoDe } from "./videos";
 
 type Vista = "pantalla" | "explorar";
 
@@ -54,6 +55,7 @@ function Contenido({ actual, elegida, onElegir, vista, onVista, onCerrar }: {
   const codigo = elegida ?? actual;
   const pantalla = ayudaDePantalla(modulos, codigo);
   const modulo = pantalla ? modulos.find((m) => m.code === pantalla.modulo) : undefined;
+  const video = videoDe(modulo?.code);
   const filtrados = filtrarAyuda(modulos, q);
 
   return (
@@ -71,6 +73,7 @@ function Contenido({ actual, elegida, onElegir, vista, onVista, onCerrar }: {
                 </Link>
               )}
             </div>
+            {video && <VideoDelModulo video={video} />}
             <FichaPantalla pantalla={pantalla} compacta />
             {modulo && modulo.pantallas.length > 1 && (
               <section className="grid gap-2 border-t border-line pt-4">

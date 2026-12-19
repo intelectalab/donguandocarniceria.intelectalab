@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, CircleHelp, FileDown, ListChecks, Lock, MousePointerClick, Search, Users, X } from "lucide-react";
+import { ChevronDown, CircleHelp, FileDown, ListChecks, Lock, MousePointerClick, Search, Users, Video, X } from "lucide-react";
 import { Button, Field, Modal, Select, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { menuDe } from "@/lib/modulos";
@@ -9,6 +9,7 @@ import { useSesion } from "@/lib/sesion";
 import { SIN_PERFILES, ayudaDeLaPersona, type ModuloConAyuda, type PantallaConAyuda, type PerfilesAyuda } from "./manual";
 import { descargarManualPdf, useManual } from "./ediciones";
 import type { DudaAyuda } from "./tipos";
+import type { VideoAyuda } from "./videos";
 
 /** Permisos con los que la persona puede pedir ayuda a soporte (los mismos del menú «Ayuda y soporte»). */
 const PERMISOS_SOPORTE = ["ops.ticket.create", "ops.ticket.view_all"];
@@ -50,6 +51,20 @@ function Seccion({ icono: Icono, titulo, children }: { icono: typeof CircleHelp;
       </h3>
       {children}
     </section>
+  );
+}
+
+/** Video de un módulo con sus subtítulos en la imagen. Se descarga recién al darle reproducir. */
+export function VideoDelModulo({ video }: { video: VideoAyuda }) {
+  return (
+    <figure className="grid gap-2 rounded-[10px] border border-line bg-surface p-3">
+      <figcaption className="flex items-start gap-2 text-[13.5px] font-semibold text-ink">
+        <Video size={16} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+        <span>{video.titulo} <span className="font-normal whitespace-nowrap text-muted">· {video.duracion}</span></span>
+      </figcaption>
+      <video controls playsInline preload="none" poster={video.portada} src={video.archivo} aria-label={`Video: ${video.titulo}`}
+        className="aspect-video w-full max-w-[720px] rounded-lg border border-line bg-surface-2" />
+    </figure>
   );
 }
 

@@ -5,9 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, BookOpen, Bot, ChevronRight, GraduationCap, LifeBuoy, Lock, SendHorizontal, ThumbsDown, ThumbsUp, Trash2, X } from "lucide-react";
 import { ApiError, api, mensajeDe } from "@/lib/api";
 import { pantallaDeRuta, type ModuloConAyuda, type PantallaConAyuda } from "./manual";
-import { useAyuda } from "./componentes";
+import { VideoDelModulo, useAyuda } from "./componentes";
 import type { DudaAyuda } from "./tipos";
 import { buscarEnElManual, sugerenciasDelManual } from "./buscarEnManual";
+import { videoPara } from "./videos";
 
 type Tono = "info" | "ok" | "alerta" | "peligro" | null;
 type Fila = { texto: string; detalle: string | null; valor: string | null; tono: Tono; enlace: string | null };
@@ -142,7 +143,8 @@ export function PanelAyudante({ fuente }: { fuente: FuenteAyudante }) {
     setMensajes((l) => [...l, { id: siguiente.current++, de: "persona", texto: valor }]);
     setPensando(true);
     try {
-      const enManual = buscarEnElManual(modulos, generales, valor, pantalla).length;
+      const enElManual = buscarEnElManual(modulos, generales, valor, pantalla);
+      const enManual = enElManual.length || (videoPara(valor, enElManual, modulos) ? 1 : 0);
       const respuesta = await llamar<Respuesta>("/preguntar", { method: "POST", body: { pregunta: valor, en_manual: enManual } });
       setMensajes((l) => [...l, { id: siguiente.current++, de: "ayudante", pregunta: valor, pantalla, respuesta }]);
     } catch (err) {
@@ -297,7 +299,8 @@ function RespuestaDelAyudante({ mensaje, fuente, sugerencias, onIr, onElegir, on
   // Lo que no es una consulta de datos se busca en el manual de la persona.
   const hallados = useMemo(() => (respuesta.tipo === "manual" ? buscarEnElManual(modulos, generales, pregunta, pantalla) : []),
     [respuesta.tipo, modulos, generales, pregunta, pantalla]);
-  const preguntarSiSirvio = respuesta.tipo === "respuesta" || (respuesta.tipo === "manual" && hallados.length > 0);
+  const video = respuesta.tipo === "manual" ? videoPara(pregunta, hallados, modulos) : null;
+  const preguntarSiSirvio = respuesta.tipo === "respuesta" || (respuesta.tipo === "manual" && (hallados.length > 0 || video !== null));
   const enlace = "inline-flex cursor-pointer items-center gap-1 text-[12px] font-medium text-primary hover:underline";
 
   return (
@@ -311,7 +314,7 @@ function RespuestaDelAyudante({ mensaje, fuente, sugerencias, onIr, onElegir, on
 
       {respuesta.tarjeta && <TarjetaDeRespuesta tarjeta={respuesta.tarjeta} bloqueada={respuesta.tipo === "sin_permiso"} onIr={onIr} />}
 
-      {respuesta.tipo === "manual" && (hallados.length > 0 ? (
+      {respuesta.tipo === "manual" && (hallados.length > 0 || !video) && (hallados.length > 0 ? (
         <div className="rounded-xl border border-line bg-surface p-3">
           <p className="flex items-center gap-1.5 text-[12.5px] font-semibold"><BookOpen size={14} aria-hidden="true" /> En el manual</p>
           <div className="mt-2 space-y-2.5">
@@ -349,6 +352,8 @@ function RespuestaDelAyudante({ mensaje, fuente, sugerencias, onIr, onElegir, on
           </div>
         </div>
       ))}
+
+      {video && <VideoDelModulo video={video} />}
 
       {preguntarSiSirvio && (
         <div className="flex items-center gap-1.5 px-1 text-[11.5px] text-muted">

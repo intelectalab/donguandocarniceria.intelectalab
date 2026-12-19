@@ -89,6 +89,15 @@ class AyuAsistenteTest extends TestCase
         $this->assertSame('manual', Asistente::responder('¿cuánto saldo tiene Carnes Lima?', $c)['tipo']);
     }
 
+    public function test_explicame_y_el_video_de_un_modulo_los_responde_el_manual(): void
+    {
+        $gerente = $this->ingresar(self::DG, 'rquispe@donguando.pe');
+        foreach (['Explícame la caja', '¿Tienes un video de caja?', 'Quiero ver el tutorial de cobros', '¿Cómo funciona caja?'] as $pregunta) {
+            $this->desde(self::DG, $gerente)->postJson('/api/v1/asistente/preguntar', ['pregunta' => $pregunta, 'en_manual' => 1])
+                ->assertOk()->assertJson(['tipo' => 'manual', 'como_hago' => true]);
+        }
+    }
+
     public function test_registro_sin_numeros_solo_de_lo_no_encontrado_y_la_opinion_solo_de_quien_pregunto(): void
     {
         $vendedora = $this->ingresar(self::DG, self::VENDEDORA);

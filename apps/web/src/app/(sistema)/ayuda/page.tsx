@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, ChevronRight, LifeBuoy, Lock, Sparkles } from "lucide-react";
 import { PageHeader, Select, Tabs } from "@/components/ui";
-import { BotonPdf, BuscadorAyuda, FichaPantalla, ListaLateral, Preguntas, SinResultados, useAyuda, usePerfilesAyuda } from "@/modulos/ayu/componentes";
+import { BotonPdf, BuscadorAyuda, FichaPantalla, ListaLateral, Preguntas, SinResultados, VideoDelModulo, useAyuda, usePerfilesAyuda } from "@/modulos/ayu/componentes";
 import { DESTACADAS, PERFIL_MIO, PERFIL_TODOS, ayudaDePantalla, ayudaPorPerfil, filtrarAyuda, preguntasFrecuentes } from "@/modulos/ayu/manual";
+import { videoDe } from "@/modulos/ayu/videos";
 
 /** Manual y autoayuda: el centro de ayuda con los módulos que usa la persona, su ayuda por pantalla y las preguntas frecuentes. */
 export default function CentroDeAyuda() {
@@ -35,6 +36,7 @@ function Centro() {
   const todas = filtrados.flatMap((m) => m.pantallas);
   const pantalla = todas.find((p) => p.code === pedida) ?? todas[0] ?? null;
   const modulo = pantalla ? filtrados.find((m) => m.code === pantalla.modulo) : undefined;
+  const video = videoDe(modulo?.code);
   const elegir = (codigo: string) => router.replace(`/ayuda?pantalla=${codigo.toLowerCase()}`, { scroll: false });
   // Desde la lista o las destacadas, la ficha se trae a la vista (en el celular queda debajo de la lista).
   const ficha = useRef<HTMLElement>(null);
@@ -131,6 +133,7 @@ function Centro() {
                   </Link>
                 )}
               </div>
+              {video && <VideoDelModulo video={video} />}
               <Tabs value={pantalla.code} onChange={elegir} tabs={modulo.pantallas.map((p) => ({ key: p.code, label: p.name }))} />
               <FichaPantalla pantalla={pantalla} />
             </article>
