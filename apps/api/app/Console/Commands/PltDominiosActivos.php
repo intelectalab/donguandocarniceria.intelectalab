@@ -23,7 +23,7 @@ class PltDominiosActivos extends Command
             ->where('h.status', 'ACTIVE')->where('t.status', 'ACTIVE')->orderBy('h.hostname')->pluck('h.hostname');
         foreach ($hosts as $h) {
             // Solo nombres de dominio válidos: el script los usa en rutas de archivos y en la configuración.
-            if (! Dominios::esDeLaPlataforma($h) && preg_match('/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/', $h)) {
+            if (Dominios::esHostDeEmpresa($h) && preg_match('/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/', $h)) {
                 $this->line($h);
             }
         }

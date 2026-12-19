@@ -141,4 +141,36 @@ class PltDominiosTest extends TestCase
         $this->gerente()->postJson('/api/v1/plt/dominios', ['hostname' => 'gestioncarnica.intelectalab.com'])->assertUnprocessable();
         $this->assertSame('gestioncarnica.intelectalab.com', $this->gerente()->getJson('/api/v1/plt/dominios')->json('cname'));
     }
+
+    public function test_subdominio_de_plataforma_asignado_identifica_a_la_empresa_y_se_publica(): void
+    {
+        config(['aycha.hosts_plataforma' => ['gestioncarnica.com', 'www.gestioncarnica.com']]);
+        $this->gerente()->getJson('/api/v1/me')->assertOk();
+        $dg = DB::table('tenant_hostnames')->where('hostname', self::DG)->value('tenant_id');
+
+        // Un cliente no puede registrar un subdominio de gestioncarnica.com por su cuenta.
+        $this->gerente()->postJson('/api/v1/plt/dominios', ['hostname' => 'donguando.gestioncarnica.com'])->assertUnprocessable();
+
+        // Cuando Intelectalab lo asigna en tenant_hostnames como ACTIVE + principal, identifica a Don Guando.
+        DB::table('tenant_hostnames')->where('tenant_id', $dg)->update(['is_primary' => false]);
+        DB::table('tenant_hostnames')->insert([
+            'tenant_id' => $dg, 'hostname' => 'donguando.gestioncarnica.com', 'is_primary' => true,
+            'status' => 'ACTIVE', 'verified_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        try {
+            $this->desde('donguando.gestioncarnica.com')->getJson('/api/v1/tenant')->assertOk()->assertJsonPath('short', fn ($v) => $v !== null);
+            $this->assertSame('https://donguando.gestioncarnica.com', Dominios::base($dg));
+
+            // Una sesión de otra empresa no sirve en donguando.gestioncarnica.com.
+            $otra = $this->ingresar(self::CS, 'hsalas@carnesselectas.pe');
+            $this->desde('donguando.gestioncarnica.com', $otra)->getJson('/api/v1/me')->assertUnauthorized()->assertJsonPath('code', 'TENANT_MISMATCH');
+
+            // Aparece en plt:dominios-activos para certificado y Nginx.
+            $this->artisan('plt:dominios-activos')->expectsOutputToContain('donguando.gestioncarnica.com')->assertSuccessful();
+        } finally {
+            DB::table('tenant_hostnames')->where('hostname', 'donguando.gestioncarnica.com')->delete();
+            DB::table('tenant_hostnames')->where('hostname', self::DG)->update(['is_primary' => true]);
+        }
+    }
 }

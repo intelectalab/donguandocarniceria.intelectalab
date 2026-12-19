@@ -24,9 +24,11 @@ class ResolveTenant
     {
         $host = $request->header('X-Tenant-Host') ?: $request->getHost();
         $estricto = (bool) config('aycha.tenant_por_dominio');
-        // En modo mixto solo un dominio propio de una empresa decide la empresa; los de la plataforma
-        // (*.aycha.pe, *.localhost, la dirección general) siguen por el ingreso general.
-        $porDominio = $estricto || ! Dominios::esDeLaPlataforma(strtolower(preg_replace('/:\d+$/', '', trim($host))))
+        // En modo mixto, tanto un dominio propio verificado (sistema.donguando.com) como un subdominio
+        // asignado de la plataforma (donguando.gestioncarnica.com) deciden la empresa; la dirección general
+        // (gestioncarnica.com) y los internos (*.aycha.pe, localhost) siguen por el ingreso general.
+        $hostNorm = strtolower(preg_replace('/:\d+$/', '', trim($host)));
+        $porDominio = $estricto || Dominios::esHostDeEmpresa($hostNorm)
             ? TenantContext::resolveHost($host) : null;
 
         if (! $porDominio && ! $estricto) {

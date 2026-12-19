@@ -122,6 +122,31 @@ final class Dominios
         return false;
     }
 
+    /**
+     * Indica si un host puede identificar y publicar a una empresa específica:
+     *  - Sí: dominios propios verificados (sistema.donguando.com) y subdominios reales de la plataforma
+     *    asignados por Intelectalab (donguando.gestioncarnica.com).
+     *  - No: los hosts raíz de la plataforma (gestioncarnica.com, www.gestioncarnica.com) ni los internos/demo
+     *    (aycha.pe, *.aycha.pe, localhost, test).
+     */
+    public static function esHostDeEmpresa(string $hostname): bool
+    {
+        $hn = strtolower(preg_replace('/:\d+$/', '', trim($hostname)));
+        if ($hn === '' || preg_match('/^[\d.]+$/', $hn)) {
+            return false;
+        }
+        foreach (self::DE_LA_PLATAFORMA as $interno) {
+            if ($hn === $interno || str_ends_with($hn, ".{$interno}")) {
+                return false;
+            }
+        }
+        if (in_array($hn, self::hostsPlataforma(), true)) {
+            return false;
+        }
+
+        return true;
+    }
+
     /** Direcciones generales de la plataforma: las de PLATAFORMA_HOSTS y la de APP_URL. */
     public static function hostsPlataforma(): array
     {
@@ -151,7 +176,7 @@ final class Dominios
     {
         $tenantId ??= TenantContext::id();
         $host = $tenantId ? DB::table('tenant_hostnames')->where('tenant_id', $tenantId)->where('status', 'ACTIVE')->where('is_primary', true)->value('hostname') : null;
-        if ($host && ! self::esDeLaPlataforma($host)) {
+        if ($host && self::esHostDeEmpresa($host)) {
             return 'https://'.$host;
         }
 
