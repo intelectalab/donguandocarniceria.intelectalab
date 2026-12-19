@@ -471,6 +471,7 @@
 "POST /v1/int/webhooks/{id}/regenerar":["INT","E",["int.connector.manage"]],
 "POST /v1/int/webhooks/{id}/secreto":["INT","E",["int.credential.rotate"]],
 "POST /v1/int/whatsapp":["CRM","L",["int.credential.rotate"]],
+"POST /v1/int/whatsapp/{id}/probar":["CRM","L",["int.credential.rotate"]],
 "POST /v1/mae/comisiones":["MAE","C",["mae.payment_method.manage"]],
 "POST /v1/mae/conversiones":["MAE","C",["mae.unit.manage"]],
 "POST /v1/mae/medios/validar":["MAE","L",[]],

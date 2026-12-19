@@ -4,6 +4,7 @@ namespace Tests\Feature\Modulos;
 
 use App\Modulos\Int\Services\Credenciales;
 use App\Support\TenantContext;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -47,15 +48,47 @@ class CrmConectarWhatsAppTest extends TestCase
             'recording_notice_text' => 'Esta conversación queda registrada (Ley 29733).'];
     }
 
-    /** Meta falso: solo acepta self::TOKEN y el número self::NUMERO_ID. */
+    private const NUMERO_2 = '207771234567890';
+
+    private const WABA = '102290129340398';
+
+    private bool $enlazada = false;
+
+    private bool $cortada = false;
+
+    /** Meta falso: solo acepta self::TOKEN, el número self::NUMERO_ID, su cuenta self::WABA y la firma de self::SECRETO. */
     private function metaFalso(): void
     {
         Http::preventStrayRequests();
-        Http::fake(fn ($p) => ! $p->hasHeader('Authorization', 'Bearer '.self::TOKEN)
-            ? Http::response(['error' => ['message' => 'Invalid OAuth access token', 'type' => 'OAuthException', 'code' => 190]], 401)
-            : (str_contains($p->url(), '/'.self::NUMERO_ID)
-                ? Http::response(['display_phone_number' => '+51 911 222 333', 'verified_name' => 'Don Guando', 'quality_rating' => 'GREEN', 'id' => self::NUMERO_ID])
-                : Http::response(['error' => ['message' => 'Unsupported get request', 'code' => 100]], 400)));
+        Http::fake(function ($p) {
+            $error = fn (int $codigo, string $m, int $http = 400) => Http::response(['error' => ['message' => $m, 'code' => $codigo]], $http);
+            if (! $p->hasHeader('Authorization', 'Bearer '.self::TOKEN)) {
+                return $error(190, 'Invalid OAuth access token', 401);
+            }
+            $ruta = str_replace('/v23.0/', '', (string) parse_url($p->url(), PHP_URL_PATH));
+            parse_str((string) parse_url($p->url(), PHP_URL_QUERY), $q);
+            if (isset($q['appsecret_proof']) && $q['appsecret_proof'] !== hash_hmac('sha256', self::TOKEN, self::SECRETO)) {
+                return $error(100, 'Invalid appsecret_proof provided in the API argument');
+            }
+            if ($ruta === 'debug_token' && $this->cortada) {
+                throw new ConnectionException('cURL error 28: Operation timed out for '.$p->url());
+            }
+            if ($ruta === self::WABA.'/subscribed_apps' && $p->method() === 'POST') {
+                $this->enlazada = true;
+
+                return Http::response(['success' => true]);
+            }
+
+            return match ($ruta) {
+                self::NUMERO_ID => Http::response(['display_phone_number' => '+51 911 222 333', 'verified_name' => 'Don Guando', 'quality_rating' => 'GREEN', 'id' => self::NUMERO_ID]),
+                self::NUMERO_2 => Http::response(['id' => self::NUMERO_2]),
+                self::WABA.'/phone_numbers' => Http::response(['data' => [['id' => self::NUMERO_ID], ['id' => self::NUMERO_2]]]),
+                self::WABA.'/subscribed_apps' => Http::response(['data' => $this->enlazada ? [['whatsapp_business_api_data' => ['name' => 'App']]] : []]),
+                'debug_token' => Http::response(['data' => ['granular_scopes' => [['scope' => 'business_management', 'target_ids' => ['555555']],
+                    ['scope' => 'whatsapp_business_management', 'target_ids' => [self::WABA]]]]]),
+                default => $error(100, 'Unsupported get request'),
+            };
+        });
     }
 
     private function cuentas(): array
@@ -168,5 +201,80 @@ class CrmConectarWhatsAppTest extends TestCase
         $this->assertNotContains($otra->getJson('/api/v1/int/whatsapp')->status(), [500]);
         $this->assertStringNotContainsString($c['channel_id'], $otra->getJson('/api/v1/int/whatsapp')->getContent());
         $this->assertContains($otra->postJson('/api/v1/int/whatsapp', $this->datos(['channel_id' => $c['channel_id']]))->status(), [403, 404]);
+    }
+
+    public function test_revisa_la_clave_secreta_corrige_la_cuenta_y_la_enlaza(): void
+    {
+        $this->metaFalso();
+        $antes = $this->cuentas();
+        // La clave de acceso pegada en el lugar de la clave secreta (lo que pasó de verdad).
+        $this->como(self::ADMIN)->postJson('/api/v1/int/whatsapp', $this->datos(['app_secret' => self::TOKEN]))->assertStatus(422)->assertJsonValidationErrors('app_secret');
+        // Con buena forma, pero de otra app: lo dice Meta.
+        $m = $this->como(self::ADMIN)->postJson('/api/v1/int/whatsapp', $this->datos(['app_secret' => str_repeat('0', 32)]))->assertStatus(422)->json('message');
+        $this->assertStringContainsString('Clave secreta de la aplicación', $m);
+        $this->assertSame($antes, $this->cuentas());
+        $this->assertFalse($this->enlazada);
+
+        // El identificador de la empresa en vez del de la cuenta: se corrige solo; la cuenta queda enlazada.
+        $r = $this->como(self::ADMIN)->postJson('/api/v1/int/whatsapp', $this->datos(['waba_id' => '187474023963554']))->assertOk()->assertJsonPath('conexion.waba_id', self::WABA);
+        $this->assertStringContainsString('se puso el correcto', $r->json('mensaje'));
+        $this->assertTrue($this->enlazada);
+        $this->como(self::ADMIN)->postJson('/api/v1/int/whatsapp', $this->datos(['channel_id' => $r->json('conexion.channel_id'), 'waba_id' => null]))->assertOk()->assertJsonPath('conexion.waba_id', self::WABA);
+    }
+
+    public function test_dos_numeros_de_la_misma_app_reciben_cada_uno_lo_suyo(): void
+    {
+        $this->metaFalso();
+        $r = $this->como(self::ADMIN)->postJson('/api/v1/int/whatsapp', $this->datos())->assertOk();
+        $uno = $r->json('conexion');
+        $ruta = parse_url($uno['webhook_url'], PHP_URL_PATH);
+        $this->get("{$ruta}?hub.mode=subscribe&hub.verify_token={$r->json('verify_token')}&hub.challenge=1158201444")->assertOk();
+        // La app ya tiene su dirección verificada: el segundo número queda listo sin volver a pegarla.
+        $dos = $this->como(self::ADMIN)->postJson('/api/v1/int/whatsapp', $this->datos(['number' => '911222444', 'display_name' => 'Ventas 2', 'external_id' => self::NUMERO_2]))
+            ->assertOk()->assertJsonPath('conexion.estado', 'CONECTADO')->json('conexion');
+
+        // Todo llega a la dirección del primero: cada mensaje va a su número y el de uno desconocido no se le achaca a nadie.
+        $enviar = function (string $numeroId, string $de, string $wamid) use ($ruta) {
+            $cuerpo = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => self::WABA, 'changes' => [['field' => 'messages', 'value' => [
+                'metadata' => ['display_phone_number' => '15550000000', 'phone_number_id' => $numeroId], 'contacts' => [['wa_id' => $de, 'profile' => ['name' => 'Cliente']]],
+                'messages' => [['from' => $de, 'id' => $wamid, 'timestamp' => (string) now()->timestamp, 'type' => 'text', 'text' => ['body' => 'Hola']]],
+            ]]]]]]);
+            $this->call('POST', $ruta, [], [], [], ['CONTENT_TYPE' => 'application/json',
+                'HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $cuerpo, self::SECRETO)], $cuerpo)->assertOk();
+        };
+        $enviar(self::NUMERO_ID, '51999000111', 'wamid.UNO');
+        $enviar(self::NUMERO_2, '51999000222', 'wamid.DOS');
+        $enviar('309999999999999', '51999000333', 'wamid.OTRO');
+        $this->enEmpresa(function () use ($uno, $dos) {
+            $canal = fn (string $w) => DB::table('conversation_messages')->where('external_id', $w)->value('channel_id');
+            $this->assertSame([$uno['channel_id'], $dos['channel_id'], null], [$canal('wamid.UNO'), $canal('wamid.DOS'), $canal('wamid.OTRO')]);
+        });
+    }
+
+    public function test_si_meta_se_corta_no_se_muestra_la_clave(): void
+    {
+        $this->metaFalso();
+        $this->cortada = true;
+        $antes = $this->cuentas();
+        $r = $this->como(self::ADMIN)->postJson('/api/v1/int/whatsapp', $this->datos(['waba_id' => null]))->assertStatus(422);
+        $this->assertStringContainsString('no respondió a tiempo', $r->json('message'));
+        $this->assertStringNotContainsString(substr(self::TOKEN, 0, 12), $r->getContent());
+        $this->assertSame($antes, $this->cuentas());
+    }
+
+    public function test_probar_dice_si_se_puede_recibir(): void
+    {
+        $this->metaFalso();
+        $r = $this->como(self::ADMIN)->postJson('/api/v1/int/whatsapp', $this->datos())->assertOk();
+        $c = $r->json('conexion');
+        $probar = fn () => $this->como(self::ADMIN)->postJson("/api/v1/int/whatsapp/{$c['channel_id']}/probar")->assertOk();
+        $this->assertStringContainsString('frase de verificación', $probar()->assertJsonPath('ok', false)->json('mensaje'));
+        $this->get(parse_url($c['webhook_url'], PHP_URL_PATH)."?hub.mode=subscribe&hub.verify_token={$r->json('verify_token')}&hub.challenge=1158201444")->assertOk();
+        $probar()->assertJsonPath('ok', true);
+        $this->enlazada = false;
+        $this->assertStringContainsString('no está enlazada', $probar()->assertJsonPath('ok', false)->json('mensaje'));
+        $this->enEmpresa(fn () => DB::table('webhook_endpoints')->where('connector_id', $c['connector_id'])->update(['secret_enc' => 'enc:v2:'.Crypt::encryptString(self::TOKEN)]));
+        $this->assertStringContainsString('Clave secreta', $probar()->assertJsonPath('ok', false)->json('mensaje'));
+        $this->como(self::SUPERVISORA)->postJson("/api/v1/int/whatsapp/{$c['channel_id']}/probar")->assertForbidden();
     }
 }

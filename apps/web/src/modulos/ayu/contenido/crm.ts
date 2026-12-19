@@ -283,7 +283,7 @@ export const ayudaCrm: AyudaModulo = {
       acciones: [
         {
           boton: "Conectar WhatsApp",
-          hace: "Abre un solo formulario con todos los datos que da Meta: número, nombre, marca, identificador del número, identificador de la cuenta, clave de acceso, clave secreta de la aplicación y aviso de registro. «Probar y guardar» comprueba con Meta antes de guardar: si no acepta los datos, no cambia nada. Las claves guardadas se ven como «•••••••• (guardada)»; en blanco se conservan. También da la dirección y la frase que se pegan en Meta para recibir mensajes. Lo ven quienes administran los números y las integraciones (gerencia y administrador del sistema).",
+          hace: "Abre un solo formulario con todos los datos que da Meta: número, nombre, marca, identificador del número, identificador de la cuenta, clave de acceso, clave secreta de la aplicación y aviso de registro. «Probar y guardar» comprueba con Meta el número, la clave de acceso, la clave secreta y la cuenta, y la enlaza con tu app para recibir mensajes: si algo no está bien, no cambia nada. «Probar conexión» dice si puedes enviar y recibir. Las claves guardadas se ven como «•••••••• (guardada)»; en blanco se conservan. También da la dirección y la frase que se pegan en Meta para recibir mensajes. Lo ven quienes administran los números y las integraciones (gerencia y administrador del sistema).",
         },
         {
           boton: "Conectar número o cuenta",
@@ -314,7 +314,11 @@ export const ayudaCrm: AyudaModulo = {
         },
         {
           pregunta: "Puedo enviar por WhatsApp, pero no me llegan los mensajes. ¿Qué falta?",
-          respuesta: "Pegar en Meta la dirección y la frase de verificación (developers.facebook.com › tu app › WhatsApp › Configuración › Webhook) y suscribir «messages». Las dos salen en «Conectar WhatsApp». Si olvidaste la frase, escribe una nueva y guarda.",
+          respuesta: "Pegar en Meta la dirección y la frase de verificación (developers.facebook.com › tu app › WhatsApp › Configuración › Webhook) y suscribir «messages». Las dos salen en «Conectar WhatsApp». Si olvidaste la frase, escribe una nueva y guarda. «Probar conexión» te dice qué falta; lo más común es haber pegado la clave de acceso en «Clave secreta de la aplicación», que es corta, de 32 letras y números.",
+        },
+        {
+          pregunta: "¿Puedo conectar varios números de WhatsApp?",
+          respuesta: "Sí: en «Conectar WhatsApp» elige «Otro número nuevo» y guarda sus datos. Si los números están en la misma app de Meta, la dirección y la frase se pegan una sola vez y cada mensaje llega a su número. Cuentan el límite de tu plan y el de Meta.",
         },
         {
           pregunta: "¿Qué pasa si un número queda en «solo app»?",

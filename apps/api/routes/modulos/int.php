@@ -33,6 +33,7 @@ Route::prefix('int')->group(function () {
     $whatsapp = ['modulo:CRM', 'permiso:crm.channel.manage', $conector, $credencial];
     Route::get('/whatsapp', [WhatsAppController::class, 'show'])->middleware(['modulo:INT', ...$whatsapp]);
     Route::post('/whatsapp', [WhatsAppController::class, 'store'])->middleware(['modulo:INT,E', ...$whatsapp, 'throttle:20,1,int-whatsapp-post']);
+    Route::post('/whatsapp/{id}/probar', [WhatsAppController::class, 'probar'])->middleware(['modulo:INT,E', ...$whatsapp, 'throttle:20,1,int-whatsapp-probar'])->whereUuid('id');
 
     // INT-06 Mensajes salientes e INT-07 Cola muerta (reintentar o cancelar: int.outbox.retry y motivo)
     $cola = 'permiso:int.outbox.retry';

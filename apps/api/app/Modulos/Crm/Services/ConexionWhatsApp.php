@@ -9,6 +9,9 @@ use App\Modulos\Int\Services\Credenciales;
 use App\Modulos\Int\Services\Webhooks;
 use App\Support\Events;
 use App\Support\RuleError;
+use App\Modulos\Crm\Services\Proveedores\WhatsAppCloud;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -92,13 +95,15 @@ final class ConexionWhatsApp
                 if ($r['ok'] !== true) {
                     throw new RuntimeException(self::enPalabras((string) ($r['error'] ?? $r['mensaje'])), self::FALLO);
                 }
+                $corregida = self::dejarRecibiendo(Conectores::fila($id), $guardado['id'], $d['external_id'], $d['waba_id'] ?? null);
                 if (Conectores::fila($id)->status !== 'ACTIVE') {
                     Conectores::cambiarEstado($id, true, 'Conectado desde «Conectar WhatsApp»', $u);
                 }
                 Conectores::reportar($id, true, null, $r['latencia']);
                 Events::emit('channel.whatsapp_connected', 'messaging_channels', $guardado['id'], ['by' => $u->id, 'connector' => $id]);
 
-                return ['mensaje' => 'WhatsApp conectado: Meta reconoció el número.', 'verify_token' => $frase,
+                return ['mensaje' => 'WhatsApp conectado: Meta reconoció el número y la clave secreta, y la cuenta quedó enlazada.'
+                    .($corregida ? ' El «Identificador de la cuenta» no era el de este número: se puso el correcto.' : ''), 'verify_token' => $frase,
                     'conexion' => self::presentar(DB::table('messaging_channels')->where('id', $guardado['id'])->first(), Conectores::fila($id))];
             });
         } catch (RuntimeException $e) {
@@ -107,6 +112,100 @@ final class ConexionWhatsApp
             }
             RuleError::fail('RN-CRM-01', 'No se guardó nada: '.$e->getMessage());
         }
+    }
+
+    /**
+     * Lo que hace falta para recibir: que la clave secreta sea la de la app (con ella se comprueba que los avisos son de
+     * Meta), que la cuenta sea la del número y que esté enlazada con la app. Devuelve si corrigió el identificador de la cuenta.
+     */
+    private static function dejarRecibiendo(object $i, string $canal, string $numeroId, ?string $escrita): bool
+    {
+        try {
+            $token = self::token($i->id);
+            if (! WhatsAppCloud::claveSecretaValida($i, $numeroId, $token, self::secretoDe(self::webhook($i->id)))) {
+                throw new RuntimeException(self::SECRETA_MAL, self::FALLO);
+            }
+            $cuenta = WhatsAppCloud::cuentaDelNumero($i, $numeroId, $escrita, $token);
+            if (! $cuenta) {
+                throw new RuntimeException('no encontramos la cuenta de WhatsApp de ese número. Revisa el «Identificador de la cuenta» y que el usuario del sistema tenga acceso a esa cuenta en Meta.', self::FALLO);
+            }
+            WhatsAppCloud::enlazarCuenta($i, $cuenta);
+        } catch (RuntimeException|ConnectionException $e) {
+            if ($e->getCode() === self::FALLO) {
+                throw $e;
+            }
+            throw new RuntimeException('el número responde, pero no se pudo dejar listo para recibir mensajes. Revisa que la clave de acceso tenga los permisos de WhatsApp y acceso a la cuenta. (Detalle: '.self::detalle($e).')', self::FALLO);
+        }
+        if ($cuenta !== $escrita) {
+            DB::table('messaging_channels')->where('id', $canal)->update(['waba_id' => $cuenta, 'updated_at' => now()]);
+        }
+
+        return $escrita !== null && $cuenta !== $escrita;
+    }
+
+    /** «Probar conexión»: con lo guardado, dice si sirve para enviar y para recibir. No cambia nada en Meta. */
+    public static function probar(string $canal, User $u): array
+    {
+        $c = Canales::visibles($u)->where('c.kind', 'WHATSAPP')->where('c.id', $canal)->first(['c.*']) ?? abort(404);
+        $r = Canales::probar($canal, $u);
+        $i = $c->connector_id ? Conectores::fila($c->connector_id) : null;
+        if (! $r['ok'] || ! $i || ! self::real($i)) {
+            return $r;
+        }
+        $mal = fn (string $m) => ['ok' => false, 'mensaje' => 'Puedes enviar, pero no recibir: '.$m];
+        $w = self::webhook($i->id);
+        if (! self::conSecreto($w)) {
+            return $mal('falta la clave secreta de la aplicación.');
+        }
+        try {
+            $token = self::token($i->id);
+            if (! WhatsAppCloud::claveSecretaValida($i, (string) $c->external_id, $token, self::secretoDe($w))) {
+                return $mal(self::SECRETA_MAL);
+            }
+            if (! $c->waba_id || WhatsAppCloud::cuentaDelNumero($i, (string) $c->external_id, $c->waba_id, $token) !== $c->waba_id || ! WhatsAppCloud::cuentaEnlazada($i, $c->waba_id)) {
+                return $mal('la cuenta de WhatsApp no está enlazada con tu app. Pulsa «Probar y guardar» para enlazarla.');
+            }
+        } catch (RuntimeException|ConnectionException $e) {
+            return $mal('Meta respondió con un error. (Detalle: '.self::detalle($e).')');
+        }
+        if (! self::verificado($w)) {
+            return $mal('falta pegar en Meta la dirección y la frase de verificación.');
+        }
+
+        return ['ok' => true, 'mensaje' => 'Todo listo: puedes enviar y recibir mensajes.'];
+    }
+
+    private const SECRETA_MAL = 'la «Clave secreta de la aplicación» no es la de esta app. Es corta, de 32 letras y números, y no es la clave de acceso: está en tu app de Meta › Configuración › Básica.';
+
+    /** Un corte de conexión trae en su mensaje la dirección completa, con la clave: nunca se muestra. */
+    private static function detalle(\Throwable $e): string
+    {
+        return $e instanceof ConnectionException ? 'Meta no respondió a tiempo' : mb_substr($e->getMessage(), 0, 160);
+    }
+
+    private static function token(string $conector): string
+    {
+        return Credenciales::secreto($conector, 'access_token') ?? (string) Credenciales::secreto($conector, 'system_user_token');
+    }
+
+    private static function secretoDe(object $webhook): string
+    {
+        return Crypt::decryptString(substr((string) $webhook->secret_enc, strlen('enc:v2:')));
+    }
+
+    /**
+     * Meta ya abrió la dirección con la frase (o ya mandó avisos). Cada app de Meta tiene una sola dirección: basta con la de
+     * cualquiera de los números que usan la misma app (la misma clave secreta).
+     */
+    private static function verificado(object $w): bool
+    {
+        $secreto = self::conSecreto($w) ? self::secretoDe($w) : null;
+        $mismos = $secreto === null ? collect([$w]) : DB::table('webhook_endpoints as w')->join('integration_connectors as i', 'i.id', '=', 'w.connector_id')
+            ->where('i.provider', self::PROVEEDOR)->where('i.environment', 'PRODUCTION')->where('w.status', 'ACTIVE')->where('w.secret_enc', 'like', 'enc:v2:%')
+            ->get(['w.id', 'w.secret_enc', 'w.received_count'])->filter(fn ($x) => $x->id === $w->id || hash_equals($secreto, self::secretoDe($x)));
+
+        return $mismos->contains(fn ($x) => (int) $x->received_count > 0)
+            || DB::table('domain_events')->where('event_name', 'webhook_endpoint.verified')->whereIn('aggregate_id', $mismos->pluck('id'))->exists();
     }
 
     /** Marca de la excepción que deshace lo guardado cuando Meta no acepta los datos. */
@@ -197,8 +296,7 @@ final class ConexionWhatsApp
         $w = $real ? self::webhook($i->id) : null;
         $token = $real && self::tieneToken($i->id);
         $secreto = self::conSecreto($w);
-        // Meta ya abrió la dirección con la frase (o ya mandó avisos).
-        $verificado = $w && ((int) $w->received_count > 0 || DB::table('domain_events')->where('event_name', 'webhook_endpoint.verified')->where('aggregate_id', $w->id)->exists());
+        $verificado = $w && self::verificado($w);
         $estado = match (true) {
             ! $c || ! $real || ! $token || ! $secreto || ! $c->external_id || $c->connection_mode === 'APP_ONLY' => 'SIN_CONECTAR',
             $i->status === 'ERROR' => 'CON_ERROR',
@@ -214,6 +312,7 @@ final class ConexionWhatsApp
             'external_id' => $c->external_id ?? null, 'waba_id' => $c->waba_id ?? null, 'recording_notice_text' => $c->recording_notice_text ?? null,
             'con_token' => $token, 'con_secreto' => $secreto, 'con_frase' => $real && Credenciales::secreto($i->id, 'verify_token') !== null,
             'webhook_url' => $w ? Webhooks::url($w->token) : null, 'verificado' => $verificado, 'ultimo_aviso' => $w->last_received_at ?? null,
+            'miembros' => $c ? DB::table('channel_members')->where('channel_id', $c->id)->where('active', true)->count() : 0,
             'ultima_respuesta' => $real ? $i->last_ok_at : null, 'ultimo_error' => $real && $i->status === 'ERROR' ? $i->last_error : null, 'estado' => $estado,
         ];
     }

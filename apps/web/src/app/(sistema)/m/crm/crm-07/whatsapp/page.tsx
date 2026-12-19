@@ -15,7 +15,7 @@ type Opcion = { value: string; label: string };
 type Conexion = {
   channel_id: string | null; connector_id: string | null; conector_nombre: string | null; prueba: boolean; number: string | null; display_name: string | null;
   brand_id: string | null; connection_mode: string | null; external_id: string | null; waba_id: string | null; recording_notice_text: string | null;
-  con_token: boolean; con_secreto: boolean; con_frase: boolean; webhook_url: string | null; verificado: boolean; ultimo_aviso: string | null;
+  con_token: boolean; con_secreto: boolean; con_frase: boolean; webhook_url: string | null; verificado: boolean; miembros: number; ultimo_aviso: string | null;
   ultima_respuesta: string | null; ultimo_error: string | null; estado: "SIN_CONECTAR" | "CON_ERROR" | "APAGADO" | "FALTA_META" | "CONECTADO";
 };
 type Datos = { conexiones: Conexion[]; marcas: Opcion[]; modos: Opcion[] };
@@ -117,13 +117,14 @@ function Formulario({ c, datos, frase, onGuardado, onProbado }: { c: Conexion | 
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [probando, setProbando] = useState(false);
+  const [prueba, setPrueba] = useState<{ ok: boolean; mensaje: string } | null>(null);
   const poner = (k: keyof typeof d) => (v: string) => setD((x) => ({ ...x, [k]: v }));
   const guardada = (si?: boolean) => (si ? "•••••••• (guardada)" : undefined);
   const conservar = "Ya hay una guardada. Déjala en blanco para conservarla.";
 
   async function guardar(e: FormEvent) {
     e.preventDefault();
-    setGuardando(true); setError(""); setErrores({});
+    setGuardando(true); setPrueba(null); setError(""); setErrores({});
     try {
       const body: Record<string, string> = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v !== ""));
       if (c?.channel_id) { body.channel_id = c.channel_id; delete body.number; } else if (c?.connector_id) body.connector_id = c.connector_id;
@@ -142,10 +143,10 @@ function Formulario({ c, datos, frase, onGuardado, onProbado }: { c: Conexion | 
   }
 
   async function probar() {
-    setProbando(true);
+    setProbando(true); setPrueba(null);
     try {
-      const r = await api<{ ok: boolean; mensaje: string }>(`/v1/crm/canales/${c!.channel_id}/probar`, { method: "POST" });
-      if (r.ok) toast.ok(r.mensaje); else toast.error(r.mensaje);
+      const r = await api<{ ok: boolean; mensaje: string }>(`/v1/int/whatsapp/${c!.channel_id}/probar`, { method: "POST" });
+      setPrueba(r);
       onProbado();
     } catch (err) {
       toast.error(mensajeDe(err));
@@ -158,6 +159,7 @@ function Formulario({ c, datos, frase, onGuardado, onProbado }: { c: Conexion | 
   return (
     <form onSubmit={guardar} noValidate className="grid gap-5">
       {c && <Alert tone={ESTADO[c.estado][0]}>{ESTADO[c.estado][1]}{c.ultimo_error ? ` Detalle: ${c.ultimo_error}` : ""}</Alert>}
+      {c?.channel_id && c.con_token && c.miembros === 0 && <Alert tone="warn">Nadie atiende este número todavía: los chats solo los ven la gerencia y la supervisora. Agrega a las vendedoras en <Link href="/m/crm/crm-08" className="font-semibold underline">Equipos y turnos</Link>.</Alert>}
       {c?.prueba && <Alert tone="info">Hoy este número usa una conexión de prueba que no sale a internet. Al guardar pasa a la conexión real con Meta.</Alert>}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid min-w-0 content-start gap-5">
@@ -182,13 +184,13 @@ function Formulario({ c, datos, frase, onGuardado, onProbado }: { c: Conexion | 
             <Field label="Identificador del número" required error={errores.external_id} hint="En Meta: WhatsApp › Configuración de la API › «Identificador del número de teléfono». No es el teléfono.">
               <Input inputMode="numeric" maxLength={40} autoComplete="off" className="font-mono" value={d.external_id} onChange={(e) => poner("external_id")(e.target.value.trim())} />
             </Field>
-            <Field label="Identificador de la cuenta" error={errores.waba_id} hint="En el mismo lugar: «Identificador de la cuenta de WhatsApp Business». Hace falta para enviar plantillas.">
+            <Field label="Identificador de la cuenta" error={errores.waba_id} hint="En el mismo lugar: «Identificador de la cuenta de WhatsApp Business». Si lo dejas en blanco o no es el correcto, el sistema busca el del número.">
               <Input inputMode="numeric" maxLength={40} autoComplete="off" className="font-mono" value={d.waba_id} onChange={(e) => poner("waba_id")(e.target.value.trim())} />
             </Field>
             <Field label="Clave de acceso" required={!c?.con_token} error={errores.access_token} hint={c?.con_token ? conservar : "El texto largo que empieza con EAA. Usa una permanente: la temporal vence en 24 horas."}>
               <CampoSecreto value={d.access_token} onChange={poner("access_token")} placeholder={guardada(c?.con_token)} />
             </Field>
-            <Field label="Clave secreta de la aplicación" required={!c?.con_secreto} error={errores.app_secret} hint={c?.con_secreto ? conservar : "En Meta: tu app › Configuración › Básica › «Clave secreta de la app»."}>
+            <Field label="Clave secreta de la aplicación" required={!c?.con_secreto} error={errores.app_secret} hint={c?.con_secreto ? conservar : "Corta, de 32 letras y números; no es la clave de acceso. En Meta: tu app › Configuración › Básica."}>
               <CampoSecreto value={d.app_secret} onChange={poner("app_secret")} placeholder={guardada(c?.con_secreto)} />
             </Field>
             <Field label="Frase de verificación (opcional)" error={errores.verify_token} hint={c?.con_frase ? `${conservar} Si la olvidaste, escribe una nueva.` : "Una frase sin espacios que tú inventas. Si la dejas en blanco, el sistema crea una y te la muestra."}>
@@ -203,6 +205,7 @@ function Formulario({ c, datos, frase, onGuardado, onProbado }: { c: Conexion | 
           </Tarjeta>
 
           {error && <Alert tone="bad">{error}</Alert>}
+          {prueba && <Alert tone={prueba.ok ? "ok" : "bad"} title="Resultado de la prueba">{prueba.mensaje}</Alert>}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="primary" loading={guardando} disabled={probando}>Probar y guardar</Button>
             {listo && <Button icon={Zap} loading={probando} disabled={guardando} onClick={probar}>Probar conexión</Button>}

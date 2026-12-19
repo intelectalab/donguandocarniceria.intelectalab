@@ -175,23 +175,48 @@ class Recepcion
     }
 
     /**
-     * Procesador del webhook de WhatsApp Cloud (lo instala CRM en INT). Lee mensajes y estados de cada cambio. El número
-     * es el enlazado al conector del webhook.
+     * El número de la empresa al que va el aviso. Meta manda los avisos de todos los números de una app a una sola dirección,
+     * así que manda el identificador del número (o el teléfono) y no el conector del webhook. Solo entre números del mismo
+     * entorno: un webhook de prueba nunca escribe en un número real. null si es de un número que no está en el sistema.
      */
+    private static function numeroDelAviso(object $conector, array $v): ?object
+    {
+        $propio = DB::table('messaging_channels')->where('connector_id', $conector->id)->where('kind', 'WHATSAPP')->first();
+        $numeros = fn () => DB::table('messaging_channels as m')->join('integration_connectors as i', 'i.id', '=', 'm.connector_id')
+            ->where('m.kind', 'WHATSAPP')->where('i.environment', $conector->environment)->select('m.*');
+        $id = (string) ($v['metadata']['phone_number_id'] ?? '');
+        if ($id !== '' && ($ch = $numeros()->where('m.external_id', $id)->first())) {
+            return $ch;
+        }
+        $tel = preg_replace('/\D/', '', (string) ($v['metadata']['display_phone_number'] ?? $v['display_phone_number'] ?? ''));
+        if ($tel !== '' && ($ch = $numeros()->where('m.number', '+'.$tel)->first())) {
+            return $ch;
+        }
+        if (! $propio) {
+            throw new \RuntimeException("El conector {$conector->code} no atiende ningún número de WhatsApp en CRM: enlázalo en Números y cuentas.");
+        }
+        // Es de otro número de la misma app que no está conectado aquí: no se le achaca a este.
+        $real = fn (?string $x) => (bool) preg_match('/^\d{5,40}$/', (string) $x);
+
+        return $real($id) && $real($propio->external_id) && $id !== $propio->external_id ? null : $propio;
+    }
+
+    /** Procesador del webhook de WhatsApp Cloud (lo instala CRM en INT). Lee mensajes y estados de cada cambio. */
     public static function webhookWhatsApp(array $cuerpo, object $conector, object $evento): string
     {
         $recibidos = 0;
         $estados = 0;
         $grupos = 0;
         $plantillas = 0;
+        $ajenos = 0;
         foreach ($cuerpo['entry'] ?? [] as $entrada) {
             foreach ($entrada['changes'] ?? [] as $cambio) {
                 $v = $cambio['value'] ?? [];
-                $numero = isset($v['metadata']['display_phone_number']) ? '+'.ltrim((string) $v['metadata']['display_phone_number'], '+') : null;
-                $ch = DB::table('messaging_channels')->where('connector_id', $conector->id)->where('kind', 'WHATSAPP')->when($numero, fn ($q) => $q->where('number', $numero))->first()
-                    ?? DB::table('messaging_channels')->where('connector_id', $conector->id)->where('kind', 'WHATSAPP')->first();
+                $ch = self::numeroDelAviso($conector, $v);
                 if (! $ch) {
-                    throw new \RuntimeException("El conector {$conector->code} no atiende ningún número de WhatsApp en CRM: enlázalo en Números y cuentas.");
+                    $ajenos++;
+
+                    continue;
                 }
                 // Aviso de Meta sobre una plantilla (aprobada, rechazada, pausada…).
                 if (($cambio['field'] ?? '') === 'message_template_status_update') {
@@ -247,7 +272,7 @@ class Recepcion
         }
 
         return "CRM: {$recibidos} mensaje(s) recibido(s), {$estados} estado(s)".($grupos ? ", {$grupos} de grupo descartado(s)" : '')
-            .($plantillas ? ", {$plantillas} plantilla(s) actualizada(s)" : '').'.';
+            .($plantillas ? ", {$plantillas} plantilla(s) actualizada(s)" : '').($ajenos ? ", {$ajenos} aviso(s) de un número que no está conectado" : '').'.';
     }
 
     /**

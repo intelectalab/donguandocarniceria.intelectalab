@@ -172,6 +172,55 @@ final class WhatsAppCloud extends MetaGraph
         return (string) $id;
     }
 
+    /** ¿La clave secreta es la de esta app? Meta la comprueba con la firma del token (nunca se le envía la clave). */
+    public static function claveSecretaValida(object $c, string $numeroId, string $token, string $secreto): bool
+    {
+        $r = self::http($c)->get(self::url($c, rawurlencode($numeroId)), ['fields' => 'id', 'appsecret_proof' => hash_hmac('sha256', $token, $secreto)]);
+        if (! $r->successful() && ! str_contains((string) $r->json('error.message'), 'appsecret_proof')) {
+            throw new \RuntimeException(self::error($r));
+        }
+
+        return $r->successful();
+    }
+
+    /**
+     * La cuenta de WhatsApp Business (WABA) que tiene este número: la escrita o, si no es, la que Meta le dio a la clave de
+     * acceso. null si ninguna lo tiene.
+     */
+    public static function cuentaDelNumero(object $c, string $numeroId, ?string $escrita, string $token): ?string
+    {
+        $tiene = fn (string $waba) => collect(self::http($c)->get(self::url($c, rawurlencode($waba).'/phone_numbers'), ['fields' => 'id', 'limit' => 100])->json('data') ?? [])
+            ->contains(fn ($x) => (string) ($x['id'] ?? '') === $numeroId);
+        if ($escrita && $tiene($escrita)) {
+            return $escrita;
+        }
+        $permisos = self::http($c)->get(self::url($c, 'debug_token'), ['input_token' => $token])->json('data.granular_scopes') ?? [];
+        $cuentas = collect($permisos)->filter(fn ($s) => str_starts_with((string) ($s['scope'] ?? ''), 'whatsapp_business_'))
+            ->flatMap(fn ($s) => $s['target_ids'] ?? [])->map(fn ($x) => (string) $x)->filter(fn ($x) => preg_match('/^\d{5,40}$/', $x))->unique()->take(10);
+
+        return $cuentas->first(fn ($x) => $x !== $escrita && $tiene($x));
+    }
+
+    /** Enlaza la cuenta con la app de la clave: sin esto Meta no manda los mensajes, aunque la dirección esté verificada. Repetirlo no hace daño. */
+    public static function enlazarCuenta(object $c, string $waba): void
+    {
+        $r = self::http($c)->post(self::url($c, rawurlencode($waba).'/subscribed_apps'));
+        if (! $r->successful() || $r->json('success') !== true) {
+            throw new \RuntimeException(self::error($r));
+        }
+    }
+
+    /** ¿La cuenta está enlazada con alguna app? */
+    public static function cuentaEnlazada(object $c, string $waba): bool
+    {
+        $r = self::http($c)->get(self::url($c, rawurlencode($waba).'/subscribed_apps'));
+        if (! $r->successful()) {
+            throw new \RuntimeException(self::error($r));
+        }
+
+        return ($r->json('data') ?? []) !== [];
+    }
+
     /** WABA ID: el del número de CRM o el de la configuración del conector. */
     public static function wabaId(object $c): string
     {
