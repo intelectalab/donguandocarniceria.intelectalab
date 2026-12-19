@@ -282,6 +282,10 @@ export const ayudaCrm: AyudaModulo = {
         "Conectas cada número de WhatsApp o cuenta de Messenger, Instagram o TikTok una sola vez. Arriba ves Números de WhatsApp (activos sobre el total y cuántos con coexistencia), Redes sociales activas, Respuestas gratis usadas del mes sobre la cuota, y Calidad media o baja. La tabla tiene buscador por nombre, número o marca y filtros Red, Marca, Estado y Mes (por defecto, el último mes con uso); sus columnas son Red, Nombre, Número o cuenta, Marca, Conexión, Respuestas gratis usadas (con barra), Calidad, Asignación y Estado. Al tocar una fila se abre la ficha: marca, estado, conexión, conector en Integraciones, asignación, miembros y chats abiertos; en WhatsApp además las respuestas gratis del mes, la calidad y el límite de mensajería en Meta, desde cuándo se sincronizó el historial, los mensajes de grupo descartados y los identificadores en Meta; y al final el saludo automático y el aviso de registro. Las credenciales están cifradas en Integraciones y las vendedoras nunca las ven.",
       acciones: [
         {
+          boton: "Conectar WhatsApp",
+          hace: "Abre un solo formulario con todos los datos que da Meta: número, nombre, marca, identificador del número, identificador de la cuenta, clave de acceso, clave secreta de la aplicación y aviso de registro. «Probar y guardar» comprueba con Meta antes de guardar: si no acepta los datos, no cambia nada. Las claves guardadas se ven como «•••••••• (guardada)»; en blanco se conservan. También da la dirección y la frase que se pegan en Meta para recibir mensajes. Lo ven quienes administran los números y las integraciones (gerencia y administrador del sistema).",
+        },
+        {
           boton: "Conectar número o cuenta",
           hace: "Pide red, número (WhatsApp en formato internacional, por ejemplo +51987650101) o cuenta, nombre visible, marca, modo de conexión (API oficial con coexistencia, API oficial sola o «solo app» en WhatsApp; API de mensajes directos o «solo app» en Messenger e Instagram), el conector de Integraciones de esa red con sus identificadores, asignación de chats, estado, saludo automático y aviso de registro. No hay conexión por QR. Con la API oficial el conector es obligatorio y uno de WhatsApp atiende un solo número; WhatsApp exige el aviso de registro. Solo quien administra los números.",
         },
@@ -295,7 +299,8 @@ export const ayudaCrm: AyudaModulo = {
         },
       ],
       pasos: [
-        "Pide al administrador que cargue las credenciales en Integraciones.",
+        "Para WhatsApp: pulsa «Conectar WhatsApp», llena los datos de Meta y pulsa «Probar y guardar». Después pega en Meta la dirección y la frase que aparecen a la derecha.",
+        "Para Messenger, Instagram o TikTok: pide al administrador que cargue las credenciales en Integraciones.",
         "Pulsa «Conectar número o cuenta» y elige la red.",
         "Escribe el número o la cuenta, el nombre visible y la marca.",
         "Elige el modo de conexión y el conector, y llena los identificadores de Meta.",
@@ -303,6 +308,14 @@ export const ayudaCrm: AyudaModulo = {
         "Abre la ficha y pulsa «Probar conexión».",
       ],
       dudas: [
+        {
+          pregunta: "¿Dónde pongo las claves de WhatsApp que da Meta?",
+          respuesta: "En Números y cuentas, botón «Conectar WhatsApp». Ahí van todas juntas y el sistema guarda cada una, cifrada, en su lugar. También se llega desde Conectores y desde la ficha del conector de WhatsApp.",
+        },
+        {
+          pregunta: "Puedo enviar por WhatsApp, pero no me llegan los mensajes. ¿Qué falta?",
+          respuesta: "Pegar en Meta la dirección y la frase de verificación (developers.facebook.com › tu app › WhatsApp › Configuración › Webhook) y suscribir «messages». Las dos salen en «Conectar WhatsApp». Si olvidaste la frase, escribe una nueva y guarda.",
+        },
         {
           pregunta: "¿Qué pasa si un número queda en «solo app»?",
           respuesta: "Se atiende desde el celular. En el sistema, lo que se escriba queda registrado como no enviado y los pedidos de ese número se registran a mano.",
@@ -312,7 +325,7 @@ export const ayudaCrm: AyudaModulo = {
           respuesta: "El número sigue funcionando en la app WhatsApp Business del celular y a la vez entra al sistema por la API oficial, con 6 meses de historial. Los mensajes de grupos no se sincronizan: se descartan y se cuentan.",
         },
       ],
-      claves: ["conectar whatsapp", "números de whatsapp", "cuentas de redes", "coexistencia", "api oficial", "aviso de registro", "saludo automático", "cuota de respuestas"],
+      claves: ["conectar whatsapp", "datos de meta", "clave de acceso", "identificador del número", "números de whatsapp", "cuentas de redes", "coexistencia", "api oficial", "aviso de registro", "saludo automático", "cuota de respuestas"],
     },
 
     "CRM-08": {

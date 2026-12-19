@@ -3,11 +3,12 @@
 import { Suspense, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, CheckCircle2, CircleDashed, KeyRound, Loader2, Pencil, Power, Zap } from "lucide-react";
-import { Alert, Button, Checkbox, DataTable, DetailList, Field, Input, Modal, PageHeader, Select, confirmAction, toast } from "@/components/ui";
+import { ArrowLeft, CheckCircle2, CircleDashed, KeyRound, Loader2, MessageCircle, Pencil, Power, Zap } from "lucide-react";
+import { Alert, Button, Checkbox, DataTable, DetailList, Field, Input, Modal, PageHeader, Select, buttonClass, confirmAction, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
+import { RUTA_WHATSAPP, puedeConectarWhatsApp } from "@/modulos/crm/whatsapp";
 import { AntesConector, PasosConector, type AntesDeEmpezar } from "@/modulos/int/pasos";
 import { Entorno, EstadoConector, claveLegible, nombreModulo, useDatos, venceEn, type Conector, type Credencial } from "@/modulos/int/tipos";
 
@@ -99,6 +100,8 @@ function FichaConector() {
       </div>
       <PageHeader description={`${c.kind_name} · ${c.adapter_name} · módulo dueño: ${nombreModulo(c.owner_module)}. La configuración que se ve aquí no es secreta; los secretos están en Credenciales y nunca se muestran completos.`}
         actions={gestiona ? <div className="flex flex-wrap gap-2">
+          {c.provider === "WHATSAPP_CLOUD" && c.environment === "PRODUCTION" && puedeConectarWhatsApp(can, puede)
+            && <Link href={`${RUTA_WHATSAPP}?conector=${c.id}`} className={buttonClass("secondary")}><MessageCircle size={16} />Conectar WhatsApp</Link>}
           <Button icon={Power} onClick={cambiarEstado}>{c.status === "DISABLED" || c.status === "PENDING" ? "Activar" : "Desactivar"}</Button>
           <Button variant="primary" icon={Zap} loading={probando} onClick={probar} disabled={c.status === "DISABLED"}>Probar conexión</Button>
         </div> : undefined} />

@@ -9,6 +9,7 @@ import { PanelAyuda } from "@/modulos/ayu/PanelAyuda";
 import { Ayudante } from "@/modulos/ayu/Ayudante";
 import { pantallaDeRuta, tieneAyuda } from "@/modulos/ayu/manual";
 import { useManual } from "@/modulos/ayu/ediciones";
+import { RUTA_WHATSAPP, puedeConectarWhatsApp } from "@/modulos/crm/whatsapp";
 import Header from "./Header";
 import { FranjaSoporte } from "@/components/soporte/FranjaSoporte";
 import { FranjaAnuncios } from "@/components/soporte/FranjaAnuncios";
@@ -220,6 +221,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       { label: it.label, href: it.href, group: it.group === "Inicio" ? undefined : it.group, code: it.code },
       ...(it.children ?? []).map((p) => ({ label: p.label, href: p.href, group: it.label, code: p.code })),
     ]),
+    ...(sesion && puedeConectarWhatsApp(sesion.can, sesion.puede) ? [{ label: "Conectar WhatsApp", href: RUTA_WHATSAPP, group: "Integraciones" }] : []),
     ...CUENTA.map((c) => ({ ...c, group: "Cuenta" })),
     { ...AYUDA, group: "Ayuda" },
     ...(respaldos ? RESPALDOS.map((c) => ({ ...c, group: "Cuenta" })) : []),

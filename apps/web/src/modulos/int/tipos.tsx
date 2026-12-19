@@ -39,12 +39,12 @@ export const claveLegible = (k: string) => (k.charAt(0).toUpperCase() + k.slice(
 export const venceEn = (d: number | null) => (d === null ? "" : d < 0 ? `venció hace ${-d} ${-d === 1 ? "día" : "días"}` : d === 0 ? "vence hoy" : `en ${d} ${d === 1 ? "día" : "días"}`);
 
 /** Campo de secreto con el botón para mostrarlo u ocultarlo. */
-export function CampoSecreto({ value, onChange, id }: { value: string; onChange: (v: string) => void; id?: string }) {
+export function CampoSecreto({ value, onChange, id, placeholder }: { value: string; onChange: (v: string) => void; id?: string; placeholder?: string }) {
   const [ver, setVer] = useState(false);
   return (
     <div className="relative">
       {/* new-password: el navegador no debe ofrecer la contraseña guardada del sistema; es un secreto del proveedor. */}
-      <Input id={id} type={ver ? "text" : "password"} autoComplete="new-password" data-1p-ignore data-lpignore="true" spellCheck={false} value={value} onChange={(e) => onChange(e.target.value)} className="pr-10" />
+      <Input id={id} type={ver ? "text" : "password"} autoComplete="new-password" data-1p-ignore data-lpignore="true" spellCheck={false} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} className="pr-10" />
       <button type="button" onClick={() => setVer((v) => !v)} aria-label={ver ? "Ocultar el secreto" : "Mostrar el secreto"} title={ver ? "Ocultar" : "Mostrar"}
         className="absolute top-1/2 right-1 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted hover:text-ink">
         {ver ? <EyeOff size={16} /> : <Eye size={16} />}

@@ -42,11 +42,9 @@ final class Catalogo
         'WHATSAPP_CLOUD' => [
             'En business.facebook.com entra a Configuración del negocio › Usuarios del sistema. Crea uno (es un «usuario robot» que usa el sistema), dale acceso a tu app y a tu cuenta de WhatsApp, y pulsa «Generar token». Copia ese texto largo: es la llave de acceso y no vence.',
             'En developers.facebook.com › tu app › Configuración › Básica, copia la «Clave secreta de la app» (App Secret).',
-            'Aquí en el sistema, en Integraciones › Credenciales, guarda dos datos: en «access_token» el token del paso 1, y en «verify_token» una frase cualquiera que inventes (por ejemplo «donguando2027»). Anota esa frase.',
-            'Abre la ficha de este conector y, en la tarjeta «Webhooks de entrada», copia la dirección. Luego, en Integraciones › Webhooks de entrada, pulsa «Cargar secreto» en esa fila y pega la clave secreta del paso 2.',
-            'Vuelve a developers.facebook.com › tu app › WhatsApp › Configuración › Webhook: pega la dirección y la frase que inventaste. Pulsa «Verificar y guardar» y marca «messages», «message_template_status_update» y «phone_number_quality_update».',
-            'En CRM › Números y cuentas, agrega el número: modo «API oficial», elige este conector y copia el «Identificador del número» y el «Identificador de la cuenta de WhatsApp Business», que salen en WhatsApp › Configuración de la API. Cada conector atiende un solo número.',
-            'Vuelve a esta ficha: pulsa «Probar conexión» y, si sale bien, «Activar».',
+            'En developers.facebook.com › tu app › WhatsApp › Configuración de la API, copia el «Identificador del número de teléfono» y el «Identificador de la cuenta de WhatsApp Business».',
+            'Aquí en el sistema, en Bandeja omnicanal › Números y cuentas, pulsa «Conectar WhatsApp» (también está en la ficha de este conector). Escribe el número y pega ahí esos cuatro datos. Con «Probar y guardar» se comprueba con Meta, se guardan cifrados y el conector queda activo. Cada conector atiende un solo número.',
+            'En esa misma pantalla aparecen la dirección y la frase de verificación. Vuelve a developers.facebook.com › tu app › WhatsApp › Configuración › Webhook, pega las dos, pulsa «Verificar y guardar» y marca «messages», «message_template_status_update» y «phone_number_quality_update».',
         ],
         'META_MESSAGING' => [
             'En business.facebook.com › Usuarios del sistema, genera un token con acceso a tu página de Facebook y a tu cuenta de Instagram (debe tener aprobados los permisos de mensajes). Copia también la «Clave secreta de la app» en developers.facebook.com › tu app › Configuración › Básica.',

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modulos\Crm\Http\Controllers\WhatsAppController;
 use App\Modulos\Int\Http\Controllers\AvisoArchivoController;
 use App\Modulos\Int\Http\Controllers\ConectorController;
 use App\Modulos\Int\Http\Controllers\OperacionIntController;
@@ -27,6 +28,11 @@ Route::prefix('int')->group(function () {
     Route::post('/credenciales', [ConectorController::class, 'cargarCredencial'])->middleware(['modulo:INT,C', $credencial, 'throttle:20,1,int-credenciales-post']);
     Route::post('/credenciales/{id}/rotar', [ConectorController::class, 'rotarCredencial'])->middleware(['modulo:INT,E', $credencial, 'throttle:20,1,int-credenciales-id-rotar-post'])->whereUuid('id');
     Route::post('/credenciales/{id}/revocar', [ConectorController::class, 'revocarCredencial'])->middleware(['modulo:INT,E', $credencial])->whereUuid('id');
+
+    // «Conectar WhatsApp»: número, identificadores y claves de Meta en un solo formulario (toca CRM-07, INT-03 e INT-04: pide los permisos de los tres).
+    $whatsapp = ['modulo:CRM', 'permiso:crm.channel.manage', $conector, $credencial];
+    Route::get('/whatsapp', [WhatsAppController::class, 'show'])->middleware(['modulo:INT', ...$whatsapp]);
+    Route::post('/whatsapp', [WhatsAppController::class, 'store'])->middleware(['modulo:INT,E', ...$whatsapp, 'throttle:20,1,int-whatsapp-post']);
 
     // INT-06 Mensajes salientes e INT-07 Cola muerta (reintentar o cancelar: int.outbox.retry y motivo)
     $cola = 'permiso:int.outbox.retry';

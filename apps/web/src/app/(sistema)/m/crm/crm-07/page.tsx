@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Gauge, MessageCircle, Plug, Plus, Share2 } from "lucide-react";
-import { Alert, Badge, Button, Cifra, DataTable, DetailList, Field, FiltroSelect, Input, Modal, PageHeader, Select, StatusBadge, Textarea, toast, type Column, type Tone } from "@/components/ui";
+import { Alert, Badge, Button, Cifra, DataTable, DetailList, Field, FiltroSelect, Input, Modal, PageHeader, Select, StatusBadge, buttonClass, Textarea, toast, type Column, type Tone } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora, numero } from "@/lib/formato";
 import { usePagina, type Pagina } from "@/lib/paginas";
 import { useSesion } from "@/lib/sesion";
+import { RUTA_WHATSAPP, puedeConectarWhatsApp } from "@/modulos/crm/whatsapp";
 import { Dialogo } from "@/modulos/mae/Dialogo";
 
 type Opcion = { value: string; label: string };
@@ -52,7 +54,8 @@ function Uso({ c }: { c: Canal }) {
  * coexistencia, el número sigue en la app del celular). Las credenciales están en Integraciones.
  */
 export default function NumerosYCuentas() {
-  const { can, marca } = useSesion();
+  const { can, puede, marca } = useSesion();
+  const conectaWhatsApp = puedeConectarWhatsApp(can, puede);
   const permitido = Boolean(can("crm.channel.manage") || can("crm.conversation.view_all"));
   const [f, setF] = useState({ red: "", marca: "", estado: "", mes: "", buscar: "" });
   const [buscar, setBuscar] = useState("");
@@ -96,7 +99,10 @@ export default function NumerosYCuentas() {
   return (
     <div className="grid gap-5">
       <PageHeader description="Cada número de WhatsApp o cuenta de red se conecta una sola vez por la API oficial. Con coexistencia, el número sigue en la app WhatsApp Business del celular y se sincronizan 6 meses de historial. No hay conexión por QR de WhatsApp Web. Las credenciales las carga el administrador en Integraciones y las vendedoras nunca las ven."
-        actions={lista?.puede ? <Button variant="primary" icon={Plus} onClick={() => setEditar("nuevo")}>Conectar número o cuenta</Button> : undefined} />
+        actions={lista?.puede ? <div className="flex flex-wrap gap-2">
+          <Button variant={conectaWhatsApp ? "secondary" : "primary"} icon={Plus} onClick={() => setEditar("nuevo")}>Conectar número o cuenta</Button>
+          {conectaWhatsApp && <Link href={RUTA_WHATSAPP} className={buttonClass("primary")}><MessageCircle size={16} />Conectar WhatsApp</Link>}
+        </div> : undefined} />
       {c && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Cifra titulo="Números de WhatsApp" valor={`${c.whatsapp} de ${c.whatsapp_total}`} icono={MessageCircle} destacada detalle={`${c.coexistencia} con coexistencia`} />
@@ -114,13 +120,13 @@ export default function NumerosYCuentas() {
           <FiltroSelect etiqueta="Estado" ancho={160} value={f.estado} onChange={(v) => setF({ ...f, estado: v })} options={lista?.opciones.estados ?? []} />
           <FiltroSelect etiqueta="Mes" ancho={190} vacio={mesNombre ? `Uso de ${mesNombre.toLowerCase()}` : "Mes con uso"} value={f.mes} onChange={(v) => setF({ ...f, mes: v })} options={lista?.meses ?? []} />
         </>} />
-      {abierto && lista && <FichaCanal id={abierto} puede={lista.puede} onClose={() => setAbierto(null)} onEditar={(x) => { setAbierto(null); setEditar(x); }} />}
+      {abierto && lista && <FichaCanal id={abierto} puede={lista.puede} conecta={conectaWhatsApp} onClose={() => setAbierto(null)} onEditar={(x) => { setAbierto(null); setEditar(x); }} />}
       {editar && lista && <EditarCanal canal={editar === "nuevo" ? null : editar} lista={lista} onClose={() => setEditar(null)} onListo={() => { setEditar(null); cargar(); }} />}
     </div>
   );
 }
 
-function FichaCanal({ id, puede, onClose, onEditar }: { id: string; puede: boolean; onClose: () => void; onEditar: (c: Ficha) => void }) {
+function FichaCanal({ id, puede, conecta, onClose, onEditar }: { id: string; puede: boolean; conecta: boolean; onClose: () => void; onEditar: (c: Ficha) => void }) {
   const [c, setC] = useState<Ficha | null>(null);
   const [error, setError] = useState("");
   const [probando, setProbando] = useState(false);
@@ -148,6 +154,7 @@ function FichaCanal({ id, puede, onClose, onEditar }: { id: string; puede: boole
       footer={c ? (
         <>
           {puede && <Button variant="ghost" disabled={probando} onClick={probar}>{probando ? "Probando…" : "Probar conexión"}</Button>}
+          {wa && conecta && <Link href={`${RUTA_WHATSAPP}?numero=${c.id}`} className={buttonClass("secondary")}>Datos de Meta</Link>}
           {puede && <Button variant="primary" onClick={() => onEditar(c)}>Editar</Button>}
         </>
       ) : undefined}>

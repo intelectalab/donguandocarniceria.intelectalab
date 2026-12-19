@@ -111,18 +111,28 @@ final class Conectores
                 'errors' => '[]', 'latency_ms' => 0, 'status_reason' => mb_substr("Creado por {$quien}", 0, 300),
                 'created_at' => now(), 'updated_at' => now(),
             ], 'id');
-            if ($w = Catalogo::WEBHOOK[$proveedor] ?? null) {
-                $token = Str::random(32);
-                DB::table('webhook_endpoints')->insert([
-                    'connector_id' => $id, 'name' => mb_substr($w[0].($prueba ? ' (prueba)' : ''), 0, 80), 'owner_module' => $modulo, 'token' => $token,
-                    'url' => Webhooks::url($token), 'signature_scheme' => $w[1], 'secret_enc' => '', 'status' => 'ACTIVE', 'received_count' => 0,
-                    'created_at' => now(), 'updated_at' => now(),
-                ]);
-            }
+            self::crearWebhook($id, $proveedor, $prueba, $modulo);
             Events::emit('connector.created', 'integration_connectors', $id, $evento + ['by_name' => $quien, 'provider' => $proveedor, 'environment' => $entorno]);
 
             return ['id' => $id, 'code' => $codigo, 'status' => 'PENDING'];
         });
+    }
+
+    /** El webhook de entrada de un conector, si su proveedor manda avisos (la clave de firma se carga después). */
+    public static function crearWebhook(string $conector, string $proveedor, bool $prueba, string $modulo): ?object
+    {
+        $w = Catalogo::WEBHOOK[$proveedor] ?? null;
+        if (! $w) {
+            return null;
+        }
+        $token = Str::random(32);
+        $id = DB::table('webhook_endpoints')->insertGetId([
+            'connector_id' => $conector, 'name' => mb_substr($w[0].($prueba ? ' (prueba)' : ''), 0, 80), 'owner_module' => $modulo, 'token' => $token,
+            'url' => Webhooks::url($token), 'signature_scheme' => $w[1], 'secret_enc' => '', 'status' => 'ACTIVE', 'received_count' => 0,
+            'created_at' => now(), 'updated_at' => now(),
+        ], 'id');
+
+        return DB::table('webhook_endpoints')->where('id', $id)->first();
     }
 
     /** INT-02: cambia la configuración no secreta (servidor de correo, remitente, versión de la API…). Queda en la bitácora. */
