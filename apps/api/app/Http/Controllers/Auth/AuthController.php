@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modulos\Ops\Services\Accesos;
+use App\Modulos\Plt\Services\Dominios;
 use App\Modulos\Seg\Services\Bitacora;
 use App\Modulos\Seg\Services\SegundoFactor;
 use App\Modulos\Seg\Services\Sesiones;
@@ -86,6 +87,19 @@ class AuthController extends Controller
 
         if (! $user) {
             throw ValidationException::withMessages(['email' => [$motivo]]);
+        }
+
+        // Si ingresa desde el dominio general de la plataforma y su empresa tiene subdominio o dominio propio
+        // activo y principal (p. ej. donguando.gestioncarnica.com), redirigirlo ahí: las cuentas no operan en
+        // el dominio comercial principal (y solo se revela tras validar la contraseña, RN-SEG-19).
+        $hostActual = strtolower(preg_replace('/:\d+$/', '', trim((string) ($request->header('X-Tenant-Host') ?: $request->getHost()))));
+        $baseEmpresa = Dominios::base(TenantContext::id());
+        $hostEmpresa = strtolower((string) parse_url($baseEmpresa, PHP_URL_HOST));
+        if (! Dominios::esHostDeEmpresa($hostActual) && $hostEmpresa !== '' && Dominios::esHostDeEmpresa($hostEmpresa) && $hostEmpresa !== $hostActual) {
+            return response()->json([
+                'redirect' => rtrim($baseEmpresa, '/').'/login?email='.rawurlencode($user->email),
+                'empresa' => TenantContext::tenant()['short'] ?? null,
+            ]);
         }
 
         $user->forceFill(['failed_logins' => 0, 'locked_until' => null])->save();

@@ -14,7 +14,7 @@ import { CodigosRecuperacion, PasoQr, soloCodigo, type Preparado } from "@/modul
 
 type Sesion = { token: string; must_change_password: boolean; codigos?: string[] };
 /** Con el segundo factor, el ingreso devuelve un desafío en vez de la sesión (SEG-02 verificar, SEG-03 activar). */
-type LoginResponse = Sesion | { mfa: "VERIFY" | "ENROLL"; desafio: string; vence_en_minutos: number };
+type LoginResponse = Sesion | { mfa: "VERIFY" | "ENROLL"; desafio: string; vence_en_minutos: number } | { redirect: string; empresa?: string | null };
 
 /** Primer error de la respuesta de la API, o su mensaje. */
 export function mensajeDe(err: unknown, porDefecto: string) {
@@ -30,10 +30,12 @@ export function mensajeDe(err: unknown, porDefecto: string) {
  */
 export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: { inicioUrl?: string; planesUrl?: string }) {
   const router = useRouter();
-  const volver = useSearchParams().get("volver");
+  const params = useSearchParams();
+  const volver = params.get("volver");
+  const emailInicial = params.get("email") ?? "";
   const { empresa, error: errorEmpresa, listo } = useEmpresa();
   const deEmpresa = empresa?.general === false;
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(emailInicial);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
@@ -61,6 +63,10 @@ export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: 
     setLoading(true);
     try {
       const data = await api<LoginResponse>("/v1/auth/login", { method: "POST", body: { email, password, remember, cliente: clienteSesion() } });
+      if ("redirect" in data) {
+        if (/^https?:\/\//i.test(data.redirect)) window.location.href = data.redirect;
+        return;
+      }
       if ("mfa" in data) {
         setDesafio(data.desafio);
         setCodigo("");
