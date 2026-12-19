@@ -29,7 +29,7 @@ export function Cifra({ titulo, valor, detalle, tono, icono: Icono, destacada }:
       <div className="flex h-full items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className={`text-[11.5px] font-semibold tracking-wide uppercase ${destacada ? "text-white/75" : "text-muted"}`}>{titulo}</p>
-          <p className={`font-display text-[20px] leading-tight sm:text-[24px] font-bold tabular-nums ${destacada ? "text-white" : "text-ink"}`}>{valor ?? "…"}</p>
+          <p className={`font-display leading-tight font-bold tabular-nums ${(valor?.length ?? 0) > 18 && !valor?.includes(" ") ? "break-all text-[15px] sm:text-[17px]" : "break-words text-[20px] sm:text-[24px]"} ${destacada ? "text-white" : "text-ink"}`}>{valor ?? "…"}</p>
           {detalle !== undefined && (
             <p className={`mt-0.5 text-[12px] leading-snug break-words ${destacada ? "text-white/75" : "text-muted"}`}>{detalle || " "}</p>
           )}
