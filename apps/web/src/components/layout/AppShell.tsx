@@ -11,6 +11,7 @@ import { pantallaDeRuta, tieneAyuda } from "@/modulos/ayu/manual";
 import { useManual } from "@/modulos/ayu/ediciones";
 import { RUTA_WHATSAPP, puedeConectarWhatsApp } from "@/modulos/crm/whatsapp";
 import Header from "./Header";
+import AppCampoShell, { rolCampoPrincipal, useEsPwaInstalada } from "./AppCampoShell";
 import { FranjaSoporte } from "@/components/soporte/FranjaSoporte";
 import { FranjaAnuncios } from "@/components/soporte/FranjaAnuncios";
 import { FranjaSuscripcion } from "@/components/suscripcion/FranjaSuscripcion";
@@ -73,6 +74,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { sesion, cargando, error, reintentar } = useEstadoSesion();
+  const esPwa = useEsPwaInstalada();
+  const rolCampo = useMemo(() => (sesion && !sesion.me.soporte ? rolCampoPrincipal(sesion.me.roles) : null), [sesion]);
   const sidebarOpen = useSyncExternalStore(suscribirSidebar, leerSidebar, () => true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -242,6 +245,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
       delDia={delDia} fijadas={misFijadas} onFijar={fijar} menuCorto={menuCorto} onCambiarMenu={hayCorto ? cambiarMenu : undefined}
       context={sesion ? <div className={`grid gap-1.5 ${celular ? "" : "lg:hidden"}`}><ContextSelectors variant="sidebar" /></div> : undefined} />
   );
+
+  if (esPwa && rolCampo) {
+    return <AppCampoShell rol={rolCampo}>{children}</AppCampoShell>;
+  }
 
   return (
     <div className="flex h-screen min-h-0 overflow-hidden bg-bg">

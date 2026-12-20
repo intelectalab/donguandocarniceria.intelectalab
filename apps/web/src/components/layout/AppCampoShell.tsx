@@ -1,0 +1,477 @@
+"use client";
+
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Bell, Building2, ClipboardCheck, Home, KeyRound, LayoutGrid, Lock, LogOut,
+  MapPin, MessageSquare, Package, Plus, Receipt, Scale, Store, Truck, User, WifiOff,
+  type LucideIcon,
+} from "lucide-react";
+import { Button, Modal, UiHost, toast } from "@/components/ui";
+import { PinPad } from "@/components/auth/PinPad";
+import { api, mensajeDe } from "@/lib/api";
+import { clearToken } from "@/lib/auth";
+import { menuDe, rutaPantalla } from "@/lib/modulos";
+import { borrarDispositivoPin, guardarDispositivoPin, leerDispositivoPin, type DispositivoPin } from "@/lib/pinDispositivo";
+import { useEstadoSesion } from "@/lib/sesion";
+import { aplicarTema, cssDeTema } from "@/lib/temaMarca";
+
+/** Los 6 puestos que trabajan desde el celular en el prototipo app-de-campo. */
+export type RolCampo =
+  | "REPARTIDOR"
+  | "VENDEDORA"
+  | "CAJERO"
+  | "PREPARADOR"
+  | "ALMACENERO"
+  | "VISITADOR_CONSIGNACION";
+
+const ROLES_CAMPO: RolCampo[] = [
+  "REPARTIDOR",
+  "VENDEDORA",
+  "CAJERO",
+  "PREPARADOR",
+  "ALMACENERO",
+  "VISITADOR_CONSIGNACION",
+];
+
+/** Roles de oficina/dirección: si el usuario tiene alguno, mantiene el armazón completo. */
+const ROLES_OFICINA = new Set([
+  "GERENTE",
+  "ADMINISTRACION",
+  "AUDITOR",
+  "ADMIN_SISTEMA",
+  "SUPERVISORA_VENTAS",
+  "COORDINADOR_DELIVERY",
+  "JEFE_PRODUCCION",
+  "CALIDAD",
+  "COMPRAS",
+  "CONTADORA",
+  "MARKETING",
+  "RRHH",
+  "PRACTICANTE_CONTABLE",
+]);
+
+export function rolCampoPrincipal(roles: string[]): RolCampo | null {
+  if (!roles.length) return null;
+  if (roles.some((r) => ROLES_OFICINA.has(r))) return null;
+  for (const r of ROLES_CAMPO) {
+    if (roles.includes(r)) return r;
+  }
+  return null;
+}
+
+/** Detecta si la app está abierta como PWA instalada (display-mode: standalone), nunca en navegador normal. */
+export function useEsPwaInstalada(): boolean {
+  const [standalone, setStandalone] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(display-mode: standalone)");
+    const navStandalone = Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    const actualizar = () => setStandalone(mq.matches || navStandalone);
+    actualizar();
+    mq.addEventListener?.("change", actualizar);
+    return () => mq.removeEventListener?.("change", actualizar);
+  }, []);
+
+  return standalone;
+}
+
+const AppCampoContext = createContext(false);
+export const useEnAppCampo = () => useContext(AppCampoContext);
+
+interface TabDef {
+  id: string;
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  match: string[];
+}
+
+interface ExtraDef {
+  label: string;
+  href: string;
+  code?: string;
+}
+
+const TABS_POR_ROL: Record<RolCampo, TabDef[]> = {
+  REPARTIDOR: [
+    { id: "entrega", label: "Mi entrega", href: "/m/del/del-05", icon: MapPin, match: ["/m/del/del-05"] },
+    { id: "ruta", label: "Mi ruta", href: "/m/del/del-04", icon: Truck, match: ["/m/del/del-04"] },
+  ],
+  VENDEDORA: [
+    { id: "inicio", label: "Inicio", href: "/inicio", icon: Home, match: ["/inicio"] },
+    { id: "bandeja", label: "Bandeja", href: "/m/crm/crm-01", icon: MessageSquare, match: ["/m/crm/crm-01"] },
+    { id: "pedido", label: "Pedido", href: "/m/ped/ped-02", icon: Plus, match: ["/m/ped/ped-02"] },
+    { id: "clientes", label: "Clientes", href: "/m/cli/cli-01", icon: User, match: ["/m/cli/cli-01", "/m/cli/cli-02"] },
+  ],
+  CAJERO: [
+    { id: "turno", label: "Mi turno", href: "/m/pos/pos-01", icon: Home, match: ["/m/pos/pos-01", "/inicio"] },
+    { id: "mostrador", label: "Mostrador", href: "/m/pos/pos-02", icon: Scale, match: ["/m/pos/pos-02"] },
+    { id: "boletas", label: "Boletas", href: "/m/pos/pos-10", icon: Receipt, match: ["/m/pos/pos-10"] },
+  ],
+  PREPARADOR: [
+    { id: "tareas", label: "Mis tareas", href: "/m/pre/pre-11", icon: ClipboardCheck, match: ["/m/pre/pre-11", "/inicio"] },
+    { id: "preparar", label: "Preparar", href: "/m/pre/pre-04", icon: Package, match: ["/m/pre/pre-04", "/m/pre/pre-05"] },
+  ],
+  ALMACENERO: [
+    { id: "inicio", label: "Inicio", href: "/inicio", icon: Home, match: ["/inicio"] },
+    { id: "lotes", label: "Lotes", href: "/m/alm/alm-02", icon: Package, match: ["/m/alm/alm-02"] },
+    { id: "recep", label: "Recepciones", href: "/m/alm/alm-04", icon: Truck, match: ["/m/alm/alm-04", "/m/com/com-06"] },
+  ],
+  VISITADOR_CONSIGNACION: [
+    { id: "visitas", label: "Mis visitas", href: "/m/csg/csg-08", icon: MapPin, match: ["/m/csg/csg-08", "/inicio"] },
+    { id: "puntos", label: "Puntos", href: "/m/csg/csg-06", icon: Store, match: ["/m/csg/csg-06", "/m/csg/csg-09"] },
+  ],
+};
+
+const EXTRAS_POR_ROL: Record<RolCampo, ExtraDef[]> = {
+  REPARTIDOR: [
+    { label: "Gastos de la ruta", href: "/m/del/del-17", code: "DEL-17" },
+    { label: "Mensajes a control", href: "/m/del/del-21", code: "DEL-21" },
+    { label: "Liquidación del día", href: "/m/del/del-06", code: "DEL-06" },
+  ],
+  VENDEDORA: [
+    { label: "Pedidos", href: "/m/ped/ped-01", code: "PED-01" },
+    { label: "Seguimiento (Leads)", href: "/m/crm/crm-05", code: "CRM-05" },
+    { label: "Mi tablero", href: "/m/tab/tab-02", code: "TAB-02" },
+  ],
+  CAJERO: [
+    { label: "Inicio", href: "/inicio" },
+    { label: "Cerrar turno", href: "/m/pos/pos-07", code: "POS-07" },
+    { label: "Pedidos por recoger", href: "/m/pos/pos-12", code: "POS-12" },
+    { label: "Clientes", href: "/m/cli/cli-01", code: "CLI-01" },
+  ],
+  PREPARADOR: [
+    { label: "Inicio", href: "/inicio" },
+    { label: "Lista por pedido", href: "/m/pre/pre-03", code: "PRE-03" },
+    { label: "Pesado", href: "/m/pre/pre-05", code: "PRE-05" },
+    { label: "Verificación", href: "/m/pre/pre-07", code: "PRE-07" },
+  ],
+  ALMACENERO: [
+    { label: "Recepción de compras", href: "/m/com/com-06", code: "COM-06" },
+    { label: "Transferencias", href: "/m/alm/alm-07", code: "ALM-07" },
+    { label: "Conteos", href: "/m/alm/alm-08", code: "ALM-08" },
+    { label: "Preparación", href: "/m/pre/pre-11", code: "PRE-11" },
+  ],
+  VISITADOR_CONSIGNACION: [
+    { label: "Inicio", href: "/inicio" },
+    { label: "Conteo en punto", href: "/m/csg/csg-09", code: "CSG-09" },
+    { label: "Retiros y devoluciones", href: "/m/csg/csg-10", code: "CSG-10" },
+    { label: "Fotos y equipo", href: "/m/csg/csg-11", code: "CSG-11" },
+    { label: "Reposición sugerida", href: "/m/csg/csg-12", code: "CSG-12" },
+  ],
+};
+
+const HOME_INICIAL: Partial<Record<RolCampo, string>> = {
+  REPARTIDOR: "/m/del/del-05",
+  CAJERO: "/m/pos/pos-01",
+  PREPARADOR: "/m/pre/pre-11",
+  VISITADOR_CONSIGNACION: "/m/csg/csg-08",
+};
+
+const NOMBRE_ROL: Record<RolCampo, string> = {
+  REPARTIDOR: "Repartidor",
+  VENDEDORA: "Vendedora",
+  CAJERO: "Cajero",
+  PREPARADOR: "Preparador",
+  ALMACENERO: "Almacenero",
+  VISITADOR_CONSIGNACION: "Consignación",
+};
+
+/**
+ * Armazón exclusivo de la App de Campo (PWA instalada) para los 6 roles operativos.
+ * Replica el prototipo app-de-campo: sin sidebar ni cabecera de escritorio, solo topbar,
+ * franja de contexto/señal y barra de pestañas inferior fija.
+ */
+export default function AppCampoShell({ rol, children }: { rol: RolCampo; children: ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { sesion, error, reintentar } = useEstadoSesion();
+  const [enLinea, setEnLinea] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
+  const [masAbierto, setMasAbierto] = useState(false);
+  const [modalPin, setModalPin] = useState(false);
+  const [guardandoPin, setGuardandoPin] = useState(false);
+  const [errorPin, setErrorPin] = useState("");
+  const [tienePin, setTienePin] = useState(() => Boolean(leerDispositivoPin()));
+  const [sinLeer, setSinLeer] = useState(0);
+
+  // Contraseña vencida: obliga a ir a /perfil igual que AppShell.
+  const debeCambiarClave = Boolean(sesion?.me.user.must_change_password) && pathname !== "/perfil";
+  useEffect(() => {
+    if (debeCambiarClave) router.replace("/perfil");
+  }, [debeCambiarClave, router]);
+
+  // Si un rol cuya pantalla inicial no es /inicio abre la PWA en /inicio, llevarlo directo a su pantalla principal.
+  const destinoInicial = HOME_INICIAL[rol];
+  useEffect(() => {
+    if (!debeCambiarClave && destinoInicial && pathname === "/inicio") {
+      router.replace(destinoInicial);
+    }
+  }, [debeCambiarClave, destinoInicial, pathname, router]);
+
+  // Tema de colores de la empresa/marca.
+  const temas = sesion?.me.themes;
+  const marcaActual = sesion?.marca;
+  useEffect(() => {
+    if (!temas) return;
+    const propias = Array.isArray(temas.brands) ? {} : temas.brands;
+    const tema = (marcaActual && marcaActual !== "ALL" ? propias[marcaActual] : undefined) ?? temas.empresa;
+    aplicarTema(cssDeTema(tema));
+  }, [temas, marcaActual]);
+
+  // Estado de conexión en vivo.
+  useEffect(() => {
+    const on = () => setEnLinea(true);
+    const off = () => setEnLinea(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+
+  // Contador ligero de avisos sin leer para el punto dorado en la campana.
+  useEffect(() => {
+    if (!sesion || !enLinea) return;
+    let vivo = true;
+    api<{ unread?: number }>("/v1/notifications?unread=1&per_page=1")
+      .then((r) => { if (vivo && typeof r?.unread === "number") setSinLeer(r.unread); })
+      .catch(() => {});
+    return () => { vivo = false; };
+  }, [sesion, enLinea, pathname]);
+
+  // Pantallas permitidas para filtrar el menú "Más" según módulos y permisos reales del usuario.
+  const codigosVisibles = useMemo(() => {
+    if (!sesion) return new Set<string>();
+    const menu = menuDe(sesion.me.modules, sesion.me.roles, sesion.me.permissions, sesion.me.pantallas_ocultas);
+    const set = new Set<string>();
+    for (const g of menu) for (const m of g.modulos) if (m.enabled) for (const p of m.visibles) set.add(p.code);
+    return set;
+  }, [sesion]);
+
+  const tabs = TABS_POR_ROL[rol];
+  const extras = useMemo(
+    () => EXTRAS_POR_ROL[rol].filter((e) => !e.code || codigosVisibles.has(e.code)),
+    [rol, codigosVisibles],
+  );
+
+  const enAlgunaTab = tabs.some((t) => t.match.some((m) => pathname === m || pathname.startsWith(`${m}/`)));
+
+  const nombreEmpresa = sesion?.me.tenant.short || sesion?.me.tenant.name || "GestionCarnica";
+  const localActual = sesion?.me.establishments.find((l) => l.id === sesion.local)?.name ?? sesion?.me.establishments[0]?.name ?? null;
+
+  async function guardarNuevoPin(pin: string) {
+    setGuardandoPin(true);
+    setErrorPin("");
+    try {
+      const r = await api<DispositivoPin>("/v1/auth/pin", { method: "POST", body: { pin } });
+      guardarDispositivoPin(r);
+      setTienePin(true);
+      setModalPin(false);
+      toast.ok("PIN de 4 dígitos activado en este teléfono.");
+    } catch (e) {
+      setErrorPin(mensajeDe(e));
+    } finally {
+      setGuardandoPin(false);
+    }
+  }
+
+  async function bloquearConPin() {
+    if (!leerDispositivoPin()) {
+      setMasAbierto(false);
+      setModalPin(true);
+      toast.info("Crea primero tu PIN de 4 dígitos para poder bloquear y volver rápido.");
+      return;
+    }
+    await api("/v1/auth/logout", { method: "POST" }).catch(() => {});
+    clearToken();
+    router.replace("/login");
+  }
+
+  async function cerrarEnEsteTelefono() {
+    const d = leerDispositivoPin();
+    await api("/v1/auth/pin/olvidar", { method: "POST", body: { device_token: d?.device_token ?? null } }).catch(() => {});
+    borrarDispositivoPin();
+    clearToken();
+    router.replace("/login");
+  }
+
+  // Verificar si una ruta de módulo está bloqueada para el usuario (igual que AppShell).
+  const matchModulo = pathname.match(/^\/m\/([a-z0-9]+)/i);
+  const codigoModulo = matchModulo ? matchModulo[1].toUpperCase() : null;
+  const moduloActual = codigoModulo ? sesion?.me.modules.find((m) => m.code === codigoModulo) : null;
+  const sinAccesoModulo = Boolean(sesion && codigoModulo && moduloActual && (!moduloActual.enabled || !moduloActual.actions));
+
+  return (
+    <AppCampoContext.Provider value={true}>
+      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-bg">
+        {/* Topbar vino del prototipo app-de-campo */}
+        <header
+          className="flex shrink-0 items-center gap-2 bg-primary px-3.5 pb-2.5 text-primary-ink"
+          style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 11px)" }}
+        >
+          <span className="truncate font-display text-[16px] font-bold tracking-[-0.02em]">
+            {nombreEmpresa}
+          </span>
+          <span className="flex-1" />
+          <Link
+            href="/notificaciones"
+            aria-label="Avisos"
+            className="relative flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-primary-ink/95 hover:bg-white/10"
+          >
+            <Bell size={19} aria-hidden="true" />
+            {sinLeer > 0 && (
+              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#FDBA45]" aria-hidden="true" />
+            )}
+          </Link>
+          <Link
+            href="/perfil"
+            aria-label="Mi cuenta"
+            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-primary-ink/95 hover:bg-white/10"
+          >
+            <User size={19} aria-hidden="true" />
+          </Link>
+        </header>
+
+        {/* Franja de contexto (empresa · local · estado de señal) */}
+        <div className="flex shrink-0 items-center gap-1.5 border-b border-line bg-surface px-3.5 py-1.5 text-[12px] text-muted">
+          <Building2 size={14} className="shrink-0 text-muted" aria-hidden="true" />
+          <b className="truncate font-semibold text-ink">{nombreEmpresa}</b>
+          <span className="truncate">· {localActual ?? NOMBRE_ROL[rol]}</span>
+          {!enLinea && (
+            <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded bg-bad-soft px-2 py-0.5 text-[11px] font-bold tracking-wider text-bad">
+              <WifiOff size={12} aria-hidden="true" /> SIN SEÑAL
+            </span>
+          )}
+        </div>
+
+        {/* Área principal desplazable (sin sidebar ni migas de escritorio) */}
+        <main className="relative min-h-0 flex-1 overflow-y-auto px-3.5 py-3.5 pb-6">
+          {error ? (
+            <div className="rounded-xl border border-line bg-surface p-6 text-center shadow-card">
+              <p className="font-semibold text-ink">No se pudo cargar tu sesión</p>
+              <p className="mt-1 text-[13px] text-muted">{error}</p>
+              <Button className="mt-4" variant="primary" onClick={reintentar}>Reintentar</Button>
+            </div>
+          ) : !sesion || debeCambiarClave ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map((n) => <div key={n} className="h-24 animate-pulse rounded-xl bg-surface-2" />)}
+            </div>
+          ) : sinAccesoModulo ? (
+            <div className="rounded-xl border border-line bg-surface p-6 text-center shadow-card">
+              <Lock size={26} className="mx-auto mb-2 text-muted" aria-hidden="true" />
+              <p className="font-semibold text-ink">Pantalla no disponible para tu puesto</p>
+              <Link
+                href={tabs[0]?.href ?? "/inicio"}
+                className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-primary px-4 text-[13.5px] font-semibold text-primary-ink"
+              >
+                Volver a {tabs[0]?.label ?? "Inicio"}
+              </Link>
+            </div>
+          ) : (
+            children
+          )}
+        </main>
+
+        {/* Barra inferior fija de pestañas (tabbar del prototipo) */}
+        <nav
+          aria-label="Navegación principal"
+          className="flex shrink-0 border-t border-line bg-surface px-1 pt-1 print:hidden"
+          style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 4px)" }}
+        >
+          {tabs.map((t) => {
+            const activa = t.match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
+            const Icon = t.icon;
+            return (
+              <Link
+                key={t.id}
+                href={t.href}
+                className={`flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-[11.5px] font-semibold transition-colors ${
+                  activa ? "bg-primary/10 text-primary" : "text-muted hover:text-ink"
+                }`}
+              >
+                <Icon size={19} strokeWidth={activa ? 2.3 : 1.8} aria-hidden="true" />
+                <span className="truncate">{t.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMasAbierto(true)}
+            className={`flex min-h-[54px] flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-[11.5px] font-semibold transition-colors ${
+              !enAlgunaTab ? "bg-primary/10 text-primary" : "text-muted hover:text-ink"
+            }`}
+          >
+            <LayoutGrid size={19} strokeWidth={!enAlgunaTab ? 2.3 : 1.8} aria-hidden="true" />
+            <span>Más</span>
+          </button>
+        </nav>
+
+        {/* Modal "Más": pantallas secundarias del puesto + PIN y sesión */}
+        <Modal
+          open={masAbierto}
+          onClose={() => setMasAbierto(false)}
+          title="Más opciones"
+          description={`${sesion?.me.user.name ?? ""} · ${NOMBRE_ROL[rol]}`}
+        >
+          <div className="grid gap-2">
+            {extras.map((e) => (
+              <Link
+                key={e.href}
+                href={e.code ? rutaPantalla(e.code.split("-")[0], e.code) : e.href}
+                onClick={() => setMasAbierto(false)}
+                className="flex min-h-[52px] items-center justify-between rounded-xl border border-line bg-surface px-4 text-[14.5px] font-semibold text-ink hover:border-primary"
+              >
+                <span>{e.label}</span>
+              </Link>
+            ))}
+
+            <hr className="my-1 border-line" />
+
+            <button
+              type="button"
+              onClick={() => { setMasAbierto(false); setModalPin(true); }}
+              className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-4 text-left text-[14.5px] font-semibold text-ink hover:border-primary"
+            >
+              <KeyRound size={19} className="text-primary" />
+              {tienePin ? "Cambiar PIN de 4 dígitos" : "Activar ingreso con PIN (4 dígitos)"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void bloquearConPin()}
+              className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-4 text-left text-[14.5px] font-semibold text-ink hover:border-primary"
+            >
+              <Lock size={19} className="text-ink" /> Bloquear con PIN
+            </button>
+            <button
+              type="button"
+              onClick={() => void cerrarEnEsteTelefono()}
+              className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-xl border border-bad/40 bg-bad-soft/40 px-4 text-left text-[14.5px] font-semibold text-bad hover:bg-bad-soft"
+            >
+              <LogOut size={19} /> Cerrar sesión en este teléfono
+            </button>
+          </div>
+        </Modal>
+
+        <Modal
+          open={modalPin}
+          onClose={() => !guardandoPin && setModalPin(false)}
+          title="PIN de acceso rápido"
+          description="Elige 4 números para volver a entrar sin escribir tu contraseña."
+        >
+          <PinPad
+            titulo="Elige tu PIN de 4 dígitos"
+            subtitulo="Se guarda cifrado en el servidor para este teléfono."
+            cargando={guardandoPin}
+            error={errorPin}
+            onCompletar={guardarNuevoPin}
+          />
+        </Modal>
+
+        <UiHost />
+      </div>
+    </AppCampoContext.Provider>
+  );
+}

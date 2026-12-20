@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Alert, Button, Modal, toast } from "@/components/ui";
 import { PinPad } from "@/components/auth/PinPad";
+import { useEnAppCampo } from "@/components/layout/AppCampoShell";
 import { api, mensajeDe } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import { borrarDispositivoPin, guardarDispositivoPin, leerDispositivoPin, type DispositivoPin } from "@/lib/pinDispositivo";
@@ -124,6 +125,7 @@ export function posicionActual(): Promise<{ lat: number; lng: number } | null> {
  * - Altura táctil ≥ 56 px en celular/PWA; nunca dibuja un marco falso de celular.
  */
 export function BarraApp({ activa, rutaId }: { activa: "rutas" | "parada" | "gastos" | "mensajes" | "liquidacion"; rutaId?: string | null }) {
+  const enAppCampo = useEnAppCampo();
   const router = useRouter();
   const [masAbierto, setMasAbierto] = useState(false);
   const [modalPin, setModalPin] = useState(false);
@@ -168,6 +170,8 @@ export function BarraApp({ activa, rutaId }: { activa: "rutas" | "parada" | "gas
     clearToken();
     router.replace("/login");
   }
+
+  if (enAppCampo) return null;
 
   return (
     <>
