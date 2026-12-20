@@ -90,17 +90,29 @@ export default function InstalarApp() {
 
   const lista = comoApp || instalada;
   return (
-    <AuthShell empresa={empresa} pending={!listo} title={lista ? "Ya la tienes instalada" : `Instala ${nombre}`}
-      subtitle={lista ? "Ábrela desde el ícono de tu pantalla de inicio." : "Queda como una app en tu celular o computadora: se abre con un toque, sin la barra del navegador."}
+    <AuthShell empresa={empresa} pending={!listo}
+      title={comoApp ? `Ya estás en ${nombre}` : instalada ? `¡Listo! ${nombre} ya se instaló` : `Instala ${nombre}`}
+      subtitle={comoApp ? "Puedes entrar directo a tu cuenta." : instalada ? "Cierra el navegador y ábrela desde el ícono nuevo de tu pantalla de inicio." : "Queda como una app en tu celular o computadora: se abre con un toque, sin la barra del navegador."}
       footer={!lista && <>¿Ya la tenías? Ábrela desde el ícono de {nombre} en tu pantalla de inicio o entre tus apps.</>}>
       <RegistrarApp />
       <div className="grid gap-3.5">
-        {lista ? (
+        {comoApp ? (
           <>
             <motion.div variants={item} className="flex items-center gap-2.5 rounded-[11px] border border-ok/25 bg-ok-soft px-3.5 py-3 text-[13.5px] text-ok">
-              <CheckCircle2 size={18} aria-hidden /> {nombre} está instalada en este equipo.
+              <CheckCircle2 size={18} aria-hidden /> Estás usando la app instalada de {nombre}.
             </motion.div>
             <motion.a variants={item} href="/inicio" className={authButton}>Abrir {nombre}</motion.a>
+          </>
+        ) : instalada ? (
+          <>
+            <motion.div variants={item} className="flex items-center gap-2.5 rounded-[11px] border border-ok/25 bg-ok-soft px-3.5 py-3 text-[14px] font-medium text-ok">
+              <CheckCircle2 size={19} className="shrink-0" aria-hidden /> {nombre} ya quedó instalada en tu celular.
+            </motion.div>
+            <Pasos titulo="Cómo abrirla ahora (no uses esta ventana)" pasos={[
+              <><b>Cierra esta ventana</b> del navegador.</>,
+              <>Busca el ícono de <b>{nombre}</b> en tu pantalla de inicio (o entre tus apps) y tócalo para entrar en modo app.</>,
+            ]} />
+            <motion.a variants={item} href="/inicio" className={authGhostButton}>Continuar en el navegador</motion.a>
           </>
         ) : (
           <>
