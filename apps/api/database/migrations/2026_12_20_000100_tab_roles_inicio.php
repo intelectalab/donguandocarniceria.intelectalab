@@ -1,6 +1,5 @@
 <?php
 
-use App\Modulos\Base;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -61,7 +60,10 @@ return new class extends Migration
         SQL);
 
         foreach (DB::table('tenants')->pluck('id') as $t) {
-            Base::enEmpresa($t, fn () => DB::select('SELECT tab_seed_dashboards()'));
+            DB::transaction(function () use ($t) {
+                DB::select('SELECT set_config(?, ?, true)', ['app.tenant_id', $t]);
+                DB::select('SELECT tab_seed_dashboards()');
+            });
         }
 
         DB::statement(<<<'SQL'
