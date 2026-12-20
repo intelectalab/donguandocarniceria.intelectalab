@@ -45,11 +45,11 @@ async function consultarEmpresa(req: NextRequest): Promise<TenantManifest | null
   if (!esLocal && IP_LITERAL.test(hostBruto)) return null;
 
   const apiBase = process.env.API_URL?.trim().replace(/\/+$/, "");
-  const url = apiBase
-    ? `${apiBase}/api/v1/tenant`
-    : esLocal
-      ? "http://127.0.0.1:8010/api/v1/tenant"
-      : `https://${hostBruto}/api/v1/tenant`;
+  // En producción, Nginx fija HTTP_X_TENANT_HOST con $host del vhost: llamamos al propio host de la petición.
+  // En local (localhost / *.localhost), Next corre separado de Laravel y usa API_URL (por defecto 127.0.0.1:8010).
+  const url = esLocal
+    ? `${apiBase || "http://127.0.0.1:8010"}/api/v1/tenant`
+    : `https://${hostBruto}/api/v1/tenant`;
 
   try {
     const res = await fetch(url, {
