@@ -40,6 +40,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*') || $request->expectsJson());
 
+        // Registra excepciones 500 de la API en Consola → Errores (y envía alerta si hay correos configurados).
+        $exceptions->report(function (\Throwable $e): void {
+            \App\Modulos\Ops\Services\ErroresPlataforma::registrarExcepcion($e, request());
+        });
+
         // Una regla de negocio que bloquea: RuleError::fail('RN-PED-01', 'Faltan datos: …').
         $exceptions->render(fn (RuleError $e) => response()->json(['message' => $e->getMessage(), 'code' => $e->rule], 422));
 

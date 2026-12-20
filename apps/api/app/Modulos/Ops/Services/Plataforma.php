@@ -47,6 +47,7 @@ final class Plataforma
         'BILLING_RUN' => 'Corrida de facturación', 'INVOICE_DRAFT_DELETED' => 'Borrador de comprobante borrado', 'CREDIT_NOTE_ISSUED' => 'Nota de crédito emitida',
         'PAYMENT_ATTEMPTED' => 'Cobro intentado', 'PAYMENTS_RECONCILED' => 'Cobros conciliados con un abono', 'METRICS_FROZEN' => 'Métricas congeladas', 'SUBSCRIPTION_CREATED' => 'Suscripción creada', 'GATEWAY_EVENT_RESENT' => 'Aviso de la pasarela reenviado',
         'ADDON_SAVED' => 'Complemento guardado', 'ADDON_PUBLISHED' => 'Complemento publicado', 'ADDON_RETIRED' => 'Complemento retirado',
+        'ERROR_STATUS_CHANGED' => 'Estado de error de plataforma cambiado',
     ];
 
     /** Reglas de cada parámetro de plataforma: tipo y rango, para no guardar un valor que rompa la consola. */
@@ -77,6 +78,8 @@ final class Plataforma
         'sus_max_extension_days' => ['entero', 1, 60],
         'sus_issuer_ruc' => ['ruc'],
         'sus_issuer_name' => ['texto', 200],
+        'ops_error_alert_emails' => ['correos'],
+        'ops_error_alert_cooldown_minutes' => ['entero', 1, 1440],
     ];
 
     /* ------------------------------------------------------------------ OPS-13 */
@@ -273,6 +276,19 @@ final class Plataforma
             return (int) $valor;
         }
         $lista = is_array($valor) ? $valor : preg_split('/[\s,;]+/', (string) $valor, -1, PREG_SPLIT_NO_EMPTY);
+        if ($regla[0] === 'correos') {
+            $lista = array_values(array_unique(array_map(fn ($x) => mb_strtolower(trim($x)), $lista)));
+            foreach ($lista as $correo) {
+                if (! filter_var($correo, FILTER_VALIDATE_EMAIL) || mb_strlen($correo) > 160) {
+                    RuleError::fail('RN-OPS-05', "«{$correo}» no es un correo válido (por ejemplo alertas@gestioncarnica.com).");
+                }
+            }
+            if (count($lista) > 10) {
+                RuleError::fail('RN-OPS-05', 'Máximo 10 correos de alerta.');
+            }
+
+            return $lista;
+        }
         $lista = array_values(array_unique(array_map(fn ($x) => mb_strtolower(trim(ltrim(trim($x), '@'))), $lista)));
         // Dominios de correo: nombre de dominio válido (sin @), máximo 20.
         if ($regla[0] === 'dominios') {

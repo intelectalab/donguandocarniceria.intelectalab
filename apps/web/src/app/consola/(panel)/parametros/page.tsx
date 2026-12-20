@@ -15,8 +15,11 @@ type Parametro = {
 type Cambio = { key: string; old_value: unknown; new_value: unknown; reason: string; changed_by_name: string; changed_at: string };
 
 const PRIORIDAD: Record<string, string> = { URGENT: "Urgente", HIGH: "Alta", NORMAL: "Normal", LOW: "Baja" };
-const mostrar = (v: unknown): string => {
-  if (Array.isArray(v)) return v.length ? v.join(", ") : "Vacía (acepta todo)";
+const mostrar = (v: unknown, key?: string): string => {
+  if (Array.isArray(v)) {
+    if (v.length) return v.join(", ");
+    return key === "ops_error_alert_emails" ? "Vacía (solo consola, sin correos)" : "Vacía (acepta todo)";
+  }
   if (v && typeof v === "object") return Object.entries(v as Record<string, unknown>).map(([k, x]) => `${PRIORIDAD[k] ?? k}: ${x}`).join(" · ");
   if (v === "" || v === null || v === undefined) return "Vacío";
   return String(v);
@@ -71,7 +74,7 @@ export default function ParametrosPlataforma() {
               <p className="text-[13.5px] text-ink">{p.description}</p>
               <p className="text-[12px] text-muted">Último cambio: {fechaHora(p.updated_at)}{p.updated_by ? ` · ${p.updated_by}` : " · valor inicial"}</p>
             </div>
-            <p className="font-display text-[17px] font-bold text-ink">{mostrar(p.value)}</p>
+            <p className="font-display text-[17px] font-bold text-ink">{mostrar(p.value, p.key)}</p>
             <div className="flex gap-1">
               <IconButton icon={History} label="Ver historial" onClick={() => setHistoria(p)} />
               {yo.puede["params.manage"] && p.regla && <IconButton icon={Pencil} label="Cambiar" onClick={() => setEditando(p)} />}
@@ -114,8 +117,9 @@ export default function ParametrosPlataforma() {
 }
 
 function Editar({ p, onClose, onGuardado }: { p: Parametro; onClose: () => void; onGuardado: () => void }) {
-  const esLista = p.regla?.[0] === "redes" || p.regla?.[0] === "dominios";
+  const esLista = p.regla?.[0] === "redes" || p.regla?.[0] === "dominios" || p.regla?.[0] === "correos";
   const esDominios = p.regla?.[0] === "dominios";
+  const esCorreos = p.regla?.[0] === "correos";
   const esTexto = p.regla?.[0] === "ruc" || p.regla?.[0] === "texto";
   const [valor, setValor] = useState(esLista ? (p.value as string[]).join("\n") : String(p.value ?? ""));
   const [motivo, setMotivo] = useState("");
@@ -145,9 +149,15 @@ function Editar({ p, onClose, onGuardado }: { p: Parametro; onClose: () => void;
       footer={<><Button onClick={onClose} disabled={guardando}>Cancelar</Button><Button variant="primary" type="submit" form="f-parametro" loading={guardando}>Guardar</Button></>}>
       <form id="f-parametro" onSubmit={guardar} className="grid gap-4">
         {esLista ? (
-          <Field label={esDominios ? "Dominios de correo permitidos" : "Redes permitidas"} error={errores.value}
-            hint={esDominios ? "Un dominio por línea, sin @ (por ejemplo intelectalab.com). Vacía acepta cualquier correo. Solo vale para las cuentas nuevas."
-              : "Una IP o red por línea (por ejemplo 190.237.14.22 o 10.0.0.0/8). Vacía acepta todas. Incluye la tuya o te quedarás sin acceso."}>
+          <Field
+            label={esCorreos ? "Correos destinatarios de alertas" : esDominios ? "Dominios de correo permitidos" : "Redes permitidas"}
+            error={errores.value}
+            hint={esCorreos
+              ? "Un correo por línea (por ejemplo alertas@gestioncarnica.com). Si queda vacío, los errores solo se guardan en Consola → Errores sin enviar correo."
+              : esDominios
+                ? "Un dominio por línea, sin @ (por ejemplo intelectalab.com). Vacía acepta cualquier correo. Solo vale para las cuentas nuevas."
+                : "Una IP o red por línea (por ejemplo 190.237.14.22 o 10.0.0.0/8). Vacía acepta todas. Incluye la tuya o te quedarás sin acceso."}
+          >
             <Textarea rows={4} value={valor} onChange={(e) => setValor(e.target.value)} className="font-mono" />
           </Field>
         ) : esTexto ? (

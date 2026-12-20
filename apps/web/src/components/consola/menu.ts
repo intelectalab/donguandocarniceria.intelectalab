@@ -1,6 +1,6 @@
 // Menú de la consola de Intelectalab: lo usan el armazón (barra lateral y cabecera) y el manual de la consola.
 import {
-  Activity, AlarmClock, BarChart3, BookOpen, Building2, CircleHelp, CreditCard, Database, DatabaseBackup, Inbox, KeyRound, Layers, LifeBuoy, Megaphone, Newspaper, PackagePlus, Scale, ReceiptText, ScrollText, Settings2, Siren, Users, Wallet, Wrench, type LucideIcon,
+  Activity, AlarmClock, BarChart3, BookOpen, Bug, Building2, CircleHelp, CreditCard, Database, DatabaseBackup, Inbox, KeyRound, Layers, LifeBuoy, Megaphone, Newspaper, PackagePlus, Scale, ReceiptText, ScrollText, Settings2, Siren, Users, Wallet, Wrench, type LucideIcon,
 } from "lucide-react";
 
 export type Item = { href: string; label: string; icon: LucideIcon };
@@ -23,6 +23,7 @@ export const GRUPOS: { name: string; items: Item[] }[] = [
   { name: "Operación", items: [
     { href: "/consola/salud", label: "Salud de componentes", icon: Activity },
     { href: "/consola/incidentes", label: "Incidentes", icon: Siren },
+    { href: "/consola/errores", label: "Errores", icon: Bug },
     { href: "/consola/anuncios", label: "Anuncios", icon: Megaphone },
     { href: "/consola/blog", label: "Blog de la página", icon: Newspaper },
     { href: "/consola/legales", label: "Documentos legales", icon: Scale },

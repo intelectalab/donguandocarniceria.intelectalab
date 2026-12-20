@@ -18,6 +18,7 @@ use App\Modulos\Ops\Http\Controllers\AccesoConsolaController;
 use App\Modulos\Ops\Http\Controllers\BandejaController;
 use App\Modulos\Ops\Http\Controllers\ConsolaController;
 use App\Modulos\Ops\Http\Controllers\EmpresaController;
+use App\Modulos\Ops\Http\Controllers\ErrorPlataformaController;
 use App\Modulos\Ops\Http\Controllers\MetricaController;
 use App\Modulos\Ops\Http\Controllers\OperacionController;
 use App\Modulos\Ops\Http\Controllers\PlanController;
@@ -92,6 +93,10 @@ Route::get('/v1/archivos/{id}', [AvisoArchivoController::class, 'descargar'])->n
 // TEL · audio de una grabación guardada en Twilio, con su enlace firmado y temporal (la escucha ya quedó en la bitácora).
 Route::get('/v1/tel/audio/{id}', [\App\Modulos\Tel\Http\Controllers\GrabacionController::class, 'audio'])->name('tel.audio')
     ->middleware(['signed:relative', 'throttle:30,1,tel-audio'])->whereUuid('id');
+
+// Errores del navegador (Next.js): rate-limit estricto, sin datos de otra empresa, registrados en Consola → Errores.
+Route::post('/v1/errores-web', [ErrorPlataformaController::class, 'reportarWeb'])
+    ->middleware('throttle:20,1,errores-web-post');
 
 // OPS · Consola de Intelectalab: sin empresa (no pasa por «tenant» ni por Sanctum). Usuarios de plataforma con
 // su propio ingreso, segundo factor obligatorio y sesión «gcc_…» (middleware «consola»). Ver docs/cambios.
@@ -177,6 +182,10 @@ Route::prefix('v1/consola')->group(function () {
         Route::post('/incidentes/{id}/avisar', [OperacionController::class, 'avisarIncidente'])->middleware('throttle:10,1,consola-incidente-avisar')->whereUuid('id');
         Route::put('/incidentes/{id}/postmortem', [OperacionController::class, 'postmortem'])->whereUuid('id');
         Route::post('/tickets/{ticket}/incidente', [OperacionController::class, 'vincularTicket'])->whereUuid('ticket');
+        // Errores de la plataforma (web y API): listado, detalle con stack trace y resolución
+        Route::get('/errores', [ErrorPlataformaController::class, 'index']);
+        Route::get('/errores/{id}', [ErrorPlataformaController::class, 'show'])->whereUuid('id');
+        Route::post('/errores/{id}/estado', [ErrorPlataformaController::class, 'estado'])->whereUuid('id');
         // Términos del servicio y política de privacidad (versiones, publicar y revisión del abogado: PLATFORM_ADMIN; lo valida el servicio)
         Route::get('/legales/{tipo}', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'index'])->where('tipo', 'terminos|privacidad');
         Route::get('/legales/{tipo}/aceptaciones', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'aceptaciones'])->where('tipo', 'terminos|privacidad');
