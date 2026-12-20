@@ -1,7 +1,7 @@
 "use client";
 
 import { use, useEffect, useState, type FormEvent } from "react";
-import { CheckCircle2, Crosshair, MapPin } from "lucide-react";
+import { CheckCircle2, Crosshair, MapPin, Search } from "lucide-react";
 import { Alert, Button, Field, Input, MapPicker, Select, Textarea, type LatLng } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { fechaHora, soles } from "@/lib/formato";
@@ -56,12 +56,37 @@ export default function MarcarUbicacion({ params }: PageProps<"/u/[token]">) {
 function Formulario({ token, d, onListo }: { token: string; d: Datos; onListo: (r: { zona: { name: string; delivery_fee: number } | null }) => void }) {
   const [pin, setPin] = useState<LatLng | null>(null);
   const [gps, setGps] = useState(false);
+  const [busqueda, setBusqueda] = useState("");
+  const [buscandoDir, setBuscandoDir] = useState(false);
   const [v, setV] = useState({ address_line: "", district: d.distrito ?? "", reference: "", contact_name: "" });
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [buscandoGps, setBuscandoGps] = useState(false);
   const set = (k: keyof typeof v) => (x: string) => setV((p) => ({ ...p, [k]: x }));
+
+  async function buscarDireccion() {
+    const texto = busqueda.trim() || [v.address_line.trim(), v.district.trim()].filter(Boolean).join(", ");
+    if (!texto) { setError("Escribe una dirección para buscarla en el mapa."); return; }
+    setBuscandoDir(true); setError("");
+    try {
+      const g = await api<{ lat: number; lng: number; district: string | null }>(`/v1/publico/ubicacion/${encodeURIComponent(token)}/buscar`, {
+        method: "POST",
+        body: { q: texto },
+      });
+      setPin({ lat: g.lat, lng: g.lng });
+      setGps(false);
+      setV((p) => ({
+        ...p,
+        address_line: p.address_line.trim() ? p.address_line : texto,
+        district: g.district || p.district,
+      }));
+    } catch (err) {
+      setError(mensajeDe(err, "No encontramos esa dirección: agrega tu distrito."));
+    } finally {
+      setBuscandoDir(false);
+    }
+  }
 
   function usarGps() {
     if (!navigator.geolocation) { setError("Tu navegador no da la ubicación: marca el punto en el mapa."); return; }
@@ -88,8 +113,18 @@ function Formulario({ token, d, onListo }: { token: string; d: Datos; onListo: (
 
   return (
     <form onSubmit={enviar} noValidate className="space-y-4 rounded-xl border border-line bg-surface p-4 shadow-card">
-      <p className="text-[14px]">Hola {d.nombre}: toca el mapa donde quieres recibir tu pedido. Puedes mover el punto para ajustarlo.</p>
-      <Button icon={Crosshair} loading={buscandoGps} onClick={usarGps} className="w-full">Usar mi ubicación actual</Button>
+      <p className="text-[14px]">Hola {d.nombre}: busca tu dirección, usa tu ubicación actual o toca el mapa donde quieres recibir tu pedido.</p>
+      <div className="flex gap-2">
+        <Input
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void buscarDireccion(); } }}
+          placeholder="Ej. Av. Larco 345, Miraflores"
+          aria-label="Buscar dirección en el mapa"
+        />
+        <Button type="button" icon={Search} loading={buscandoDir} onClick={() => void buscarDireccion()}>Buscar</Button>
+      </div>
+      <Button type="button" icon={Crosshair} loading={buscandoGps} onClick={usarGps} className="w-full">Usar mi ubicación actual</Button>
       <MapPicker value={pin ?? null} onChange={(p) => { setPin(p); setGps(false); }} height={300}
         references={d.centro && !pin ? [{ ...d.centro, label: "Tu dirección anterior" }] : []} />
       {pin && <p className="flex items-center gap-1.5 text-[13px] text-ok"><CheckCircle2 size={15} aria-hidden="true" /> {gps ? "Tomamos tu ubicación actual." : "Punto marcado en el mapa."}</p>}

@@ -4,6 +4,7 @@ namespace App\Modulos\Cli\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modulos\Cli\Models\Customer;
+use App\Modulos\Cli\Services\Direcciones;
 use App\Modulos\Cli\Services\Enlaces;
 use App\Modulos\Cli\Services\Zonas;
 use App\Support\Listado;
@@ -61,6 +62,21 @@ class EnlaceController extends Controller
             'distrito' => $zona?->district,
             'distritos' => Zonas::distritos(),
         ]);
+    }
+
+    /** Busca una dirección por texto para el cliente que abrió un enlace vigente (protegido por token y throttle). */
+    public function buscar(Request $request, string $token)
+    {
+        Enlaces::abrir($token);
+        $d = $request->validate(['q' => ['required', 'string', 'max:255']], [
+            'q.required' => 'Escribe tu dirección para buscarla en el mapa.',
+            'q.max' => 'La dirección es demasiado larga.',
+        ]);
+        $g = Direcciones::geocodificar($d['q']);
+
+        return $g
+            ? response()->json($g)
+            : response()->json(['message' => 'No encontramos esa dirección: escribe también el distrito (por ejemplo «Miraflores»).'], 404);
     }
 
     public function completar(Request $request, string $token)

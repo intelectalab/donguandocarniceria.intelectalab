@@ -35,6 +35,7 @@ export function MapPicker({ value, onChange, references = [], height = 260, disa
   const bloqueado = useRef(disabled);
   const [fallo, setFallo] = useState(false);
   const [intento, setIntento] = useState(0);
+  const [listo, setListo] = useState(false);
   // Lo que el mapa necesita al crearse (o recrearse con «Reintentar»).
   const actual = useRef({ value, references });
   useEffect(() => {
@@ -83,11 +84,13 @@ export function MapPicker({ value, onChange, references = [], height = 260, disa
       else encuadrar(L, m, refs, 14);
 
       map.current = m;
+      setListo(true);
       quitar = () => {
         m.remove();
         map.current = null;
         marker.current = null;
         ponerPin.current = null;
+        setListo(false);
       };
     }).catch(() => { if (!cancelado) setFallo(true); });
 
@@ -99,18 +102,18 @@ export function MapPicker({ value, onChange, references = [], height = 260, disa
 
   // Si la ubicación cambia desde afuera (búsqueda, coordenadas o GPS), el pin la sigue; si aún no había pin, se pone.
   useEffect(() => {
-    if (!value || !map.current) return;
+    if (!value || !map.current || !listo) return;
     if (!marker.current) {
       ponerPin.current?.(value);
       map.current.setView([value.lat, value.lng], 16);
       return;
     }
-    const actual = marker.current.getLatLng();
-    if (actual.lat !== value.lat || actual.lng !== value.lng) {
+    const pos = marker.current.getLatLng();
+    if (pos.lat !== value.lat || pos.lng !== value.lng) {
       marker.current.setLatLng([value.lat, value.lng]);
-      map.current.panTo([value.lat, value.lng]);
+      map.current.setView([value.lat, value.lng], Math.max(map.current.getZoom(), 16));
     }
-  }, [value]);
+  }, [value, listo]);
 
   if (fallo) {
     return (

@@ -48,6 +48,7 @@ Route::prefix('v1/publico')->group(function () {
     Route::get('/ruc/{ruc}', [RegistroController::class, 'consultarRuc'])->middleware('throttle:20,1,publico-ruc')->where('ruc', '[0-9]{11}');
     // CLI-07: el cliente abre su enlace de ubicación (de un solo uso) y marca su pin. La empresa sale del enlace.
     Route::get('/ubicacion/{token}', [EnlaceController::class, 'publico'])->middleware('throttle:30,1,publico-ubicacion-token-get')->where('token', '[A-Za-z0-9]{32}');
+    Route::post('/ubicacion/{token}/buscar', [EnlaceController::class, 'buscar'])->middleware('throttle:15,1,publico-ubicacion-buscar-post')->where('token', '[A-Za-z0-9]{32}');
     Route::post('/ubicacion/{token}', [EnlaceController::class, 'completar'])->middleware('throttle:10,1,publico-ubicacion-token-post')->where('token', '[A-Za-z0-9]{32}');
     // SUS · aviso firmado de la pasarela de cobro (RN-SUS-20): sin firma válida no tiene efecto.
     Route::post('/pasarela/{gateway}', PasarelaController::class)->middleware('throttle:120,1,publico-pasarela-gateway-post')->where('gateway', '[a-z]{3,12}');
