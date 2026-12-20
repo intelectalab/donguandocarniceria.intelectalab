@@ -3,8 +3,8 @@
  * 1. Caché offline del armazón y assets estáticos (permite abrir la App de campo en modo avión).
  * 2. Avisos push (Firebase Cloud Messaging) y apertura segura de enlaces del mismo origen.
  */
-const CACHE_SHELL = "gc-shell-v1";
-const CACHE_ASSETS = "gc-assets-v1";
+const CACHE_SHELL = "gc-shell-v2";
+const CACHE_ASSETS = "gc-assets-v2";
 const PRECACHE = [
   "/manifest.webmanifest",
   "/icon.svg",
@@ -65,6 +65,22 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
+  // Manifiesto dinámico por empresa: red primero para reflejar nombre/color actual, con respaldo en caché.
+  if (url.pathname === "/manifest.webmanifest") {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copia = res.clone();
+            caches.open(CACHE_SHELL).then((c) => c.put(req, copia)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req)),
+    );
+    return;
+  }
+
   // Assets estáticos (_next/static, fuentes, íconos, marca): stale-while-revalidate.
   if (
     url.pathname.startsWith("/_next/static/")
@@ -72,7 +88,6 @@ self.addEventListener("fetch", (e) => {
     || url.pathname.endsWith(".woff2")
     || url.pathname.endsWith(".png")
     || url.pathname.endsWith(".svg")
-    || url.pathname === "/manifest.webmanifest"
   ) {
     e.respondWith(
       caches.open(CACHE_ASSETS).then((cache) =>
