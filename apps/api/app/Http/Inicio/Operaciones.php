@@ -1,0 +1,257 @@
+<?php
+
+namespace App\Http\Inicio;
+
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/** Resolvedores de almacén, preparación, reparto, producción y calidad. */
+final class Operaciones
+{
+    public static function almacenero(User $user, array $access): array
+    {
+        $hoy = Ayuda::hoy();
+
+        $porVencer = (int) Ayuda::seguro(fn () => DB::table('stock_expiry_alerts')
+            ->where('days_left', '<=', 7)
+            ->count());
+
+        $bajoMinimo = (int) Ayuda::seguro(fn () => DB::table('stock_balances')
+            ->where('qty', '<=', 5)
+            ->count());
+
+        $recepcionesHoy = (int) Ayuda::seguro(fn () => DB::table('stock_receipts')
+            ->whereDate('received_at', $hoy)
+            ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('establishment_id', $e))
+            ->count());
+
+        $traslados = (int) Ayuda::seguro(fn () => DB::table('stock_transfers')
+            ->whereIn('status', ['DISPATCHED', 'IN_TRANSIT'])
+            ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('establishment_id', $e))
+            ->count());
+
+        return [
+            Ayuda::tarjeta('lotes_por_vencer', 'Lotes por vencer', $porVencer, 'numero', 'en los próximos 7 días', '/m/alm/alm-04', $porVencer > 0 ? 'warn' : null),
+            Ayuda::tarjeta('stock_bajo_minimo', 'Stock bajo mínimo', $bajoMinimo, 'numero', 'saldos críticos por reponer', '/m/alm/alm-02', $bajoMinimo > 0 ? 'warn' : null),
+            Ayuda::tarjeta('recepciones_hoy', 'Recepciones de hoy', $recepcionesHoy, 'numero', 'ingresos registrados hoy', '/m/alm/alm-07'),
+            Ayuda::tarjeta('traslados_recibir', 'Traslados por recibir', $traslados, 'numero', 'en tránsito hacia tu local', '/m/alm/alm-08', $traslados > 0 ? 'warn' : null),
+        ];
+    }
+
+    public static function preparador(User $user, array $access): array
+    {
+        $hoy = Ayuda::hoy();
+        [$inicioMes, $finMes] = Ayuda::rangoMes();
+
+        $misTareas = Ayuda::seguro(fn () => DB::table('picking_tasks')
+            ->where('preparer_user_id', $user->id)
+            ->where('delivery_date', $hoy)
+            ->where('status', '<>', 'CANCELLED')
+            ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('establishment_id', $e))
+            ->selectRaw("count(*) as total, count(*) filter (where status in ('PENDING','IN_PROGRESS','PICKING')) as pendientes")
+            ->first(), null);
+
+        $listos = (int) Ayuda::seguro(fn () => DB::table('picking_tasks')
+            ->where('delivery_date', $hoy)
+            ->whereIn('status', ['PACKED', 'VERIFIED', 'READY'])
+            ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('establishment_id', $e))
+            ->count());
+
+        $empId = Ayuda::empleadoId($user);
+        $misErrores = $empId ? (int) Ayuda::seguro(fn () => DB::table('packing_errors')
+            ->where('responsible_employee_id', $empId)
+            ->whereBetween(DB::raw('created_at::date'), [$inicioMes, $finMes])
+            ->count()) : 0;
+
+        $sinAsignar = (int) Ayuda::seguro(fn () => DB::table('picking_tasks')
+            ->whereNull('preparer_user_id')
+            ->where('delivery_date', $hoy)
+            ->whereNotIn('status', ['CANCELLED', 'LOADED', 'DONE'])
+            ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('establishment_id', $e))
+            ->count());
+
+        return [
+            Ayuda::tarjeta('mis_tareas_hoy', 'Mis tareas de preparación de hoy', (int) ($misTareas->total ?? 0), 'numero', ((int) ($misTareas->pendientes ?? 0)).' pendiente(s)', '/m/pre/pre-11'),
+            Ayuda::tarjeta('pedidos_listos', 'Pedidos listos por despachar', $listos, 'numero', 'empacados para salida hoy', '/m/pre/pre-03'),
+            Ayuda::tarjeta('mis_errores_empaque', 'Mis errores de empaque del mes', $misErrores, 'numero', 'en el mes actual', '/m/pre/pre-08', $misErrores > 0 ? 'warn' : null),
+            Ayuda::tarjeta('tareas_sin_asignar', 'Tareas sin asignar', $sinAsignar, 'numero', 'disponibles para tomar hoy', '/m/pre/pre-03', $sinAsignar > 0 ? 'warn' : null),
+        ];
+    }
+
+    public static function coordinadorDelivery(User $user, array $access): array
+    {
+        $hoy = Ayuda::hoy();
+
+        $rutas = Ayuda::seguro(fn () => DB::table('delivery_routes')
+            ->where('route_date', $hoy)
+            ->whereNotIn('status', ['CANCELLED'])
+            ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('establishment_id', $e))
+            ->selectRaw("count(*) filter (where status in ('PLANNED','DISPATCHED','IN_ROUTE')) as activas,
+                count(distinct driver_user_id) filter (where status = 'IN_ROUTE') as en_ruta")
+            ->first(), null);
+
+        $pendientes = (int) Ayuda::seguro(fn () => DB::table('delivery_stops as s')
+            ->join('delivery_routes as r', 'r.id', '=', 's.route_id')
+            ->where('r.route_date', $hoy)
+            ->whereNotIn('r.status', ['CANCELLED'])
+            ->whereIn('s.status', ['PENDING', 'EN_ROUTE', 'ARRIVED'])
+            ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('r.establishment_id', $e))
+            ->count());
+
+        $sinLiquidar = (float) Ayuda::seguro(fn () => DB::table('driver_settlements')
+            ->whereNull('approved_at')
+            ->whereNotIn('status', ['CANCELLED', 'APPROVED'])
+            ->sum('expected_cash'), 0.0);
+
+        return [
+            Ayuda::tarjeta('rutas_activas', 'Rutas activas', (int) ($rutas->activas ?? 0), 'numero', 'programadas o en ruta hoy', '/m/del/del-01'),
+            Ayuda::tarjeta('entregas_pendientes', 'Entregas pendientes de hoy', $pendientes, 'numero', 'paradas aún sin cerrar', '/m/del/del-02', $pendientes > 0 ? 'warn' : null),
+            Ayuda::tarjeta('repartidores_en_ruta', 'Repartidores en ruta', (int) ($rutas->en_ruta ?? 0), 'numero', 'recorriendo sus paradas', '/m/del/del-07'),
+            Ayuda::tarjeta('efectivo_sin_liquidar', 'Efectivo sin liquidar', round($sinLiquidar, 2), 'soles', 'rendiciones pendientes de aprobación', '/m/del/del-23', $sinLiquidar > 0 ? 'warn' : null),
+        ];
+    }
+
+    public static function repartidor(User $user, array $access): array
+    {
+        $hoy = Ayuda::hoy();
+
+        $paradas = Ayuda::seguro(fn () => DB::table('delivery_stops as s')
+            ->join('delivery_routes as r', 'r.id', '=', 's.route_id')
+            ->where('r.driver_user_id', $user->id)
+            ->where('r.route_date', $hoy)
+            ->whereNotIn('r.status', ['CANCELLED'])
+            ->selectRaw("count(*) as total,
+                count(*) filter (where s.status = 'DELIVERED') as hechas,
+                count(*) filter (where s.status in ('NOT_DELIVERED','FAILED')) as incidencias,
+                coalesce(sum(coalesce(s.collected_amount, 0)), 0) as cobrado")
+            ->first(), null);
+
+        $proxima = Ayuda::seguro(fn () => DB::table('delivery_stops as s')
+            ->join('delivery_routes as r', 'r.id', '=', 's.route_id')
+            ->leftJoin('sales_orders as o', 'o.id', '=', 's.order_id')
+            ->where('r.driver_user_id', $user->id)
+            ->where('r.route_date', $hoy)
+            ->whereNotIn('r.status', ['CANCELLED'])
+            ->whereIn('s.status', ['PENDING', 'EN_ROUTE', 'ARRIVED'])
+            ->orderBy('s.seq')
+            ->first(['s.seq', 'o.number as pedido']), null);
+
+        $efectivoPendiente = (float) Ayuda::seguro(fn () => DB::table('driver_settlements')
+            ->where('driver_user_id', $user->id)
+            ->whereNull('approved_at')
+            ->whereNotIn('status', ['CANCELLED', 'APPROVED'])
+            ->sum('expected_cash'), 0.0);
+
+        $hechas = (int) ($paradas->hechas ?? 0);
+        $total = (int) ($paradas->total ?? 0);
+        $incidencias = (int) ($paradas->incidencias ?? 0);
+        $efectivo = max(round((float) ($paradas->cobrado ?? 0), 2), round($efectivoPendiente, 2));
+
+        return [
+            Ayuda::tarjeta('mis_entregas_hoy', 'Mis entregas de hoy', "{$hechas} / {$total}", 'texto', $total ? ($total - $hechas).' pendiente(s) en tu ruta' : 'sin ruta asignada hoy', '/m/del/del-04'),
+            Ayuda::tarjeta('mi_efectivo', 'Mi efectivo por rendir', $efectivo, 'soles', 'cobrado en ruta pendiente de liquidar', '/m/del/del-21', $efectivo > 0 ? 'warn' : null),
+            Ayuda::tarjeta('mi_proxima_parada', 'Mi próxima parada', $proxima ? "Parada #{$proxima->seq}" : 'Sin pendientes', 'texto', $proxima?->pedido ? "Pedido {$proxima->pedido}" : 'todas tus paradas están cerradas', '/m/del/del-05'),
+            Ayuda::tarjeta('mis_incidencias', 'Mis incidencias', $incidencias, 'numero', 'no entregadas o con novedad hoy', '/m/del/del-06', $incidencias > 0 ? 'bad' : null),
+        ];
+    }
+
+    public static function jefeProduccion(User $user, array $access): array
+    {
+        $hoy = Ayuda::hoy();
+        [$inicioMes, $finMes] = Ayuda::rangoMes();
+
+        $ordenes = Ayuda::seguro(fn () => DB::table('production_orders')
+            ->whereNotIn('status', ['CANCELLED', 'VOIDED'])
+            ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('establishment_id', $e))
+            ->selectRaw("count(*) filter (where status in ('PLANNED','RELEASED','IN_PROGRESS')) as abiertas,
+                count(*) filter (where status in ('PLANNED','RELEASED','IN_PROGRESS') and planned_date < ?) as atrasadas,
+                avg(actual_yield_pct) filter (where planned_date = ? and actual_yield_pct is not null) as rendimiento", [$hoy, $hoy])
+            ->first(), null);
+
+        $mermas = (float) Ayuda::seguro(fn () => DB::table('stock_waste_records')
+            ->whereBetween(DB::raw('created_at::date'), [$inicioMes, $finMes])
+            ->whereNotIn('status', ['REJECTED', 'CANCELLED'])
+            ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('establishment_id', $e))
+            ->sum('weight_kg'), 0.0);
+
+        $abiertas = (int) ($ordenes->abiertas ?? 0);
+        $atrasadas = (int) ($ordenes->atrasadas ?? 0);
+        $rend = round((float) ($ordenes->rendimiento ?? 0), 1);
+
+        return [
+            Ayuda::tarjeta('ordenes_abiertas', 'Órdenes abiertas', $abiertas, 'numero', 'en planta o programadas', '/m/pro/pro-04'),
+            Ayuda::tarjeta('rendimiento_dia', 'Rendimiento de despiece del día', $rend, 'porcentaje', $rend ? 'promedio real de hoy' : 'sin cierres de hoy aún', '/m/des/des-04'),
+            Ayuda::tarjeta('ordenes_atrasadas', 'Órdenes atrasadas', $atrasadas, 'numero', 'con fecha planificada vencida', '/m/pro/pro-04', $atrasadas > 0 ? 'bad' : null),
+            Ayuda::tarjeta('mermas_mes', 'Mermas del mes', round($mermas, 2), 'kg', 'registradas en el mes actual', '/m/alm/alm-09', $mermas > 0 ? 'warn' : null),
+        ];
+    }
+
+    public static function operarioProduccion(User $user, array $access): array
+    {
+        $hoy = Ayuda::hoy();
+        $empId = Ayuda::empleadoId($user);
+
+        $ordenes = Ayuda::seguro(function () use ($hoy, $empId, $user, $access) {
+            $q = DB::table('production_orders as o')
+                ->where('o.planned_date', $hoy)
+                ->whereNotIn('o.status', ['CANCELLED', 'VOIDED'])
+                ->when($access['establishments'] ?? null, fn ($w, $e) => $w->whereIn('o.establishment_id', $e));
+            if ($empId) {
+                $q->where(fn ($w) => $w->where('o.supervisor_user_id', $user->id)
+                    ->orWhereExists(fn ($s) => $s->select(DB::raw(1))->from('production_order_labor as l')->whereColumn('l.order_id', 'o.id')->where('l.employee_id', $empId)));
+            } else {
+                $q->where('o.supervisor_user_id', $user->id);
+            }
+
+            return $q->selectRaw('count(*) as total, coalesce(sum(coalesce(o.output_kg, 0)), 0) as kg, count(*) filter (where o.critical_deviation = true) as desviaciones')->first();
+        }, null);
+
+        $controles = (int) Ayuda::seguro(fn () => DB::table('qc_inspections')
+            ->whereIn('status', ['PENDING', 'IN_PROGRESS'])
+            ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('establishment_id', $e))
+            ->count());
+
+        $desv = (int) ($ordenes->desviaciones ?? 0);
+
+        return [
+            Ayuda::tarjeta('mis_ordenes_hoy', 'Mis órdenes de hoy', (int) ($ordenes->total ?? 0), 'numero', 'asignadas para hoy', '/m/pro/pro-04'),
+            Ayuda::tarjeta('mi_produccion_kg', 'Mi producción del día', round((float) ($ordenes->kg ?? 0), 2), 'kg', 'peso procesado hoy', '/m/pro/pro-08'),
+            Ayuda::tarjeta('controles_calidad', 'Controles de calidad pendientes', $controles, 'numero', 'inspecciones por completar', '/m/cal/cal-05', $controles > 0 ? 'warn' : null),
+            Ayuda::tarjeta('mis_desviaciones', 'Mis desviaciones', $desv, 'numero', 'órdenes con alerta de rendimiento', '/m/des/des-04', $desv > 0 ? 'bad' : null),
+        ];
+    }
+
+    public static function calidad(User $user, array $access): array
+    {
+        $hoy = Ayuda::hoy();
+        $diaSemana = now('America/Lima')->dayOfWeekIso;
+
+        $programadas = (int) Ayuda::seguro(fn () => DB::table('qc_schedules')
+            ->where('status', 'ACTIVE')
+            ->where(fn ($q) => $q->whereNull('weekday')->orWhere('weekday', $diaSemana))
+            ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('establishment_id', $e))
+            ->count());
+
+        $noConformidades = (int) Ayuda::seguro(fn () => DB::table('nonconformities')
+            ->whereNull('closed_at')
+            ->whereNotIn('status', ['CLOSED', 'CANCELLED'])
+            ->count());
+
+        $accionesVencidas = (int) Ayuda::seguro(fn () => DB::table('corrective_actions')
+            ->whereNull('done_at')
+            ->whereNotNull('due_date')
+            ->where('due_date', '<', $hoy)
+            ->count());
+
+        $cuarentena = (int) Ayuda::seguro(fn () => DB::table('lots')
+            ->whereIn('qc_status', ['QUARANTINE', 'BLOCKED'])
+            ->count());
+
+        return [
+            Ayuda::tarjeta('inspecciones_hoy', 'Inspecciones programadas hoy', $programadas, 'numero', 'checklists de control del día', '/m/cal/cal-03'),
+            Ayuda::tarjeta('no_conformidades', 'No conformidades abiertas', $noConformidades, 'numero', 'pendientes de cierre', '/m/cal/cal-06', $noConformidades > 0 ? 'warn' : null),
+            Ayuda::tarjeta('acciones_vencidas', 'Acciones correctivas vencidas', $accionesVencidas, 'numero', 'fuera de fecha comprometida', '/m/cal/cal-07', $accionesVencidas > 0 ? 'bad' : null),
+            Ayuda::tarjeta('lotes_cuarentena', 'Lotes en cuarentena', $cuarentena, 'numero', 'retenidos por control de calidad', '/m/cal/cal-08', $cuarentena > 0 ? 'warn' : null),
+        ];
+    }
+}

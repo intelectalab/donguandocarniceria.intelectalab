@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ArrowRight, Bell, FileEdit, Package, Rocket, TrendingUp } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Activity, ArrowRight, BarChart3, Bell, ChevronDown, ChevronRight, ClipboardList,
+  DollarSign, Package, Rocket, Star, Truck, TrendingUp, type LucideIcon,
+} from "lucide-react";
 import { Cifra } from "@/components/ui";
 import { api } from "@/lib/api";
-import { numero, porcentaje, soles } from "@/lib/formato";
+import { kg, numero, porcentaje, soles } from "@/lib/formato";
+import { pantallasDelDia } from "@/lib/menuDia";
 import { menuDe, rutaPantalla } from "@/lib/modulos";
 import { useSesion } from "@/lib/sesion";
 
@@ -14,94 +18,138 @@ type AltaInicio = {
   progress: { pct: number; done: number; req: number; next_step: { name: string; url: string } | null };
 };
 
-type KpisInicio = {
-  pedidos_hoy: number;
-  por_preparar: number;
-  en_ruta: number;
-  borradores: number;
-  ventas_mes_total: number;
-  ventas_mes_pedidos: number;
-  ticket_promedio: number;
-  alertas: number;
+type TarjetaInicio = {
+  clave: string;
+  titulo: string;
+  valor: number | string;
+  formato: "soles" | "numero" | "porcentaje" | "kg" | "texto";
+  detalle: string;
+  url: string;
+  tono?: "ok" | "warn" | "bad";
+  meta?: number;
 };
 
+type RespuestaInicio = {
+  rol_principal: string;
+  tablero: { codigo: string; url: string };
+  tarjetas: TarjetaInicio[];
+};
+
+function formatearValor(t: TarjetaInicio): string {
+  if (t.formato === "texto" || typeof t.valor === "string") return String(t.valor);
+  if (t.formato === "soles") return soles(t.valor);
+  if (t.formato === "porcentaje") return porcentaje(t.valor, 1);
+  if (t.formato === "kg") return kg(t.valor);
+  return numero(t.valor);
+}
+
+function iconoDe(t: TarjetaInicio): LucideIcon {
+  if (t.formato === "soles") return t.clave.includes("venta") ? TrendingUp : DollarSign;
+  if (t.clave.includes("alerta") || t.clave.includes("incidencia") || t.clave.includes("error")) return Bell;
+  if (t.clave.includes("ruta") || t.clave.includes("entrega") || t.clave.includes("parada") || t.clave.includes("repartidor")) return Truck;
+  if (t.clave.includes("pedido") || t.clave.includes("lote") || t.clave.includes("stock")) return Package;
+  if (t.clave.includes("turno") || t.clave.includes("tarea") || t.clave.includes("orden") || t.clave.includes("visita")) return ClipboardList;
+  return Activity;
+}
+
 /**
- * Inicio: los módulos del rol por grupo, en el mismo orden del menú, con las pantallas que ve.
- * Si la empresa aún tiene su alta inicial en curso, muestra un aviso para continuar la configuración.
+ * Inicio por rol (01-inicio-por-rol):
+ * - Capa 1: Mis indicadores (4 tarjetas propias del rol, con enlace a la pantalla donde se actúa y al tablero TAB).
+ * - Aviso de configuración inicial (ONB) si sigue en curso.
+ * - Capa 2: Lo de todos los días (ESENCIALES del rol + pantallas fijadas con estrella).
+ * - Capa 3: Todos mis módulos (directorio completo, abierto por defecto para gerencia y plegable para el resto).
  */
 export default function Inicio() {
   const { me } = useSesion();
-  const menu = menuDe(me.modules, me.roles, me.permissions, me.pantallas_ocultas);
+  const menu = useMemo(() => menuDe(me.modules, me.roles, me.permissions, me.pantallas_ocultas), [me]);
   const total = menu.reduce((n, g) => n + g.modulos.length, 0);
   const tieneOnb = menu.some((g) => g.modulos.some((m) => m.code === "ONB" && m.enabled));
+  const delDia = useMemo(() => pantallasDelDia(menu, me.roles, me.user.menu_favs ?? []), [menu, me.roles, me.user.menu_favs]);
+  const esGerencia = me.roles.some((r) => r === "GERENTE" || r === "ADMIN_SISTEMA");
+
+  const cacheKey = `gc-inicio:${me.tenant.id}:${me.user.id}`;
   const [alta, setAlta] = useState<AltaInicio | null>(null);
-  const [kpis, setKpis] = useState<KpisInicio | null>(null);
+  const [inicio, setInicio] = useState<RespuestaInicio | null>(() => {
+    try {
+      const raw = sessionStorage.getItem(cacheKey);
+      return raw ? (JSON.parse(raw) as RespuestaInicio) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [todosAbiertos, setTodosAbiertos] = useState(esGerencia);
 
   useEffect(() => {
     let vivo = true;
-    api<KpisInicio>("/v1/me/inicio")
+    api<RespuestaInicio>("/v1/me/inicio")
       .then((r) => {
-        if (vivo) setKpis(r);
+        if (!vivo) return;
+        setInicio(r);
+        try { sessionStorage.setItem(cacheKey, JSON.stringify(r)); } catch {}
       })
       .catch(() => {});
     if (tieneOnb) {
       api<AltaInicio>("/v1/onb/pasos")
-        .then((r) => {
-          if (vivo && r.run.status === "IN_PROGRESS") setAlta(r);
-        })
+        .then((r) => { if (vivo && r.run.status === "IN_PROGRESS") setAlta(r); })
         .catch(() => {});
     }
-    return () => {
-      vivo = false;
-    };
-  }, [tieneOnb]);
+    return () => { vivo = false; };
+  }, [tieneOnb, cacheKey]);
 
   const pct = alta ? Math.min(100, Math.max(0, Math.round(alta.progress.pct))) : 0;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold">Hola, {me.user.name.split(" ")[0]}</h2>
-        <p className="text-sm text-muted">{me.tenant.name} · {total} módulos disponibles para tu rol</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold">Hola, {me.user.name.split(" ")[0]}</h2>
+          <p className="text-sm text-muted">
+            {me.tenant.name} · {me.user.role} · {total} módulos disponibles
+          </p>
+        </div>
+        {inicio?.tablero && (
+          <Link
+            href={inicio.tablero.url}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] font-medium text-ink shadow-xs hover:border-primary hover:text-primary"
+          >
+            <BarChart3 size={15} aria-hidden="true" />
+            Ver mi tablero
+            <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Link href="/m/ped/ped-01" className="block h-full text-left">
-          <Cifra
-            titulo="Pedidos para hoy"
-            valor={kpis ? numero(kpis.pedidos_hoy) : "…"}
-            detalle={kpis ? `${numero(kpis.por_preparar)} por preparar o despachar · ${numero(kpis.en_ruta)} en ruta` : ""}
-            icono={Package}
-          />
-        </Link>
-        <Link href="/m/ped/ped-01" className="block h-full text-left">
-          <Cifra
-            titulo="Borradores"
-            valor={kpis ? numero(kpis.borradores) : "…"}
-            detalle="no se confirman sin datos completos"
-            tono={kpis && kpis.borradores > 0 ? "warn" : undefined}
-            icono={FileEdit}
-          />
-        </Link>
-        <Link href="/m/tab/tab-01" className="block h-full text-left">
-          <Cifra
-            titulo="Ventas entregadas del mes"
-            valor={kpis ? soles(kpis.ventas_mes_total) : "…"}
-            detalle={kpis ? `${numero(kpis.ventas_mes_pedidos)} pedidos · ticket ${soles(kpis.ticket_promedio)}` : ""}
-            icono={TrendingUp}
-          />
-        </Link>
-        <Link href="/notificaciones" className="block h-full text-left">
-          <Cifra
-            titulo="Alertas"
-            valor={kpis ? numero(kpis.alertas) : "…"}
-            detalle="pedidos, lotes, calidad, cobros"
-            tono={kpis && kpis.alertas > 0 ? "warn" : undefined}
-            icono={Bell}
-          />
-        </Link>
-      </div>
+      {/* Capa 1 · Mis indicadores */}
+      <section aria-label="Mis indicadores" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {inicio ? (
+          inicio.tarjetas.map((t, i) => {
+            const pctMeta = t.meta && typeof t.valor === "number" && t.meta > 0
+              ? Math.min(100, Math.round((t.valor / t.meta) * 100))
+              : null;
+            const detalle = pctMeta !== null
+              ? `${t.detalle} · meta ${t.formato === "soles" ? soles(t.meta!) : numero(t.meta!)} (${pctMeta}%)`
+              : t.detalle;
+            return (
+              <Link key={t.clave} href={t.url} className="block h-full text-left">
+                <Cifra
+                  titulo={t.titulo}
+                  valor={formatearValor(t)}
+                  detalle={detalle}
+                  tono={t.tono}
+                  icono={iconoDe(t)}
+                  destacada={i === 0}
+                />
+              </Link>
+            );
+          })
+        ) : (
+          [0, 1, 2, 3].map((n) => (
+            <div key={n} className="h-[108px] animate-pulse rounded-xl border border-line bg-surface" />
+          ))
+        )}
+      </section>
 
+      {/* Aviso de configuración inicial (ONB) */}
       {alta && (
         <section className="rounded-xl border border-primary/30 bg-surface p-4 shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -143,23 +191,74 @@ export default function Inicio() {
         </section>
       )}
 
-      {menu.map((g) => (
-        <section key={g.name} className="rounded-xl border border-line bg-surface p-4 shadow-card">
-          <h2 className="mb-3 text-sm font-semibold">{g.name}</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {g.modulos.map((m) => (
-              <Link key={m.code} href={m.enabled ? rutaPantalla(m.code, m.visibles[0].code) : `/m/${m.code.toLowerCase()}`}
-                className="grid gap-1 rounded-lg border border-line bg-bg px-3.5 py-3 hover:border-primary">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-display font-semibold">{m.name}</p>
-                  {!m.enabled && <span className="shrink-0 rounded-full bg-warn-soft px-2 text-[11px] text-warn">Apagado</span>}
+      {/* Capa 2 · Lo de todos los días */}
+      {delDia.length > 0 && (
+        <section className="rounded-xl border border-line bg-surface p-4 shadow-card">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-ink">Lo de todos los días</h3>
+            <span className="text-xs text-muted">{delDia.length} accesos directos de tu puesto</span>
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {delDia.map((p) => (
+              <Link
+                key={p.code}
+                href={p.href}
+                className="flex items-start justify-between gap-2 rounded-lg border border-line bg-bg px-3.5 py-3 transition-colors hover:border-primary"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-display text-[14px] font-semibold text-ink">{p.label}</p>
+                  <p className="truncate text-xs text-muted">{p.modulo}</p>
                 </div>
-                <p className="text-xs text-muted">{m.visibles.length} pantallas</p>
+                {p.fijada ? (
+                  <Star size={14} className="mt-0.5 shrink-0 fill-warn text-warn" aria-label="Fijada" />
+                ) : (
+                  <ArrowRight size={14} className="mt-1 shrink-0 text-muted" aria-hidden="true" />
+                )}
               </Link>
             ))}
           </div>
         </section>
-      ))}
+      )}
+
+      {/* Capa 3 · Todos mis módulos (plegable con un clic) */}
+      <section className="space-y-3">
+        <button
+          type="button"
+          onClick={() => setTodosAbiertos((v) => !v)}
+          className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-line bg-surface px-4 py-3 text-left shadow-xs hover:border-primary"
+        >
+          <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+            {todosAbiertos ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            Todos mis módulos ({total})
+          </span>
+          <span className="text-xs text-muted">{todosAbiertos ? "Ocultar directorio" : "Ver directorio completo"}</span>
+        </button>
+
+        {todosAbiertos && (
+          <div className="space-y-4">
+            {menu.map((g) => (
+              <section key={g.name} className="rounded-xl border border-line bg-surface p-4 shadow-card">
+                <h2 className="mb-3 text-sm font-semibold">{g.name}</h2>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {g.modulos.map((m) => (
+                    <Link
+                      key={m.code}
+                      href={m.enabled ? rutaPantalla(m.code, m.visibles[0].code) : `/m/${m.code.toLowerCase()}`}
+                      className="grid gap-1 rounded-lg border border-line bg-bg px-3.5 py-3 hover:border-primary"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-display font-semibold">{m.name}</p>
+                        {!m.enabled && <span className="shrink-0 rounded-full bg-warn-soft px-2 text-[11px] text-warn">Apagado</span>}
+                      </div>
+                      <p className="text-xs text-muted">{m.visibles.length} pantallas</p>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

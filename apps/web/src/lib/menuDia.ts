@@ -6,6 +6,7 @@ import { moduloPorCodigo, rutaPantalla, type GrupoDelMenu } from "./modulos";
  */
 export const ESENCIALES: Record<string, string[]> = {
   GERENTE: ["TAB-01", "TAB-11", "PED-14", "PED-01", "POS-02", "CAJ-13", "CAJ-11", "ALM-02", "GAS-03", "DEL-07", "CSG-13", "CAT-13"],
+  AUDITOR: ["AUD-01", "AUD-03", "SEG-10", "FAC-12", "TAB-01"],
   ADMIN_SISTEMA: ["ONB-02", "SEG-08", "ONB-14", "PLT-03", "PLT-04", "PLT-08", "WEB-09", "SUS-01", "INT-12"],
   ADMINISTRACION: ["TAB-01", "TAB-11", "FAC-01", "CAJ-03", "CAJ-11", "CAJ-13", "GAS-03", "COM-09", "CSG-13", "DEL-23", "SUS-01"],
   SUPERVISORA_VENTAS: ["PED-14", "PED-01", "PED-02", "CRM-01", "CRM-06", "CLI-01", "PED-10", "TAB-03", "TAB-11"],

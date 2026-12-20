@@ -59,10 +59,10 @@ Route::prefix('int')->group(function () {
     Route::get('/simulador', [OperacionIntController::class, 'simulador'])->middleware('modulo:INT');
     Route::post('/simulador', [OperacionIntController::class, 'simular'])->middleware(['modulo:INT,E', 'permiso:int.simulator.use', 'throttle:20,1,int-simulador-post']);
 
-    // INT-09 Centro de notificaciones e INT-10 Preferencias: cada persona las suyas (el servicio revisa quién ve todas)
-    Route::get('/notificaciones', [AvisoArchivoController::class, 'notificaciones'])->middleware('modulo:INT');
-    Route::post('/notificaciones/leer-todas', [AvisoArchivoController::class, 'marcarTodas'])->middleware('modulo:INT');
-    Route::post('/notificaciones/{id}/leida', [AvisoArchivoController::class, 'marcar'])->middleware('modulo:INT')->whereUuid('id');
+    // INT-09 Centro de notificaciones unificado (/notificaciones): cada persona ve las suyas; el servicio revisa quién ve todas
+    Route::get('/notificaciones', [AvisoArchivoController::class, 'notificaciones']);
+    Route::post('/notificaciones/leer-todas', [AvisoArchivoController::class, 'marcarTodas']);
+    Route::post('/notificaciones/{id}/leida', [AvisoArchivoController::class, 'marcar'])->whereUuid('id');
     Route::get('/preferencias', [AvisoArchivoController::class, 'preferencias'])->middleware('modulo:INT');
     Route::put('/preferencias', [AvisoArchivoController::class, 'guardarPreferencia'])->middleware(['modulo:INT', 'throttle:60,1,int-preferencias-put']);
     // Push: cada persona registra o quita sus propios dispositivos; la configuración web de Firebase es pública por diseño.

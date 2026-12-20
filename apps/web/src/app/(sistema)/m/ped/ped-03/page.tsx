@@ -4,7 +4,8 @@ import { Suspense, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Ban, CalendarClock, Check, CheckCircle2, Lock, MessageCircle, Pencil, Scale, Undo2, Wallet } from "lucide-react";
-import { Alert, Badge, Button, DetailList, Input, Modal, StatusBadge, buttonClass, confirmAction, toast } from "@/components/ui";
+import { Alert, Badge, Button, DetailList, Input, Modal, StatusBadge, Tabs, buttonClass, confirmAction, toast } from "@/components/ui";
+import { HistoriaRegistro } from "@/modulos/aud/comunes";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora, kg, numero, porcentaje, soles } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
@@ -57,6 +58,8 @@ function Ficha({ id }: { id: string }) {
   const { detalle: d, error, cargando, reemplazar } = usePedido(id);
   const [modal, setModal] = useState<"" | "cancelar" | "reprogramar" | "saldo" | "peso">("");
   const [ocupado, setOcupado] = useState("");
+  const [pestana, setPestana] = useState<"detalle" | "historia">("detalle");
+  const puedeHistoria = can("aud.record_history.view");
 
   if (cargando) return <Vacio>Cargando el pedido…</Vacio>;
   if (error || !d) return <Alert tone="bad">{error || "No se encontró el pedido."}</Alert>;
@@ -152,6 +155,16 @@ function Ficha({ id }: { id: string }) {
         </Alert>
       )}
 
+      {puedeHistoria && (
+        <Tabs value={pestana} onChange={setPestana} tabs={[
+          { key: "detalle", label: "Detalle del pedido" },
+          { key: "historia", label: "Historia" },
+        ]} />
+      )}
+
+      {pestana === "historia" && puedeHistoria ? (
+        <HistoriaRegistro tabla="sales_orders" id={o.id} />
+      ) : (<>
       <div className="grid gap-4 lg:grid-cols-2">
         <Seccion titulo="Cliente y entrega">
           <DetailList items={[
@@ -272,6 +285,7 @@ function Ficha({ id }: { id: string }) {
           </div>
         </Seccion>
       </div>
+      </>)}
 
       <Modal open={modal === "peso"} onClose={() => setModal("")} title={`Registrar peso real · ${o.number}`} size="md">
         <FormPeso d={d} ocupado={ocupado === "pesos"} onGuardar={async (pesos) => { if (await accion("pesos", "pesos", { pesos, fuente: "MANUAL" }, "Peso registrado")) setModal(""); }} />

@@ -13,8 +13,9 @@ import { BuscarCliente } from "@/modulos/cli/BuscarCliente";
 import { ClienteForm } from "@/modulos/cli/ClienteForm";
 import { TablaDirecciones } from "@/modulos/cli/TablaDirecciones";
 import { CANALES, ESTADOS_CLIENTE, TIPOS_CLIENTE, celular, etiqueta, type FichaCliente } from "@/modulos/cli/tipos";
+import { HistoriaRegistro } from "@/modulos/aud/comunes";
 
-type Pestana = "pedidos" | "comprobantes" | "direcciones" | "cobrar";
+type Pestana = "pedidos" | "comprobantes" | "direcciones" | "cobrar" | "historia";
 type Pedido = { id: string; number: string; created_at: string; channel: string; status: string; brand_name: string | null; total: number; paid_amount: number | null };
 type Comprobante = { id: string; full_number: string; doc_type: string; issue_date: string; brand_name: string | null; total: number; balance: number; due_date: string | null; sunat_status: string | null };
 
@@ -203,10 +204,12 @@ function Pantalla() {
         { key: "comprobantes", label: "Comprobantes" },
         { key: "direcciones", label: "Direcciones", count: c.direcciones.length },
         { key: "cobrar", label: "Por cobrar", count: cobrar.comprobantes.length + cobrar.pedidos.length },
+        ...(can("aud.record_history.view") ? [{ key: "historia" as const, label: "Historia" }] : []),
       ]} />
       {pestana === "pedidos" && <Pedidos id={c.id} />}
       {pestana === "comprobantes" && <Comprobantes id={c.id} />}
       {pestana === "direcciones" && <TablaDirecciones direcciones={c.direcciones} puedeEditar={puedeEditar} onCambio={recargar} />}
+      {pestana === "historia" && <HistoriaRegistro tabla="customers" id={c.id} />}
       {pestana === "cobrar" && (
         <DataTable rowKey={(r) => r.k} rows={[
           ...cobrar.comprobantes.map((d) => ({ k: d.full_number, fecha: d.issue_date, vence: d.due_date, saldo: d.balance })),

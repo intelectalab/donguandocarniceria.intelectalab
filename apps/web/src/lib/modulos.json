@@ -125,8 +125,8 @@
    },
    {
     "code": "INT-11",
-    "name": "Archivos adjuntos",
-    "desc": "Panel reutilizable en cualquier ficha: subir (cámara o archivo), ver miniatura, descargar con enlace temporal, eliminar con motivo; muestra clasificación y tamaño",
+    "name": "Archivos de la empresa",
+    "desc": "Todos los archivos de la empresa: espacio usado, archivos confidenciales y eliminados, con descarga temporal",
     "roles": null
    },
    {

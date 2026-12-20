@@ -32,11 +32,16 @@ export const grupoDe = (code: string) => GRUPOS.find((g) => g.mods.includes(code
 const SOLO = menu.screenOnly as Record<string, Record<string, string[]>>;
 
 /**
- * Pantallas de la spec que no son del menú: pasan antes de entrar al sistema y ya tienen su página
- * propia. Ingreso (/login), segundo factor al ingresar, olvidé mi contraseña (/forgot-password),
- * nueva contraseña (/reset-password) y registro público de empresa (/registro).
+ * Pantallas de la spec que no van en el menú lateral:
+ * - Flujos públicos/previos al ingreso: SEG-01..05, ONB-01.
+ * - Fichas que describen el marco o componentes integrados en otras pantallas (no se elimina ninguna función):
+ *   PLT-01 (armazón, vista previa en PLT-06), PLT-02 (búsqueda global Ctrl K), AUD-02 (pestaña Historia en fichas),
+ *   INT-09 (centro de notificaciones unificado en /notificaciones, accesible desde la campana).
  */
-const FUERA_DEL_MENU = new Set(["SEG-01", "SEG-02", "SEG-03", "SEG-04", "SEG-05", "ONB-01"]);
+const FUERA_DEL_MENU = new Set([
+  "SEG-01", "SEG-02", "SEG-03", "SEG-04", "SEG-05", "ONB-01",
+  "PLT-01", "PLT-02", "AUD-02", "INT-09",
+]);
 
 /**
  * Pantallas de la consola de Intelectalab (/consola): nunca salen en el sistema de una empresa, tenga el rol que

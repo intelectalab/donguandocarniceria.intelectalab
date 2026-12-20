@@ -5,6 +5,7 @@ import { ImagePlus, Moon, RotateCcw, Save, Sun, Trash2 } from "lucide-react";
 import { Alert, Badge, Button, DataTable, PageHeader, StatusBadge, Tabs, confirmAction, toast, type Column, type Tone } from "@/components/ui";
 import { api, apiImagen, mensajeDe } from "@/lib/api";
 import { fechaHora, numero } from "@/lib/formato";
+import { menuDe } from "@/lib/modulos";
 import { useSesion } from "@/lib/sesion";
 
 type Colores = Record<string, string>;
@@ -32,7 +33,7 @@ function contraste(a: string, b: string): number {
 
 /** PLT-06 Colores por marca: modo claro y oscuro, vista previa y contraste de cada par de texto. */
 export default function ColoresPorMarca() {
-  const { can, recargar: recargarSesion } = useSesion();
+  const { me, local, can, recargar: recargarSesion } = useSesion();
   const [marca, setMarca] = useState("");
   const [datos, setDatos] = useState<{ clave: string } & Respuesta | null>(null);
   const [version, setVersion] = useState(0);
@@ -169,6 +170,20 @@ export default function ColoresPorMarca() {
           ))}
         </div>
 
+        <section className="min-w-0 rounded-xl border border-line bg-surface shadow-card">
+          <h2 className="border-b border-line px-4 py-3 text-[14px] font-semibold">Vista previa del armazón con la marca elegida</h2>
+          <div className="p-4">
+            <VistaArmazon
+              t={colores.light}
+              marca={marcaElegida?.name ?? me.tenant.name}
+              codigo={marcaElegida?.code ?? ""}
+              local={local === "ALL" ? "Todos los locales" : me.establishments.find((e) => e.id === local)?.short ?? "Todos los locales"}
+              usuario={`${me.user.name} · ${me.user.role}`}
+              modulos={menuDe(me.modules, me.roles, me.permissions, me.pantallas_ocultas).flatMap((g) => g.modulos.filter((m) => m.enabled).map((m) => `${m.code} ${m.name}`))}
+            />
+          </div>
+        </section>
+
         <section className="space-y-2">
           <h2 className="text-[14px] font-semibold">
             Contraste calculado {fallan ? <Badge tone="bad">{fallan === 1 ? "1 par no se lee bien" : `${fallan} pares no se leen bien`}</Badge> : <Badge tone="ok">Todo se lee bien</Badge>}
@@ -182,6 +197,32 @@ export default function ColoresPorMarca() {
             empty={marca ? "Esta marca nunca tuvo colores propios." : "Sin versiones."} />
         </section>
       </>)}
+    </div>
+  );
+}
+
+/** Mini armazón con los colores de la marca: barra superior, menú lateral y contenido (movido desde PLT-01). */
+function VistaArmazon({ t, marca, codigo, local, usuario, modulos }:
+  { t: Colores; marca: string; codigo: string; local: string; usuario: string; modulos: string[] }) {
+  return (
+    <div className="overflow-hidden rounded-[10px] border border-line" style={{ background: t.background, color: t.text }}>
+      <div className="flex flex-wrap items-center gap-2.5 px-3.5 py-2.5" style={{ background: t.primary, color: t.on_primary }}>
+        <span className="grid size-7 place-items-center rounded-full text-[11px] font-extrabold" style={{ background: t.accent, color: t.primary_dark }}>{codigo || "·"}</span>
+        <b className="text-[13.5px]">{marca}</b>
+        <span className="text-[12.5px] opacity-85">· {local}</span>
+        <span className="ml-auto truncate text-[12px] opacity-90">{usuario}</span>
+      </div>
+      <div className="grid min-h-[170px] grid-cols-[minmax(0,150px)_minmax(0,1fr)]">
+        <div className="grid content-start gap-1 p-2.5 text-[12px]" style={{ background: t.primary_dark, color: t.on_primary }}>
+          {modulos.slice(0, 7).map((m) => <span key={m} className="truncate">{m}</span>)}
+          {modulos.length > 7 && <span className="opacity-70">+{modulos.length - 7} módulos</span>}
+        </div>
+        <div className="grid content-start gap-2 p-3" style={{ background: t.surface }}>
+          <b className="text-[13px]">Contenido de la pantalla</b>
+          <span className="text-[12.5px] opacity-80">Tablas, formularios y cifras con estos colores.</span>
+          <span className="justify-self-start rounded-md px-3 py-1.5 text-[12.5px] font-semibold" style={{ background: t.primary, color: t.on_primary }}>Botón principal</span>
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Button, DetailList, Field, Input, Modal, Select, Textarea, confirmAction, toast } from "@/components/ui";
+import { Button, DetailList, Field, Input, Modal, Select, Tabs, Textarea, confirmAction, toast } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { fechaHora } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
@@ -23,6 +23,7 @@ export function ParametroEditor({ clave, onClose, onCambio }: { clave: string; o
   const [d, setD] = useState<Detalle | null>(null);
   const [version, setVersion] = useState(0);
   const [error, setError] = useState("");
+  const [pestana, setPestana] = useState<"datos" | "historia">("datos");
   const puede = can("plt.parameter.edit") || (clave.startsWith("seg_") && can("seg.policy.edit"));
 
   useEffect(() => {
@@ -56,6 +57,13 @@ export function ParametroEditor({ clave, onClose, onCambio }: { clave: string; o
   return (
     <Modal open onClose={onClose} size="lg" title={clave} footer={<Button onClick={onClose}>Cerrar</Button>}>
       {error ? <p role="alert" className="text-[13.5px] text-bad">{error}</p> : !d ? <p className="text-[13px] text-muted">Cargando…</p> : (<>
+        <div className="mb-4">
+          <Tabs value={pestana} onChange={setPestana} tabs={[
+            { key: "datos", label: "Definición y valores" },
+            { key: "historia", label: "Historia", count: d.historial.length },
+          ]} />
+        </div>
+        {pestana === "datos" ? (<>
         <DetailList items={[
           { label: "Módulo", value: `${d.module_code} · ${d.module_name}` },
           { label: "Descripción", value: sinCodigos(d.description) },
@@ -89,9 +97,8 @@ export function ParametroEditor({ clave, onClose, onCambio }: { clave: string; o
             </ul>
           </section>
         )}
-
-        <section className="mt-6 border-t border-line pt-4">
-          <h3 className="mb-3 text-[14px] font-semibold">Historial</h3>
+        </>) : (
+        <section className="pt-1">
           {d.historial.length ? (
             <ol className="relative space-y-4 border-l border-line pl-5">
               {d.historial.map((h) => (
@@ -109,6 +116,7 @@ export function ParametroEditor({ clave, onClose, onCambio }: { clave: string; o
             <p className="text-[13px] text-muted">Sin cambios: rige el valor por defecto.</p>
           )}
         </section>
+        )}
       </>)}
     </Modal>
   );

@@ -11,6 +11,7 @@ import { useSesion } from "@/lib/sesion";
 import { AlComprobante, EstadoSunat, Imprimible, Seccion, Vacio, useDatos } from "@/modulos/fac/comunes";
 import { Impreso, useLogo } from "@/modulos/fac/Impreso";
 import { CANTIDAD, DOC_ID, ESTADO_PEDIDO, ORIGEN, SUNAT, TIPOS, TONO_TIPO, n, type Envio, type Ficha, type Linea } from "@/modulos/fac/tipos";
+import { HistoriaRegistro } from "@/modulos/aud/comunes";
 
 /** FAC-04 Detalle del comprobante: cabecera, líneas, IGV, adquirente congelado, pedido, cobros, envíos y respuestas. */
 export default function Detalle() {
@@ -30,7 +31,7 @@ function Pantalla() {
   return <Cargado key={id} id={id} />;
 }
 
-type Pestana = "impreso" | "datos" | "envios" | "relacionados";
+type Pestana = "impreso" | "datos" | "envios" | "relacionados" | "historia";
 
 function Cargado({ id }: { id: string }) {
   const router = useRouter();
@@ -162,6 +163,7 @@ function Cargado({ id }: { id: string }) {
         <Tabs<Pestana> value={tab} onChange={setTab} tabs={[
           { key: "impreso", label: "Representación impresa" }, { key: "datos", label: "Datos y cobros" },
           { key: "envios", label: "Envíos", count: f.envios.length }, { key: "relacionados", label: "Notas y guías", count: f.notas.length + f.guias.length + (f.relacionado ? 1 : 0) },
+          ...(can("aud.record_history.view") ? [{ key: "historia" as const, label: "Historia" }] : []),
         ]} />
       </div>
 
@@ -178,6 +180,7 @@ function Cargado({ id }: { id: string }) {
         {tab === "datos" && <Datos f={f} totalNC={totalNC} />}
         {tab === "envios" && <Envios envios={f.envios} />}
         {tab === "relacionados" && <Relacionados f={f} />}
+        {tab === "historia" && <HistoriaRegistro tabla="sales_documents" id={d.id} />}
       </div>
 
       <Imprimible ancho={formato}><Impreso f={f} formato={formato} logo={logo} /></Imprimible>
