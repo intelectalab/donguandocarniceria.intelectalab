@@ -22,11 +22,11 @@ export function getTokenConsola(): string | null {
 
 export function setTokenConsola(token: string) {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${CONSOLA_COOKIE}=${encodeURIComponent(token)}; Path=/consola; SameSite=Strict${secure}`;
+  document.cookie = `${CONSOLA_COOKIE}=${encodeURIComponent(token)}; Path=/consola; SameSite=Lax${secure}`;
 }
 
 export function clearTokenConsola() {
-  document.cookie = `${CONSOLA_COOKIE}=; Path=/consola; Max-Age=0; SameSite=Strict`;
+  document.cookie = `${CONSOLA_COOKIE}=; Path=/consola; Max-Age=0; SameSite=Lax`;
 }
 
 type Options = Omit<RequestInit, "body"> & { body?: unknown };
