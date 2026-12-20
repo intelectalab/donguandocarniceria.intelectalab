@@ -107,7 +107,7 @@ final class ErroresPlataforma
         $fila = DB::selectOne(<<<'SQL'
             INSERT INTO platform_errors (
                 fingerprint, source, status, request_id, message, exception_class,
-                route, host, tenant_id, http_status, user_agent, stack, context,
+                route, host, target_tenant_id, http_status, user_agent, stack, context,
                 occurrences, first_seen_at, last_seen_at, created_at, updated_at
             )
             VALUES (?, ?, 'OPEN', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, 1, ?, ?, ?, ?)
@@ -117,7 +117,7 @@ final class ErroresPlataforma
                 message = EXCLUDED.message,
                 exception_class = COALESCE(EXCLUDED.exception_class, platform_errors.exception_class),
                 host = COALESCE(EXCLUDED.host, platform_errors.host),
-                tenant_id = COALESCE(EXCLUDED.tenant_id, platform_errors.tenant_id),
+                target_tenant_id = COALESCE(EXCLUDED.target_tenant_id, platform_errors.target_tenant_id),
                 http_status = COALESCE(EXCLUDED.http_status, platform_errors.http_status),
                 user_agent = COALESCE(EXCLUDED.user_agent, platform_errors.user_agent),
                 stack = COALESCE(EXCLUDED.stack, platform_errors.stack),
@@ -153,11 +153,11 @@ final class ErroresPlataforma
     public static function lista(array $f): array
     {
         $q = DB::table('platform_errors as e')
-            ->leftJoin('tenants as t', 't.id', '=', 'e.tenant_id')
+            ->leftJoin('tenants as t', 't.id', '=', 'e.target_tenant_id')
             ->leftJoin('platform_users as u', 'u.id', '=', 'e.resolved_by')
             ->select(
                 'e.id', 'e.source', 'e.status', 'e.request_id', 'e.message', 'e.exception_class',
-                'e.route', 'e.host', 'e.tenant_id', 't.short as tenant_short', 'e.http_status',
+                'e.route', 'e.host', 'e.target_tenant_id as tenant_id', 't.short as tenant_short', 'e.http_status',
                 'e.occurrences', 'e.first_seen_at', 'e.last_seen_at', 'e.last_notified_at',
                 'e.resolved_at', 'u.full_name as resolved_by_name', 'e.resolution_note'
             );
@@ -169,7 +169,7 @@ final class ErroresPlataforma
             $q->where('e.source', $f['source']);
         }
         if (! empty($f['tenant'])) {
-            $q->where('e.tenant_id', $f['tenant']);
+            $q->where('e.target_tenant_id', $f['tenant']);
         }
         if (! empty($f['search'])) {
             $texto = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower(trim($f['search']))).'%';
@@ -210,11 +210,12 @@ final class ErroresPlataforma
     public static function detalle(string $id): array
     {
         $r = DB::table('platform_errors as e')
-            ->leftJoin('tenants as t', 't.id', '=', 'e.tenant_id')
+            ->leftJoin('tenants as t', 't.id', '=', 'e.target_tenant_id')
             ->leftJoin('platform_users as u', 'u.id', '=', 'e.resolved_by')
             ->where('e.id', $id)
             ->first([
                 'e.*',
+                'e.target_tenant_id as tenant_id',
                 't.short as tenant_short',
                 'u.full_name as resolved_by_name',
             ]);
