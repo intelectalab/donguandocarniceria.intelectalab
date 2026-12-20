@@ -273,6 +273,7 @@ Route::prefix('v1')->middleware('tenant')->group(function () {
     Route::get('/tenant', TenantController::class);
     Route::get('/tenant/logo', [TenantController::class, 'logo'])->middleware('throttle:60,1,empresa-tenant-logo-get');
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1,empresa-auth-login-post');
+    Route::post('/auth/pin/login', [AuthController::class, 'loginConPin'])->middleware('throttle:10,1,empresa-auth-pin-login-post');
     // SEG-02 y SEG-03: el paso del segundo factor, con el desafío que entregó el ingreso (sin sesión todavía).
     Route::post('/auth/mfa/verificar', [AuthController::class, 'verificarSegundoFactor'])->middleware('throttle:10,1,empresa-auth-mfa-verificar-post');
     Route::post('/auth/mfa/preparar', [AuthController::class, 'prepararSegundoFactor'])->middleware('throttle:10,1,empresa-auth-mfa-preparar-post');
@@ -285,6 +286,8 @@ Route::prefix('v1')->middleware('tenant')->group(function () {
     // soporte: la sesión del soporte de GestionCarnica, dentro de su acceso aprobado (RN-OPS-04).
     Route::middleware(['auth:sanctum', 'usuario', 'soporte', 'suscripcion'])->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
+        Route::post('/auth/pin', [AuthController::class, 'guardarPin'])->middleware('throttle:10,1,empresa-auth-pin-post');
+        Route::post('/auth/pin/olvidar', [AuthController::class, 'olvidarPin'])->middleware('throttle:10,1,empresa-auth-pin-olvidar-post');
         Route::get('/me', MeController::class);
         Route::get('/me/inicio', [MeController::class, 'inicio']);
         Route::post('/me/password', [ProfileController::class, 'password'])->middleware('throttle:10,1,empresa-me-password-post');

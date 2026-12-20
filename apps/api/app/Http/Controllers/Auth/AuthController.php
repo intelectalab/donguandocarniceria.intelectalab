@@ -201,6 +201,131 @@ class AuthController extends Controller
         return response()->noContent();
     }
 
+    /** App de campo (PWA): guarda un PIN de 4 dígitos (Argon2id) vinculado al dispositivo actual. */
+    public function guardarPin(Request $request)
+    {
+        $d = $request->validate([
+            'pin' => ['required', 'digits:4'],
+            'device_name' => ['nullable', 'string', 'max:80'],
+            'platform' => ['nullable', 'in:ANDROID,IOS,WEB'],
+        ], ['pin.digits' => 'El PIN debe tener exactamente 4 números.']);
+
+        $user = $request->user();
+        $deviceToken = \Illuminate\Support\Str::random(64);
+        $tokenHash = hash('sha256', $deviceToken);
+        $ua = (string) $request->userAgent();
+        $plataforma = $d['platform'] ?? (stripos($ua, 'android') !== false ? 'ANDROID' : (stripos($ua, 'iphone') !== false || stripos($ua, 'ipad') !== false ? 'IOS' : 'WEB'));
+        $nombre = trim((string) ($d['device_name'] ?? '')) ?: mb_substr(Bitacora::dispositivo($ua), 0, 80);
+        $ahora = now();
+
+        $deviceId = \Illuminate\Support\Facades\DB::table('user_devices')->insertGetId([
+            'user_id' => $user->id,
+            'fingerprint_hash' => substr($tokenHash, 0, 40),
+            'fingerprint_hint' => substr($deviceToken, 0, 8),
+            'name' => $nombre,
+            'platform' => $plataforma,
+            'status' => 'APPROVED',
+            'approved_at' => $ahora,
+            'requested_at' => $ahora,
+            'last_seen_at' => $ahora,
+            'pin_token_hash' => $tokenHash,
+            'pin_hash' => Hash::make($d['pin']),
+            'pin_failed_attempts' => 0,
+            'pin_updated_at' => $ahora,
+            'created_at' => $ahora,
+            'updated_at' => $ahora,
+        ]);
+
+        Bitacora::registrar('PIN_SET', ['user' => $user, 'details' => ['device_id' => $deviceId, 'platform' => $plataforma]]);
+
+        return response()->json([
+            'device_token' => $deviceToken,
+            'device_id' => $deviceId,
+            'user_name' => $user->name,
+            'user_email' => $user->email,
+        ], 201);
+    }
+
+    /** App de campo (PWA): reingreso rápido con PIN de 4 dígitos (máx. 5 intentos antes de exigir contraseña). */
+    public function loginConPin(Request $request)
+    {
+        $d = $request->validate([
+            'email' => ['required', 'email'],
+            'device_token' => ['required', 'string', 'size:64'],
+            'pin' => ['required', 'digits:4'],
+        ], ['pin.digits' => 'Ingresa los 4 números de tu PIN.']);
+
+        $user = User::whereRaw('lower(email) = ?', [mb_strtolower($d['email'])])->first();
+        if (! $user || $user->status !== 'ACTIVE' || ($user->locked_until && now()->lt($user->locked_until))) {
+            return response()->json(['message' => 'Tu cuenta no puede ingresar con PIN. Usa tu contraseña.', 'code' => 'PIN_REVOKED'], 422);
+        }
+
+        $tokenHash = hash('sha256', $d['device_token']);
+        $dispositivo = \Illuminate\Support\Facades\DB::table('user_devices')
+            ->where('user_id', $user->id)
+            ->where('pin_token_hash', $tokenHash)
+            ->where('status', 'APPROVED')
+            ->whereNotNull('pin_hash')
+            ->first();
+
+        if (! $dispositivo) {
+            return response()->json(['message' => 'Este teléfono ya no tiene PIN activo. Ingresa con tu correo y contraseña.', 'code' => 'PIN_REVOKED'], 422);
+        }
+
+        if (! Hash::check($d['pin'], $dispositivo->pin_hash)) {
+            $intentos = (int) $dispositivo->pin_failed_attempts + 1;
+            if ($intentos >= 5) {
+                \Illuminate\Support\Facades\DB::table('user_devices')->where('id', $dispositivo->id)->update([
+                    'pin_hash' => null,
+                    'pin_token_hash' => null,
+                    'pin_failed_attempts' => $intentos,
+                    'updated_at' => now(),
+                ]);
+                Bitacora::registrar('PIN_LOCKED', ['user' => $user, 'details' => ['device_id' => $dispositivo->id]]);
+
+                return response()->json(['message' => 'Demasiados intentos con PIN. Ingresa con tu contraseña completa.', 'code' => 'PIN_LOCKED'], 422);
+            }
+            \Illuminate\Support\Facades\DB::table('user_devices')->where('id', $dispositivo->id)->update([
+                'pin_failed_attempts' => $intentos,
+                'updated_at' => now(),
+            ]);
+
+            return response()->json(['message' => 'PIN incorrecto. Te quedan '.(5 - $intentos).' intento(s).', 'code' => 'PIN_INVALID'], 422);
+        }
+
+        \Illuminate\Support\Facades\DB::table('user_devices')->where('id', $dispositivo->id)->update([
+            'pin_failed_attempts' => 0,
+            'last_seen_at' => now(),
+            'updated_at' => now(),
+        ]);
+        TenantContext::setUser($user->id);
+
+        return response()->json($this->emitir($user, $request, true, ['via' => 'PIN', 'device_id' => $dispositivo->id]));
+    }
+
+    /** App de campo (PWA): «Cerrar sesión en este teléfono» — olvida el dispositivo y revoca su PIN. */
+    public function olvidarPin(Request $request)
+    {
+        $d = $request->validate(['device_token' => ['nullable', 'string', 'size:64']]);
+        $user = $request->user();
+        if (! empty($d['device_token'])) {
+            \Illuminate\Support\Facades\DB::table('user_devices')
+                ->where('user_id', $user->id)
+                ->where('pin_token_hash', hash('sha256', $d['device_token']))
+                ->update([
+                    'pin_hash' => null,
+                    'pin_token_hash' => null,
+                    'status' => 'REVOKED',
+                    'revoked_at' => now(),
+                    'revoke_reason' => 'Cerrado en el teléfono por el usuario',
+                    'updated_at' => now(),
+                ]);
+        }
+        Sesiones::cerrando('REVOKED', 'Cierre de sesión en el teléfono', fn () => $user->currentAccessToken()?->delete());
+
+        return response()->noContent();
+    }
+
     /** Un intento fallido (al ingresar o al cambiar la contraseña): al llegar al máximo bloquea y cierra sus sesiones. */
     public static function registrarFallo(User $user): void
     {

@@ -8,7 +8,7 @@ import { api, mensajeDe } from "@/lib/api";
 import { soles } from "@/lib/formato";
 import { BarraApp, BarraCola, usePosicion } from "@/modulos/del/App";
 import { nuevoId } from "@/modulos/del/cola";
-import { Avance, Seccion, Vacio, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
+import { Avance, Seccion, Vacio, hoyLima, useDatosOffline, useOpciones } from "@/modulos/del/comunes";
 import { MapaRuta } from "@/modulos/del/MapaRuta";
 import { PARADAS_POR_ENLACE, PARADA, R, RUTA, conWaze, hora, navegar, rutaCompleta, type Hoja, type RutaResumen } from "@/modulos/del/tipos";
 
@@ -24,7 +24,7 @@ function Pantalla() {
 
 function Lista() {
   const router = useRouter();
-  const { datos, error, cargando, recargar } = useDatos<{ data: RutaResumen[] }>(`/v1/del/app/rutas?fecha=${hoyLima()}`);
+  const { datos, error, cargando, recargar } = useDatosOffline<{ data: RutaResumen[] }>(`/v1/del/app/rutas?fecha=${hoyLima()}`);
   return (
     <div className="mx-auto max-w-[640px] space-y-4 pb-20 md:pb-6">
       <PageHeader description="Tus rutas de hoy. Abre una para ver sus paradas en orden." />
@@ -55,7 +55,7 @@ function Lista() {
 function Ruta({ id }: { id: string }) {
   const router = useRouter();
   const op = useOpciones();
-  const { datos: h, error, cargando, recargar } = useDatos<Hoja>(`/v1/del/app/rutas/${id}`);
+  const { datos: h, error, cargando, recargar } = useDatosOffline<Hoja>(`/v1/del/app/rutas/${id}`);
   const [apoyo, setApoyo] = useState(false);
   usePosicion(id, h?.ruta.status === "IN_ROUTE", op.datos?.parametros.intervalo_s ?? 120);
 

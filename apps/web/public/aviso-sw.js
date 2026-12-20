@@ -1,9 +1,94 @@
 /*
- * Service worker de los avisos push (Firebase Cloud Messaging). Muestra el aviso y, al tocarlo, abre su pantalla
- * dentro del sistema. Solo abre direcciones del mismo sitio: un enlace de otro dominio no se sigue.
+ * Service worker unificado de GestionCarnica:
+ * 1. Caché offline del armazón y assets estáticos (permite abrir la App de campo en modo avión).
+ * 2. Avisos push (Firebase Cloud Messaging) y apertura segura de enlaces del mismo origen.
  */
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+const CACHE_SHELL = "gc-shell-v1";
+const CACHE_ASSETS = "gc-assets-v1";
+const PRECACHE = [
+  "/manifest.webmanifest",
+  "/icon.svg",
+  "/apple-icon.png",
+  "/login",
+  "/m/del/del-04",
+  "/m/del/del-05",
+];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(
+    caches
+      .open(CACHE_SHELL)
+      .then((cache) => Promise.allSettled(PRECACHE.map((url) => cache.add(url))))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k !== CACHE_SHELL && k !== CACHE_ASSETS)
+            .map((k) => caches.delete(k)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
+
+  // Navegaciones de página: red primero, respaldo de caché en modo avión.
+  if (req.mode === "navigate") {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copia = res.clone();
+            caches.open(CACHE_SHELL).then((c) => c.put(req, copia)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() =>
+          caches
+            .match(req)
+            .then((hit) => hit || caches.match(url.pathname) || caches.match("/m/del/del-04")),
+        ),
+    );
+    return;
+  }
+
+  // Assets estáticos (_next/static, fuentes, íconos, marca): stale-while-revalidate.
+  if (
+    url.pathname.startsWith("/_next/static/")
+    || url.pathname.startsWith("/marca/")
+    || url.pathname.endsWith(".woff2")
+    || url.pathname.endsWith(".png")
+    || url.pathname.endsWith(".svg")
+    || url.pathname === "/manifest.webmanifest"
+  ) {
+    e.respondWith(
+      caches.open(CACHE_ASSETS).then((cache) =>
+        cache.match(req).then((cached) => {
+          const red = fetch(req)
+            .then((res) => {
+              if (res.ok) cache.put(req, res.clone()).catch(() => {});
+              return res;
+            })
+            .catch(() => cached);
+          return cached || red;
+        }),
+      ),
+    );
+  }
+});
 
 self.addEventListener("push", (e) => {
   let d = {};

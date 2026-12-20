@@ -2,14 +2,14 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Banknote, CheckCircle2, MapPin, MessageCircle, Navigation, PackageX, Phone, Receipt, Truck, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Banknote, CheckCircle2, ChevronDown, ChevronRight, MapPin, MessageCircle, Navigation, PackageX, Phone, Receipt, Truck, XCircle } from "lucide-react";
 import { Alert, Badge, Button, Field, Input, Modal, Select, StatusBadge, Tabs, Textarea, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fechaHora, soles } from "@/lib/formato";
 import { BarraApp, BarraCola, posicionActual, usePosicion } from "@/modulos/del/App";
 import { Firma, Foto } from "@/modulos/del/Captura";
 import { enviar, nuevoId } from "@/modulos/del/cola";
-import { Seccion, Vacio, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
+import { Avance, Seccion, Vacio, hoyLima, useDatosOffline, useOpciones } from "@/modulos/del/comunes";
 import { MapaRuta } from "@/modulos/del/MapaRuta";
 import { PARADA, R, conWaze, hora, lista, navegar, type Hoja, type Opciones, type Parada, type RutaResumen } from "@/modulos/del/tipos";
 import { RechazoParcial } from "@/modulos/del/RechazoParcial";
@@ -29,9 +29,9 @@ function Pantalla() {
 
 /** Si se entra directo a «App: parada», abre automáticamente la siguiente parada pendiente de la ruta activa. */
 function AutoParada({ rutaParam }: { rutaParam: string | null }) {
-  const { datos, error, cargando } = useDatos<{ data: RutaResumen[] }>(rutaParam ? null : `/v1/del/app/rutas?fecha=${hoyLima()}`);
+  const { datos, error, cargando } = useDatosOffline<{ data: RutaResumen[] }>(rutaParam ? null : `/v1/del/app/rutas?fecha=${hoyLima()}`);
   const rutaId = rutaParam ?? datos?.data.find((r) => r.status === "IN_ROUTE")?.id ?? datos?.data[0]?.id ?? null;
-  const hoja = useDatos<Hoja>(rutaId ? `/v1/del/app/rutas/${rutaId}` : null);
+  const hoja = useDatosOffline<Hoja>(rutaId ? `/v1/del/app/rutas/${rutaId}` : null);
 
   if (cargando || hoja.cargando) return <div className="mx-auto max-w-[640px] pb-20"><Vacio>Buscando tu siguiente parada…</Vacio><BarraApp activa="parada" rutaId={rutaId} /></div>;
   if (error || hoja.error) return <div className="mx-auto max-w-[640px] pb-20"><Alert tone="bad">{error || hoja.error}</Alert><BarraApp activa="parada" rutaId={rutaId} /></div>;
@@ -60,32 +60,69 @@ type Modo = null | "cobro" | "entrega" | "rechazo" | "falla" | "incidencia" | "d
 function Detalle({ id, ruta }: { id: string; ruta: string }) {
   const router = useRouter();
   const op = useOpciones();
-  const { datos: h, error, cargando, recargar } = useDatos<Hoja>(`/v1/del/app/rutas/${ruta}`);
+  const { datos: h, error, cargando, recargar } = useDatosOffline<Hoja>(`/v1/del/app/rutas/${ruta}`);
   const [modo, setModo] = useState<Modo>(null);
+  const [otrasAbiertas, setOtrasAbiertas] = useState(false);
+  // Flujo guiado de 4 pasos (03-app-de-campo-pwa): al pulsar «Sí, entregué» pasa a cobro (si aplica) o foto.
+  const [pasoEntrega, setPasoEntrega] = useState<"decidir" | "cobrar" | "foto">("decidir");
+  const [cobrandoRapido, setCobrandoRapido] = useState(false);
   // Lo hecho sin señal: se muestra como hecho mientras la cola lo envía.
   const [local, setLocal] = useState<Record<string, string>>({});
+  const [cobradoLocal, setCobradoLocal] = useState<Record<string, boolean>>({});
   usePosicion(ruta, h?.ruta.status === "IN_ROUTE", op.datos?.parametros.intervalo_s ?? 120);
 
   if (cargando || !op.datos) return <Vacio>Cargando…</Vacio>;
   if (error || !h) return <Alert tone="bad">{error || "No se encontró la ruta."}</Alert>;
   const p0 = h.paradas.find((x) => x.id === id);
   if (!p0) return <Alert tone="bad">La parada ya no está en la ruta.</Alert>;
-  const p: Parada = local[p0.id] ? { ...p0, status: local[p0.id] } : p0;
+  const p: Parada = {
+    ...p0,
+    status: local[p0.id] ?? p0.status,
+    pendiente: cobradoLocal[p0.id] ? 0 : p0.pendiente,
+  };
   const abierta = h.ruta.status === "IN_ROUTE" && ["PENDING", "ARRIVED"].includes(p.status);
   const siguiente = h.paradas.find((x) => x.seq > p.seq && ["PENDING", "ARRIVED"].includes(x.status) && !local[x.id]);
+  const hechas = h.paradas.filter((x) => !["PENDING", "ARRIVED"].includes(local[x.id] ?? x.status)).length;
 
-  function hecho(estado: string, sinSenal: boolean, texto: string) {
+  function hecho(estado: string, sinSenal: boolean, texto: string, avanzar = false) {
     if (sinSenal) { setLocal((l) => ({ ...l, [p.id]: estado })); toast.info(`${texto} Sin señal: se envía al volver la conexión.`); }
     else { toast.ok(texto); recargar(); }
     setModo(null);
+    if (avanzar && siguiente) {
+      setPasoEntrega("decidir");
+      router.push(`${R.parada}?id=${siguiente.id}&ruta=${ruta}`);
+    }
   }
 
   async function llegue() {
     const pos = await posicionActual();
     try {
       const r = await enviar({ type: "ARRIVED", stop_id: p.id, resumen: `Llegada a la parada ${p.seq}`, payload: { ...(pos ?? {}), occurred_at: new Date().toISOString() } });
+      setPasoEntrega("decidir");
       hecho("ARRIVED", r === null, "Llegada registrada.");
     } catch (e) { toast.error(mensajeDe(e)); }
+  }
+
+  async function cobrarEfectivoRapido() {
+    setCobrandoRapido(true);
+    try {
+      const pos = await posicionActual();
+      const r = await enviar({
+        type: "COD_COLLECTED",
+        stop_id: p.id,
+        resumen: `Cobro de ${soles(p.pendiente)} (parada ${p.seq})`,
+        payload: { method: "CASH", amount: p.pendiente, reference: null, card_last4: null, ...(pos ?? {}), occurred_at: new Date().toISOString() },
+      });
+      setCobradoLocal((c) => ({ ...c, [p.id]: true }));
+      if (r === null) toast.info("Cobro guardado sin señal: se envía al volver la conexión.");
+      else { toast.ok("Cobro registrado."); recargar(); }
+      setPasoEntrega("foto");
+      setModo("entrega");
+    } catch (e) {
+      toast.error(mensajeDe(e));
+    } finally {
+      setCobrandoRapido(false);
+    }
   }
 
   async function contacto(via: "CALL" | "WHATSAPP") {
@@ -96,64 +133,148 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-[640px] space-y-4 pb-20 md:pb-6">
-      <Button variant="ghost" icon={ArrowLeft} onClick={() => router.push(`${R.app}?ruta=${ruta}`)}>Paradas</Button>
-      <BarraCola onSincronizado={() => { setLocal({}); recargar(); }} />
+    <div className="mx-auto max-w-[640px] space-y-4 pb-24 text-[16px] md:pb-6">
+      <div className="flex items-center justify-between gap-2">
+        <Button variant="ghost" icon={ArrowLeft} onClick={() => router.push(`${R.app}?ruta=${ruta}`)}>Mi ruta</Button>
+        <span className="text-[13.5px] font-semibold text-muted">{hechas} de {h.paradas.length} paradas</span>
+      </div>
+      <Avance valor={h.paradas.length ? (hechas / h.paradas.length) * 100 : 0} />
+      <BarraCola onSincronizado={() => { setLocal({}); setCobradoLocal({}); recargar(); }} />
       <MapaRuta hoja={h} parada={p.id} height={180} />
       <Seccion>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[12.5px] text-muted">Parada {p.seq} de {h.paradas.length} · {p.pedido}</p>
-            <p className="text-[18px] font-bold text-ink">{p.cliente}</p>
+            <p className="text-[13px] font-medium text-muted">{p.status === "PENDING" ? "Vas a" : `Parada ${p.seq} de ${h.paradas.length}`} · {p.pedido}</p>
+            <p className="text-[20px] font-bold text-ink">{p.cliente}</p>
           </div>
           <StatusBadge status={p.status} labels={PARADA} />
         </div>
-        <p className="mt-2 flex items-start gap-1.5 text-[14px] text-ink"><MapPin size={16} className="mt-0.5 shrink-0 text-primary" />{p.direccion}{p.distrito ? `, ${p.distrito}` : ""}</p>
-        {p.referencia && <p className="pl-6 text-[13px] text-muted">{p.referencia}</p>}
-        {!p.con_pin && <p className="pl-6 text-[12.5px] text-warn">Sin pin: la navegación va al centro de la zona.</p>}
-        <div className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
+        <p className="mt-2 flex items-start gap-1.5 text-[16px] font-medium text-ink"><MapPin size={18} className="mt-0.5 shrink-0 text-primary" />{p.direccion}{p.distrito ? `, ${p.distrito}` : ""}</p>
+        {p.referencia && <p className="pl-6 text-[14px] text-muted">{p.referencia}</p>}
+        {!p.con_pin && <p className="pl-6 text-[13px] text-warn">Sin pin: la navegación va al centro de la zona.</p>}
+        <div className="mt-3 grid grid-cols-2 gap-2 text-[14px]">
           <span>Franja <b>{p.franja ?? "—"}</b></span><span>Llega ~<b>{hora(p.eta)}</b></span>
           <span>{p.bolsas.length} bolsa(s)</span><span>Tel. {p.telefono}{p.senal === "WHATSAPP_ONLY" ? " (solo WhatsApp)" : p.senal === "NO_SIGNAL" ? " (sin señal)" : ""}</span>
         </div>
         {p.pendiente > 0 ? (
-          <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-[15px] text-ink">Cobrar <b>{soles(p.pendiente)}</b>{p.medio ? ` · ${op.datos.medios[p.medio] ?? p.medio}` : ""}</p>
-        ) : p.cobrar > 0 ? <p className="mt-3 text-[13px] text-ok">Cobrado {soles(p.cobrado)}</p> : <p className="mt-3 text-[13px] text-muted">Pagado antes: no se cobra.</p>}
-        {p.notas && <p className="mt-2 text-[12.5px] text-muted">Nota del pedido: {p.notas}</p>}
-        {p.pod_distance_m !== null && <p className="mt-2 text-[12.5px] text-muted">Entregado {fechaHora(p.closed_at)} a {Math.round(p.pod_distance_m)} m del pin.</p>}
-        {p.motivo && <p className="mt-2 text-[13px] text-bad">No entregado: {p.motivo}</p>}
+          <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-[16px] text-ink">Cobrar <b>{soles(p.pendiente)}</b>{p.medio ? ` · ${op.datos.medios[p.medio] ?? p.medio}` : ""}</p>
+        ) : p.cobrar > 0 ? <p className="mt-3 text-[14px] font-medium text-ok">Cobrado {soles(p.cobrado)}</p> : <p className="mt-3 text-[14px] text-muted">Pagado antes: no se cobra.</p>}
+        {p.notas && <p className="mt-2 text-[14px] text-muted">Nota: {p.notas}</p>}
+        {p.pod_distance_m !== null && <p className="mt-2 text-[13.5px] text-muted">Entregado {fechaHora(p.closed_at)} a {Math.round(p.pod_distance_m)} m del pin.</p>}
+        {p.motivo && <p className="mt-2 text-[14px] text-bad">No entregado: {p.motivo}</p>}
       </Seccion>
 
-      {abierta && (
-        <>
-          <div className="grid grid-cols-2 gap-2">
-            <a href={navegar(p.lat, p.lng)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-primary px-3 py-3 text-[15px] font-semibold text-primary-ink"><Navigation size={18} /> Navegar</a>
-            <a href={conWaze(p.lat, p.lng)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 py-3 text-[15px] font-semibold text-ink"><Navigation size={18} /> Ir con Waze</a>
-            {p.status === "PENDING" && <Button className="col-span-2" variant="secondary" icon={MapPin} onClick={() => void llegue()}>Llegué</Button>}
-            <Button icon={Phone} disabled={p.senal === "WHATSAPP_ONLY"} onClick={() => void contacto("CALL")}>Llamar</Button>
-            <Button icon={MessageCircle} onClick={() => void contacto("WHATSAPP")}>WhatsApp</Button>
+      {/* Flujo guiado «una pantalla, una decisión» (botones principales 64 px, secundarios 56 px) */}
+      {abierta && p.status === "PENDING" && (
+        <div className="space-y-3">
+          <a href={navegar(p.lat, p.lng)} target="_blank" rel="noopener noreferrer"
+            className="flex min-h-[64px] w-full items-center justify-center gap-2.5 rounded-2xl bg-primary px-4 text-[17px] font-bold text-primary-ink shadow-sm">
+            <Navigation size={22} /> Ir con Maps
+          </a>
+          <div className="grid grid-cols-3 gap-2">
+            <a href={conWaze(p.lat, p.lng)} target="_blank" rel="noopener noreferrer"
+              className="flex min-h-[56px] items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2 text-[14px] font-semibold text-ink">
+              <Navigation size={17} /> Waze
+            </a>
+            <button type="button" disabled={p.senal === "WHATSAPP_ONLY"} onClick={() => void contacto("CALL")}
+              className="flex min-h-[56px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2 text-[14px] font-semibold text-ink disabled:opacity-40">
+              <Phone size={17} /> Llamar
+            </button>
+            <button type="button" onClick={() => void contacto("WHATSAPP")}
+              className="flex min-h-[56px] cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2 text-[14px] font-semibold text-ink">
+              <MessageCircle size={17} /> WhatsApp
+            </button>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            {p.pendiente > 0 && <Button className="col-span-2" variant="primary" icon={Banknote} onClick={() => setModo("cobro")}>Cobrar {soles(p.pendiente)}</Button>}
-            <Button variant={p.pendiente > 0 ? "secondary" : "primary"} icon={CheckCircle2} disabled={p.pendiente > 0} onClick={() => setModo("entrega")}>Entregado</Button>
-            <Button className="col-span-2" icon={PackageX} onClick={() => setModo("rechazo")}>Entregar con rechazo</Button>
-            <Button variant="danger" icon={XCircle} onClick={() => setModo("falla")}>No entregado</Button>
-            <Button icon={AlertTriangle} onClick={() => setModo("incidencia")}>Incidencia</Button>
-            <Button icon={Truck} onClick={() => setModo("derivar")}>Derivar</Button>
-          </div>
-        </>
+          <button type="button" onClick={() => void llegue()}
+            className="flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-ok px-4 text-[18px] font-bold text-white shadow-sm active:scale-[0.99]">
+            <MapPin size={22} /> Ya llegué
+          </button>
+        </div>
       )}
+
+      {abierta && p.status === "ARRIVED" && pasoEntrega === "decidir" && (
+        <Seccion>
+          <p className="mb-3 text-center font-display text-[19px] font-bold text-ink">¿Pudiste entregar el pedido?</p>
+          <div className="space-y-3">
+            <button type="button"
+              onClick={() => {
+                if (p.pendiente > 0) setPasoEntrega("cobrar");
+                else { setPasoEntrega("foto"); setModo("entrega"); }
+              }}
+              className="flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-[18px] font-bold text-primary-ink shadow-sm active:scale-[0.99]">
+              <CheckCircle2 size={22} /> Sí, entregué
+            </button>
+            <button type="button" onClick={() => setModo("falla")}
+              className="flex min-h-[56px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-bad/50 bg-bad-soft/40 px-4 text-[16px] font-semibold text-bad">
+              <XCircle size={20} /> No pude entregar
+            </button>
+          </div>
+        </Seccion>
+      )}
+
+      {abierta && p.status === "ARRIVED" && pasoEntrega === "cobrar" && p.pendiente > 0 && (
+        <Seccion>
+          <p className="text-center text-[15px] font-medium text-muted">¿Cuánto cobraste?</p>
+          <p className="my-2 text-center font-display text-[42px] leading-none font-extrabold text-ink tabular-nums">{soles(p.pendiente)}</p>
+          <div className="mt-4 space-y-2.5">
+            <button type="button" disabled={cobrandoRapido} onClick={() => void cobrarEfectivoRapido()}
+              className="flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-[18px] font-bold text-primary-ink shadow-sm disabled:opacity-60">
+              <Banknote size={22} /> {cobrandoRapido ? "Registrando…" : `Sí, cobré ${soles(p.pendiente)}`}
+            </button>
+            <button type="button" onClick={() => setModo("cobro")}
+              className="flex min-h-[56px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[15px] font-semibold text-ink">
+              Pagó con Yape, Plin o tarjeta
+            </button>
+          </div>
+        </Seccion>
+      )}
+
+      {abierta && p.status === "ARRIVED" && (pasoEntrega === "foto" || (pasoEntrega === "cobrar" && p.pendiente <= 0)) && (
+        <Seccion>
+          <p className="mb-3 text-center font-display text-[19px] font-bold text-ink">Toma una foto de la entrega</p>
+          <button type="button" onClick={() => setModo("entrega")}
+            className="flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-[18px] font-bold text-primary-ink shadow-sm">
+            <CheckCircle2 size={22} /> Foto y cerrar parada
+          </button>
+        </Seccion>
+      )}
+
       {!abierta && h.ruta.status === "IN_ROUTE" && siguiente && (
-        <Button className="w-full" variant="primary" onClick={() => router.push(`${R.parada}?id=${siguiente.id}&ruta=${ruta}`)}>Siguiente parada: {siguiente.seq}. {siguiente.cliente}</Button>
+        <button type="button" onClick={() => router.push(`${R.parada}?id=${siguiente.id}&ruta=${ruta}`)}
+          className="flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-[17px] font-bold text-primary-ink shadow-sm">
+          Listo, siguiente parada: {siguiente.seq}. {siguiente.cliente}
+        </button>
       )}
-      <Button className="w-full" icon={Receipt} onClick={() => router.push(`${R.ticket}?parada=${p.id}`)}>Ticket de entrega (mostrar antes de cobrar)</Button>
+
       {h.ruta.status !== "IN_ROUTE" && ["PENDING"].includes(p.status) && <Alert tone="info">La ruta aún no sale: las acciones se habilitan con la ruta EN RUTA.</Alert>}
 
-      {modo === "cobro" && <Cobro p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => hecho(p.status, s, "Cobro registrado.")} />}
-      {modo === "entrega" && <Entrega p={p} onClose={() => setModo(null)} onListo={(s) => hecho("DELIVERED", s, "Entrega registrada.")} />}
+      {/* Otras opciones secundarias plegadas para mantener 1 solo botón principal en pantalla */}
+      <div className="rounded-xl border border-line bg-surface">
+        <button type="button" onClick={() => setOtrasAbiertas((v) => !v)}
+          className="flex min-h-[52px] w-full cursor-pointer items-center justify-between px-4 text-[15px] font-semibold text-muted hover:text-ink">
+          <span className="flex items-center gap-2">{otrasAbiertas ? <ChevronDown size={18} /> : <ChevronRight size={18} />} Otras opciones</span>
+          <span className="text-[12.5px]">Ticket, rechazo, incidencia</span>
+        </button>
+        {otrasAbiertas && (
+          <div className="grid gap-2 border-t border-line p-3">
+            <Button className="min-h-[48px] w-full" icon={Receipt} onClick={() => router.push(`${R.ticket}?parada=${p.id}`)}>Ticket de entrega</Button>
+            {abierta && (
+              <>
+                <Button className="min-h-[48px] w-full" icon={PackageX} onClick={() => setModo("rechazo")}>Entregar con rechazo parcial</Button>
+                <Button className="min-h-[48px] w-full" icon={AlertTriangle} onClick={() => setModo("incidencia")}>Reportar incidencia</Button>
+                <Button className="min-h-[48px] w-full" icon={Truck} onClick={() => setModo("derivar")}>Derivar a motorizado externo</Button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      {modo === "cobro" && <Cobro p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => { setCobradoLocal((c) => ({ ...c, [p.id]: true })); hecho(p.status, s, "Cobro registrado."); setPasoEntrega("foto"); }} />}
+      {modo === "entrega" && <Entrega p={p} onClose={() => setModo(null)} onListo={(s) => hecho("DELIVERED", s, "Entrega registrada.", true)} />}
       {modo === "rechazo" && <RechazoParcial p={p} op={op.datos} onClose={() => setModo(null)} onListo={() => { setModo(null); recargar(); }} />}
-      {modo === "falla" && <Falla p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => hecho("FAILED", s, "No entregado registrado.")} />}
+      {modo === "falla" && <Falla p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => hecho("FAILED", s, "No entregado registrado.", true)} />}
       {modo === "incidencia" && <Incidencia p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => hecho(p.status, s, "Incidencia enviada a control.")} />}
-      {modo === "derivar" && <Derivar p={p} op={op.datos} onClose={() => setModo(null)} onListo={() => hecho("HANDED_OFF", false, "Pedido derivado al motorizado externo.")} />}
+      {modo === "derivar" && <Derivar p={p} op={op.datos} onClose={() => setModo(null)} onListo={() => hecho("HANDED_OFF", false, "Pedido derivado al motorizado externo.", true)} />}
       <BarraApp activa="parada" rutaId={ruta} />
     </div>
   );
@@ -249,9 +370,24 @@ function Falla({ p, op, onClose, onListo }: { p: Parada; op: Opciones; onClose: 
       </>
     }>
       <div className="space-y-3">
-        <Field label="Motivo" required><Select value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Elige el motivo" options={lista(op.motivos)} /></Field>
+        <Field label="Elige el motivo" required>
+          <div className="grid gap-2">
+            {lista(op.motivos).map((m) => (
+              <button
+                key={m.value}
+                type="button"
+                onClick={() => setMotivo(m.value)}
+                className={`flex min-h-[56px] w-full cursor-pointer items-center rounded-xl border px-4 text-left text-[15px] font-semibold transition-colors ${
+                  motivo === m.value ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-ink hover:border-primary"
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </Field>
         <Field label="Foto" required><Foto valor={foto} onChange={setFoto} /></Field>
-        <Field label={motivo === "OTHER" ? "Qué pasó" : "Nota (opcional)"} required={motivo === "OTHER"}><Textarea value={nota} onChange={(e) => setNota(e.target.value)} /></Field>
+        {motivo === "OTHER" && <Field label="Qué pasó" required><Textarea value={nota} onChange={(e) => setNota(e.target.value)} /></Field>}
       </div>
     </Modal>
   );

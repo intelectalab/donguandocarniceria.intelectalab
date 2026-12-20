@@ -8,6 +8,8 @@ import { ArrowLeft, Check, Eye, EyeOff, Loader2, ShieldCheck, Users } from "luci
 import AuthShell, { authButton, authError, authInput, authInputIcon, authLabel, item } from "./AuthShell";
 import { ApiError, api } from "@/lib/api";
 import { setToken } from "@/lib/auth";
+import { borrarDispositivoPin, leerDispositivoPin, type DispositivoPin } from "@/lib/pinDispositivo";
+import { PinPad } from "./PinPad";
 import { clienteSesion } from "@/components/layout/RegistrarApp";
 import { useEmpresa } from "@/lib/empresa";
 import { CodigosRecuperacion, PasoQr, soloCodigo, type Preparado } from "@/modulos/seg/SegundoFactor";
@@ -41,8 +43,9 @@ export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: 
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  // Segundo factor: el paso en que va, el desafío del ingreso, el código y, al activarlo, el QR y los códigos.
-  const [paso, setPaso] = useState<"login" | "verificar" | "activar" | "codigos">("login");
+  const [dispositivoPin, setDispositivoPin] = useState<DispositivoPin | null>(() => leerDispositivoPin());
+  // Segundo factor o PIN rápido de 4 dígitos (App de campo PWA).
+  const [paso, setPaso] = useState<"login" | "pin" | "verificar" | "activar" | "codigos">(() => (leerDispositivoPin() && !emailInicial ? "pin" : "login"));
   const [desafio, setDesafio] = useState("");
   const [codigo, setCodigo] = useState("");
   const [recuperacion, setRecuperacion] = useState(false);
@@ -117,6 +120,75 @@ export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: 
     setQr(null);
     setRecuperacion(false);
     setError(msg);
+  }
+
+  async function ingresarConPin(pin: string) {
+    if (!dispositivoPin) return;
+    setError("");
+    setLoading(true);
+    try {
+      const data = await api<Sesion>("/v1/auth/pin/login", {
+        method: "POST",
+        body: {
+          email: dispositivoPin.user_email,
+          device_token: dispositivoPin.device_token,
+          pin,
+          cliente: clienteSesion(),
+        },
+      });
+      entrar(data);
+    } catch (err) {
+      const msg = mensajeDe(err, "PIN incorrecto.");
+      if (err instanceof ApiError && (err.code === "PIN_REVOKED" || err.code === "PIN_LOCKED")) {
+        borrarDispositivoPin();
+        setDispositivoPin(null);
+        setEmail(dispositivoPin.user_email);
+        setPaso("login");
+      }
+      setError(msg);
+      setLoading(false);
+    }
+  }
+
+  function olvidarDispositivoLocal() {
+    borrarDispositivoPin();
+    setDispositivoPin(null);
+    setEmail("");
+    setPaso("login");
+    setError("");
+  }
+
+  if (paso === "pin" && dispositivoPin) {
+    const primerNombre = dispositivoPin.user_name.split(" ")[0];
+    return (
+      <AuthShell empresa={empresa} pending={!listo} title={`Hola, ${primerNombre}`} subtitle="Ingresa tu PIN de 4 dígitos para continuar.">
+        <PinPad
+          titulo={primerNombre}
+          subtitulo={dispositivoPin.user_email}
+          cargando={loading}
+          error={error}
+          onCompletar={ingresarConPin}
+          pie={
+            <div className="flex flex-col items-center gap-2 text-[13.5px]">
+              <button
+                type="button"
+                onClick={() => { setEmail(dispositivoPin.user_email); setPaso("login"); setError(""); }}
+                className="cursor-pointer font-medium text-primary hover:underline"
+              >
+                Usar mi contraseña
+              </button>
+              <button
+                type="button"
+                onClick={olvidarDispositivoLocal}
+                className="cursor-pointer text-muted hover:text-ink hover:underline"
+              >
+                No soy {primerNombre}
+              </button>
+            </div>
+          }
+        />
+      </AuthShell>
+    );
   }
 
   if (paso !== "login") {

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Badge, StatusBadge, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { kg, soles } from "@/lib/formato";
@@ -9,6 +9,60 @@ import { hoyLima, sumarDias } from "@/modulos/pre/tipos";
 import { DOC_TONO, RUTA, type Opciones, type RutaResumen } from "./tipos";
 
 export { Avance, Seccion, Vacio, useDatos, hoyLima, sumarDias };
+
+/**
+ * Carga de datos con respaldo local para modo avión (App de campo):
+ * guarda la última respuesta en localStorage y la devuelve de inmediato si no hay señal.
+ */
+export function useDatosOffline<T>(url: string | null) {
+  const clave = url ? `del:cache:${url}` : null;
+  const [datos, setDatos] = useState<T | null>(() => {
+    if (!clave || typeof window === "undefined") return null;
+    try {
+      const raw = localStorage.getItem(clave);
+      return raw ? (JSON.parse(raw) as T) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [error, setError] = useState("");
+  const [cargando, setCargando] = useState(() => Boolean(url && !datos));
+  const [v, setV] = useState(0);
+
+  const recargar = useCallback(() => setV((x) => x + 1), []);
+
+  useEffect(() => {
+    if (!url || !clave) return;
+    let vivo = true;
+    let enCache: T | null = null;
+    try {
+      const raw = localStorage.getItem(clave);
+      if (raw) {
+        enCache = JSON.parse(raw) as T;
+        setDatos(enCache);
+      }
+    } catch {}
+    if (!enCache) setCargando(true);
+
+    api<T>(url)
+      .then((r) => {
+        if (!vivo) return;
+        setDatos(r);
+        setError("");
+        setCargando(false);
+        try { localStorage.setItem(clave, JSON.stringify(r)); } catch {}
+      })
+      .catch((e) => {
+        if (!vivo) return;
+        setCargando(false);
+        if (!enCache) setError(mensajeDe(e));
+      });
+
+    return () => { vivo = false; };
+  }, [url, clave, v]);
+
+  return { datos, error, cargando, recargar };
+}
 
 /** Opciones de los formularios de DEL (locales, franjas, vehículos, repartidores, empresas y catálogos). */
 export function useOpciones(fecha?: string) {
