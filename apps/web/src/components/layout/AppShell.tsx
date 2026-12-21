@@ -11,7 +11,7 @@ import { pantallaDeRuta, tieneAyuda } from "@/modulos/ayu/manual";
 import { useManual } from "@/modulos/ayu/ediciones";
 import { RUTA_WHATSAPP, puedeConectarWhatsApp } from "@/modulos/crm/whatsapp";
 import Header from "./Header";
-import AppCampoShell, { rolCampoPrincipal, useEsPwaInstalada } from "./AppCampoShell";
+import AppCampoShell, { guardarRolCampo, leerRolCampoGuardado, rolCampoPrincipal, useEsPwaInstalada } from "./AppCampoShell";
 import { FranjaSoporte } from "@/components/soporte/FranjaSoporte";
 import { FranjaAnuncios } from "@/components/soporte/FranjaAnuncios";
 import { FranjaSuscripcion } from "@/components/suscripcion/FranjaSuscripcion";
@@ -76,6 +76,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const { sesion, cargando, error, reintentar } = useEstadoSesion();
   const esPwa = useEsPwaInstalada();
   const rolCampo = useMemo(() => (sesion && !sesion.me.soporte ? rolCampoPrincipal(sesion.me.roles) : null), [sesion]);
+  const rolCampoGuardado = esPwa ? leerRolCampoGuardado() : null;
+  useEffect(() => {
+    if (!sesion) return;
+    guardarRolCampo(sesion.me.soporte ? null : rolCampoPrincipal(sesion.me.roles));
+  }, [sesion]);
   const sidebarOpen = useSyncExternalStore(suscribirSidebar, leerSidebar, () => true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -115,6 +120,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       // Si falla la llamada, igual se limpia la sesión aquí.
     } finally {
       clearToken();
+      guardarRolCampo(null);
       if (sesion?.me.soporte) {
         // La sesión de soporte se abrió en otra pestaña desde la consola: se cierra y se vuelve a la pestaña de la consola.
         // Si el navegador no deja cerrarla (por ejemplo, se abrió a mano), va a los accesos de la consola, no al ingreso.
@@ -246,8 +252,22 @@ export default function AppShell({ children }: { children: ReactNode }) {
       context={sesion ? <div className={`grid gap-1.5 ${celular ? "" : "lg:hidden"}`}><ContextSelectors variant="sidebar" /></div> : undefined} />
   );
 
-  if (esPwa && rolCampo) {
-    return <AppCampoShell rol={rolCampo}>{children}</AppCampoShell>;
+  if (esPwa) {
+    const rolActivo = rolCampo ?? (!sesion && !error ? rolCampoGuardado : null);
+    if (rolActivo) {
+      return <AppCampoShell rol={rolActivo}>{children}</AppCampoShell>;
+    }
+    // Mientras responde /me por primera vez en la PWA instalada, evitamos mostrar el armazón de escritorio.
+    if (!sesion && !error) {
+      return (
+        <div className="flex h-[100dvh] w-full flex-col bg-bg">
+          <div className="h-12 shrink-0 bg-primary" />
+          <div className="space-y-3 p-4">
+            {[1, 2, 3].map((n) => <div key={n} className="h-24 animate-pulse rounded-xl bg-surface-2" />)}
+          </div>
+        </div>
+      );
+    }
   }
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Button, Modal, UiHost, toast } from "@/components/ui";
 import { PinPad } from "@/components/auth/PinPad";
+import ContextSelectors from "./ContextSelectors";
 import { api, mensajeDe } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import { menuDe, rutaPantalla } from "@/lib/modulos";
@@ -52,6 +53,8 @@ const ROLES_OFICINA = new Set([
   "PRACTICANTE_CONTABLE",
 ]);
 
+const ROL_CAMPO_KEY = "aycha-pwa-campo-rol";
+
 export function rolCampoPrincipal(roles: string[]): RolCampo | null {
   if (!roles.length) return null;
   if (roles.some((r) => ROLES_OFICINA.has(r))) return null;
@@ -61,20 +64,41 @@ export function rolCampoPrincipal(roles: string[]): RolCampo | null {
   return null;
 }
 
-/** Detecta si la app está abierta como PWA instalada (display-mode: standalone), nunca en navegador normal. */
+/** Recuerda el último rol de campo en este dispositivo para evitar el parpadeo del armazón web al abrir la PWA. */
+export function leerRolCampoGuardado(): RolCampo | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const v = localStorage.getItem(ROL_CAMPO_KEY);
+    return v && (ROLES_CAMPO as string[]).includes(v) ? (v as RolCampo) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function guardarRolCampo(rol: RolCampo | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (rol) localStorage.setItem(ROL_CAMPO_KEY, rol);
+    else localStorage.removeItem(ROL_CAMPO_KEY);
+  } catch {}
+}
+
+function leerPwaInstalada(): boolean {
+  if (typeof window === "undefined") return false;
+  const navStandalone = Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+  return window.matchMedia("(display-mode: standalone)").matches || navStandalone;
+}
+
+function suscribirPwaInstalada(cb: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia("(display-mode: standalone)");
+  mq.addEventListener?.("change", cb);
+  return () => mq.removeEventListener?.("change", cb);
+}
+
+/** Detecta de forma síncrona en cliente si la app está abierta como PWA instalada (sin parpadeo inicial). */
 export function useEsPwaInstalada(): boolean {
-  const [standalone, setStandalone] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(display-mode: standalone)");
-    const navStandalone = Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
-    const actualizar = () => setStandalone(mq.matches || navStandalone);
-    actualizar();
-    mq.addEventListener?.("change", actualizar);
-    return () => mq.removeEventListener?.("change", actualizar);
-  }, []);
-
-  return standalone;
+  return useSyncExternalStore(suscribirPwaInstalada, leerPwaInstalada, () => false);
 }
 
 const AppCampoContext = createContext(false);
@@ -84,6 +108,7 @@ interface TabDef {
   id: string;
   label: string;
   href: string;
+  code?: string;
   icon: LucideIcon;
   match: string[];
 }
@@ -96,32 +121,32 @@ interface ExtraDef {
 
 const TABS_POR_ROL: Record<RolCampo, TabDef[]> = {
   REPARTIDOR: [
-    { id: "entrega", label: "Mi entrega", href: "/m/del/del-05", icon: MapPin, match: ["/m/del/del-05"] },
-    { id: "ruta", label: "Mi ruta", href: "/m/del/del-04", icon: Truck, match: ["/m/del/del-04"] },
+    { id: "entrega", label: "Mi entrega", href: "/m/del/del-05", code: "DEL-05", icon: MapPin, match: ["/m/del/del-05"] },
+    { id: "ruta", label: "Mi ruta", href: "/m/del/del-04", code: "DEL-04", icon: Truck, match: ["/m/del/del-04"] },
   ],
   VENDEDORA: [
     { id: "inicio", label: "Inicio", href: "/inicio", icon: Home, match: ["/inicio"] },
-    { id: "bandeja", label: "Bandeja", href: "/m/crm/crm-01", icon: MessageSquare, match: ["/m/crm/crm-01"] },
-    { id: "pedido", label: "Pedido", href: "/m/ped/ped-02", icon: Plus, match: ["/m/ped/ped-02"] },
-    { id: "clientes", label: "Clientes", href: "/m/cli/cli-01", icon: User, match: ["/m/cli/cli-01", "/m/cli/cli-02"] },
+    { id: "bandeja", label: "Bandeja", href: "/m/crm/crm-01", code: "CRM-01", icon: MessageSquare, match: ["/m/crm/crm-01"] },
+    { id: "pedido", label: "Pedido", href: "/m/ped/ped-02", code: "PED-02", icon: Plus, match: ["/m/ped/ped-02"] },
+    { id: "clientes", label: "Clientes", href: "/m/cli/cli-01", code: "CLI-01", icon: User, match: ["/m/cli/cli-01", "/m/cli/cli-02"] },
   ],
   CAJERO: [
-    { id: "turno", label: "Mi turno", href: "/m/pos/pos-01", icon: Home, match: ["/m/pos/pos-01", "/inicio"] },
-    { id: "mostrador", label: "Mostrador", href: "/m/pos/pos-02", icon: Scale, match: ["/m/pos/pos-02"] },
-    { id: "boletas", label: "Boletas", href: "/m/pos/pos-10", icon: Receipt, match: ["/m/pos/pos-10"] },
+    { id: "turno", label: "Mi turno", href: "/m/pos/pos-01", code: "POS-01", icon: Home, match: ["/m/pos/pos-01", "/inicio"] },
+    { id: "mostrador", label: "Mostrador", href: "/m/pos/pos-02", code: "POS-02", icon: Scale, match: ["/m/pos/pos-02"] },
+    { id: "boletas", label: "Boletas", href: "/m/pos/pos-10", code: "POS-10", icon: Receipt, match: ["/m/pos/pos-10"] },
   ],
   PREPARADOR: [
-    { id: "tareas", label: "Mis tareas", href: "/m/pre/pre-11", icon: ClipboardCheck, match: ["/m/pre/pre-11", "/inicio"] },
-    { id: "preparar", label: "Preparar", href: "/m/pre/pre-04", icon: Package, match: ["/m/pre/pre-04", "/m/pre/pre-05"] },
+    { id: "tareas", label: "Mis tareas", href: "/m/pre/pre-11", code: "PRE-11", icon: ClipboardCheck, match: ["/m/pre/pre-11", "/inicio"] },
+    { id: "preparar", label: "Preparar", href: "/m/pre/pre-04", code: "PRE-04", icon: Package, match: ["/m/pre/pre-04", "/m/pre/pre-05"] },
   ],
   ALMACENERO: [
     { id: "inicio", label: "Inicio", href: "/inicio", icon: Home, match: ["/inicio"] },
-    { id: "lotes", label: "Lotes", href: "/m/alm/alm-02", icon: Package, match: ["/m/alm/alm-02"] },
-    { id: "recep", label: "Recepciones", href: "/m/alm/alm-04", icon: Truck, match: ["/m/alm/alm-04", "/m/com/com-06"] },
+    { id: "lotes", label: "Lotes", href: "/m/alm/alm-02", code: "ALM-02", icon: Package, match: ["/m/alm/alm-02"] },
+    { id: "recep", label: "Recepciones", href: "/m/alm/alm-04", code: "ALM-04", icon: Truck, match: ["/m/alm/alm-04", "/m/com/com-06"] },
   ],
   VISITADOR_CONSIGNACION: [
-    { id: "visitas", label: "Mis visitas", href: "/m/csg/csg-08", icon: MapPin, match: ["/m/csg/csg-08", "/inicio"] },
-    { id: "puntos", label: "Puntos", href: "/m/csg/csg-06", icon: Store, match: ["/m/csg/csg-06", "/m/csg/csg-09"] },
+    { id: "visitas", label: "Mis visitas", href: "/m/csg/csg-08", code: "CSG-08", icon: MapPin, match: ["/m/csg/csg-08", "/inicio"] },
+    { id: "puntos", label: "Puntos", href: "/m/csg/csg-06", code: "CSG-06", icon: Store, match: ["/m/csg/csg-06", "/m/csg/csg-09"] },
   ],
 };
 
@@ -163,11 +188,11 @@ const EXTRAS_POR_ROL: Record<RolCampo, ExtraDef[]> = {
   ],
 };
 
-const HOME_INICIAL: Partial<Record<RolCampo, string>> = {
-  REPARTIDOR: "/m/del/del-05",
-  CAJERO: "/m/pos/pos-01",
-  PREPARADOR: "/m/pre/pre-11",
-  VISITADOR_CONSIGNACION: "/m/csg/csg-08",
+const HOME_INICIAL: Partial<Record<RolCampo, { href: string; code: string }>> = {
+  REPARTIDOR: { href: "/m/del/del-05", code: "DEL-05" },
+  CAJERO: { href: "/m/pos/pos-01", code: "POS-01" },
+  PREPARADOR: { href: "/m/pre/pre-11", code: "PRE-11" },
+  VISITADOR_CONSIGNACION: { href: "/m/csg/csg-08", code: "CSG-08" },
 };
 
 const NOMBRE_ROL: Record<RolCampo, string> = {
@@ -178,6 +203,8 @@ const NOMBRE_ROL: Record<RolCampo, string> = {
   ALMACENERO: "Almacenero",
   VISITADOR_CONSIGNACION: "Consignación",
 };
+
+const TAB_INICIO_RESPALDO: TabDef = { id: "inicio", label: "Inicio", href: "/inicio", icon: Home, match: ["/inicio"] };
 
 /**
  * Armazón exclusivo de la App de Campo (PWA instalada) para los 6 roles operativos.
@@ -202,13 +229,22 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
     if (debeCambiarClave) router.replace("/perfil");
   }, [debeCambiarClave, router]);
 
-  // Si un rol cuya pantalla inicial no es /inicio abre la PWA en /inicio, llevarlo directo a su pantalla principal.
+  // Pantallas permitidas para filtrar pestañas y "Más" según módulos activos y permisos reales del usuario.
+  const codigosVisibles = useMemo(() => {
+    if (!sesion) return null;
+    const menu = menuDe(sesion.me.modules, sesion.me.roles, sesion.me.permissions, sesion.me.pantallas_ocultas);
+    const set = new Set<string>();
+    for (const g of menu) for (const m of g.modulos) if (m.enabled) for (const p of m.visibles) set.add(p.code);
+    return set;
+  }, [sesion]);
+
+  // Si un rol cuya pantalla inicial no es /inicio abre la PWA en /inicio, llevarlo directo a su pantalla principal (si el módulo está activo).
   const destinoInicial = HOME_INICIAL[rol];
   useEffect(() => {
-    if (!debeCambiarClave && destinoInicial && pathname === "/inicio") {
-      router.replace(destinoInicial);
+    if (!debeCambiarClave && destinoInicial && pathname === "/inicio" && codigosVisibles?.has(destinoInicial.code)) {
+      router.replace(destinoInicial.href);
     }
-  }, [debeCambiarClave, destinoInicial, pathname, router]);
+  }, [debeCambiarClave, destinoInicial, pathname, codigosVisibles, router]);
 
   // Tema de colores de la empresa/marca.
   const temas = sesion?.me.themes;
@@ -242,25 +278,27 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
     return () => { vivo = false; };
   }, [sesion, enLinea, pathname]);
 
-  // Pantallas permitidas para filtrar el menú "Más" según módulos y permisos reales del usuario.
-  const codigosVisibles = useMemo(() => {
-    if (!sesion) return new Set<string>();
-    const menu = menuDe(sesion.me.modules, sesion.me.roles, sesion.me.permissions, sesion.me.pantallas_ocultas);
-    const set = new Set<string>();
-    for (const g of menu) for (const m of g.modulos) if (m.enabled) for (const p of m.visibles) set.add(p.code);
-    return set;
-  }, [sesion]);
+  const tabs = useMemo(() => {
+    const base = TABS_POR_ROL[rol];
+    if (!codigosVisibles) return base;
+    const filtradas = base.filter((t) => !t.code || codigosVisibles.has(t.code));
+    return filtradas.length ? filtradas : [TAB_INICIO_RESPALDO];
+  }, [rol, codigosVisibles]);
 
-  const tabs = TABS_POR_ROL[rol];
   const extras = useMemo(
-    () => EXTRAS_POR_ROL[rol].filter((e) => !e.code || codigosVisibles.has(e.code)),
+    () => EXTRAS_POR_ROL[rol].filter((e) => !e.code || !codigosVisibles || codigosVisibles.has(e.code)),
     [rol, codigosVisibles],
   );
 
   const enAlgunaTab = tabs.some((t) => t.match.some((m) => pathname === m || pathname.startsWith(`${m}/`)));
 
   const nombreEmpresa = sesion?.me.tenant.short || sesion?.me.tenant.name || "GestionCarnica";
-  const localActual = sesion?.me.establishments.find((l) => l.id === sesion.local)?.name ?? sesion?.me.establishments[0]?.name ?? null;
+  const localActual = sesion?.me.establishments.find((l) => l.id === sesion.local)?.name
+    ?? (sesion?.local === "ALL" && (sesion?.me.establishments.length ?? 0) > 1 ? "Todos los locales" : sesion?.me.establishments[0]?.name)
+    ?? null;
+  const puedeCambiarContexto = Boolean(
+    sesion && (sesion.me.brands.length > 1 || sesion.me.establishments.length > 1),
+  );
 
   async function guardarNuevoPin(pin: string) {
     setGuardandoPin(true);
@@ -294,6 +332,7 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
     const d = leerDispositivoPin();
     await api("/v1/auth/pin/olvidar", { method: "POST", body: { device_token: d?.device_token ?? null } }).catch(() => {});
     borrarDispositivoPin();
+    guardarRolCampo(null);
     clearToken();
     router.replace("/login");
   }
@@ -409,7 +448,7 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
           </button>
         </nav>
 
-        {/* Modal "Más": pantallas secundarias del puesto + PIN y sesión */}
+        {/* Modal "Más": marca/local (si aplica), pantallas secundarias del puesto + PIN y sesión */}
         <Modal
           open={masAbierto}
           onClose={() => setMasAbierto(false)}
@@ -417,6 +456,15 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
           description={`${sesion?.me.user.name ?? ""} · ${NOMBRE_ROL[rol]}`}
         >
           <div className="grid gap-2">
+            {puedeCambiarContexto && (
+              <div className="mb-1 rounded-xl border border-line bg-bg/70 p-3">
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted">Marca y local</p>
+                <div className="flex flex-wrap gap-2">
+                  <ContextSelectors variant="header" />
+                </div>
+              </div>
+            )}
+
             {extras.map((e) => (
               <Link
                 key={e.href}
