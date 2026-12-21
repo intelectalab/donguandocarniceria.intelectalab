@@ -102,9 +102,15 @@ final class Bandeja
 
         try {
             $res = DB::transaction(function () use ($s, $ib) {
-                DB::table('web_order_inbox')->where('id', $ib->id)->lockForUpdate()->first();
+                $actual = DB::table('web_order_inbox')->where('id', $ib->id)->lockForUpdate()->first();
+                if (! $actual || $actual->status === 'PROCESSED') {
+                    return ['ya_procesado' => true];
+                }
+                if ($actual->status === 'IGNORED') {
+                    RuleError::fail('RN-WEB-04', "El pedido web #{$actual->external_order_id} está ignorado: no se reprocesa.");
+                }
 
-                return self::construir($s, $ib);
+                return self::construir($s, $actual);
             });
         } catch (\Throwable $e) {
             $codigo = $e instanceof ErrorPedido ? $e->codigo : 'PROCESSING_ERROR';
@@ -124,6 +130,10 @@ final class Bandeja
                     "{$max} intentos automáticos sin éxito: desde ahora solo se reprocesa a mano en Resolver error.", 'WEB-05', $ib->id, 'bad');
             }
 
+            return DB::table('web_order_inbox')->where('id', $ib->id)->first();
+        }
+
+        if (! empty($res['ya_procesado'])) {
             return DB::table('web_order_inbox')->where('id', $ib->id)->first();
         }
 

@@ -121,11 +121,19 @@ final class PreciosCliente
 
     public static function cerrar(string $id, string $hasta, User $quien): object
     {
-        $p = DB::table('customer_prices')->where('id', $id)->first() ?? abort(404);
-        $hasta = S::fecha($hasta);
-        $hasta >= $p->valid_from || RuleError::fail('RN-B2B-06', 'El cierre no puede ser anterior al inicio.');
-        DB::table('customer_prices')->where('id', $id)->update(['valid_to' => $hasta, 'updated_at' => now()]);
+        return S::base(fn () => DB::transaction(function () use ($id, $hasta) {
+            $p = DB::table('customer_prices')->where('id', $id)->lockForUpdate()->first() ?? abort(404);
+            if ($p->status === 'REJECTED') {
+                RuleError::fail('RN-B2B-06', 'Un precio rechazado no se cierra.');
+            }
+            $hasta = S::fecha($hasta);
+            $hasta >= $p->valid_from || RuleError::fail('RN-B2B-06', 'El cierre no puede ser anterior al inicio.');
+            if ($p->valid_to !== null && $hasta > $p->valid_to) {
+                RuleError::fail('RN-B2B-06', 'Cerrar una vigencia solo puede mantener o adelantar su fecha de término, no extenderla.');
+            }
+            DB::table('customer_prices')->where('id', $id)->update(['valid_to' => $hasta, 'updated_at' => now()]);
 
-        return DB::table('customer_prices')->where('id', $id)->first();
+            return DB::table('customer_prices')->where('id', $id)->first();
+        }));
     }
 }

@@ -38,25 +38,30 @@ final class Pagos
     public static function cobrar(string $facturaId, string $origen, ?array $quien = null): array
     {
         $quien && Consola::exigir($quien, 'billing.manage');
-        $f = Facturacion::ver($facturaId);
-        if ($f['status'] !== 'ISSUED' || $f['doc_type'] === 'CREDIT_NOTE') {
-            RuleError::fail('RN-SUS-14', 'Solo se cobra una factura o boleta emitida.');
-        }
-        if ($f['saldo'] <= 0) {
-            RuleError::fail('RN-SUS-14', 'El comprobante no tiene saldo por cobrar.');
-        }
-        $medio = DB::table('saas_payment_methods')->where('tenant_id', $f['tenant_id'])->where('active', true)->first();
-        if (! $medio) {
-            RuleError::fail('RN-SUS-20', 'La empresa no tiene un medio de pago registrado.');
-        }
-        if (DB::table('saas_payments')->where('invoice_id', $facturaId)->where('status', 'PENDING')->exists()) {
-            RuleError::fail('RN-SUS-13', 'Ya hay un cobro de este comprobante esperando a la pasarela.');
-        }
-        $pasarela = self::pasarela($medio->gateway);
-        $r = $pasarela->cobrar($medio->token, $f['saldo'], "{$f['doc_type_name']} {$f['number']}");
-        $id = DB::table('saas_payments')->insertGetId(['tenant_id' => $f['tenant_id'], 'invoice_id' => $facturaId, 'payment_method_id' => $medio->id,
-            'gateway' => $medio->gateway, 'gateway_ref' => $r['ref'], 'amount' => $f['saldo'], 'status' => 'PENDING', 'origin' => $origen,
-            'created_at' => now(), 'updated_at' => now()], 'id');
+        [$id, $medio, $r, $f] = DB::transaction(function () use ($facturaId, $origen) {
+            DB::table('saas_invoices')->where('id', $facturaId)->lockForUpdate()->first() ?? abort(404);
+            $f = Facturacion::ver($facturaId);
+            if ($f['status'] !== 'ISSUED' || $f['doc_type'] === 'CREDIT_NOTE') {
+                RuleError::fail('RN-SUS-14', 'Solo se cobra una factura o boleta emitida.');
+            }
+            if ($f['saldo'] <= 0) {
+                RuleError::fail('RN-SUS-14', 'El comprobante no tiene saldo por cobrar.');
+            }
+            $medio = DB::table('saas_payment_methods')->where('tenant_id', $f['tenant_id'])->where('active', true)->first();
+            if (! $medio) {
+                RuleError::fail('RN-SUS-20', 'La empresa no tiene un medio de pago registrado.');
+            }
+            if (DB::table('saas_payments')->where('invoice_id', $facturaId)->where('status', 'PENDING')->exists()) {
+                RuleError::fail('RN-SUS-13', 'Ya hay un cobro de este comprobante esperando a la pasarela.');
+            }
+            $pasarela = self::pasarela($medio->gateway);
+            $r = $pasarela->cobrar($medio->token, $f['saldo'], "{$f['doc_type_name']} {$f['number']}");
+            $id = DB::table('saas_payments')->insertGetId(['tenant_id' => $f['tenant_id'], 'invoice_id' => $facturaId, 'payment_method_id' => $medio->id,
+                'gateway' => $medio->gateway, 'gateway_ref' => $r['ref'], 'amount' => $f['saldo'], 'status' => 'PENDING', 'origin' => $origen,
+                'created_at' => now(), 'updated_at' => now()], 'id');
+
+            return [$id, $medio, $r, $f];
+        });
         if ($quien) {
             Consola::bitacora('PAYMENT_ATTEMPTED', $quien, ['tenant' => $f['tenant_id'], 'entity' => 'saas_payments', 'entity_id' => $id,
                 'reason' => "Cobro de {$f['number']}", 'detail' => ['monto' => $f['saldo']]]);

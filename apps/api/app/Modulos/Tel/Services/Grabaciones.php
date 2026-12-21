@@ -363,10 +363,15 @@ class Grabaciones
             return null;
         }
         $inicio = now();
-        $id = DB::transaction(function () use ($vencidas, $hoy, $quien, $inicio) {
+        $purgadas = [];
+        $id = DB::transaction(function () use ($vencidas, $hoy, $quien, $inicio, &$purgadas) {
             foreach ($vencidas as $g) {
-                DB::table('tel_recordings')->where('id', $g->id)->where('status', 'AVAILABLE')->where('legal_hold', false)
+                $afectadas = DB::table('tel_recordings')->where('id', $g->id)->where('status', 'AVAILABLE')->where('legal_hold', false)
                     ->update(['status' => 'PURGED', 'purged_at' => now(), 'updated_at' => now()]);
+                if ($afectadas === 0) {
+                    continue;
+                }
+                $purgadas[] = $g;
                 if ($g->file_id && preg_match('/^[0-9a-f-]{36}$/', (string) $g->file_id)) {
                     DB::table('file_attachments')->where('id', $g->file_id)->where('status', 'ACTIVE')
                         ->update(['status' => 'DELETED', 'deleted_at' => now(), 'deleted_reason' => 'Retención de la grabación vencida (Ley 29733)', 'updated_at' => now()]);
@@ -374,12 +379,12 @@ class Grabaciones
             }
 
             return DB::table('audit_purge_runs')->insertGetId(['number' => Retencion::siguienteNumero(), 'category' => 'RECORDINGS', 'cutoff_date' => $hoy, 'archived_rows' => 0,
-                'purged_rows' => $vencidas->count(), 'status' => 'COMPLETED', 'started_at' => $inicio, 'finished_at' => now(), 'run_by' => mb_substr($quien, 0, 120), 'created_at' => now()], 'id');
+                'purged_rows' => count($purgadas), 'status' => 'COMPLETED', 'started_at' => $inicio, 'finished_at' => now(), 'run_by' => mb_substr($quien, 0, 120), 'created_at' => now()], 'id');
         });
-        Events::emit('recording.purge_run', 'audit_purge_runs', $id, ['purged' => $vencidas->count(), 'by' => $quien]);
+        Events::emit('recording.purge_run', 'audit_purge_runs', $id, ['purged' => count($purgadas), 'by' => $quien]);
         // El audio guardado en Twilio también se borra allá (Ley 29733). Si Twilio falla, se avisa en el conector.
         $twilio = self::twilio();
-        foreach ($twilio ? $vencidas : [] as $g) {
+        foreach ($twilio ? $purgadas : [] as $g) {
             if (preg_match('/^RE[0-9a-f]{32}$/', (string) $g->provider_recording_id)) {
                 try {
                     Twilio::borrarGrabacion($twilio, $g->provider_recording_id);
@@ -389,7 +394,7 @@ class Grabaciones
             }
         }
 
-        return ['id' => $id, 'purgadas' => $vencidas->count()];
+        return ['id' => $id, 'purgadas' => count($purgadas)];
     }
 
     /* ------------------------------------------------------------------ TEL-12 */

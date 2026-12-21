@@ -1270,12 +1270,18 @@ final class Importador
             Asistente::exigirPrerrequisitos($run, $def['step']);
         }
 
-        DB::table('data_imports')->where('id', $imp->id)->update([
-            'status' => 'IMPORTING',
-            'allow_partial' => $allow,
-            'started_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $tomado = DB::table('data_imports')
+            ->where('id', $imp->id)
+            ->where('status', 'VALIDATED')
+            ->update([
+                'status' => 'IMPORTING',
+                'allow_partial' => $allow,
+                'started_at' => now(),
+                'updated_at' => now(),
+            ]);
+        if ($tomado !== 1) {
+            RuleError::fail('RN-ONB-08', 'Esta importación ya se está ejecutando o cambió de estado.');
+        }
 
         $all = DB::table('data_import_rows')->where('import_id', $imp->id)->orderBy('row_no')->get()->all();
         $batches = [];

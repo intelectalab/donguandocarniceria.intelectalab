@@ -83,8 +83,20 @@ final class Fusion
         }
 
         return DB::transaction(function () use ($sobreviviente, $fusionado, $motivo, $quien) {
-            $s = Customer::lockForUpdate()->find($sobreviviente->id);
-            $m = Customer::lockForUpdate()->find($fusionado->id);
+            $ids = [$sobreviviente->id, $fusionado->id];
+            sort($ids);
+            $bloqueados = Customer::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $s = $bloqueados->get($sobreviviente->id);
+            $m = $bloqueados->get($fusionado->id);
+            if (! $s || ! $m) {
+                abort(404, 'Cliente no encontrado.');
+            }
+            if ($m->fusionado()) {
+                RuleError::fail('RN-CLI-08', "{$m->nombre()} ya fue fusionado.");
+            }
+            if ($s->fusionado()) {
+                RuleError::fail('RN-CLI-08', "{$s->nombre()} ya fue fusionado: no puede ser el sobreviviente.");
+            }
             $saldo = Clientes::saldo($m->id);
 
             // 1. El fusionado queda inactivo primero: así su documento deja de contar como único (RN-CLI-11).

@@ -116,10 +116,18 @@ final class Registro
             $falla('El código venció. Vuelve a registrarte para recibir uno nuevo.');
         }
         if (! Hash::check(strtoupper(trim($codigo)), (string) $s->code_hash)) {
-            $intentos = $s->code_attempts + 1;
-            DB::table('tenant_signups')->where('id', $s->id)->update($intentos >= self::INTENTOS
-                ? ['code_attempts' => $intentos, 'status' => 'EXPIRED', 'code_hash' => null, 'password_hash' => null, 'updated_at' => now()]
-                : ['code_attempts' => $intentos, 'updated_at' => now()]);
+            $intentos = DB::transaction(function () use ($s, $falla) {
+                $actual = DB::table('tenant_signups')->where('id', $s->id)->where('status', 'PENDING')->lockForUpdate()->first();
+                if (! $actual) {
+                    $falla('El registro ya venció o fue verificado. Regístrate de nuevo.');
+                }
+                $n = (int) $actual->code_attempts + 1;
+                DB::table('tenant_signups')->where('id', $actual->id)->update($n >= self::INTENTOS
+                    ? ['code_attempts' => $n, 'status' => 'EXPIRED', 'code_hash' => null, 'password_hash' => null, 'updated_at' => now()]
+                    : ['code_attempts' => $n, 'updated_at' => now()]);
+
+                return $n;
+            });
             $falla($intentos >= self::INTENTOS ? 'Demasiados intentos: vuelve a registrarte para recibir un código nuevo.'
                 : 'El código no es correcto. Te quedan '.(self::INTENTOS - $intentos).' intento(s).');
         }
@@ -135,7 +143,11 @@ final class Registro
 
         $db = DB::connection();
         try {
-            $id = $db->transaction(function () use ($db, $s, $plan, $dias) {
+            $id = $db->transaction(function () use ($db, $s, $plan, $dias, $falla) {
+                $bloqueado = $db->table('tenant_signups')->where('id', $s->id)->where('status', 'PENDING')->lockForUpdate()->first();
+                if (! $bloqueado) {
+                    $falla('Este registro ya fue verificado o venció.');
+                }
                 $id = (string) Uuid::uuid4();
                 $db->table('tenant_signups')->where('id', $s->id)->update(['verified_at' => now()]);
                 $db->select('SELECT platform_create_tenant_from_signup(?, ?, ?)', [$s->id, $id, Str::slug($s->trade_name).'-'.substr($id, 0, 6).'.gestioncarnica']);

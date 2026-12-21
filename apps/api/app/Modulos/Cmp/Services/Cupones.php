@@ -121,6 +121,8 @@ final class Cupones
         return S::base(fn () => DB::transaction(function () use ($orderId, $code, $quien, $fecha) {
             $o = DB::table('sales_orders')->where('id', $orderId)->lockForUpdate()->first() ?? RuleError::fail('RN-CMP-10', 'Pedido no encontrado.');
             in_array($o->status, ['DRAFT', 'CONFIRMED'], true) || RuleError::fail('RN-CMP-10', "El pedido {$o->number} ya no está en borrador ni confirmado: el cupón no se aplica.");
+            // Bloquear el cupón para serializar el conteo de usos concurrentes (max_uses_total / por cliente).
+            DB::table('coupons')->whereRaw('upper(code) = ?', [strtoupper(trim($code))])->lockForUpdate()->first();
             $r = self::revisar($o, $code, $fecha);
             $cp = $r['coupon'];
             $cambio = ['coupon_code' => $cp->code, 'updated_at' => now()];
