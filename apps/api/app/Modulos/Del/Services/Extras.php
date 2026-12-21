@@ -20,8 +20,8 @@ use Illuminate\Support\Facades\DB;
 final class Extras
 {
     /** Tipo de gasto => [nombre, tipo de costo de reparto]. */
-    public const GASTOS = ['FUEL' => ['Combustible', 'FUEL'], 'MEAL' => ['Alimentación', 'DRIVER_MEAL'], 'TOLL' => ['Peajes', 'TOLL'],
-        'EXT_COURIER' => ['Motorizado externo', 'CARRIER_FEE'], 'OTHER' => ['Otros', 'OTHER']];
+    public const GASTOS = ['FUEL' => ['Combustible', 'FUEL'], 'TOLL' => ['Peajes', 'TOLL'], 'PARKING' => ['Estacionamiento', 'PARKING'],
+        'MEAL' => ['Alimentación', 'DRIVER_MEAL'], 'EXT_COURIER' => ['Motorizado externo', 'CARRIER_FEE'], 'OTHER' => ['Otros', 'OTHER']];
 
     public const PAGADO_CON = ['ROUTE_CASH' => 'Del efectivo cobrado en ruta', 'OWN' => 'Con mi dinero (me reembolsan)'];
 

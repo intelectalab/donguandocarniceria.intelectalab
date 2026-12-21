@@ -53,20 +53,33 @@ function DeRuta({ id }: { id: string }) {
   const [nuevo, setNuevo] = useState(false);
   const anula = can("del.route.plan") || can("del.cost.manage");
   const e = datos?.liquidacion;
+  const activos = (datos?.data ?? []).filter((g) => g.status === "ACTIVE");
+  const gastadoHoy = activos.reduce((s, g) => s + Number(g.amount || 0), 0);
   return (
     <div className="mx-auto max-w-[640px] space-y-4 pb-20 md:pb-6">
       <Button variant="ghost" icon={ArrowLeft} onClick={() => router.push(`${R.app}?ruta=${id}`)}>Volver a la ruta</Button>
       <BarraCola onSincronizado={recargar} />
-      <Button className="w-full" variant="primary" icon={Plus} onClick={() => setNuevo(true)}>Registrar gasto</Button>
       {error && <Alert tone="bad">{error}</Alert>}
-      {e && (
-        <Seccion titulo="Para la liquidación">
-          <Dato label="Efectivo cobrado">{soles(e.cobrado_efectivo)}</Dato>
-          <Dato label="Gastos pagados del efectivo">− {soles(e.gastos_ruta)}</Dato>
-          <Dato label="Efectivo a entregar">{soles(e.efectivo)}</Dato>
-          {e.por_reembolsar > 0 && <Dato label="Por reembolsarte">{soles(e.por_reembolsar)}</Dato>}
-        </Seccion>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="relative rounded-xl border border-line bg-surface p-3.5 shadow-card">
+          <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">MÍO</span>
+          <p className="min-h-[28px] pr-10 text-[11.5px] font-bold tracking-wider text-muted uppercase">Gastado hoy</p>
+          <p className="mt-1.5 font-display text-[22px] leading-tight font-bold text-ink tabular-nums">{soles(gastadoHoy)}</p>
+          <p className="mt-0.5 text-[12px] text-muted">{activos.length} {activos.length === 1 ? "registro" : "registros"}</p>
+        </div>
+        <div className="relative rounded-xl border border-line border-l-[3px] border-l-warn bg-surface p-3.5 shadow-card">
+          <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">MÍO</span>
+          <p className="min-h-[28px] pr-10 text-[11.5px] font-bold tracking-wider text-muted uppercase">Efectivo por rendir</p>
+          <p className="mt-1.5 font-display text-[22px] leading-tight font-bold text-warn tabular-nums">{soles(e?.efectivo ?? 0)}</p>
+          <p className="mt-0.5 text-[12px] text-muted">descontando gastos</p>
+        </div>
+      </div>
+      {e && e.por_reembolsar > 0 && (
+        <div className="rounded-xl border border-line bg-surface px-3.5 py-2 text-[13px]">
+          <Dato label="Por reembolsarte (pagado con tu dinero)">{soles(e.por_reembolsar)}</Dato>
+        </div>
       )}
+      <Button className="w-full" variant="primary" icon={Plus} onClick={() => setNuevo(true)}>Registrar gasto</Button>
       <Seccion titulo="Gastos">
         {cargando ? <Vacio>Cargando…</Vacio> : !datos?.data.length ? <Vacio>Sin gastos en esta ruta.</Vacio> : (
           <ul className="divide-y divide-line">
