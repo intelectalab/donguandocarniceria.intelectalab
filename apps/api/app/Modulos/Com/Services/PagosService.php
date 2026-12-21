@@ -73,13 +73,21 @@ final class PagosService
             }
             $empresa = null;
             $docs = [];
+            $vistos = [];
             foreach ($aplica as $a) {
+                if (isset($vistos[$a['document_id']])) {
+                    RuleError::fail('RN-COM-08', 'Un mismo comprobante no puede repetirse en el mismo pago.');
+                }
+                $vistos[$a['document_id']] = true;
                 $doc = DB::table('purchase_documents')->where('id', $a['document_id'])->lockForUpdate()->first();
                 if (! $doc || $doc->supplier_id !== $s->id) {
                     RuleError::fail('RN-COM-08', 'El comprobante no es de este proveedor.');
                 }
                 if ($doc->status === 'VOIDED') {
                     RuleError::fail('RN-COM-08', C::etiquetaDoc($doc).' está anulado.');
+                }
+                if ($empresa !== null && $doc->company_id !== $empresa) {
+                    RuleError::fail('RN-COM-08', 'Todos los comprobantes de un mismo pago deben ser de la misma empresa.');
                 }
                 $saldo = C::r((float) $doc->balance);
                 if ((float) $a['amount'] > $saldo + 0.004) {

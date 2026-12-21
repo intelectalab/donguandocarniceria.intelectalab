@@ -244,9 +244,6 @@ final class Turnos
         $correo = mb_strtolower(trim((string) ($d['authorizer_email'] ?? '')));
         $clave = (string) ($d['authorizer_password'] ?? '');
         if ($correo === '' || $clave === '') {
-            if (Access::can($u, 'pos.cash.withdraw')) {
-                return $u;
-            }
             RuleError::fail('RN-POS-09', "{$texto}: que ingrese su correo y clave.");
         }
         $a = User::where('email', $correo)->where('status', 'ACTIVE')->first();

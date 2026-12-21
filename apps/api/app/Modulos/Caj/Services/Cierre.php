@@ -14,20 +14,27 @@ final class Cierre
     public static function delDia(string $fecha, User $u, ?string $local = null): array
     {
         $l = Base::locales($u);
+        if ($local && $l && ! in_array($local, $l, true)) {
+            abort(403, 'No tienes acceso a ese local.');
+        }
         $locales = $local ? [$local] : $l;
         $dia = "(%s at time zone 'America/Lima')::date = ?";
-        $cobros = Base::alcance(DB::table('payments as p'), $u)->join('payment_methods as m', 'm.id', '=', 'p.payment_method_id')
-            ->whereRaw(sprintf($dia, 'p.paid_at'), [$fecha])->when($local, fn ($w) => $w->where('p.establishment_id', $local))
-            ->get(['p.id', 'p.cash_account_id', 'p.amount', 'p.status', 'p.fee_amount', 'p.fee_igv', 'm.code as medio', 'm.name as medio_nombre', 'm.kind']);
-        $traslados = DB::table('cash_transfers')->whereRaw(sprintf($dia, 'transferred_at'), [$fecha])->get(['from_account_id', 'to_account_id', 'amount']);
-        $conciliado = DB::table('settlement_batch_items as i')->join('settlement_batches as b', 'b.id', '=', 'i.batch_id')->join('payments as p', 'p.id', '=', 'i.payment_id')
-            ->where('b.status', '<>', 'OPEN')->whereRaw(sprintf($dia, 'b.closed_at'), [$fecha])
-            ->groupBy('b.source_account_id')->selectRaw('b.source_account_id as id, sum(p.amount) as m')->pluck('m', 'id');
-
         $cuentas = DB::table('cash_accounts')->when($locales, fn ($q) => $q->where(fn ($w) => $w->whereNull('establishment_id')->orWhereIn('establishment_id', $locales)))
             ->orderByRaw("array_position(array['CASH_REGISTER','PETTY_CASH','DRIVER_CASH','WALLET','CARD_ACQUIRER','GATEWAY','BANK']::varchar[], account_type::varchar)")
             ->orderBy('code')->get(['id', 'code', 'name', 'account_type', 'status']);
-        $saldos = Cuentas::saldos($cuentas->pluck('id')->all());
+        $cuentasIds = $cuentas->pluck('id')->all();
+        $cobros = Base::alcance(DB::table('payments as p'), $u)->join('payment_methods as m', 'm.id', '=', 'p.payment_method_id')
+            ->whereRaw(sprintf($dia, 'p.paid_at'), [$fecha])->when($local, fn ($w) => $w->where('p.establishment_id', $local))
+            ->get(['p.id', 'p.cash_account_id', 'p.amount', 'p.status', 'p.fee_amount', 'p.fee_igv', 'm.code as medio', 'm.name as medio_nombre', 'm.kind']);
+        $traslados = DB::table('cash_transfers')->whereRaw(sprintf($dia, 'transferred_at'), [$fecha])
+            ->when($locales, fn ($q) => $q->where(fn ($w) => $w->whereIn('from_account_id', $cuentasIds ?: ['00000000-0000-0000-0000-000000000000'])->orWhereIn('to_account_id', $cuentasIds ?: ['00000000-0000-0000-0000-000000000000'])))
+            ->get(['from_account_id', 'to_account_id', 'amount']);
+        $conciliado = DB::table('settlement_batch_items as i')->join('settlement_batches as b', 'b.id', '=', 'i.batch_id')->join('payments as p', 'p.id', '=', 'i.payment_id')
+            ->where('b.status', '<>', 'OPEN')->whereRaw(sprintf($dia, 'b.closed_at'), [$fecha])
+            ->when($locales, fn ($q) => $q->whereIn('b.source_account_id', $cuentasIds ?: ['00000000-0000-0000-0000-000000000000']))
+            ->groupBy('b.source_account_id')->selectRaw('b.source_account_id as id, sum(p.amount) as m')->pluck('m', 'id');
+
+        $saldos = Cuentas::saldos($cuentasIds);
         $filas = [];
         foreach ($cuentas as $c) {
             $vig = $cobros->where('cash_account_id', $c->id)->where('status', 'CONFIRMED');
@@ -58,6 +65,7 @@ final class Cierre
             ->map(fn ($x) => (array) $x + ['tipo' => 'Cierre de turno del mostrador', 'pantalla' => 'POS-07']);
         $abonos = DB::table('settlement_batches as b')->join('cash_accounts as o', 'o.id', '=', 'b.source_account_id')->where('b.status', 'WITH_DIFFERENCE')
             ->whereRaw(sprintf($dia, 'b.closed_at'), [$fecha])
+            ->when($locales, fn ($q) => $q->whereIn('b.source_account_id', $cuentasIds ?: ['00000000-0000-0000-0000-000000000000']))
             ->get(['b.id', 'b.reference as number', 'b.difference_reason as motivo', 'b.status', 'o.name as quien',
                 DB::raw('(select coalesce(sum(i.gross_amount), 0) from settlement_batch_items i where i.batch_id = b.id) - b.gross_amount as monto')])
             ->map(fn ($x) => (array) $x + ['tipo' => 'Abono con diferencia', 'pantalla' => 'CAJ-08']);

@@ -51,10 +51,15 @@ final class Devoluciones
                 RuleError::fail('RN-DEL-24', 'Indica al menos un producto rechazado y cuánto.');
             }
             $out = [];
+            $vistos = [];
             $monto = 0.0;
             foreach ($lista as $x) {
                 $l = $lineas[$x['line_id'] ?? ''] ?? RuleError::fail('RN-DEL-24', 'Una línea no es de este pedido.');
                 $nombre = $nombres[$l->variant_id] ?? 'Producto';
+                if (isset($vistos[$l->id])) {
+                    RuleError::fail('RN-DEL-24', "{$nombre} está repetido en el rechazo: indícalo una sola vez.");
+                }
+                $vistos[$l->id] = true;
                 if (! isset(self::MOTIVOS[$x['reason'] ?? ''])) {
                     RuleError::fail('RN-DEL-24', "Elige el motivo del rechazo de {$nombre}.");
                 }

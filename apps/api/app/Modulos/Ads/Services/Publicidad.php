@@ -1424,11 +1424,15 @@ final class Publicidad
     public static function pedidosDeResultado(array $f, User $u): array
     {
         [$desde, $hasta] = self::rangoPorDefecto($f);
+        $alcance = self::marcasAlcance($u);
         $q = DB::table('ad_attributions as at')
             ->join('sales_orders as o', 'o.id', '=', 'at.order_id')
             ->leftJoin('customers as cu', 'cu.id', '=', 'o.customer_id')
             ->whereNotIn('o.status', ['CANCELLED', 'DRAFT'])
             ->whereRaw("(at.attributed_at AT TIME ZONE 'America/Lima')::date BETWEEN ? AND ?", [$desde, $hasta]);
+        if ($alcance) {
+            $q->whereIn('o.brand_id', $alcance);
+        }
         if (! empty($f['ad_id'])) {
             $q->where('at.ad_id', $f['ad_id']);
         }

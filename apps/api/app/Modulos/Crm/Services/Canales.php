@@ -164,6 +164,9 @@ class Canales
             RuleError::fail('RN-CRM-21', 'El número necesita el aviso de registro: se envía en el primer mensaje de cada contacto nuevo (Ley 29733).');
         }
         if ($antes) {
+            if ($red === 'WHATSAPP' && ($antes->status ?? '') !== 'ACTIVE' && ($fila['status'] ?? '') === 'ACTIVE') {
+                \App\Modulos\Sus\Services\Suscripcion::exigirLimite('whatsapp'); // RN-SUS-06: números de WhatsApp del plan
+            }
             DB::table('messaging_channels')->where('id', $id)->update($fila);
             Events::emit('channel.updated', 'messaging_channels', $id, ['by' => $u->id]);
         } else {

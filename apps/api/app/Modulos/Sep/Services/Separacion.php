@@ -2167,34 +2167,42 @@ final class Separacion
             RuleError::fail('RN-PLT-03', 'No tienes permiso para ejecutar una separación de marca.');
         }
 
-        $s = DB::table('brand_separations')->where('id', $id)->first()
-            ?? abort(response()->json(['message' => 'Proyecto no encontrado.', 'code' => 'NOT_FOUND'], 404));
-
-        if (! in_array($s->status, ['APPROVED', 'EXECUTING', 'FAILED'], true)) {
-            RuleError::fail('RN-SEP-08', 'La separación debe estar aprobada antes de ejecutarse.');
-        }
-
         $itemId = $opciones['item_id'] ?? null;
-        if ($itemId && ! DB::table('brand_separation_items')
-            ->where('separation_id', $id)
-            ->where('id', $itemId)
-            ->where('status', 'FAILED')
-            ->exists()) {
-            RuleError::fail('RN-SEP-08', 'Solo puedes reintentar un elemento que haya fallado en esta separación.');
-        }
 
-        if (! $s->simulation && ! self::periodoCerrado($s->origin_company_id, $s->cutoff_date)) {
-            RuleError::fail('RN-SEP-01', "El período contable de {$s->cutoff_date} debe estar cerrado en la empresa origen antes de ejecutar.");
-        }
+        $s = DB::transaction(function () use ($id, $itemId) {
+            $s = DB::table('brand_separations')->where('id', $id)->lockForUpdate()->first()
+                ?? abort(response()->json(['message' => 'Proyecto no encontrado.', 'code' => 'NOT_FOUND'], 404));
+
+            if ($s->status === 'EXECUTING' && ! $itemId) {
+                RuleError::fail('RN-SEP-08', 'Esta separación ya se está ejecutando en este momento.');
+            }
+            if (! in_array($s->status, ['APPROVED', 'EXECUTING', 'FAILED'], true)) {
+                RuleError::fail('RN-SEP-08', 'La separación debe estar aprobada antes de ejecutarse.');
+            }
+
+            if ($itemId && ! DB::table('brand_separation_items')
+                ->where('separation_id', $id)
+                ->where('id', $itemId)
+                ->where('status', 'FAILED')
+                ->exists()) {
+                RuleError::fail('RN-SEP-08', 'Solo puedes reintentar un elemento que haya fallado en esta separación.');
+            }
+
+            if (! $s->simulation && ! self::periodoCerrado($s->origin_company_id, $s->cutoff_date)) {
+                RuleError::fail('RN-SEP-01', "El período contable de {$s->cutoff_date} debe estar cerrado en la empresa origen antes de ejecutar.");
+            }
+
+            DB::table('brand_separations')->where('id', $id)->update([
+                'status' => 'EXECUTING',
+                'executed_at' => $s->executed_at ?? now(),
+                'updated_at' => now(),
+            ]);
+
+            return $s;
+        });
 
         // Fallo simulado para pruebas: nunca en producción.
         $failOn = app()->environment('production') ? null : ($opciones['fail_on'] ?? null);
-
-        DB::table('brand_separations')->where('id', $id)->update([
-            'status' => 'EXECUTING',
-            'executed_at' => $s->executed_at ?? now(),
-            'updated_at' => now(),
-        ]);
 
         $brand = DB::table('brands')->where('id', $s->brand_id)->first();
         $originCo = DB::table('companies')->where('id', $s->origin_company_id)->first();
@@ -2217,7 +2225,15 @@ final class Separacion
         $stockPend = $pendientes->where('item_type', 'STOCK')->where('action', 'TRANSFER');
         $docsPorItem = [];
         if ($stockPend->isNotEmpty() && $failOn !== 'STOCK') {
-            $docsPorItem = self::ejecutarTransferenciaStock($s, $brand, $originCo, $destCo, $stockPend->all(), $u, $transferDocs);
+            try {
+                $docsPorItem = self::ejecutarTransferenciaStock($s, $brand, $originCo, $destCo, $stockPend->all(), $u, $transferDocs);
+            } catch (\Throwable $e) {
+                DB::table('brand_separations')->where('id', $id)->update([
+                    'status' => 'FAILED',
+                    'updated_at' => now(),
+                ]);
+                throw $e;
+            }
         }
 
         $huboFallo = false;
