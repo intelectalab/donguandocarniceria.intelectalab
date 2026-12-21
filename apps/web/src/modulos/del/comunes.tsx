@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Play } from "lucide-react";
 import { Badge, StatusBadge, toast } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { kg, soles } from "@/lib/formato";
@@ -114,7 +115,7 @@ export function Dato({ label, children }: { label: string; children: ReactNode }
   );
 }
 
-/** Botón que abre una foto, firma o audio del reparto con su enlace temporal. */
+/** Botón que abre una foto o firma del reparto con su enlace temporal. */
 export function VerArchivo({ id, texto = "Ver foto" }: { id: string; texto?: string }) {
   return (
     <button type="button" className="cursor-pointer text-[12.5px] font-medium text-primary underline" onClick={async () => {
@@ -123,5 +124,49 @@ export function VerArchivo({ id, texto = "Ver foto" }: { id: string; texto?: str
         window.open(r.url, "_blank", "noopener");
       } catch (x) { toast.error(mensajeDe(x)); }
     }}>{texto}</button>
+  );
+}
+
+/** Reproductor de audio inline (sin descargar el archivo): pide el enlace temporal al primer toque y reproduce ahí mismo. */
+export function ReproductorAudio({ id, segundos }: { id: string; segundos?: number | null }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [cargando, setCargando] = useState(false);
+
+  async function cargar() {
+    setCargando(true);
+    try {
+      const r = await api<{ url: string }>(`/v1/del/archivos/${id}/enlace`, { method: "POST" });
+      setUrl(r.url);
+    } catch (x) {
+      toast.error(mensajeDe(x));
+    } finally {
+      setCargando(false);
+    }
+  }
+
+  if (url) {
+    return (
+      <audio
+        controls
+        autoPlay
+        preload="auto"
+        controlsList="nodownload"
+        src={url}
+        onError={() => setUrl(null)}
+        className="mt-1.5 h-9 w-full max-w-[260px]"
+      />
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={cargando}
+      onClick={() => void cargar()}
+      className="mt-1 inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[12.5px] font-semibold text-primary hover:bg-primary/15 disabled:opacity-60"
+    >
+      <Play size={13} fill="currentColor" aria-hidden="true" />
+      {cargando ? "Cargando audio…" : `Escuchar${segundos ? ` (${segundos} s)` : ""}`}
+    </button>
   );
 }

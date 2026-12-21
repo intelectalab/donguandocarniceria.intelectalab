@@ -9,7 +9,7 @@ import { fechaHora, soles } from "@/lib/formato";
 import { BarraApp, BarraCola } from "@/modulos/del/App";
 import { Foto, Grabadora } from "@/modulos/del/Captura";
 import { enviar, nuevoId } from "@/modulos/del/cola";
-import { Seccion, TarjetaRuta, Vacio, VerArchivo, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
+import { Seccion, TarjetaRuta, Vacio, VerArchivo, ReproductorAudio, hoyLima, useDatos, useOpciones } from "@/modulos/del/comunes";
 import { MENSAJE, R, lista, type Hoja, type RutaResumen } from "@/modulos/del/tipos";
 
 type Mensaje = {
@@ -112,7 +112,7 @@ function DeRuta({ id }: { id: string }) {
                 </span>
                 {m.text && <span className="block">{m.text}</span>}
                 <span className="block text-[12.5px] text-muted">{op.datos?.destinos[m.to_role] ?? m.to_role} · {fechaHora(m.created_at)}</span>
-                {m.audio_file_id && <VerArchivo id={m.audio_file_id} texto="Escuchar" />}
+                {m.audio_file_id && <ReproductorAudio id={m.audio_file_id} segundos={m.audio_sec} />}
                 {m.photo_file_id && <VerArchivo id={m.photo_file_id} texto="Ver captura" />}
                 {m.reply && <span className="mt-1 block rounded-lg bg-surface-2 px-2 py-1 text-[12.5px]">{m.atendido_por ?? "Control"}: {m.reply}</span>}
               </li>
