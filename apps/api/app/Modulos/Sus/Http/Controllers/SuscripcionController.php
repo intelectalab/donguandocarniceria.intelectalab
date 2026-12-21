@@ -45,7 +45,11 @@ class SuscripcionController extends Controller
         return response()->json(Suscripcion::pagar($request->user(), $id));
     }
 
-    /** RN-SUS-20: llega el token que dio la pasarela en el navegador; el número de la tarjeta nunca. */
+    /**
+     * RN-SUS-20: llega el token que dio la pasarela en el navegador; el número de la tarjeta nunca.
+     * Nota de alcance: la pasarela de pagos productiva está en coordinación comercial, por lo que
+     * temporalmente solo se admite el adaptador simulado (FAKE) hasta habilitar la pasarela real.
+     */
     public function guardarMedio(Request $request)
     {
         $d = $request->validate([

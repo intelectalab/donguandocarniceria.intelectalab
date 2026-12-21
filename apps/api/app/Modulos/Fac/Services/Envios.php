@@ -27,6 +27,11 @@ final class Envios
     /** Solo para pruebas: la próxima respuesta del OSE (OBSERVED o REJECTED). */
     public static ?string $siguiente = null;
 
+    /**
+     * Nota de alcance: la integración con OSE/PSE productivo se encuentra en fase de
+     * coordinación con el proveedor, por lo que temporalmente opera con el adaptador
+     * simulado (FAKE) hasta habilitar las credenciales productivas (D-FAC-01).
+     */
     private static function proveedor(): string
     {
         return strtoupper((string) (Params::get('fac_einvoice_provider') ?? 'FAKE'));
