@@ -281,6 +281,12 @@ class SepTest extends TestCase
         $this->assertSame(100.0, (float) $comp->json('progress.pct'));
         $this->assertSame(0.0, (float) $comp->json('kpis.stock_diff_pen')); // KPI-SEP-01 = 0
         $this->assertNotEmpty($comp->json('separation.transfer_docs'));
+        // Análisis #2: aunque la ejecución falló y se reintentó dos veces, cada local se facturó y movió una sola vez.
+        $stockTraspasado = DB::table('brand_separation_items')->where('separation_id', $sepId)->where('item_type', 'STOCK')->where('action', 'TRANSFER')->get();
+        $docsTraspaso = collect($comp->json('separation.transfer_docs'));
+        $this->assertCount($stockTraspasado->pluck('establishment_id')->unique()->count(), $docsTraspaso);
+        $this->assertSame($docsTraspaso->count(), $docsTraspaso->pluck('document_id')->unique()->count());
+        $this->assertSame($stockTraspasado->count(), DB::table('stock_movements')->where('source_type', 'BRAND_SEPARATION')->where('source_id', $sepId)->where('movement_type', 'SALE')->count());
         $acta = $comp->json('separation.act');
         $this->assertNotEmpty($acta['file_id']);
         $this->assertSame('application/pdf', DB::table('file_attachments')->where('id', $acta['file_id'])->value('mime'));

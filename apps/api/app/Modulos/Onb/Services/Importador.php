@@ -1323,11 +1323,11 @@ final class Importador
                             $b['skipped']++;
                             $ctx['rowTarget'][(int) $row->row_no] = $r['target_id'] ?? null;
                         } else {
-                            DB::table('data_import_rows')->where('id', $row->id)->update([
+                            DB::table('data_import_rows')->where('id', $row->id)->update(array_merge([
                                 'status' => 'IMPORTED',
                                 'target_table' => $r['table'],
                                 'target_id' => $r['id'],
-                            ]);
+                            ], isset($r['previo']) ? ['norm' => json_encode((json_decode((string) $row->norm, true) ?: []) + ['_previo' => $r['previo']], JSON_UNESCAPED_UNICODE)] : []));
                             $b['imported']++;
                             $ctx['rowTarget'][(int) $row->row_no] = $r['id'];
                         }
@@ -1418,9 +1418,12 @@ final class Importador
                         'std_cost' => $n['cost'] ?? $ex->std_cost,
                         'updated_at' => now(),
                     ]);
-                    self::fijarPrecio($imp->brand_id, $ex->id, (float) $n['price'], $n['mode'] === 'UNIT' ? 'UNIT' : 'KG', now('America/Lima')->toDateString(), $ctx);
+                    $precioId = self::fijarPrecio($imp->brand_id, $ex->id, (float) $n['price'], $n['mode'] === 'UNIT' ? 'UNIT' : 'KG', now('America/Lima')->toDateString(), $ctx);
 
-                    return ['table' => 'product_variants', 'id' => $ex->id];
+                    // Lo que tenía antes, para que revertir lo devuelva en lugar de apagar un producto que ya existía (análisis #102).
+                    return ['table' => 'product_variants', 'id' => $ex->id, 'previo' => [
+                        'name' => $ex->name, 'std_cost' => $ex->std_cost, 'status' => $ex->status, 'sellable' => (bool) $ex->sellable, 'price_item_id' => $precioId,
+                    ]];
                 }
                 $code = strtoupper(trim((string) $r['codigo']));
                 $pr = $ctx['products'][$code] ?? DB::table('products')->where('code', $code)->first();
@@ -1791,14 +1794,23 @@ final class Importador
                 if (! $r->target_id) {
                     continue;
                 }
-                if ($imp->import_type === 'PRODUCTS') {
+                $previo = (json_decode((string) $r->norm, true) ?: [])['_previo'] ?? null;
+                if ($imp->import_type === 'PRODUCTS' && $previo) {
+                    // Ya existía: vuelve a como estaba, con su precio anterior.
+                    DB::table('product_variants')->where('id', $r->target_id)->update([
+                        'name' => $previo['name'], 'std_cost' => $previo['std_cost'], 'status' => $previo['status'], 'sellable' => $previo['sellable'], 'updated_at' => now(),
+                    ]);
+                    if (! empty($previo['price_item_id'])) {
+                        self::devolverPrecioAnterior($previo['price_item_id'], $reason);
+                    }
+                } elseif ($imp->import_type === 'PRODUCTS') {
                     DB::table('product_variants')->where('id', $r->target_id)->update(['status' => 'INACTIVE', 'sellable' => false, 'updated_at' => now()]);
                 } elseif ($imp->import_type === 'CUSTOMERS') {
                     DB::table('customers')->where('id', $r->target_id)->update(['status' => 'INACTIVE', 'blocked_reason' => mb_substr($reason, 0, 255), 'updated_at' => now()]);
                 } elseif ($imp->import_type === 'SUPPLIERS') {
                     DB::table('suppliers')->where('id', $r->target_id)->update(['status' => 'INACTIVE', 'updated_at' => now()]);
                 } elseif ($imp->import_type === 'PRICES') {
-                    DB::table('price_list_items')->where('id', $r->target_id)->update(['valid_to' => now('America/Lima')->toDateString(), 'closed_reason' => mb_substr($reason, 0, 80), 'updated_at' => now()]);
+                    self::devolverPrecioAnterior($r->target_id, $reason);
                 } elseif ($imp->import_type === 'STOCK') {
                     InventarioService::reversar($r->target_id, 'Reversión del stock inicial: '.$reason, $u);
                 } elseif (str_ends_with($imp->import_type, 'BALANCES')) {
@@ -1826,6 +1838,33 @@ final class Importador
         });
 
         return self::ver($imp->id);
+    }
+
+    /** Cierra el precio que puso la importación y reabre el que estaba vigente antes (análisis #102). */
+    private static function devolverPrecioAnterior(string $itemId, string $reason): void
+    {
+        $nuevo = DB::table('price_list_items')->where('id', $itemId)->first();
+        if (! $nuevo) {
+            return;
+        }
+        $hoy = now('America/Lima')->toDateString();
+        DB::table('price_list_items')->where('id', $nuevo->id)->update([
+            'valid_to' => max($hoy, (string) $nuevo->valid_from), 'closed_reason' => mb_substr($reason, 0, 80), 'updated_at' => now(),
+        ]);
+        $hayOtroAbierto = DB::table('price_list_items')->where('list_id', $nuevo->list_id)->where('variant_id', $nuevo->variant_id)
+            ->where('id', '<>', $nuevo->id)->whereNull('valid_to')->exists();
+        if ($hayOtroAbierto) {
+            return;
+        }
+        $anterior = DB::table('price_list_items')->where('list_id', $nuevo->list_id)->where('variant_id', $nuevo->variant_id)
+            // El que cerró esta importación: terminó justo antes (o el mismo día) en que empezó el nuevo.
+            ->where('id', '<>', $nuevo->id)->whereNotNull('valid_to')
+            ->where('valid_to', '>=', Carbon::parse((string) $nuevo->valid_from)->subDay()->toDateString())
+            ->where('valid_from', '<=', (string) $nuevo->valid_from)
+            ->orderByDesc('valid_to')->orderByDesc('valid_from')->first();
+        if ($anterior) {
+            DB::table('price_list_items')->where('id', $anterior->id)->update(['valid_to' => null, 'closed_reason' => null, 'updated_at' => now()]);
+        }
     }
 
     public static function cancelar(string $impId, ?string $reason, User $u): array

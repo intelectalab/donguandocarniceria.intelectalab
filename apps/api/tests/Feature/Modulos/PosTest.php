@@ -432,6 +432,8 @@ class PosTest extends TestCase
         $this->falla($this->como(self::SUPERVISORA)->postJson("/api/v1/pos/comprobantes/{$docId}/devolucion", ['lines' => [['line_id' => $linea, 'weight_kg' => 1]], 'mode' => 'CREDIT', 'reason' => 'Producto con mal olor']), 'RN-POS-13');
         $this->falla($this->como(self::SUPERVISORA)->postJson("/api/v1/pos/comprobantes/{$docId}/devolucion", ['lines' => [['line_id' => $linea, 'weight_kg' => 2.5]], 'mode' => 'SAME', 'reason' => 'Producto con mal olor']), 'RN-POS-13');
 
+        // La misma línea dos veces no suma por encima de lo vendido (cada parte pasaba el tope por separado).
+        $this->falla($this->como(self::SUPERVISORA)->postJson("/api/v1/pos/comprobantes/{$docId}/devolucion", ['lines' => [['line_id' => $linea, 'weight_kg' => 1.5], ['line_id' => $linea, 'weight_kg' => 1.5]], 'mode' => 'SAME', 'reason' => 'Producto con mal olor']), 'RN-POS-13');
         $n = $this->como(self::SUPERVISORA)->postJson("/api/v1/pos/comprobantes/{$docId}/devolucion", ['lines' => [['line_id' => $linea, 'weight_kg' => 0.5]], 'mode' => 'SAME', 'reason' => 'Producto con mal olor'])->assertCreated();
         $this->assertStringStartsWith('BC01-', $n->json('nota.full_number'));
         $this->assertEquals(24.00, $n->json('monto'));

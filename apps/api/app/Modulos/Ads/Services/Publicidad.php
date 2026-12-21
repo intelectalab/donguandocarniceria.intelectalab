@@ -1757,6 +1757,20 @@ final class Publicidad
         return (array) $actualizada;
     }
 
+    /** Local de la empresa dueña de la marca (análisis #7): el gasto y su período contable quedan en esa empresa. */
+    private static function localDeLaMarca(?string $brandId): object
+    {
+        $empresa = $brandId ? DB::table('brands')->where('id', $brandId)->value('company_id') : null;
+        $local = DB::table('establishments')->where('status', 'ACTIVE')
+            ->when($empresa, fn ($q) => $q->where('company_id', $empresa))
+            ->orderBy('code')->first();
+        if (! $local) {
+            RuleError::fail('RN-ADS-08', 'La empresa de esta marca no tiene un local activo para registrar el gasto.');
+        }
+
+        return $local;
+    }
+
     /** Envía una factura conciliada a GAS como gasto aprobado de publicidad con documento FOREIGN_INVOICE (RN-ADS-08, D-ADS-04). */
     public static function enviarFacturaAGas(string $id, User $u): array
     {
@@ -1771,7 +1785,7 @@ final class Publicidad
             return (array) $inv;
         }
         $acc = DB::table('ad_accounts')->where('id', $inv->account_id)->first();
-        $local = DB::table('establishments')->where('status', 'ACTIVE')->orderBy('code')->first();
+        $local = self::localDeLaMarca($inv->brand_id);
         Periodos::abierto($inv->issue_date, $local->company_id);
 
         $cc = DB::table('cost_centers')->where('brand_id', $inv->brand_id)->where('status', 'ACTIVE')->orderBy('code')->first()
@@ -1781,6 +1795,11 @@ final class Publicidad
         $platNombre = self::PLATAFORMAS[$acc->platform ?? ''] ?? ($acc->platform ?? 'Plataforma');
 
         $expenseId = DB::transaction(function () use ($inv, $acc, $local, $cc, $cat, $prov, $platNombre, $u) {
+            // Análisis #8: con la factura bloqueada, un doble clic o dos envíos a la vez crean un solo gasto.
+            $yaEnviada = DB::table('ad_platform_invoices')->where('id', $inv->id)->lockForUpdate()->value('expense_id');
+            if ($yaEnviada) {
+                return $yaEnviada;
+            }
             $num = GasBase::numero('expenses', 'GS-');
             $eid = DB::table('expenses')->insertGetId([
                 'number' => $num,
@@ -1961,7 +1980,7 @@ final class Publicidad
             RuleError::fail('RN-ADS-10', 'El monto debe ser mayor que cero.');
         }
         $fecha = $d['issue_date'] ?? self::hoy();
-        $local = DB::table('establishments')->where('status', 'ACTIVE')->orderBy('code')->first();
+        $local = self::localDeLaMarca($camp->brand_id);
         Periodos::abierto($fecha, $local->company_id);
 
         $cc = DB::table('cost_centers')->where('brand_id', $camp->brand_id)->where('status', 'ACTIVE')->orderBy('code')->first()

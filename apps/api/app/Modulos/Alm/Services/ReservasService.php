@@ -33,9 +33,10 @@ final class ReservasService
                     RuleError::fail('RN-ALM-09', "Falta {$k} del pedido para reservar.");
                 }
             }
-            // Si ya tenía reservas, se recalcula desde cero.
-            self::liberar($pedido['order_id'], 'Reserva recalculada', $quien);
+            // Si ya tenía reservas, se recalcula desde cero. El candado va antes de liberar (análisis #11): dos recálculos
+            // a la vez del mismo pedido no descuentan dos veces lo reservado.
             DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', ['alm:res:'.$pedido['order_id']]);
+            self::liberar($pedido['order_id'], 'Reserva recalculada', $quien);
 
             $entrega = $pedido['delivery_date'] ?? S::hoy()->toDateString();
             $reservas = [];
@@ -86,7 +87,7 @@ final class ReservasService
     {
         return DB::transaction(function () use ($orderId, $motivo, $lineIds) {
             $filas = DB::table('stock_reservations')->where('order_id', $orderId)->where('status', 'ACTIVE')
-                ->when($lineIds, fn ($q) => $q->whereIn('order_line_id', $lineIds))->orderBy('id')->get();
+                ->when($lineIds, fn ($q) => $q->whereIn('order_line_id', $lineIds))->orderBy('id')->lockForUpdate()->get();
             foreach ($filas as $r) {
                 self::cerrar($r, 'RELEASED', $motivo, null);
             }
@@ -106,7 +107,7 @@ final class ReservasService
         }
 
         return DB::transaction(function () use ($reservationId, $motivo, $quien) {
-            $r = DB::table('stock_reservations')->where('id', $reservationId)->first() ?? RuleError::fail('RN-ALM-09', 'Reserva no encontrada.');
+            $r = DB::table('stock_reservations')->where('id', $reservationId)->lockForUpdate()->first() ?? RuleError::fail('RN-ALM-09', 'Reserva no encontrada.');
             if ($r->status !== 'ACTIVE') {
                 RuleError::fail('RN-ALM-09', 'La reserva ya no está activa.');
             }
@@ -125,7 +126,7 @@ final class ReservasService
     public static function consumir(string $orderId, User $quien, array $pesos = []): array
     {
         return DB::transaction(function () use ($orderId, $quien, $pesos) {
-            $filas = DB::table('stock_reservations')->where('order_id', $orderId)->where('status', 'ACTIVE')->orderBy('id')->get();
+            $filas = DB::table('stock_reservations')->where('order_id', $orderId)->where('status', 'ACTIVE')->orderBy('id')->lockForUpdate()->get();
             if ($filas->isEmpty()) {
                 RuleError::fail('RN-ALM-09', 'El pedido no tiene reservas activas para despachar.');
             }

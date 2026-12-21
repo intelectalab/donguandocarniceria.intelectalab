@@ -301,6 +301,24 @@ class OnbAsistenteTest extends TestCase
             'file_name' => 'productos.csv',
             'brand_id' => $marca->json('id'),
         ])->assertStatus(422)->assertJsonPath('code', 'RN-ONB-09');
+
+        // Análisis #102: una importación que actualiza productos que ya existían, al revertirse los deja como estaban
+        // (activos y con su precio), en lugar de apagarlos.
+        $lineas = preg_split('/\r?\n/', trim((string) $ej->json('csv')));
+        $upsert = $this->desde($host, $tok)->postJson('/api/v1/onb/importaciones', [
+            'type' => 'PRODUCTS',
+            'content' => implode("\n", array_slice($lineas, 0, 9)),
+            'file_name' => 'productos-actualizados.csv',
+            'brand_id' => $marca->json('id'),
+            'mode' => 'UPSERT',
+        ])->assertCreated();
+        $upsertId = $upsert->json('import.id');
+        $this->desde($host, $tok)->postJson("/api/v1/onb/importaciones/{$upsertId}/ejecutar", ['allow_partial' => true])->assertOk();
+        $tocados = DB::table('data_import_rows')->where('import_id', $upsertId)->where('status', 'IMPORTED')->pluck('target_id');
+        $this->assertNotEmpty($tocados);
+        $this->desde($host, $tok)->postJson("/api/v1/onb/importaciones/{$upsertId}/revertir", ['reason' => 'Se subió el archivo equivocado'])->assertOk();
+        $this->assertSame(0, DB::table('product_variants')->whereIn('id', $tocados)->where(fn ($q) => $q->where('status', '<>', 'ACTIVE')->orWhere('sellable', false))->count());
+        $this->assertSame($tocados->count(), DB::table('price_list_items')->whereIn('variant_id', $tocados)->whereNull('valid_to')->distinct()->count('variant_id'));
     }
 
     public function test_aceptar_invitacion_simulada_no_finge_el_segundo_factor_y_no_existe_en_produccion(): void

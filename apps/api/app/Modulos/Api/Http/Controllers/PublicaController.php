@@ -115,28 +115,31 @@ class PublicaController extends Controller
             return response()->json(['code' => 'RN-API-13', 'message' => 'Toda escritura exige la cabecera Idempotency-Key (hasta 80 letras, números, puntos, guiones o dos puntos).'], 422);
         }
         $huella = hash('sha256', $r->method().' '.$r->path().' '.$r->getContent());
-        $previa = DB::table('api_idempotency')->where('key_id', $k->id)->where('idem_key', $idem)->where('expires_at', '>', now())->first();
-        if ($previa) {
-            if (! hash_equals($previa->request_hash, $huella)) {
-                return response()->json(['code' => 'RN-API-13', 'message' => 'Esa Idempotency-Key ya se usó con otro contenido: usa una nueva para otra operación.'], 409);
+
+        // Análisis #10: dos llamadas a la vez con la misma clave esperan una a la otra; la segunda ve la respuesta
+        // guardada por la primera en lugar de crear otro pedido o cliente.
+        return DB::transaction(function () use ($k, $idem, $huella, $hacer) {
+            DB::selectOne('SELECT pg_advisory_xact_lock(hashtext(?))', ['api-idem:'.$k->id.':'.$idem]);
+            $previa = DB::table('api_idempotency')->where('key_id', $k->id)->where('idem_key', $idem)->where('expires_at', '>', now())->first();
+            if ($previa) {
+                if (! hash_equals($previa->request_hash, $huella)) {
+                    return response()->json(['code' => 'RN-API-13', 'message' => 'Esa Idempotency-Key ya se usó con otro contenido: usa una nueva para otra operación.'], 409);
+                }
+                DB::table('api_idempotency')->where('id', $previa->id)->update(['replays' => $previa->replays + 1, 'updated_at' => now()]);
+
+                return response()->json(json_decode((string) $previa->response_body, true), $previa->response_code, ['Idempotent-Replayed' => 'true']);
             }
-            DB::table('api_idempotency')->where('id', $previa->id)->update(['replays' => $previa->replays + 1, 'updated_at' => now()]);
+            try {
+                [$http, $cuerpo] = $hacer();
+            } catch (\App\Support\RuleError $e) {
+                $extra = $e instanceof \App\Modulos\Ped\Services\Faltantes ? ['faltan' => array_column($e->faltan, 'codigo'), 'detalle' => $e->faltan] : [];
+                [$http, $cuerpo] = [422, ['code' => $e->rule, 'message' => $e->getMessage()] + $extra];
+            }
+            // Una clave vencida se reemplaza por la nueva respuesta.
+            DB::table('api_idempotency')->updateOrInsert(['key_id' => $k->id, 'idem_key' => $idem], ['request_hash' => $huella, 'response_code' => $http,
+                'response_body' => json_encode($cuerpo, JSON_UNESCAPED_UNICODE), 'replays' => 0, 'expires_at' => now()->addDay(), 'created_at' => now()]);
 
-            return response()->json(json_decode((string) $previa->response_body, true), $previa->response_code, ['Idempotent-Replayed' => 'true']);
-        }
-        try {
-            [$http, $cuerpo] = $hacer();
-        } catch (\App\Support\RuleError $e) {
-            $extra = $e instanceof \App\Modulos\Ped\Services\Faltantes ? ['faltan' => array_column($e->faltan, 'codigo'), 'detalle' => $e->faltan] : [];
-            [$http, $cuerpo] = [422, ['code' => $e->rule, 'message' => $e->getMessage()] + $extra];
-        }
-        try {
-            DB::transaction(fn () => DB::table('api_idempotency')->insert(['key_id' => $k->id, 'idem_key' => $idem, 'request_hash' => $huella, 'response_code' => $http,
-                'response_body' => json_encode($cuerpo, JSON_UNESCAPED_UNICODE), 'expires_at' => now()->addDay(), 'created_at' => now()]));
-        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
-            // Otra llamada con la misma clave llegó primero: la respuesta que vale es la suya.
-        }
-
-        return response()->json($cuerpo, $http);
+            return response()->json($cuerpo, $http);
+        });
     }
 }

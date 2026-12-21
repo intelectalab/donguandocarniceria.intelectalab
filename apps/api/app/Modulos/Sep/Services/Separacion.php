@@ -32,9 +32,6 @@ use Illuminate\Support\Str;
  */
 final class Separacion
 {
-    /** Tras este tiempo sin avanzar, una ejecución que quedó a medias se puede volver a lanzar. */
-    public const MINUTOS_EJECUCION_CORTADA = 15;
-
     public const DESTINOS = [
         'OTHER_RUC' => 'Otro RUC en esta cuenta',
         'OTHER_TENANT' => 'Otra empresa en la plataforma',
@@ -2170,18 +2167,27 @@ final class Separacion
             RuleError::fail('RN-PLT-03', 'No tienes permiso para ejecutar una separación de marca.');
         }
 
+        // Una sola ejecución a la vez por separación (análisis #132). El candado es de la sesión de base de datos: se
+        // suelta al terminar o si el proceso se corta, así una ejecución interrumpida no deja la separación trabada.
+        $llave = 'sep-ejecutar:'.$id;
+        if (! DB::selectOne('SELECT pg_try_advisory_lock(hashtext(?)) AS ok', [$llave])->ok) {
+            RuleError::fail('RN-SEP-08', 'Esta separación ya se está ejecutando en este momento. Espera a que termine.');
+        }
+        try {
+            return self::ejecutarConCandado($id, $u, $opciones);
+        } finally {
+            DB::selectOne('SELECT pg_advisory_unlock(hashtext(?)) AS ok', [$llave]);
+        }
+    }
+
+    private static function ejecutarConCandado(string $id, User $u, array $opciones): array
+    {
         $itemId = $opciones['item_id'] ?? null;
 
         $s = DB::transaction(function () use ($id, $itemId) {
             $s = DB::table('brand_separations')->where('id', $id)->lockForUpdate()->first()
                 ?? abort(response()->json(['message' => 'Proyecto no encontrado.', 'code' => 'NOT_FOUND'], 404));
 
-            // Evita dos ejecuciones a la vez; pero si una se cortó a la mitad (quedó EXECUTING sin avanzar),
-            // pasados MINUTOS_EJECUCION_CORTADA se puede volver a lanzar: retoma solo lo pendiente.
-            if ($s->status === 'EXECUTING' && ! $itemId
-                && \Illuminate\Support\Carbon::parse($s->updated_at ?? $s->executed_at ?? now())->gt(now()->subMinutes(self::MINUTOS_EJECUCION_CORTADA))) {
-                RuleError::fail('RN-SEP-08', 'Esta separación ya se está ejecutando. Si se cortó, podrás volver a lanzarla en '.self::MINUTOS_EJECUCION_CORTADA.' minutos.');
-            }
             if (! in_array($s->status, ['APPROVED', 'EXECUTING', 'FAILED'], true)) {
                 RuleError::fail('RN-SEP-08', 'La separación debe estar aprobada antes de ejecutarse.');
             }
@@ -2234,6 +2240,7 @@ final class Separacion
             try {
                 $docsPorItem = self::ejecutarTransferenciaStock($s, $brand, $originCo, $destCo, $stockPend->all(), $u, $transferDocs);
             } catch (\Throwable $e) {
+                // Lo ya facturado quedó hecho, con su guía y su movimiento (un local por transacción); al reintentar se retoma lo demás.
                 DB::table('brand_separations')->where('id', $id)->update([
                     'status' => 'FAILED',
                     'updated_at' => now(),
@@ -2242,8 +2249,14 @@ final class Separacion
             }
         }
 
+        // Los traspasos ya quedaron hechos dentro de su propia transacción: no se vuelven a procesar.
+        $yaHechos = $s->simulation ? collect() : DB::table('brand_separation_items')
+            ->whereIn('id', array_keys($docsPorItem))->where('status', 'DONE')->pluck('id')->flip();
         $huboFallo = false;
         foreach ($pendientes as $it) {
+            if ($yaHechos->has($it->id)) {
+                continue;
+            }
             $intentos = (int) $it->attempts + 1;
             if ($failOn && ($failOn === $it->item_type || $failOn === $it->id || $failOn === $it->code)) {
                 DB::table('brand_separation_items')->where('id', $it->id)->update([
@@ -2538,6 +2551,10 @@ final class Separacion
         $guiaSeq = count($transferDocs);
 
         foreach ($porLocal as $estId => $grupo) {
+            // Factura, guía, movimientos de stock y el «hecho» de cada elemento van juntos: si algo falla en este
+            // local, no queda una factura emitida sin su movimiento, ni se vuelve a facturar al reintentar (análisis #2).
+            [$entrada, $hechos] = DB::transaction(function () use ($s, $brand, $originCo, $destCo, $grupo, $estId, $serieFac, $cliDest, $destRuc, $destName, $destAddr, $fechaEmision, &$guiaSeq, $u, $transferDocs) {
+            $docsLocal = [];
             $lineas = [];
             foreach ($grupo as $it) {
                 $v = DB::table('product_variants')->where('id', $it->variant_id)->first();
@@ -2577,7 +2594,7 @@ final class Separacion
             ], $lineas, $u, true);
 
             $guiaNum = 'T001-'.str_pad((string) (++$guiaSeq), 6, '0', STR_PAD_LEFT);
-            $transferDocs[] = [
+            $entrada = [
                 'document_id' => $doc->id,
                 'full_number' => $doc->full_number,
                 'doc_type' => 'INVOICE',
@@ -2635,14 +2652,30 @@ final class Separacion
                     ], $u);
                 }
 
-                $docsPorItem[$it->id] = [
+                $docsLocal[$it->id] = [
                     'received_qty' => (float) $it->qty,
                     'dest_warehouse_id' => $it->warehouse_id,
                     'document_id' => $doc->id,
                     'guide_number' => $guiaNum,
                     'result' => "Facturado en {$doc->full_number} y trasladado con GRE {$guiaNum}",
                 ];
+                DB::table('brand_separation_items')->where('id', $it->id)->update(array_merge($docsLocal[$it->id], [
+                    'status' => 'DONE',
+                    'attempts' => (int) $it->attempts + 1,
+                    'error' => null,
+                    'executed_at' => now(),
+                    'updated_at' => now(),
+                ]));
             }
+            DB::table('brand_separations')->where('id', $s->id)->update([
+                'transfer_docs' => json_encode(array_merge($transferDocs, [$entrada]), JSON_UNESCAPED_UNICODE),
+                'updated_at' => now(),
+            ]);
+
+            return [$entrada, $docsLocal];
+            });
+            $transferDocs[] = $entrada;
+            $docsPorItem += $hechos;
         }
 
         return $docsPorItem;

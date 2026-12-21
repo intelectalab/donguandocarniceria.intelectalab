@@ -95,11 +95,17 @@ final class Devoluciones
                 ->where('l.sales_document_id', $doc->id)->get(['l.*', 'v.sale_mode', 'v.name as variante'])->keyBy('id');
             $devuelto = Comprobantes::devuelto($doc);
             $nc = [];
+            $vistas = [];
             foreach ($d['lines'] ?? [] as $x) {
                 $l = $lineasDoc[$x['line_id'] ?? ''] ?? null;
                 if (! $l) {
                     RuleError::fail('RN-POS-13', 'La línea elegida no es de este comprobante.');
                 }
+                // Cada línea una sola vez: repetida, cada parte pasaba el tope por separado y se devolvía de más.
+                if (isset($vistas[$l->id])) {
+                    RuleError::fail('RN-POS-13', "{$l->description} está repetido en la devolución: indícalo una sola vez.");
+                }
+                $vistas[$l->id] = true;
                 $porKg = $l->uom_code === 'KGM';
                 $q = $porKg ? round((float) ($x['weight_kg'] ?? 0), 3) : round((float) ($x['qty'] ?? 0), 3);
                 if ($q <= self::EPS) {
