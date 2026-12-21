@@ -87,7 +87,10 @@ final class Registro
             ];
             // Mismo RUC y mismo correo: se actualiza el registro y se manda un código nuevo, pero sin cambiar password_hash
             // para evitar que un tercero sobrescriba la contraseña de un registro pendiente antes de verificar el código.
+            // Si escribió otra contraseña se le avisa que sigue valiendo la primera (no se cambia en silencio).
+            $claveAnterior = false;
             if ($vivo) {
+                $claveAnterior = ! Hash::check($d['password'], (string) $vivo->password_hash);
                 $actualizacion = $datos;
                 unset($actualizacion['password_hash']);
                 DB::table('tenant_signups')->where('id', $vivo->id)->update($actualizacion);
@@ -99,7 +102,7 @@ final class Registro
             DocumentosLegales::aceptarEnRegistro($id, $email, $ip, $agente);
             self::enviarCodigo($email, trim($d['contact_name']), $codigo);
 
-            return ['id' => $id, 'email' => $email];
+            return ['id' => $id, 'email' => $email, 'clave_anterior' => $claveAnterior];
         });
     }
 

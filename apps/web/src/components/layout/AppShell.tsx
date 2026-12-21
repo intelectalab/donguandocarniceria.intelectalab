@@ -20,7 +20,6 @@ import ContextSelectors from "./ContextSelectors";
 import { Button, Modal, UiHost, toast } from "@/components/ui";
 import { api, apiImagen, mensajeDe } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
-import { vaciarCola } from "@/modulos/del/cola";
 import { limpiarCacheOffline } from "@/modulos/del/comunes";
 import { MODULOS, menuDe, rutaPantalla } from "@/lib/modulos";
 import { pantallasDelDia } from "@/lib/menuDia";
@@ -124,7 +123,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
       clearToken();
       guardarRolCampo(null);
       limpiarCacheOffline();
-      vaciarCola();
       if (sesion?.me.soporte) {
         // La sesión de soporte se abrió en otra pestaña desde la consola: se cierra y se vuelve a la pestaña de la consola.
         // Si el navegador no deja cerrarla (por ejemplo, se abrió a mano), va a los accesos de la consola, no al ingreso.
@@ -255,6 +253,17 @@ export default function AppShell({ children }: { children: ReactNode }) {
       delDia={delDia} fijadas={misFijadas} onFijar={fijar} menuCorto={menuCorto} onCambiarMenu={hayCorto ? cambiarMenu : undefined}
       context={sesion ? <div className={`grid gap-1.5 ${celular ? "" : "lg:hidden"}`}><ContextSelectors variant="sidebar" /></div> : undefined} />
   );
+
+  // El repartidor ve la app de campo también en la web (01-app-de-campo): en una pantalla ancha va centrada, como un celular.
+  if (!esPwa && rolCampo === "REPARTIDOR") {
+    return (
+      <div className="min-h-[100dvh] w-full bg-surface-2 sm:py-0">
+        <div className="mx-auto w-full max-w-[480px] shadow-xl">
+          <AppCampoShell rol={rolCampo}>{children}</AppCampoShell>
+        </div>
+      </div>
+    );
+  }
 
   if (esPwa) {
     const rolActivo = rolCampo ?? (!sesion && !error ? rolCampoGuardado : null);

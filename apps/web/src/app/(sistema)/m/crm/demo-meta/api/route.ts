@@ -31,9 +31,34 @@ type Body =
       wabaId: string;
     };
 
+/**
+ * Solo la usa quien puede conectar el WhatsApp de la empresa: se pregunta a la API con la sesión de la
+ * persona (la misma regla que «Conectar WhatsApp»). No basta con que exista la cookie.
+ */
+async function puedeUsarla(req: NextRequest): Promise<boolean> {
+  const token = req.cookies.get(TOKEN_COOKIE)?.value;
+  if (!token) return false;
+  const host = (req.headers.get("x-tenant-host") ?? req.headers.get("host") ?? "").split(",")[0].trim().toLowerCase();
+  if (!/^[a-z0-9.-]+(:\d{1,5})?$/.test(host)) return false;
+  // Como el manifiesto: en local, API_URL; en el servidor, /api del mismo dominio (Nginx la sirve ahí).
+  const local = /^(localhost|127\.0\.0\.1|[a-z0-9-]+\.localhost)(:\d{1,5})?$/.test(host);
+  const base = local ? (process.env.API_URL ?? "http://127.0.0.1:8010").replace(/\/+$/, "") : `https://${host}`;
+  try {
+    const r = await fetch(`${base}/api/v1/int/whatsapp`, {
+      headers: { Accept: "application/json", Authorization: `Bearer ${token}`, "X-Tenant-Host": host.split(":")[0] },
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(req: NextRequest) {
-  if (!req.cookies.get(TOKEN_COOKIE)?.value) {
-    return NextResponse.json({ ok: false, error: "Inicia sesión para usar esta herramienta." }, { status: 401 });
+  if (!(await puedeUsarla(req))) {
+    return NextResponse.json({ ok: false, error: "Esta herramienta es solo para quien conecta el WhatsApp de la empresa: inicia sesión con esa cuenta." }, { status: 403 });
   }
 
   let body: Body;

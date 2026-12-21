@@ -101,16 +101,31 @@ final class Bandeja
         $auto_ = (int) $ib->auto_attempts + ($auto ? 1 : 0);
 
         try {
-            $res = DB::transaction(function () use ($s, $ib) {
+            // El estado final (PROCESSED o IGNORED) se graba dentro de la misma transacción que crea el pedido y con
+            // la fila bloqueada: dos procesos a la vez no crean el pedido dos veces (el segundo ve PROCESSED).
+            $res = DB::transaction(function () use ($s, $ib, $intentos, $auto_) {
                 $actual = DB::table('web_order_inbox')->where('id', $ib->id)->lockForUpdate()->first();
                 if (! $actual || $actual->status === 'PROCESSED') {
                     return ['ya_procesado' => true];
                 }
                 if ($actual->status === 'IGNORED') {
-                    RuleError::fail('RN-WEB-04', "El pedido web #{$actual->external_order_id} está ignorado: no se reprocesa.");
+                    return ['ya_ignorado' => true];
                 }
 
-                return self::construir($s, $actual);
+                $res = self::construir($s, $actual);
+                if (isset($res['ignorado'])) {
+                    DB::table('web_order_inbox')->where('id', $ib->id)->update(['status' => 'IGNORED', 'ignore_reason' => mb_substr($res['ignorado'], 0, 255),
+                        'attempts' => $intentos, 'auto_attempts' => $auto_, 'last_attempt_at' => now(), 'updated_at' => now()]);
+                } else {
+                    DB::table('web_order_inbox')->where('id', $ib->id)->update([
+                        'status' => 'PROCESSED', 'processed_at' => now(), 'error_code' => null, 'error_detail' => null, 'error_skus' => null, 'manual_only' => false,
+                        'order_ids' => Base::enc(array_column($res['pedidos'], 'id')), 'customer_id' => $res['cliente']->id, 'address_id' => $res['direccion']?->id,
+                        'warning_code' => $res['sin_pin'] ? 'ADDRESS_NO_PIN' : null, 'missing' => $res['faltan'] ? Base::enc($res['faltan']) : null,
+                        'attempts' => $intentos, 'auto_attempts' => $auto_, 'last_attempt_at' => now(), 'updated_at' => now(),
+                    ]);
+                }
+
+                return $res;
             });
         } catch (\Throwable $e) {
             $codigo = $e instanceof ErrorPedido ? $e->codigo : 'PROCESSING_ERROR';
@@ -136,10 +151,12 @@ final class Bandeja
         if (! empty($res['ya_procesado'])) {
             return DB::table('web_order_inbox')->where('id', $ib->id)->first();
         }
+        if (! empty($res['ya_ignorado'])) {
+            // Lo ignoraron mientras esperaba: queda ignorado (no pasa a ERROR).
+            RuleError::fail('RN-WEB-04', "El pedido web #{$ib->external_order_id} está ignorado: no se reprocesa.");
+        }
 
         if (isset($res['ignorado'])) {
-            DB::table('web_order_inbox')->where('id', $ib->id)->update(['status' => 'IGNORED', 'ignore_reason' => mb_substr($res['ignorado'], 0, 255),
-                'attempts' => $intentos, 'auto_attempts' => $auto_, 'last_attempt_at' => now(), 'updated_at' => now()]);
             Base::anotar('web_order_inbox', $ib->id, ['action' => 'IGNORED', 'user' => $quien, 'detail' => $res['ignorado']]);
 
             return DB::table('web_order_inbox')->where('id', $ib->id)->first();
@@ -147,12 +164,6 @@ final class Bandeja
 
         $numeros = implode(', ', array_column($res['pedidos'], 'number'));
         $varios = count($res['pedidos']) > 1;
-        DB::table('web_order_inbox')->where('id', $ib->id)->update([
-            'status' => 'PROCESSED', 'processed_at' => now(), 'error_code' => null, 'error_detail' => null, 'error_skus' => null, 'manual_only' => false,
-            'order_ids' => Base::enc(array_column($res['pedidos'], 'id')), 'customer_id' => $res['cliente']->id, 'address_id' => $res['direccion']?->id,
-            'warning_code' => $res['sin_pin'] ? 'ADDRESS_NO_PIN' : null, 'missing' => $res['faltan'] ? Base::enc($res['faltan']) : null,
-            'attempts' => $intentos, 'auto_attempts' => $auto_, 'last_attempt_at' => now(), 'updated_at' => now(),
-        ]);
         Base::anotar('web_order_inbox', $ib->id, ['action' => 'PROCESSED', 'user' => $quien, 'detail' => ($varios ? "Pedidos {$numeros} creados" : "Pedido {$numeros} creado")
             .' en borrador'.($varios ? ' (un pedido por marca, con el mismo pago)' : '')]);
         if ($res['notas_precio']) {

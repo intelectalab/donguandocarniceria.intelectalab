@@ -8,6 +8,7 @@ import type { SesionSoporte } from "@/components/soporte/FranjaSoporte";
 import type { AvisoSuscripcion } from "@/components/suscripcion/FranjaSuscripcion";
 import { aplicarModo } from "./modoColor";
 import { reglaDe } from "./reglasApi";
+import { fijarUsuarioLocal } from "./usuarioLocal";
 
 export type Accion = "C" | "L" | "E" | "A";
 
@@ -79,6 +80,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     try {
       setError(null);
       const datos = await api<Me>("/v1/me");
+      fijarUsuarioLocal(datos.user.id);
       setMe(datos);
       // Preferencias de Mi cuenta (SEG-06): el modo de color guardado y, si en este navegador no se
       // eligió una marca, la marca por defecto.

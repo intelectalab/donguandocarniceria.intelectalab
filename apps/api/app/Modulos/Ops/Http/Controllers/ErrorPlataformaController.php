@@ -3,6 +3,7 @@
 namespace App\Modulos\Ops\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modulos\Ops\Services\Consola;
 use App\Modulos\Ops\Services\ErroresPlataforma;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -32,7 +33,8 @@ class ErrorPlataformaController extends Controller
             'message' => $d['message'],
             'exception_class' => $d['kind'] ?? 'WebError',
             'route' => $d['route'] ?? '/',
-            'host' => $request->getHost(),
+            // Detrás del proxy de Next el host propio es el interno: el de la empresa llega en X-Tenant-Host (lo pone el proxy).
+            'host' => $request->header('X-Tenant-Host') ?: $request->getHost(),
             'user_agent' => $request->userAgent(),
             'stack' => $d['stack'] ?? null,
             'context' => array_filter([
@@ -57,12 +59,16 @@ class ErrorPlataformaController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:10', 'max:100'],
         ]);
+        // Los errores pueden traer datos de las empresas: solo los ve quien gestiona incidentes.
+        Consola::exigir($request->attributes->get('consola_usuario'), 'incident.manage');
 
         return response()->json(ErroresPlataforma::lista($f));
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
+        Consola::exigir($request->attributes->get('consola_usuario'), 'incident.manage');
+
         return response()->json(ErroresPlataforma::detalle($id));
     }
 

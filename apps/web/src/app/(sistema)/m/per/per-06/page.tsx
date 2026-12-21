@@ -11,6 +11,7 @@ import { Foto } from "@/modulos/del/Captura";
 import { Escaner, sonar } from "@/modulos/pre/Escaner";
 import { ErrorCarga, Estado, Seccion, Vacio, useDatos } from "@/modulos/per/comunes";
 import { ESTADO_DIA, MARCAS, hora, hoyLima, minutos } from "@/modulos/per/tipos";
+import { clavePorUsuario } from "@/lib/usuarioLocal";
 
 type Marca = { id: string; mark_type: string; tipo: string; marked_at: string; method: string; distance_m: number | null; is_valid: boolean; invalid_reason: string | null; synced_late: boolean; repetida?: boolean };
 type App = {
@@ -20,15 +21,20 @@ type App = {
 };
 type Pendiente = { method: string; mark_type: string; establishment_id?: string; lat?: number; lng?: number; qr_token?: string; marked_at: string; offline_uuid: string; device_id: string; foto?: string };
 
-const COLA = "per-marcas-cola";
+// Por persona (como la cola del reparto): cerrar sesión no la borra y nadie envía las marcas de otro.
+const COLA_BASE = "per-marcas-cola";
+const COLA = () => clavePorUsuario(COLA_BASE);
 const leerCola = (): Pendiente[] => {
   try {
-    return JSON.parse(localStorage.getItem(COLA) ?? "[]") as Pendiente[];
+    return JSON.parse((localStorage.getItem(COLA()) ?? (COLA() !== COLA_BASE ? localStorage.getItem(COLA_BASE) : null) ?? "[]")) as Pendiente[];
   } catch {
     return [];
   }
 };
-const guardarCola = (c: Pendiente[]) => localStorage.setItem(COLA, JSON.stringify(c.slice(-50)));
+const guardarCola = (c: Pendiente[]) => {
+  localStorage.setItem(COLA(), JSON.stringify(c.slice(-50)));
+  if (COLA() !== COLA_BASE) localStorage.removeItem(COLA_BASE);
+};
 const uuid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 function dispositivo(): string {
   let d = localStorage.getItem("per-dispositivo");

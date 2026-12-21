@@ -2,11 +2,14 @@
 
 import { useSyncExternalStore } from "react";
 import { ApiError, api } from "@/lib/api";
+import { clavePorUsuario } from "@/lib/usuarioLocal";
 
 /**
  * Cola sin conexión de la app del repartidor (RN-DEL-06, CA-DEL-09). Cada acción lleva un id del teléfono
  * (client_event_id). Si no hay señal, queda guardada en el teléfono (con su foto en base64) y se envía al
  * volver la conexión; el servidor registra cada id una sola vez aunque llegue dos veces.
+ * La cola es de cada persona (clave por usuario): cerrar sesión no la borra y otra persona en el mismo
+ * teléfono no la ve ni la envía con su sesión; se envía cuando su dueña vuelve a entrar.
  */
 export type EventoApp = {
   client_event_id: string;
@@ -20,25 +23,35 @@ export type EventoApp = {
   error?: string;
 };
 
-const CLAVE = "del:cola";
+const BASE = "del:cola";
 const oyentes = new Set<() => void>();
 let cache: EventoApp[] | null = null;
+let cacheClave = "";
 const VACIA: EventoApp[] = [];
 
 function leer(): EventoApp[] {
-  if (cache) return cache;
+  const clave = clavePorUsuario(BASE);
+  if (cache && cacheClave === clave) return cache;
   try {
-    cache = JSON.parse(localStorage.getItem(CLAVE) ?? "[]") as EventoApp[];
+    // Lo que quedó guardado antes de separar la cola por persona pasa a quien entra primero.
+    const vieja = clave !== BASE ? localStorage.getItem(BASE) : null;
+    if (vieja && !localStorage.getItem(clave)) {
+      localStorage.setItem(clave, vieja);
+      localStorage.removeItem(BASE);
+    }
+    cache = JSON.parse(localStorage.getItem(clave) ?? "[]") as EventoApp[];
   } catch {
     cache = [];
   }
+  cacheClave = clave;
   return cache;
 }
 
 function guardar(c: EventoApp[]) {
   cache = c;
+  cacheClave = clavePorUsuario(BASE);
   try {
-    localStorage.setItem(CLAVE, JSON.stringify(c));
+    localStorage.setItem(cacheClave, JSON.stringify(c));
   } catch {
     // Sin espacio en el teléfono: quedan en memoria hasta sincronizar.
   }
@@ -47,11 +60,6 @@ function guardar(c: EventoApp[]) {
 
 export function nuevoId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-/** Vacía la cola offline local (al cerrar sesión en un teléfono compartido). */
-export function vaciarCola() {
-  guardar([]);
 }
 
 /** Pendientes de enviar, para mostrarlos en la app. */

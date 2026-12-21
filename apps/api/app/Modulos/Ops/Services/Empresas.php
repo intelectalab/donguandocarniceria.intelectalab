@@ -262,6 +262,8 @@ final class Empresas
         ]);
         $roles = self::rolesYPermisos($db, $id);
         self::modulosDelPlan($db, $id, $e['plan'], $e['actor']);
+        // Inicio por rol (01-inicio-por-rol): los tableros de cada rol, como en las empresas que ya existían.
+        $db->select('SELECT tab_seed_dashboards()');
 
         // Administrador: activo con su contraseña (registro público) o invitado con un código (consola, como SEG-08).
         $usuario = (string) Uuid::uuid4();

@@ -4,7 +4,7 @@
 Fuentes:
   - schema-prototipo.json: perfil de cada tabla del prototipo (columnas, tipos vistos, a qué tabla apuntan
     los valores, nulos). Se extrae del HTML del prototipo con extraer_esquema.js.
-  - aycha-proto/dist/tablas.md: qué tablas son de cada módulo y cuáles son de solo inserción.
+  - docs/privado/aycha-proto/dist/tablas.md: qué tablas son de cada módulo y cuáles son de solo inserción.
 
 Uso (desde la raíz del repo):
   python -I tools/prototipo/generar_migraciones.py --modulos PLT,SEG,... --prefijo 2026_11_03 --desde 100
@@ -16,7 +16,7 @@ import argparse, json, math, pathlib, re
 
 R = pathlib.Path(__file__).resolve().parents[2]
 SCHEMA = json.loads((R / 'tools/prototipo/schema-prototipo.json').read_text(encoding='utf-8'))['tables']
-TABLAS_MD = (R / 'aycha-proto/dist/tablas.md').read_text(encoding='utf-8')
+TABLAS_MD = (R / 'docs/privado/aycha-proto/dist/tablas.md').read_text(encoding='utf-8')
 
 NOMBRES = {
     'PLT': 'plataforma', 'SEG': 'seguridad', 'MAE': 'maestros', 'INT': 'integraciones', 'AUD': 'auditoria',

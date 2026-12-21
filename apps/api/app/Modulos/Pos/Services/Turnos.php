@@ -234,11 +234,16 @@ final class Turnos
         });
     }
 
-    /** RN-POS-09: quién autoriza un retiro sobre el límite. */
+    /**
+     * RN-POS-09: quién autoriza un retiro sobre el límite. Autoriza quien tiene pos.cash.withdraw (gerencia,
+     * administración, supervisora): si es ella quien registra el movimiento, aunque atienda su propia caja,
+     * queda como autorizante (un local de una sola persona sigue operando). Una cajera sin ese permiso
+     * necesita el correo y la clave de alguien que lo tenga; su propia clave no sirve.
+     */
     private static function autorizador(array $d, User $u, object $t, float $limite): User
     {
         $texto = 'Los retiros, depósitos y gastos sobre S/ '.number_format($limite, 2).' necesitan la autorización de la supervisora o administración';
-        if (Access::can($u, 'pos.cash.withdraw') && $u->id !== $t->cashier_user_id) {
+        if (Access::can($u, 'pos.cash.withdraw')) {
             return $u;
         }
         $correo = mb_strtolower(trim((string) ($d['authorizer_email'] ?? '')));
@@ -250,7 +255,7 @@ final class Turnos
         if (! $a || ! $a->password || ! Hash::check($clave, $a->password)) {
             RuleError::fail('RN-POS-09', 'El correo o la clave de quien autoriza no son correctos.');
         }
-        if ($a->id === $t->cashier_user_id) {
+        if ($a->id === $u->id || ($a->id === $t->cashier_user_id && ! Access::can($a, 'pos.cash.withdraw'))) {
             RuleError::fail('RN-POS-09', 'La cajera del turno no autoriza su propio retiro.');
         }
         if (! Access::can($a, 'pos.cash.withdraw')) {

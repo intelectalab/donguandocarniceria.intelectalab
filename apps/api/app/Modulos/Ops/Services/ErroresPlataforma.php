@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -22,6 +23,12 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  */
 final class ErroresPlataforma
 {
+    /** Errores nuevos del navegador que se guardan por hora como máximo (el aviso de la web es público). */
+    public const TOPE_WEB_NUEVOS = 200;
+
+    /** Correos de alerta por hora para toda la plataforma. */
+    public const TOPE_CORREOS_HORA = 20;
+
     public const ESTADOS = [
         'OPEN' => 'Abierto',
         'RESOLVED' => 'Resuelto',
@@ -102,6 +109,14 @@ final class ErroresPlataforma
 
         $huella = hash('sha256', $source.'|'.$ruta.'|'.self::normalizarMensaje($mensaje));
         $ahora = now();
+
+        // El aviso del navegador es público: un error nuevo de la web solo se guarda si no se llegó al tope
+        // (TOPE_WEB_NUEVOS por hora); los que ya existen siguen sumando ocurrencias sin crear filas.
+        if ($source === 'WEB'
+            && ! DB::table('platform_errors')->where('fingerprint', $huella)->where('status', 'OPEN')->exists()
+            && DB::table('platform_errors')->where('source', 'WEB')->where('created_at', '>=', $ahora->copy()->subHour())->count() >= self::TOPE_WEB_NUEVOS) {
+            return ['id' => null, 'request_id' => $requestId, 'occurrences' => 0];
+        }
 
         // Agrupación atómica: si ya existe un error abierto con la misma huella, incrementa ocurrencias.
         $fila = DB::selectOne(<<<'SQL'
@@ -322,6 +337,12 @@ final class ErroresPlataforma
             return;
         }
 
+        // Tope de correos para toda la plataforma (además del enfriamiento por error): una avalancha de
+        // errores distintos no se convierte en una avalancha de correos.
+        if (! RateLimiter::attempt('errores-plataforma-alertas', self::TOPE_CORREOS_HORA, fn () => true, 3600)) {
+            return;
+        }
+
         $limite = now()->subMinutes($cfg['cooldown_minutos']);
         // Actualización atómica del sello de aviso para evitar correos duplicados en concurrencia.
         $actualizado = DB::table('platform_errors')
@@ -427,8 +448,8 @@ final class ErroresPlataforma
         }
 
         try {
-            $id = DB::table('tenant_domains')
-                ->whereRaw('lower(host) = ?', [$host])
+            $id = DB::table('tenant_hostnames')
+                ->whereRaw('lower(hostname) = ?', [$host])
                 ->where('status', 'ACTIVE')
                 ->value('tenant_id');
 
@@ -454,6 +475,8 @@ final class ErroresPlataforma
         // Quita query strings para no guardar posibles tokens o parámetros sensibles en la URL.
         $limpia = explode('?', $limpia, 2)[0];
         $limpia = explode('#', $limpia, 2)[0];
+        // Enlaces con clave en la ruta (/u/<token> del cliente, enlaces firmados): se guarda la forma, no la clave.
+        $limpia = preg_replace('#/(?![0-9a-f]{8}-[0-9a-f]{4}-)[A-Za-z0-9_-]{24,}#', '/:clave', $limpia) ?? $limpia;
 
         return $limpia !== '' ? mb_substr($limpia, 0, 300) : '/';
     }
@@ -472,6 +495,10 @@ final class ErroresPlataforma
         $limpio = preg_replace('/Bearer\s+[A-Za-z0-9._~+\/-]+=*/i', 'Bearer [REDACTED]', $texto) ?? $texto;
         $limpio = preg_replace('/\bgcc_[A-Za-z0-9_-]{12,}/', 'gcc_[REDACTED]', $limpio) ?? $limpio;
         $limpio = preg_replace('/\bEAA[A-Za-z0-9]{20,}/', '[REDACTED_TOKEN]', $limpio) ?? $limpio;
+        // Un error de base trae la consulta con sus valores (correos, teléfonos, documentos): se guarda sin ellos.
+        $limpio = preg_replace('/\(Connection: [^,]*, (?:Host: [^,]*, )?(?:Port: [^,]*, )?(?:Database: [^,]*, )?SQL: .*?\)(?=\s|$)/s', '(SQL oculto)', $limpio) ?? $limpio;
+        $limpio = preg_replace('/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/', '[correo]', $limpio) ?? $limpio;
+        $limpio = preg_replace('/(?<![\d:.])\+?\d{9,15}(?![\d:.])/', '[número]', $limpio) ?? $limpio;
 
         return mb_substr(trim($limpio), 0, $max);
     }

@@ -1,7 +1,7 @@
 // Extrae del prototipo el perfil de sus tablas (schema-prototipo.json) y los datos semilla
 // (apps/api/database/seeders/data/prototipo.json).
 //
-// Uso: abrir aycha-proto/dist/aycha-don-guando.html en el navegador (servido con charset UTF-8,
+// Uso: abrir docs/privado/aycha-proto/dist/aycha-don-guando.html en el navegador (servido con charset UTF-8,
 // ver docs/base-de-datos.md), abrir la consola (F12), pegar este archivo y ejecutar:
 //   descargar('schema-prototipo.json', perfilDeTablas())
 //   descargar('prototipo.json', semillas('tenants,companies,brands,…'))   (lista de tablas de la base)

@@ -8,17 +8,21 @@ import { kg, soles } from "@/lib/formato";
 import { Avance, Seccion, Vacio, useDatos } from "@/modulos/pre/comunes";
 import { hoyLima, sumarDias } from "@/modulos/pre/tipos";
 import { DOC_TONO, RUTA, type Opciones, type RutaResumen } from "./tipos";
+import { usuarioLocal } from "@/lib/usuarioLocal";
 
 export { Avance, Seccion, Vacio, useDatos, hoyLima, sumarDias };
 
-/** Borra todo el caché offline de rutas/paradas (al cambiar de usuario o cerrar sesión en el teléfono). */
+/**
+ * Borra la copia local de rutas y paradas (al cerrar sesión). No toca las colas de lo hecho sin señal
+ * (entregas, cobros, marcas de asistencia): son de cada persona y se envían cuando vuelve a entrar.
+ */
 export function limpiarCacheOffline(): void {
   if (typeof window === "undefined") return;
   try {
     const borrar: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && (k.startsWith("del:cache:") || k === "per-marcas-cola")) borrar.push(k);
+      if (k && k.startsWith("del:cache:")) borrar.push(k);
     }
     for (const k of borrar) localStorage.removeItem(k);
   } catch {}
@@ -29,7 +33,8 @@ export function limpiarCacheOffline(): void {
  * guarda la última respuesta en localStorage y la devuelve de inmediato si no hay señal.
  */
 export function useDatosOffline<T>(url: string | null) {
-  const clave = url ? `del:cache:${url}` : null;
+  // Por persona: en un teléfono compartido nadie ve las rutas guardadas de otro.
+  const clave = url ? `del:cache:${usuarioLocal() ?? "-"}:${url}` : null;
   const [datos, setDatos] = useState<T | null>(() => {
     if (!clave || typeof window === "undefined") return null;
     try {

@@ -29,9 +29,9 @@ function limpiarTexto(v: unknown, max: number): string | null {
 }
 
 async function consultarEmpresa(req: NextRequest): Promise<TenantManifest | null> {
+  // Solo sirve para decirle a la API de qué empresa es el manifiesto: nunca se usa como dirección a la que llamar.
   const hostBruto = (
     req.headers.get("x-tenant-host")
-    ?? req.headers.get("x-forwarded-host")
     ?? req.headers.get("host")
     ?? ""
   )
@@ -45,8 +45,8 @@ async function consultarEmpresa(req: NextRequest): Promise<TenantManifest | null
   if (!esLocal && IP_LITERAL.test(hostBruto)) return null;
 
   const apiBase = process.env.API_URL?.trim().replace(/\/+$/, "");
-  // En producción, Nginx fija HTTP_X_TENANT_HOST con $host del vhost: llamamos al propio host de la petición.
-  // En local (localhost / *.localhost), Next corre separado de Laravel y usa API_URL (por defecto 127.0.0.1:8010).
+  // En producción Nginx sirve /api en el mismo dominio y fija X-Tenant-Host con el host del sitio: se llama al
+  // propio host (ya no a X-Forwarded-Host, que lo puede escribir cualquiera). En local se usa API_URL.
   const url = esLocal
     ? `${apiBase || "http://127.0.0.1:8010"}/api/v1/tenant`
     : `https://${hostBruto}/api/v1/tenant`;
@@ -110,7 +110,7 @@ export async function GET(req: NextRequest) {
     status: 200,
     headers: {
       "Content-Type": "application/manifest+json; charset=utf-8",
-      "Cache-Control": "public, max-age=300",
+      "Cache-Control": "private, max-age=300",
       Vary: "Host, X-Tenant-Host",
     },
   });

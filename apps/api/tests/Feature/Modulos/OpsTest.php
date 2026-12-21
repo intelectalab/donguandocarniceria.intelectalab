@@ -274,6 +274,8 @@ class OpsTest extends TestCase
         $this->assertContains('CRM', $encendidos, 'CRM viene en Crecimiento');
         $this->assertNotContains('TEL', $encendidos, 'Telefonía no viene en Crecimiento');
         $this->assertSame('INVITED', DB::table('users')->where('email', 'rosa.medina@carnesdelnorte.pe')->value('status'));
+        // Inicio por rol: la empresa nueva tiene los tableros de cada rol, como las que ya existían.
+        $this->assertTrue(DB::table('dashboards')->where('code', 'DELIVERY')->exists());
         TenantContext::set(null);
 
         // La administradora crea su contraseña con el código y entra a su empresa.

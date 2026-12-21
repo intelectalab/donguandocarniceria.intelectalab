@@ -10,13 +10,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button, Modal, UiHost, toast } from "@/components/ui";
-import { PinPad } from "@/components/auth/PinPad";
+import { CrearPin } from "@/components/auth/CrearPin";
 import ContextSelectors from "./ContextSelectors";
-import { api, mensajeDe } from "@/lib/api";
+import { api } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import { menuDe, rutaPantalla } from "@/lib/modulos";
-import { borrarDispositivoPin, guardarDispositivoPin, leerDispositivoPin, type DispositivoPin } from "@/lib/pinDispositivo";
-import { vaciarCola } from "@/modulos/del/cola";
+import { borrarDispositivoPin, leerDispositivoPin } from "@/lib/pinDispositivo";
 import { limpiarCacheOffline } from "@/modulos/del/comunes";
 import { useEstadoSesion } from "@/lib/sesion";
 import { aplicarTema, cssDeTema } from "@/lib/temaMarca";
@@ -223,8 +222,6 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
   const [masAbierto, setMasAbierto] = useState(false);
   const [cuentaAbierta, setCuentaAbierta] = useState(false);
   const [modalPin, setModalPin] = useState(false);
-  const [guardandoPin, setGuardandoPin] = useState(false);
-  const [errorPin, setErrorPin] = useState("");
   const [tienePin, setTienePin] = useState(() => Boolean(leerDispositivoPin()));
   const [sinLeer, setSinLeer] = useState(0);
 
@@ -305,20 +302,10 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
     sesion && (sesion.me.brands.length > 1 || sesion.me.establishments.length > 1),
   );
 
-  async function guardarNuevoPin(pin: string) {
-    setGuardandoPin(true);
-    setErrorPin("");
-    try {
-      const r = await api<DispositivoPin>("/v1/auth/pin", { method: "POST", body: { pin } });
-      guardarDispositivoPin(r);
-      setTienePin(true);
-      setModalPin(false);
-      toast.ok("PIN de 4 dígitos activado en este teléfono.");
-    } catch (e) {
-      setErrorPin(mensajeDe(e));
-    } finally {
-      setGuardandoPin(false);
-    }
+  function pinListo() {
+    setTienePin(true);
+    setModalPin(false);
+    toast.ok("PIN de 4 dígitos activado en este teléfono.");
   }
 
   async function bloquearConPin() {
@@ -339,7 +326,6 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
     borrarDispositivoPin();
     guardarRolCampo(null);
     limpiarCacheOffline();
-    vaciarCola();
     clearToken();
     router.replace("/login");
   }
@@ -568,17 +554,11 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
 
         <Modal
           open={modalPin}
-          onClose={() => !guardandoPin && setModalPin(false)}
+          onClose={() => setModalPin(false)}
           title="PIN de acceso rápido"
           description="Elige 4 números para volver a entrar sin escribir tu contraseña."
         >
-          <PinPad
-            titulo="Elige tu PIN de 4 dígitos"
-            subtitulo="Se guarda cifrado en el servidor para este teléfono."
-            cargando={guardandoPin}
-            error={errorPin}
-            onCompletar={guardarNuevoPin}
-          />
+          <CrearPin key={modalPin ? "abierto" : "cerrado"} onListo={pinListo} />
         </Modal>
 
         <UiHost />

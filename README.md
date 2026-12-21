@@ -9,7 +9,7 @@ SaaS comercial de Intelectalab para empresas de carnes y alimentos. Su piloto es
 | `infrastructure/` | Arranque de Postgres en Docker (usuarios y base de pruebas) |
 | `docs/` | Revisión del prototipo, base de datos y guía para construir módulos |
 | `tools/prototipo/` | Modelo de datos extraído del prototipo y generador de migraciones |
-| `aycha-proto/` | Prototipo de referencia (HTML de demo). **No es código del sistema** |
+| `docs/privado/aycha-proto/` | Prototipo de referencia (HTML de demo), fuera del repositorio desde el 21/12/2026: cada quien guarda su copia ahí. **No es código del sistema** |
 
 ## Levantar en local
 

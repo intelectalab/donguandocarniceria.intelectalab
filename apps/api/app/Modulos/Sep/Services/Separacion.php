@@ -32,6 +32,9 @@ use Illuminate\Support\Str;
  */
 final class Separacion
 {
+    /** Tras este tiempo sin avanzar, una ejecución que quedó a medias se puede volver a lanzar. */
+    public const MINUTOS_EJECUCION_CORTADA = 15;
+
     public const DESTINOS = [
         'OTHER_RUC' => 'Otro RUC en esta cuenta',
         'OTHER_TENANT' => 'Otra empresa en la plataforma',
@@ -2173,8 +2176,11 @@ final class Separacion
             $s = DB::table('brand_separations')->where('id', $id)->lockForUpdate()->first()
                 ?? abort(response()->json(['message' => 'Proyecto no encontrado.', 'code' => 'NOT_FOUND'], 404));
 
-            if ($s->status === 'EXECUTING' && ! $itemId) {
-                RuleError::fail('RN-SEP-08', 'Esta separación ya se está ejecutando en este momento.');
+            // Evita dos ejecuciones a la vez; pero si una se cortó a la mitad (quedó EXECUTING sin avanzar),
+            // pasados MINUTOS_EJECUCION_CORTADA se puede volver a lanzar: retoma solo lo pendiente.
+            if ($s->status === 'EXECUTING' && ! $itemId
+                && \Illuminate\Support\Carbon::parse($s->updated_at ?? $s->executed_at ?? now())->gt(now()->subMinutes(self::MINUTOS_EJECUCION_CORTADA))) {
+                RuleError::fail('RN-SEP-08', 'Esta separación ya se está ejecutando. Si se cortó, podrás volver a lanzarla en '.self::MINUTOS_EJECUCION_CORTADA.' minutos.');
             }
             if (! in_array($s->status, ['APPROVED', 'EXECUTING', 'FAILED'], true)) {
                 RuleError::fail('RN-SEP-08', 'La separación debe estar aprobada antes de ejecutarse.');

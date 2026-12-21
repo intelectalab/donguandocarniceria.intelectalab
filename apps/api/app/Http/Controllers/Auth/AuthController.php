@@ -95,7 +95,12 @@ class AuthController extends Controller
         $hostActual = strtolower(preg_replace('/:\d+$/', '', trim((string) ($request->header('X-Tenant-Host') ?: $request->getHost()))));
         $baseEmpresa = Dominios::base(TenantContext::id());
         $hostEmpresa = strtolower((string) parse_url($baseEmpresa, PHP_URL_HOST));
-        if (! Dominios::esHostDeEmpresa($hostActual) && $hostEmpresa !== '' && Dominios::esHostDeEmpresa($hostEmpresa) && $hostEmpresa !== $hostActual) {
+        // Solo entre el dominio general y sus propios subdominios (gestioncarnica.com → donguando.gestioncarnica.com):
+        // desde un servidor de pruebas o desde localhost nunca se manda a la persona a producción.
+        $mismoDominio = $hostEmpresa !== '' && str_ends_with($hostEmpresa, '.'.$hostActual);
+        if (! Dominios::esHostDeEmpresa($hostActual) && $mismoDominio && Dominios::esHostDeEmpresa($hostEmpresa)) {
+            $user->forceFill(['failed_logins' => 0, 'locked_until' => null])->save();
+
             return response()->json([
                 'redirect' => rtrim($baseEmpresa, '/').'/login?email='.rawurlencode($user->email),
                 'empresa' => TenantContext::tenant()['short'] ?? null,
@@ -176,7 +181,8 @@ class AuthController extends Controller
         $cliente = self::cliente($request);
         $token = $user->createToken($cliente, ['*'], Sesiones::vence($cliente));
         // IP y dispositivo de la sesión, para SEG-07, SEG-09 y SEG-15.
-        $token->accessToken->forceFill(['ip' => mb_substr((string) $request->ip(), 0, 40), 'device' => Bitacora::dispositivo((string) $request->userAgent())])->save();
+        $token->accessToken->forceFill(['ip' => mb_substr((string) $request->ip(), 0, 40), 'device' => Bitacora::dispositivo((string) $request->userAgent())]
+            + (isset($detalle['device_id']) ? ['device_id' => $detalle['device_id']] : []))->save();
         Bitacora::registrar('LOGIN_OK', ['user' => $user, 'details' => ['remember' => $recordar] + $detalle]);
         // RN-SEG-10: con más sesiones que el máximo se cierran las de uso más antiguo.
         Sesiones::limitar($user, $token->accessToken->id);
@@ -201,16 +207,34 @@ class AuthController extends Controller
         return response()->noContent();
     }
 
-    /** App de campo (PWA): guarda un PIN de 4 dígitos (Argon2id) vinculado al dispositivo actual. */
+    /**
+     * App de campo (PWA): guarda un PIN de 4 dígitos (Argon2id) vinculado al dispositivo actual.
+     * Pide la contraseña de la cuenta: con solo una sesión abierta (por ejemplo, un celular prestado)
+     * nadie puede ponerse un PIN propio que luego abra la cuenta. Si el teléfono ya tenía PIN, se reemplaza.
+     */
     public function guardarPin(Request $request)
     {
         $d = $request->validate([
             'pin' => ['required', 'digits:4'],
+            'password' => ['required', 'string', 'max:200'],
+            'device_token' => ['nullable', 'string', 'size:64'],
             'device_name' => ['nullable', 'string', 'max:80'],
             'platform' => ['nullable', 'in:ANDROID,IOS,WEB'],
-        ], ['pin.digits' => 'El PIN debe tener exactamente 4 números.']);
+        ], ['pin.digits' => 'El PIN debe tener exactamente 4 números.', 'password.required' => 'Escribe tu contraseña para crear el PIN.']);
 
         $user = $request->user();
+        if (! Hash::check($d['password'], (string) $user->password)) {
+            Bitacora::registrar('PIN_SET_FAILED', ['user' => $user, 'details' => ['motivo' => 'contraseña incorrecta']]);
+
+            return response()->json(['message' => 'La contraseña no es correcta.', 'code' => 'PIN_PASSWORD'], 422);
+        }
+        // El PIN anterior de este mismo teléfono deja de servir.
+        if (! empty($d['device_token'])) {
+            \Illuminate\Support\Facades\DB::table('user_devices')
+                ->where('user_id', $user->id)
+                ->where('pin_token_hash', hash('sha256', $d['device_token']))
+                ->update(['status' => 'REVOKED', 'revoked_at' => now(), 'pin_hash' => null, 'pin_token_hash' => null, 'updated_at' => now()]);
+        }
         $deviceToken = \Illuminate\Support\Str::random(64);
         $tokenHash = hash('sha256', $deviceToken);
         $ua = (string) $request->userAgent();
@@ -236,6 +260,8 @@ class AuthController extends Controller
             'updated_at' => $ahora,
         ]);
 
+        // La sesión abierta en este teléfono queda ligada al dispositivo: si lo revocan en SEG-09, se cierra.
+        $request->user()->currentAccessToken()?->forceFill(['device_id' => $deviceId])->save();
         Bitacora::registrar('PIN_SET', ['user' => $user, 'details' => ['device_id' => $deviceId, 'platform' => $plataforma]]);
 
         return response()->json([
@@ -255,18 +281,26 @@ class AuthController extends Controller
             'pin' => ['required', 'digits:4'],
         ], ['pin.digits' => 'Ingresa los 4 números de tu PIN.']);
 
-        $user = User::whereRaw('lower(email) = ?', [mb_strtolower($d['email'])])->first();
-        if (! $user || $user->status !== 'ACTIVE' || ($user->locked_until && now()->lt($user->locked_until))) {
-            return response()->json(['message' => 'Tu cuenta no puede ingresar con PIN. Usa tu contraseña.', 'code' => 'PIN_REVOKED'], 422);
-        }
-
+        // Igual que el ingreso con contraseña: el usuario se busca dentro de su empresa (RLS), también desde el dominio general.
         $tokenHash = hash('sha256', $d['device_token']);
-        $dispositivo = \Illuminate\Support\Facades\DB::table('user_devices')
-            ->where('user_id', $user->id)
-            ->where('pin_token_hash', $tokenHash)
-            ->where('status', 'APPROVED')
-            ->whereNotNull('pin_hash')
-            ->first();
+        $encontrado = TenantContext::forEmail($d['email'], function () use ($d, $tokenHash) {
+            $user = User::whereRaw('lower(email) = ?', [mb_strtolower(trim($d['email']))])->first();
+            if (! $user) {
+                return null;
+            }
+            $dispositivo = \Illuminate\Support\Facades\DB::table('user_devices')
+                ->where('user_id', $user->id)
+                ->where('pin_token_hash', $tokenHash)
+                ->where('status', 'APPROVED')
+                ->whereNotNull('pin_hash')
+                ->first();
+
+            return [$user, $dispositivo];
+        });
+        [$user, $dispositivo] = $encontrado ?? [null, null];
+        if (! $user || $user->status !== 'ACTIVE' || ($user->locked_until && now()->lt($user->locked_until))) {
+            return response()->json(['message' => 'Este teléfono ya no tiene PIN activo. Ingresa con tu correo y contraseña.', 'code' => 'PIN_REVOKED'], 422);
+        }
 
         if (! $dispositivo) {
             return response()->json(['message' => 'Este teléfono ya no tiene PIN activo. Ingresa con tu correo y contraseña.', 'code' => 'PIN_REVOKED'], 422);
@@ -300,13 +334,9 @@ class AuthController extends Controller
         ]);
         TenantContext::setUser($user->id);
 
-        if (SegundoFactor::tiene($user)) {
-            return response()->json(['mfa' => 'VERIFY', 'desafio' => SegundoFactor::desafio($user, 'VERIFY', true), 'vence_en_minutos' => SegundoFactor::MINUTOS_DESAFIO]);
-        }
-        if (SegundoFactor::exigido($user)) {
-            return response()->json(['mfa' => 'ENROLL', 'desafio' => SegundoFactor::desafio($user, 'ENROLL', true), 'vence_en_minutos' => SegundoFactor::MINUTOS_DESAFIO]);
-        }
-
+        // Sin segundo factor aquí: el código ya se pidió al entrar con contraseña en este teléfono y al crear
+        // el PIN se confirmó la contraseña. Desbloquear es solo PIN; el teléfono vuelve a la contraseña
+        // (y al código) si se olvida, se revoca en SEG-09 o se falla el PIN 5 veces.
         return response()->json($this->emitir($user, $request, true, ['via' => 'PIN', 'device_id' => $dispositivo->id]));
     }
 

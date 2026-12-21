@@ -65,6 +65,7 @@ function Registro() {
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [claveAnterior, setClaveAnterior] = useState(false);
   const [listo, setListo] = useState<{ trade_name: string; dias: number } | null>(null);
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [k]: e.target.value }));
 
@@ -93,8 +94,9 @@ function Registro() {
     setError("");
     setEnviando(true);
     try {
-      await api("/v1/publico/registro", { method: "POST", body: { ...v, how_found: v.how_found || null, plan_code: planCode, phone: v.phone.replace(/\D/g, ""), terms: terminos,
+      const r = await api<{ clave_anterior?: boolean }>("/v1/publico/registro", { method: "POST", body: { ...v, how_found: v.how_found || null, plan_code: planCode, phone: v.phone.replace(/\D/g, ""), terms: terminos,
         source: typeof window !== "undefined" ? window.location.search.slice(0, 200) : null } });
+      setClaveAnterior(Boolean(r?.clave_anterior));
       evento("registro_enviado", { plan: planCode });
       setPaso("codigo");
       window.scrollTo({ top: 0 });
@@ -225,6 +227,12 @@ function Registro() {
             <MailCheck size={34} className="text-primary" />
             <h2 className="font-display text-[22px] font-bold text-ink">Revisa tu correo</h2>
             <p className="text-[15px] text-muted">Te enviamos un código de 6 caracteres a <b className="text-ink">{v.email}</b>. Escríbelo aquí para activar tu cuenta.</p>
+            {claveAnterior && (
+              <p role="status" className="rounded-lg bg-warn-soft px-3 py-2 text-[14px] text-ink">
+                Ya tenías un registro pendiente con este correo: tu contraseña sigue siendo la que escribiste la primera vez.
+                Si no la recuerdas, después de activar tu cuenta usa «Olvidé mi contraseña» al ingresar.
+              </p>
+            )}
             <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))} autoComplete="one-time-code"
               aria-label="Código" placeholder="ABC123" className={`${campo} max-w-[220px] text-center font-mono text-[20px] tracking-[.35em]`} />
             {error && <p role="alert" className="rounded-xl border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13.5px] text-bad">{error}</p>}

@@ -21,7 +21,7 @@ import re
 
 R = pathlib.Path(__file__).resolve().parents[2]
 MIG = R / 'apps/api/database/migrations'
-spec = json.loads((R / 'aycha-proto/dist/spec.json').read_text(encoding='utf-8'))
+spec = json.loads((R / 'docs/privado/aycha-proto/dist/spec.json').read_text(encoding='utf-8'))
 nombre = {m['code']: m['name'] for m in json.loads((R / 'apps/web/src/lib/modulos.json').read_text(encoding='utf-8'))}
 pant = {k: len(v['screens']) for k, v in spec.items()}
 pant['DEL'] += 6  # DEL-17..22 de la ampliación del prototipo

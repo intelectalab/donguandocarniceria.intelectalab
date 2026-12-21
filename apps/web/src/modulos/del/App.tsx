@@ -8,12 +8,12 @@ import {
   Receipt, RefreshCw, Truck, Wallet, WifiOff,
 } from "lucide-react";
 import { Alert, Button, Modal, toast } from "@/components/ui";
-import { PinPad } from "@/components/auth/PinPad";
+import { CrearPin } from "@/components/auth/CrearPin";
 import { useEnAppCampo } from "@/components/layout/AppCampoShell";
 import { api, mensajeDe } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
-import { borrarDispositivoPin, guardarDispositivoPin, leerDispositivoPin, type DispositivoPin } from "@/lib/pinDispositivo";
-import { descartar, enviar, nuevoId, sincronizar, useCola, vaciarCola } from "./cola";
+import { borrarDispositivoPin, leerDispositivoPin } from "@/lib/pinDispositivo";
+import { descartar, enviar, nuevoId, sincronizar, useCola } from "./cola";
 import { limpiarCacheOffline } from "./comunes";
 import { R } from "./tipos";
 
@@ -130,26 +130,14 @@ export function BarraApp({ activa, rutaId }: { activa: "rutas" | "parada" | "gas
   const router = useRouter();
   const [masAbierto, setMasAbierto] = useState(false);
   const [modalPin, setModalPin] = useState(false);
-  const [guardandoPin, setGuardandoPin] = useState(false);
-  const [errorPin, setErrorPin] = useState("");
   const [tienePin, setTienePin] = useState(() => Boolean(leerDispositivoPin()));
   const qs = rutaId ? `?ruta=${rutaId}` : "";
   const enMas = activa === "gastos" || activa === "mensajes" || activa === "liquidacion";
 
-  async function guardarNuevoPin(pin: string) {
-    setGuardandoPin(true);
-    setErrorPin("");
-    try {
-      const r = await api<DispositivoPin>("/v1/auth/pin", { method: "POST", body: { pin } });
-      guardarDispositivoPin(r);
-      setTienePin(true);
-      setModalPin(false);
-      toast.ok("PIN de 4 dígitos activado en este teléfono.");
-    } catch (e) {
-      setErrorPin(mensajeDe(e));
-    } finally {
-      setGuardandoPin(false);
-    }
+  function pinListo() {
+    setTienePin(true);
+    setModalPin(false);
+    toast.ok("PIN de 4 dígitos activado en este teléfono.");
   }
 
   async function bloquearConPin() {
@@ -169,7 +157,6 @@ export function BarraApp({ activa, rutaId }: { activa: "rutas" | "parada" | "gas
     await api("/v1/auth/pin/olvidar", { method: "POST", body: { device_token: d?.device_token ?? null } }).catch(() => {});
     borrarDispositivoPin();
     limpiarCacheOffline();
-    vaciarCola();
     clearToken();
     router.replace("/login");
   }
@@ -259,14 +246,8 @@ export function BarraApp({ activa, rutaId }: { activa: "rutas" | "parada" | "gas
         </div>
       </Modal>
 
-      <Modal open={modalPin} onClose={() => !guardandoPin && setModalPin(false)} title="PIN de acceso rápido" description="Elige 4 números para volver a entrar sin escribir tu contraseña.">
-        <PinPad
-          titulo="Elige tu PIN de 4 dígitos"
-          subtitulo="Se guarda cifrado en el servidor para este teléfono."
-          cargando={guardandoPin}
-          error={errorPin}
-          onCompletar={guardarNuevoPin}
-        />
+      <Modal open={modalPin} onClose={() => setModalPin(false)} title="PIN de acceso rápido" description="Elige 4 números para volver a entrar sin escribir tu contraseña.">
+        <CrearPin key={modalPin ? "abierto" : "cerrado"} onListo={pinListo} />
       </Modal>
     </>
   );

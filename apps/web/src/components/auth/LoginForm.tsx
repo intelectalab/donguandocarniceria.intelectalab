@@ -194,7 +194,7 @@ export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: 
   if (paso !== "login") {
     const titulo = paso === "verificar" ? "Verificación en dos pasos" : paso === "activar" ? "Activa el segundo factor" : "Tus códigos de recuperación";
     const sub = paso === "verificar"
-      ? (recuperacion ? "Escribe uno de tus códigos de recuperación." : "Escribe el código de 6 dígitos de tu app autenticadora.")
+      ? (recuperacion ? "Escribe uno de tus códigos de recuperación." : "Escribe el código de 6 dígitos de tu app autenticadora (no es tu PIN de 4 números).")
       : paso === "activar" ? "Tu rol lo exige: vincula tu cuenta con una app autenticadora antes de entrar."
         : "Guárdalos antes de entrar: no se vuelven a mostrar.";
     return (

@@ -12,7 +12,7 @@ import pathlib
 import re
 
 R = pathlib.Path(__file__).resolve().parents[2]
-spec = json.loads((R / 'aycha-proto/dist/spec.json').read_text(encoding='utf-8'))
+spec = json.loads((R / 'docs/privado/aycha-proto/dist/spec.json').read_text(encoding='utf-8'))
 nombre = {m['code']: m['name'] for m in json.loads((R / 'apps/web/src/lib/modulos.json').read_text(encoding='utf-8'))}
 menu = json.loads((R / 'apps/web/src/lib/menu.json').read_text(encoding='utf-8'))
 

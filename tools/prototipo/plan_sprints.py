@@ -1,5 +1,5 @@
 import json, sys
-spec = json.load(open('aycha-proto/dist/spec.json', encoding='utf-8'))
+spec = json.load(open('docs/privado/aycha-proto/dist/spec.json', encoding='utf-8'))
 pant = {k: len(v['screens']) for k, v in spec.items()}
 pant['DEL'] += 6  # DEL-17..22 de la ampliación DELX del prototipo
 # Dependencias FUERTES (llama a un servicio del otro módulo). La base (PLT, SEG, MAE, INT, AUD

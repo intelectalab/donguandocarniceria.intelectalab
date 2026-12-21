@@ -59,7 +59,10 @@ self.addEventListener("fetch", (e) => {
         .catch(() =>
           caches
             .match(req)
-            .then((hit) => hit || caches.match(url.pathname) || caches.match("/m/del/del-04")),
+            // Cada respaldo se espera antes de probar el siguiente (una promesa siempre cuenta como «encontrada»).
+            .then((hit) => hit || caches.match(url.pathname))
+            .then((hit) => hit || caches.match("/m/del/del-04"))
+            .then((hit) => hit || Response.error()),
         ),
     );
     return;

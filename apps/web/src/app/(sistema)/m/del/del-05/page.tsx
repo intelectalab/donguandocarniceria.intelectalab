@@ -216,14 +216,20 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
         <Seccion>
           <p className="text-center text-[15px] font-medium text-muted">¿Cuánto cobraste?</p>
           <p className="my-2 text-center font-display text-[42px] leading-none font-extrabold text-ink tabular-nums">{soles(p.pendiente)}</p>
-          <div className="mt-4 space-y-2.5">
+          {/* El botón grande registra efectivo: solo va primero si el pedido se paga en efectivo (o no dice cómo).
+              Si el pedido dice Yape, Plin o tarjeta, primero va ese medio (con su número de operación). */}
+          <div className={`mt-4 flex gap-2.5 ${p.medio && p.medio !== "CASH" ? "flex-col-reverse" : "flex-col"}`}>
             <button type="button" disabled={cobrandoRapido} onClick={() => void cobrarEfectivoRapido()}
-              className="flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-[18px] font-bold text-primary-ink shadow-sm disabled:opacity-60">
-              <Banknote size={22} /> {cobrandoRapido ? "Registrando…" : `Sí, cobré ${soles(p.pendiente)}`}
+              className={p.medio && p.medio !== "CASH"
+                ? "flex min-h-[56px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[15px] font-semibold text-ink disabled:opacity-60"
+                : "flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-[18px] font-bold text-primary-ink shadow-sm disabled:opacity-60"}>
+              <Banknote size={22} /> {cobrandoRapido ? "Registrando…" : `Sí, cobré ${soles(p.pendiente)} en efectivo`}
             </button>
             <button type="button" onClick={() => setModo("cobro")}
-              className="flex min-h-[56px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[15px] font-semibold text-ink">
-              Pagó con Yape, Plin o tarjeta
+              className={p.medio && p.medio !== "CASH"
+                ? "flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-[18px] font-bold text-primary-ink shadow-sm"
+                : "flex min-h-[56px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[15px] font-semibold text-ink"}>
+              {p.medio && p.medio !== "CASH" ? `Pagó con ${op.datos?.medios[p.medio] ?? "otro medio"}` : "Pagó con Yape, Plin o tarjeta"}
             </button>
           </div>
         </Seccion>

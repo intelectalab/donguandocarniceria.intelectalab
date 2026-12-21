@@ -82,6 +82,38 @@ class OpsErroresPlataformaTest extends TestCase
         Mail::assertNothingSent();
     }
 
+    public function test_no_guarda_datos_personales_ni_claves_de_enlaces(): void
+    {
+        $r = \App\Modulos\Ops\Services\ErroresPlataforma::registrar([
+            'source' => 'API',
+            'message' => 'SQLSTATE[23502]: Not null violation (Connection: pgsql, Host: 127.0.0.1, Port: 5432, Database: aycha, SQL: insert into "customers" ("email", "phone") values (rosa@correo.pe, 987654321))',
+            'route' => '/u/Q3kYp9vB2mXr7TzL1nWc8sDf4gHj',
+            'stack' => 'en Clientes.php:120 con rosa@correo.pe y +51987654321',
+        ]);
+        $fila = DB::table('platform_errors')->where('id', $r['id'])->first();
+        $this->assertSame('/u/:clave', $fila->route);
+        foreach (['rosa@correo.pe', '987654321', 'insert into'] as $dato) {
+            $this->assertStringNotContainsString($dato, $fila->message.$fila->stack);
+        }
+        $this->assertStringContainsString('Clientes.php:120', $fila->stack);
+    }
+
+    public function test_el_aviso_publico_de_la_web_tiene_tope(): void
+    {
+        $tope = \App\Modulos\Ops\Services\ErroresPlataforma::TOPE_WEB_NUEVOS;
+        $ahora = now();
+        DB::table('platform_errors')->insert(array_map(fn ($i) => [
+            'fingerprint' => hash('sha256', "WEB|/|error {$i}"), 'source' => 'WEB', 'status' => 'OPEN', 'request_id' => (string) \Illuminate\Support\Str::uuid(),
+            'message' => "Error {$i}", 'route' => '/', 'occurrences' => 1, 'first_seen_at' => $ahora, 'last_seen_at' => $ahora, 'created_at' => $ahora, 'updated_at' => $ahora,
+        ], range(1, $tope)));
+
+        $this->postJson('/api/v1/errores-web', ['message' => 'Uno nuevo más', 'route' => '/x'])->assertStatus(202);
+        $this->assertSame($tope, DB::table('platform_errors')->count(), 'Pasado el tope, un error nuevo de la web no crea fila');
+        // Uno que ya existía sigue sumando ocurrencias.
+        $this->postJson('/api/v1/errores-web', ['message' => 'Error 1', 'route' => '/'])->assertStatus(202);
+        $this->assertSame(2, (int) DB::table('platform_errors')->where('message', 'Error 1')->value('occurrences'));
+    }
+
     public function test_consola_lista_detalla_resuelve_y_configura_alertas_con_enfriamiento(): void
     {
         Mail::fake();
