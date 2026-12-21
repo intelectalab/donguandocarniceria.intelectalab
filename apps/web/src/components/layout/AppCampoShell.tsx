@@ -526,28 +526,32 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => { setCuentaAbierta(false); setModalPin(true); }}
-              className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-4 text-left text-[14.5px] font-semibold text-ink hover:border-primary"
-            >
-              <KeyRound size={19} className="text-primary" />
-              {tienePin ? "Cambiar PIN de 4 dígitos" : "Activar ingreso con PIN (4 dígitos)"}
-            </button>
-            <button
-              type="button"
-              onClick={() => { setCuentaAbierta(false); void bloquearConPin(); }}
-              className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-4 text-left text-[14.5px] font-semibold text-ink hover:border-primary"
-            >
-              <Lock size={19} className="text-ink" /> Bloquear con PIN
-            </button>
-            <button
-              type="button"
-              onClick={() => void cerrarEnEsteTelefono()}
-              className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-xl border border-bad/40 bg-bad-soft/40 px-4 text-left text-[14.5px] font-semibold text-bad hover:bg-bad-soft"
-            >
-              <LogOut size={19} /> Cerrar sesión en este teléfono
-            </button>
+            <div className="grid gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => { setCuentaAbierta(false); setModalPin(true); }}
+                className="flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-center text-[14.5px] font-semibold text-ink shadow-xs transition-colors hover:border-primary"
+              >
+                <KeyRound size={18} className="shrink-0 text-primary" />
+                <span>{tienePin ? "Cambiar PIN de 4 dígitos" : "Activar ingreso con PIN (4 dígitos)"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setCuentaAbierta(false); void bloquearConPin(); }}
+                className="flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-center text-[14.5px] font-semibold text-ink shadow-xs transition-colors hover:border-primary"
+              >
+                <Lock size={18} className="shrink-0 text-ink" />
+                <span>Bloquear con PIN</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void cerrarEnEsteTelefono()}
+                className="flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-bad/40 bg-bad-soft/40 px-4 text-center text-[14.5px] font-semibold text-bad shadow-xs transition-colors hover:bg-bad-soft"
+              >
+                <LogOut size={18} className="shrink-0" />
+                <span>Cerrar sesión en este teléfono</span>
+              </button>
+            </div>
           </div>
         </Modal>
 
