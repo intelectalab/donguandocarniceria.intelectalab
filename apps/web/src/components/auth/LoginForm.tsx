@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -13,6 +13,9 @@ import { PinPad } from "./PinPad";
 import { clienteSesion } from "@/components/layout/RegistrarApp";
 import { useEmpresa } from "@/lib/empresa";
 import { CodigosRecuperacion, PasoQr, soloCodigo, type Preparado } from "@/modulos/seg/SegundoFactor";
+
+// Suscripción vacía: solo sirve para saber si ya estamos en el navegador (el servidor responde false).
+const sinCambios = () => () => {};
 
 type Sesion = { token: string; must_change_password: boolean; codigos?: string[] };
 /** Con el segundo factor, el ingreso devuelve un desafío en vez de la sesión (SEG-02 verificar, SEG-03 activar). */
@@ -36,6 +39,7 @@ export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: 
   const volver = params.get("volver");
   const emailInicial = params.get("email") ?? "";
   const { empresa, error: errorEmpresa, listo } = useEmpresa();
+  const enNavegador = useSyncExternalStore(sinCambios, () => true, () => false);
   const deEmpresa = empresa?.general === false;
   const [email, setEmail] = useState(emailInicial);
   const [password, setPassword] = useState("");
@@ -156,6 +160,19 @@ export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: 
     setEmail("");
     setPaso("login");
     setError("");
+  }
+
+  // El PIN guardado vive en este teléfono: el servidor no lo sabe, así que no puede elegir entre «Ingresa tu PIN» y
+  // el formulario. Hasta que la página carga en el navegador se muestra «Cargando…» (igual en ambos lados, para que
+  // React no encuentre diferencias); dura lo que tarda en cargar la página.
+  if (!enNavegador) {
+    return (
+      <AuthShell empresa={empresa} pending={!listo} title="Ingresar" subtitle="Un momento, estamos preparando tu ingreso.">
+        <p role="status" className="flex items-center justify-center gap-2 py-10 text-[14px] text-muted">
+          <Loader2 size={18} className="animate-spin" />Cargando…
+        </p>
+      </AuthShell>
+    );
   }
 
   if (paso === "pin" && dispositivoPin) {
