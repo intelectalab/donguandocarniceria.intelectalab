@@ -60,6 +60,8 @@ class ConsolaRespaldoController extends Controller
     /** Descarga con el enlace firmado (sin sesión de consola). */
     public function descargar(Request $request, string $id, string $parte)
     {
+        abort_unless($request->hasValidRelativeSignature(), 403, 'El enlace de descarga venció o no es válido.');
+
         return RespaldosPlataforma::descargar($id, $parte, (string) $request->query('u'));
     }
 

@@ -16,6 +16,8 @@ import { api, mensajeDe } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import { menuDe, rutaPantalla } from "@/lib/modulos";
 import { borrarDispositivoPin, guardarDispositivoPin, leerDispositivoPin, type DispositivoPin } from "@/lib/pinDispositivo";
+import { vaciarCola } from "@/modulos/del/cola";
+import { limpiarCacheOffline } from "@/modulos/del/comunes";
 import { useEstadoSesion } from "@/lib/sesion";
 import { aplicarTema, cssDeTema } from "@/lib/temaMarca";
 
@@ -336,6 +338,8 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
     await api("/v1/auth/pin/olvidar", { method: "POST", body: { device_token: d?.device_token ?? null } }).catch(() => {});
     borrarDispositivoPin();
     guardarRolCampo(null);
+    limpiarCacheOffline();
+    vaciarCola();
     clearToken();
     router.replace("/login");
   }

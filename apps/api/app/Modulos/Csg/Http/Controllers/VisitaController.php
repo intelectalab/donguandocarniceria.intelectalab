@@ -94,9 +94,17 @@ class VisitaController extends Controller
         $d = $r->validate(['kind' => 'required|in:EXHIBITION,EQUIPMENT,RETURN', 'equipment_loan_id' => 'nullable|uuid', 'temp_c' => 'nullable|numeric|between:-40,30',
             'photo_url' => 'nullable|string|max:500', 'photo' => ['nullable', 'file', 'max:4096', 'mimes:png,jpg,jpeg,webp']],
             ['photo.max' => 'La foto puede pesar hasta 4 MB.', 'photo.mimes' => 'La foto debe ser PNG, JPG o WEBP.']);
+        $tenantId = (string) ($r->attributes->get('tenant_id') ?? \App\Support\TenantContext::id());
+        $prefijo = "csg/visitas/{$tenantId}/{$id}/";
         if ($r->hasFile('photo')) {
             Visitas::visita($id, $r->user());
-            $d['photo_url'] = $r->file('photo')->store('csg/visitas/'.$r->attributes->get('tenant_id').'/'.$id, 'local');
+            $d['photo_url'] = $r->file('photo')->store("csg/visitas/{$tenantId}/{$id}", 'local');
+        } elseif (! empty($d['photo_url'])) {
+            $ruta = str_replace('\\', '/', (string) $d['photo_url']);
+            if (str_contains($ruta, '..') || ! str_starts_with($ruta, $prefijo)) {
+                abort(422, 'La ruta de la foto no es válida para esta visita.');
+            }
+            $d['photo_url'] = $ruta;
         }
         unset($d['photo']);
 
@@ -122,8 +130,13 @@ class VisitaController extends Controller
     {
         Visitas::visita($id, $r->user());
         $f = DB::table('consignment_visit_photos')->where('id', $foto)->where('visit_id', $id)->first() ?? abort(404);
-        \Illuminate\Support\Facades\Storage::disk('local')->exists($f->photo_url) || abort(404);
+        $tenantId = (string) ($r->attributes->get('tenant_id') ?? \App\Support\TenantContext::id());
+        $ruta = str_replace('\\', '/', (string) $f->photo_url);
+        if (str_contains($ruta, '..') || ! str_starts_with($ruta, "csg/visitas/{$tenantId}/{$id}/")) {
+            abort(404);
+        }
+        \Illuminate\Support\Facades\Storage::disk('local')->exists($ruta) || abort(404);
 
-        return response()->file(\Illuminate\Support\Facades\Storage::disk('local')->path($f->photo_url));
+        return response()->file(\Illuminate\Support\Facades\Storage::disk('local')->path($ruta));
     }
 }

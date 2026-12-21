@@ -40,11 +40,11 @@ class Pdf
         $r = $h['ruta'];
         $paradas = $h['paradas'] ?? [];
 
-        $fecha = self::fecha($r['route_date'] ?? null);
-        $estado = self::ESTADO_RUTA[$r['status'] ?? ''] ?? ($r['status'] ?? '—');
-        $asignado = ($r['mode'] ?? '') === 'THIRD_PARTY'
+        $fecha = e(self::fecha($r['route_date'] ?? null));
+        $estado = e(self::ESTADO_RUTA[$r['status'] ?? ''] ?? ($r['status'] ?? '—'));
+        $asignado = e(($r['mode'] ?? '') === 'THIRD_PARTY'
             ? ('Tercero: '.($r['empresa'] ?? 'Sin empresa'))
-            : (($r['plate'] ?? 'Sin vehículo').' · '.($r['repartidor'] ?? 'Sin repartidor'));
+            : (($r['plate'] ?? 'Sin vehículo').' · '.($r['repartidor'] ?? 'Sin repartidor')));
 
         $filasHtml = '';
         foreach ($paradas as $s) {
@@ -203,6 +203,8 @@ HTML;
             : '<div class="pagado">PEDIDO PAGADO</div>';
 
         $impreso = now('America/Lima')->format('d/m/Y H:i');
+        $pedidoEsc = e((string) ($t['pedido'] ?? ''));
+        $clienteEsc = e((string) ($t['cliente'] ?? ''));
 
         $html = <<<HTML
 <!doctype html>
@@ -231,10 +233,10 @@ HTML;
     <div class="muted">{$empresa}</div>
     <h1>{$marca}</h1>
     <div><b>TICKET DE ENTREGA</b></div>
-    <div>Pedido {$t['pedido']} · {$fecha}</div>
+    <div>Pedido {$pedidoEsc} · {$fecha}</div>
   </div>
   <div class="sep"></div>
-  <div><b>Cliente:</b> {$t['cliente']}</div>
+  <div><b>Cliente:</b> {$clienteEsc}</div>
   <div class="sep"></div>
   <table>{$lineasHtml}</table>
   <div class="sep"></div>

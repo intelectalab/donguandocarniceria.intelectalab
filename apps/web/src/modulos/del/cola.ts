@@ -49,6 +49,11 @@ export function nuevoId() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+/** Vacía la cola offline local (al cerrar sesión en un teléfono compartido). */
+export function vaciarCola() {
+  guardar([]);
+}
+
 /** Pendientes de enviar, para mostrarlos en la app. */
 export function useCola() {
   return useSyncExternalStore((f) => { oyentes.add(f); return () => oyentes.delete(f); }, leer, () => VACIA);

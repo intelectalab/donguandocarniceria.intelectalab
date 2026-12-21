@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { TOKEN_COOKIE } from "@/lib/auth";
 
 const GRAPH_VERSION = "v26.0";
 const SOLO_DIGITOS = /^\d{5,30}$/;
@@ -30,7 +31,11 @@ type Body =
       wabaId: string;
     };
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
+  if (!req.cookies.get(TOKEN_COOKIE)?.value) {
+    return NextResponse.json({ ok: false, error: "Inicia sesión para usar esta herramienta." }, { status: 401 });
+  }
+
   let body: Body;
   try {
     body = (await req.json()) as Body;

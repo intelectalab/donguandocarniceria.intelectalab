@@ -85,9 +85,12 @@ final class Registro
                 'how_found' => $d['how_found'] ?? null, 'sunat_status' => $sunat['status'] ?? null, 'sunat_condition' => $sunat['condition'] ?? null,
                 'user_agent' => $agente ? mb_substr($agente, 0, 200) : null, 'updated_at' => now(),
             ];
-            // Mismo RUC y mismo correo: se actualiza el registro y se manda un código nuevo (lo pidió otra vez).
+            // Mismo RUC y mismo correo: se actualiza el registro y se manda un código nuevo, pero sin cambiar password_hash
+            // para evitar que un tercero sobrescriba la contraseña de un registro pendiente antes de verificar el código.
             if ($vivo) {
-                DB::table('tenant_signups')->where('id', $vivo->id)->update($datos);
+                $actualizacion = $datos;
+                unset($actualizacion['password_hash']);
+                DB::table('tenant_signups')->where('id', $vivo->id)->update($actualizacion);
                 $id = $vivo->id;
             } else {
                 $id = DB::table('tenant_signups')->insertGetId($datos + ['status' => 'PENDING', 'created_at' => now()], 'id');

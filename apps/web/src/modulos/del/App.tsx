@@ -13,7 +13,8 @@ import { useEnAppCampo } from "@/components/layout/AppCampoShell";
 import { api, mensajeDe } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import { borrarDispositivoPin, guardarDispositivoPin, leerDispositivoPin, type DispositivoPin } from "@/lib/pinDispositivo";
-import { descartar, enviar, nuevoId, sincronizar, useCola } from "./cola";
+import { descartar, enviar, nuevoId, sincronizar, useCola, vaciarCola } from "./cola";
+import { limpiarCacheOffline } from "./comunes";
 import { R } from "./tipos";
 
 /**
@@ -167,6 +168,8 @@ export function BarraApp({ activa, rutaId }: { activa: "rutas" | "parada" | "gas
     const d = leerDispositivoPin();
     await api("/v1/auth/pin/olvidar", { method: "POST", body: { device_token: d?.device_token ?? null } }).catch(() => {});
     borrarDispositivoPin();
+    limpiarCacheOffline();
+    vaciarCola();
     clearToken();
     router.replace("/login");
   }

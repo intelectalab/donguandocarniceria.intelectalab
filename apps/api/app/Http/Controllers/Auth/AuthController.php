@@ -300,6 +300,13 @@ class AuthController extends Controller
         ]);
         TenantContext::setUser($user->id);
 
+        if (SegundoFactor::tiene($user)) {
+            return response()->json(['mfa' => 'VERIFY', 'desafio' => SegundoFactor::desafio($user, 'VERIFY', true), 'vence_en_minutos' => SegundoFactor::MINUTOS_DESAFIO]);
+        }
+        if (SegundoFactor::exigido($user)) {
+            return response()->json(['mfa' => 'ENROLL', 'desafio' => SegundoFactor::desafio($user, 'ENROLL', true), 'vence_en_minutos' => SegundoFactor::MINUTOS_DESAFIO]);
+        }
+
         return response()->json($this->emitir($user, $request, true, ['via' => 'PIN', 'device_id' => $dispositivo->id]));
     }
 

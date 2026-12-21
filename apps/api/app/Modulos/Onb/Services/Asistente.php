@@ -1707,6 +1707,16 @@ final class Asistente
         }
         Suscripcion::exigirLimite('users', 1);
 
+        if (in_array($roleCode, ['SOPORTE_PLATAFORMA', 'CLIENTE_B2B'], true)
+            || in_array($roleCode, \App\Modulos\Seg\Services\Usuarios::NO_ASIGNABLES, true)) {
+            RuleError::fail('RN-ONB-06', "El rol {$roleCode} no se puede asignar desde la invitación.");
+        }
+        $rolesQuien = \App\Support\Access::for($u)['roles'] ?? [];
+        if (in_array($roleCode, ['GERENTE', 'ADMIN_SISTEMA'], true)
+            && ! array_intersect($rolesQuien, ['GERENTE', 'ADMIN_SISTEMA'])) {
+            RuleError::fail('RN-ONB-06', 'Solo gerencia o administración del sistema puede invitar ese rol.');
+        }
+
         $role = DB::table('roles')->where('code', $roleCode)->first()
             ?? RuleError::fail('RN-ONB-06', "El rol {$roleCode} no existe.");
 

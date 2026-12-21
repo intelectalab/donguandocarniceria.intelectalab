@@ -479,7 +479,7 @@ final class Suscripcion
             RuleError::fail('RN-SUS-20', 'La tarjeta está vencida.');
         }
         DB::transaction(function () use ($d, $s) {
-            DB::table('saas_payment_methods')->where('active', true)->update(['active' => false, 'updated_at' => now()]);
+            DB::table('saas_payment_methods')->where('tenant_id', $s->tenant_id)->where('active', true)->update(['active' => false, 'updated_at' => now()]);
             DB::table('saas_payment_methods')->insert(['tenant_id' => $s->tenant_id, 'gateway' => $d['gateway'], 'token' => $d['token'], 'brand' => $d['brand'],
                 'last4' => $d['last4'], 'exp_month' => $d['exp_month'], 'exp_year' => $d['exp_year'], 'auto_pay' => (bool) $d['auto_pay'],
                 'billing_email' => $d['billing_email'] ?? null, 'created_at' => now(), 'updated_at' => now()]);

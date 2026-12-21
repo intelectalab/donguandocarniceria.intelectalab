@@ -11,6 +11,19 @@ import { DOC_TONO, RUTA, type Opciones, type RutaResumen } from "./tipos";
 
 export { Avance, Seccion, Vacio, useDatos, hoyLima, sumarDias };
 
+/** Borra todo el caché offline de rutas/paradas (al cambiar de usuario o cerrar sesión en el teléfono). */
+export function limpiarCacheOffline(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const borrar: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith("del:cache:") || k === "per-marcas-cola")) borrar.push(k);
+    }
+    for (const k of borrar) localStorage.removeItem(k);
+  } catch {}
+}
+
 /**
  * Carga de datos con respaldo local para modo avión (App de campo):
  * guarda la última respuesta en localStorage y la devuelve de inmediato si no hay señal.
