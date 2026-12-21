@@ -4,8 +4,9 @@ import { createContext, useContext, useEffect, useMemo, useState, useSyncExterna
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Bell, Building2, ClipboardCheck, Home, KeyRound, LayoutGrid, Lock, LogOut,
-  MapPin, MessageSquare, Package, Plus, Receipt, Scale, Store, Truck, User, WifiOff,
+  ArrowLeftRight, Banknote, BarChart3, Bell, Building2, Camera, ClipboardCheck, ClipboardList,
+  Fuel, Home, KeyRound, LayoutGrid, Lock, LogOut, MapPin, MessageSquare, Package, Plus,
+  Receipt, RotateCcw, Scale, Store, Truck, User, WifiOff,
   type LucideIcon,
 } from "lucide-react";
 import { Button, Modal, UiHost, toast } from "@/components/ui";
@@ -117,6 +118,7 @@ interface ExtraDef {
   label: string;
   href: string;
   code?: string;
+  icon: LucideIcon;
 }
 
 const TABS_POR_ROL: Record<RolCampo, TabDef[]> = {
@@ -152,39 +154,39 @@ const TABS_POR_ROL: Record<RolCampo, TabDef[]> = {
 
 const EXTRAS_POR_ROL: Record<RolCampo, ExtraDef[]> = {
   REPARTIDOR: [
-    { label: "Gastos de la ruta", href: "/m/del/del-17", code: "DEL-17" },
-    { label: "Escribir a control", href: "/m/del/del-21", code: "DEL-21" },
-    { label: "Entregar el dinero", href: "/m/del/del-06", code: "DEL-06" },
+    { label: "Gastos de la ruta", href: "/m/del/del-17", code: "DEL-17", icon: Fuel },
+    { label: "Escribir a control", href: "/m/del/del-21", code: "DEL-21", icon: MessageSquare },
+    { label: "Entregar el dinero", href: "/m/del/del-06", code: "DEL-06", icon: Banknote },
   ],
   VENDEDORA: [
-    { label: "Pedidos", href: "/m/ped/ped-01", code: "PED-01" },
-    { label: "Seguimiento (Leads)", href: "/m/crm/crm-05", code: "CRM-05" },
-    { label: "Mi tablero", href: "/m/tab/tab-02", code: "TAB-02" },
+    { label: "Pedidos", href: "/m/ped/ped-01", code: "PED-01", icon: ClipboardList },
+    { label: "Seguimiento (Leads)", href: "/m/crm/crm-05", code: "CRM-05", icon: MessageSquare },
+    { label: "Mi tablero", href: "/m/tab/tab-02", code: "TAB-02", icon: BarChart3 },
   ],
   CAJERO: [
-    { label: "Inicio", href: "/inicio" },
-    { label: "Cerrar turno", href: "/m/pos/pos-07", code: "POS-07" },
-    { label: "Pedidos por recoger", href: "/m/pos/pos-12", code: "POS-12" },
-    { label: "Clientes", href: "/m/cli/cli-01", code: "CLI-01" },
+    { label: "Inicio", href: "/inicio", icon: Home },
+    { label: "Cerrar turno", href: "/m/pos/pos-07", code: "POS-07", icon: Banknote },
+    { label: "Pedidos por recoger", href: "/m/pos/pos-12", code: "POS-12", icon: Package },
+    { label: "Clientes", href: "/m/cli/cli-01", code: "CLI-01", icon: User },
   ],
   PREPARADOR: [
-    { label: "Inicio", href: "/inicio" },
-    { label: "Lista por pedido", href: "/m/pre/pre-03", code: "PRE-03" },
-    { label: "Pesado", href: "/m/pre/pre-05", code: "PRE-05" },
-    { label: "Verificación", href: "/m/pre/pre-07", code: "PRE-07" },
+    { label: "Inicio", href: "/inicio", icon: Home },
+    { label: "Lista por pedido", href: "/m/pre/pre-03", code: "PRE-03", icon: ClipboardList },
+    { label: "Pesado", href: "/m/pre/pre-05", code: "PRE-05", icon: Scale },
+    { label: "Verificación", href: "/m/pre/pre-07", code: "PRE-07", icon: ClipboardCheck },
   ],
   ALMACENERO: [
-    { label: "Recepción de compras", href: "/m/com/com-06", code: "COM-06" },
-    { label: "Transferencias", href: "/m/alm/alm-07", code: "ALM-07" },
-    { label: "Conteos", href: "/m/alm/alm-08", code: "ALM-08" },
-    { label: "Preparación", href: "/m/pre/pre-11", code: "PRE-11" },
+    { label: "Recepción de compras", href: "/m/com/com-06", code: "COM-06", icon: Truck },
+    { label: "Transferencias", href: "/m/alm/alm-07", code: "ALM-07", icon: ArrowLeftRight },
+    { label: "Conteos", href: "/m/alm/alm-08", code: "ALM-08", icon: ClipboardCheck },
+    { label: "Preparación", href: "/m/pre/pre-11", code: "PRE-11", icon: Package },
   ],
   VISITADOR_CONSIGNACION: [
-    { label: "Inicio", href: "/inicio" },
-    { label: "Conteo en punto", href: "/m/csg/csg-09", code: "CSG-09" },
-    { label: "Retiros y devoluciones", href: "/m/csg/csg-10", code: "CSG-10" },
-    { label: "Fotos y equipo", href: "/m/csg/csg-11", code: "CSG-11" },
-    { label: "Reposición sugerida", href: "/m/csg/csg-12", code: "CSG-12" },
+    { label: "Inicio", href: "/inicio", icon: Home },
+    { label: "Conteo en punto", href: "/m/csg/csg-09", code: "CSG-09", icon: ClipboardCheck },
+    { label: "Retiros y devoluciones", href: "/m/csg/csg-10", code: "CSG-10", icon: RotateCcw },
+    { label: "Fotos y equipo", href: "/m/csg/csg-11", code: "CSG-11", icon: Camera },
+    { label: "Reposición sugerida", href: "/m/csg/csg-12", code: "CSG-12", icon: Package },
   ],
 };
 
@@ -457,37 +459,42 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
           title="Más"
           description={`${sesion?.me.user.name.split(" ")[0] ?? ""} · ${NOMBRE_ROL[rol]}`}
         >
-          <div className="grid gap-2">
-            {extras.map((e) => (
-              <Link
-                key={e.href}
-                href={e.code ? rutaPantalla(e.code.split("-")[0], e.code) : e.href}
-                onClick={() => setMasAbierto(false)}
-                className="flex min-h-[54px] items-center justify-between rounded-xl border border-line bg-surface px-4 text-[15px] font-semibold text-ink hover:border-primary"
-              >
-                <span>{e.label}</span>
-              </Link>
-            ))}
+          <div className="grid gap-2.5">
+            {extras.map((e) => {
+              const Icon = e.icon;
+              return (
+                <Link
+                  key={e.href}
+                  href={e.code ? rutaPantalla(e.code.split("-")[0], e.code) : e.href}
+                  onClick={() => setMasAbierto(false)}
+                  className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-center text-[15px] font-semibold text-ink shadow-xs transition-colors hover:border-primary"
+                >
+                  <Icon size={19} className="shrink-0 text-primary" aria-hidden="true" />
+                  <span>{e.label}</span>
+                </Link>
+              );
+            })}
 
             <hr className="my-1 border-line" />
 
             <Link
               href="/notificaciones"
               onClick={() => setMasAbierto(false)}
-              className="flex min-h-[50px] items-center gap-3 rounded-xl border border-line bg-surface px-4 text-[14.5px] font-semibold text-ink hover:border-primary"
+              className="flex min-h-[50px] items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-center text-[14.5px] font-semibold text-ink shadow-xs transition-colors hover:border-primary"
             >
-              <Bell size={19} className="text-primary" />
+              <Bell size={18} className="shrink-0 text-primary" aria-hidden="true" />
               <span>Avisos</span>
               {sinLeer > 0 && (
-                <span className="ml-auto rounded-full bg-primary/15 px-2 py-0.5 text-[11.5px] font-bold text-primary">{sinLeer}</span>
+                <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11.5px] font-bold text-primary">{sinLeer}</span>
               )}
             </Link>
             <button
               type="button"
               onClick={() => { setMasAbierto(false); setCuentaAbierta(true); }}
-              className="flex min-h-[50px] w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-4 text-left text-[14.5px] font-semibold text-ink hover:border-primary"
+              className="flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-center text-[14.5px] font-semibold text-ink shadow-xs transition-colors hover:border-primary"
             >
-              <User size={19} className="text-primary" /> Mi cuenta
+              <User size={18} className="shrink-0 text-primary" aria-hidden="true" />
+              <span>Mi cuenta</span>
             </button>
           </div>
         </Modal>
