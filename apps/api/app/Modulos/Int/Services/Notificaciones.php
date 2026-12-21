@@ -205,6 +205,21 @@ final class Notificaciones
         return ['users' => DB::table('users')->pluck('name', 'id')->all(), 'roles' => DB::table('roles')->pluck('name', 'code')->all()];
     }
 
+    /** Enlace a la pantalla exacta de la notificación (ref.href, ref.screen como «DEL-22», o módulo). */
+    public static function enlace(mixed $ref, ?string $module): ?string
+    {
+        if (is_array($ref) && isset($ref['href']) && is_string($ref['href']) && str_starts_with($ref['href'], '/')) {
+            return $ref['href'];
+        }
+        if (is_array($ref) && isset($ref['screen']) && is_string($ref['screen']) && preg_match('/^([A-Z]{2,4})-(\d{2})$/', strtoupper($ref['screen']), $m)) {
+            $mod = strtolower($m[1]);
+
+            return "/m/{$mod}/{$mod}-{$m[2]}";
+        }
+
+        return $module ? '/m/'.strtolower($module) : null;
+    }
+
     private static function fila(object $n, string $yo, array $roles, array $nombres): array
     {
         $ref = json_decode($n->ref ?? 'null', true);
@@ -214,7 +229,7 @@ final class Notificaciones
             'type_name' => self::TIPOS[$n->type ?? ''] ?? 'General', 'severity' => $n->severidad, 'severity_name' => self::SEVERIDADES[$n->severidad] ?? $n->severidad,
             'read' => $n->leida_en !== null, 'at' => $n->at, 'mia' => $n->user_id === $yo || ($n->user_id === null && in_array($n->role, $roles, true)),
             'destino' => $nombres ? ($n->user_id ? ($nombres['users'][$n->user_id] ?? 'Persona') : 'Rol '.($nombres['roles'][$n->role] ?? $n->role)) : null,
-            'link' => is_array($ref) && isset($ref['href']) ? $ref['href'] : ($n->module ? '/m/'.strtolower($n->module) : null),
+            'link' => self::enlace($ref, $n->module),
         ];
     }
 }

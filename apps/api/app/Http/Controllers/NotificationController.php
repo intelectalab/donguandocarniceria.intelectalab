@@ -110,8 +110,8 @@ class NotificationController extends Controller
             'tone' => $n->tone,
             'read' => $n->leida_en !== null,
             'created_at' => $n->at,
-            // Enlace a la pantalla que la originó: el módulo, hasta que tenga sus propias rutas.
-            'link' => is_array($ref) && isset($ref['href']) ? $ref['href'] : ($n->module ? '/m/'.strtolower($n->module) : null),
+            // Enlace a la pantalla exacta que la originó (ref.href, ref.screen o módulo).
+            'link' => Notificaciones::enlace($ref, $n->module),
         ];
     }
 }
