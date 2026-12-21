@@ -71,7 +71,7 @@ function DeRuta({ id }: { id: string }) {
           <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">MÍO</span>
           <p className="min-h-[28px] pr-10 text-[11.5px] font-bold tracking-wider text-muted uppercase">Efectivo por rendir</p>
           <p className="mt-1.5 font-display text-[22px] leading-tight font-bold text-warn tabular-nums">{soles(e?.efectivo ?? 0)}</p>
-          <p className="mt-0.5 text-[12px] text-muted">descontando gastos</p>
+          <p className="mt-0.5 text-[12px] text-muted">Cobrado {soles(e?.cobrado_efectivo ?? 0)} − gastos</p>
         </div>
       </div>
       {e && e.por_reembolsar > 0 && (
@@ -133,7 +133,7 @@ function FormGasto({ ruta, op, onClose, onListo }: { ruta: string; op: Opciones;
       </>
     }>
       <div className="space-y-3">
-        <Field label="Tipo"><Select value={d.category} onChange={(e) => setD({ ...d, category: e.target.value })} options={lista(op.gastos)} /></Field>
+        <Field label="Tipo"><Select value={d.category} onChange={(e) => setD({ ...d, category: e.target.value })} options={lista(op.gastos).filter((o) => o.value !== "EXT_COURIER")} /></Field>
         <Field label="Monto (S/)" required><Input type="number" inputMode="decimal" min={0} step="0.1" value={d.amount} onChange={(e) => setD({ ...d, amount: e.target.value })} /></Field>
         <Field label="Pagado"><Select value={d.paid_with} onChange={(e) => setD({ ...d, paid_with: e.target.value })} options={lista(op.pagado_con)} /></Field>
         {comb && (

@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, BellRing, CheckCheck, Inbox, Settings2 } from "lucide-react";
+import { ArrowLeft, Bell, BellRing, CheckCheck, Inbox, RefreshCw, Settings2 } from "lucide-react";
 import { Button, Cifra, DataTable, FiltroSelect, PageHeader, StatusBadge, Tabs, toast, type Column, type Tone } from "@/components/ui";
+import { useEnAppCampo } from "@/components/layout/AppCampoShell";
 import { api, mensajeDe } from "@/lib/api";
 import { fechaHora, numero } from "@/lib/formato";
 import { usePagina, type Pagina } from "@/lib/paginas";
 import { useSesion } from "@/lib/sesion";
+import { sincronizar, useCola } from "@/modulos/del/cola";
 import { nombreModulo } from "@/modulos/int/tipos";
 
 type Aviso = {
@@ -23,6 +25,9 @@ const SEVERIDAD: Record<string, [string, Tone]> = { CRITICAL: ["Crítica", "bad"
  * avisos de la persona con severidad, filtros y enlace al registro; gerencia, admin y auditoría ven también todas las de la empresa.
  */
 export default function Notificaciones() {
+  const enAppCampo = useEnAppCampo();
+  const cola = useCola();
+  const [sincronizando, setSincronizando] = useState(false);
   const router = useRouter();
   const { me } = useSesion();
   const puedePreferencias = me.modules.some((m) => m.code === "INT" && m.enabled && /[LC]/.test(m.actions));
@@ -89,6 +94,73 @@ export default function Notificaciones() {
   ];
 
   const c = lista?.cifras;
+
+  if (enAppCampo) {
+    const filas = lista?.data ?? [];
+    return (
+      <div className="mx-auto max-w-[640px] space-y-3.5 pb-6">
+        <button type="button" onClick={() => router.back()} className="inline-flex cursor-pointer items-center gap-1.5 text-[14px] font-semibold text-muted hover:text-ink">
+          <ArrowLeft size={16} /> Volver
+        </button>
+        <div className="flex items-end justify-between gap-2">
+          <div>
+            <h1 className="font-display text-[19px] leading-tight font-bold text-ink">Avisos</h1>
+            <p className="text-[12.5px] text-muted">Notificaciones y cola de envío</p>
+          </div>
+          {(c?.sin_leer ?? 0) > 0 && (
+            <button type="button" onClick={todas} className="cursor-pointer text-[12.5px] font-semibold text-primary">
+              Marcar leídas
+            </button>
+          )}
+        </div>
+
+        <div className={`rounded-xl border px-3.5 py-3 text-[13px] ${cola.length ? "border-warn/40 bg-warn-soft/50 text-ink" : "border-line bg-surface text-muted"}`}>
+          {cola.length ? (
+            <div className="flex items-center justify-between gap-2">
+              <span><b>{cola.length} registro(s) en la cola.</b> Se envían solos al volver la señal.</span>
+              <Button size="sm" icon={RefreshCw} loading={sincronizando} onClick={async () => {
+                setSincronizando(true);
+                try {
+                  const r = await sincronizar();
+                  if (!r) toast.error("Sigues sin conexión.");
+                  else toast.ok(`${r.enviados} enviado(s).`);
+                } finally { setSincronizando(false); }
+              }}>Enviar</Button>
+            </div>
+          ) : (
+            <span>No hay nada pendiente de enviar.</span>
+          )}
+        </div>
+
+        {error && <p className="text-[13px] text-bad">{error}</p>}
+
+        <div className="divide-y divide-line rounded-xl border border-line bg-surface shadow-card">
+          {!lista ? (
+            <p className="p-4 text-[13px] text-muted">Cargando avisos…</p>
+          ) : !filas.length ? (
+            <p className="p-4 text-[13px] text-muted">No tienes avisos recientes.</p>
+          ) : (
+            filas.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                onClick={() => void abrir(n)}
+                className="flex w-full cursor-pointer items-start gap-2.5 px-3.5 py-3 text-left hover:bg-bg/60"
+              >
+                <span className={`mt-1.5 size-2 shrink-0 rounded-full ${n.read || !n.mia ? "bg-transparent" : "bg-primary"}`} aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className={`block text-[14px] leading-snug text-ink ${n.read ? "font-medium" : "font-bold"}`}>{n.title}</span>
+                  {n.body && <span className="mt-0.5 block text-[12.5px] text-muted">{n.body}</span>}
+                  <span className="mt-1 block text-[11.5px] text-muted">{fechaHora(n.at)}</span>
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="grid gap-5">
       <PageHeader description="Tus avisos con su severidad y el enlace al registro que los originó. Solo llegan a quien van dirigidos y respetan tus preferencias, salvo los críticos, que llegan siempre."

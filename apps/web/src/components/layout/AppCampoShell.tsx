@@ -153,8 +153,8 @@ const TABS_POR_ROL: Record<RolCampo, TabDef[]> = {
 const EXTRAS_POR_ROL: Record<RolCampo, ExtraDef[]> = {
   REPARTIDOR: [
     { label: "Gastos de la ruta", href: "/m/del/del-17", code: "DEL-17" },
-    { label: "Mensajes a control", href: "/m/del/del-21", code: "DEL-21" },
-    { label: "Liquidación del día", href: "/m/del/del-06", code: "DEL-06" },
+    { label: "Escribir a control", href: "/m/del/del-21", code: "DEL-21" },
+    { label: "Entregar el dinero", href: "/m/del/del-06", code: "DEL-06" },
   ],
   VENDEDORA: [
     { label: "Pedidos", href: "/m/ped/ped-01", code: "PED-01" },
@@ -217,6 +217,7 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
   const { sesion, error, reintentar } = useEstadoSesion();
   const [enLinea, setEnLinea] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
   const [masAbierto, setMasAbierto] = useState(false);
+  const [cuentaAbierta, setCuentaAbierta] = useState(false);
   const [modalPin, setModalPin] = useState(false);
   const [guardandoPin, setGuardandoPin] = useState(false);
   const [errorPin, setErrorPin] = useState("");
@@ -272,8 +273,8 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
   useEffect(() => {
     if (!sesion || !enLinea) return;
     let vivo = true;
-    api<{ unread?: number }>("/v1/notifications?unread=1&per_page=1")
-      .then((r) => { if (vivo && typeof r?.unread === "number") setSinLeer(r.unread); })
+    api<{ cifras?: { sin_leer?: number } }>("/v1/int/notificaciones?scope=mine&per_page=1")
+      .then((r) => { if (vivo && typeof r?.cifras?.sin_leer === "number") setSinLeer(r.cifras.sin_leer); })
       .catch(() => {});
     return () => { vivo = false; };
   }, [sesion, enLinea, pathname]);
@@ -365,13 +366,14 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
               <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#FDBA45]" aria-hidden="true" />
             )}
           </Link>
-          <Link
-            href="/perfil"
+          <button
+            type="button"
+            onClick={() => setCuentaAbierta(true)}
             aria-label="Mi cuenta"
-            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-primary-ink/95 hover:bg-white/10"
+            className="flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-md text-primary-ink/95 hover:bg-white/10"
           >
             <User size={19} aria-hidden="true" />
-          </Link>
+          </button>
         </header>
 
         {/* Franja de contexto (empresa · local · estado de señal) */}
@@ -448,29 +450,20 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
           </button>
         </nav>
 
-        {/* Modal "Más": marca/local (si aplica), pantallas secundarias del puesto + PIN y sesión */}
+        {/* Modal "Más": solo pantallas del puesto + Avisos y Mi cuenta (fiel al prototipo sc.mas_rep / sc.mas) */}
         <Modal
           open={masAbierto}
           onClose={() => setMasAbierto(false)}
-          title="Más opciones"
-          description={`${sesion?.me.user.name ?? ""} · ${NOMBRE_ROL[rol]}`}
+          title="Más"
+          description={`${sesion?.me.user.name.split(" ")[0] ?? ""} · ${NOMBRE_ROL[rol]}`}
         >
           <div className="grid gap-2">
-            {puedeCambiarContexto && (
-              <div className="mb-1 rounded-xl border border-line bg-bg/70 p-3">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted">Marca y local</p>
-                <div className="flex flex-wrap gap-2">
-                  <ContextSelectors variant="header" />
-                </div>
-              </div>
-            )}
-
             {extras.map((e) => (
               <Link
                 key={e.href}
                 href={e.code ? rutaPantalla(e.code.split("-")[0], e.code) : e.href}
                 onClick={() => setMasAbierto(false)}
-                className="flex min-h-[52px] items-center justify-between rounded-xl border border-line bg-surface px-4 text-[14.5px] font-semibold text-ink hover:border-primary"
+                className="flex min-h-[54px] items-center justify-between rounded-xl border border-line bg-surface px-4 text-[15px] font-semibold text-ink hover:border-primary"
               >
                 <span>{e.label}</span>
               </Link>
@@ -478,9 +471,64 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
 
             <hr className="my-1 border-line" />
 
+            <Link
+              href="/notificaciones"
+              onClick={() => setMasAbierto(false)}
+              className="flex min-h-[50px] items-center gap-3 rounded-xl border border-line bg-surface px-4 text-[14.5px] font-semibold text-ink hover:border-primary"
+            >
+              <Bell size={19} className="text-primary" />
+              <span>Avisos</span>
+              {sinLeer > 0 && (
+                <span className="ml-auto rounded-full bg-primary/15 px-2 py-0.5 text-[11.5px] font-bold text-primary">{sinLeer}</span>
+              )}
+            </Link>
             <button
               type="button"
-              onClick={() => { setMasAbierto(false); setModalPin(true); }}
+              onClick={() => { setMasAbierto(false); setCuentaAbierta(true); }}
+              className="flex min-h-[50px] w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-4 text-left text-[14.5px] font-semibold text-ink hover:border-primary"
+            >
+              <User size={19} className="text-primary" /> Mi cuenta
+            </button>
+          </div>
+        </Modal>
+
+        {/* Modal "Mi cuenta": Empresa, Local/Marca, Señal, PIN y Cerrar sesión (fiel al prototipo sc.cuenta) */}
+        <Modal
+          open={cuentaAbierta}
+          onClose={() => setCuentaAbierta(false)}
+          title="Mi cuenta"
+          description={`${sesion?.me.user.name ?? ""} · ${NOMBRE_ROL[rol]}`}
+        >
+          <div className="grid gap-3">
+            <div className="divide-y divide-line rounded-xl border border-line bg-surface px-4">
+              <div className="py-2.5">
+                <span className="block text-[12px] text-muted">Empresa</span>
+                <span className="block text-[14px] font-semibold text-ink">{nombreEmpresa}</span>
+              </div>
+              <div className="py-2.5">
+                <span className="block text-[12px] text-muted">Local</span>
+                <span className="block text-[14px] font-semibold text-ink">{localActual ?? "—"}</span>
+              </div>
+              <div className="py-2.5">
+                <span className="block text-[12px] text-muted">Señal</span>
+                <span className={`block text-[14px] font-semibold ${enLinea ? "text-ok" : "text-bad"}`}>
+                  {enLinea ? "Conectado" : "Sin señal · la app funciona igual"}
+                </span>
+              </div>
+            </div>
+
+            {puedeCambiarContexto && (
+              <div className="rounded-xl border border-line bg-bg/70 p-3">
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted">Cambiar marca o local</p>
+                <div className="flex flex-wrap gap-2">
+                  <ContextSelectors variant="header" />
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => { setCuentaAbierta(false); setModalPin(true); }}
               className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-4 text-left text-[14.5px] font-semibold text-ink hover:border-primary"
             >
               <KeyRound size={19} className="text-primary" />
@@ -488,7 +536,7 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
             </button>
             <button
               type="button"
-              onClick={() => void bloquearConPin()}
+              onClick={() => { setCuentaAbierta(false); void bloquearConPin(); }}
               className="flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-4 text-left text-[14.5px] font-semibold text-ink hover:border-primary"
             >
               <Lock size={19} className="text-ink" /> Bloquear con PIN

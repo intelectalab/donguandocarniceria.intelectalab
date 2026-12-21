@@ -9,8 +9,9 @@ import { fechaHora, numero, soles } from "@/lib/formato";
 import { usePaginaLocal } from "@/lib/paginas";
 import { useSesion } from "@/lib/sesion";
 import { BarraApp } from "@/modulos/del/App";
-import { Dato, Seccion, Vacio, useDatos } from "@/modulos/del/comunes";
-import { GASTOS_CAT, LIQUIDACION, R, RUTA, type Esperado, type Liquidacion } from "@/modulos/del/tipos";
+import { useEnAppCampo } from "@/components/layout/AppCampoShell";
+import { Dato, Seccion, Vacio, hoyLima, useDatos } from "@/modulos/del/comunes";
+import { GASTOS_CAT, LIQUIDACION, R, RUTA, type Esperado, type Liquidacion, type RutaResumen } from "@/modulos/del/tipos";
 
 type Lista = {
   por_liquidar: { id: string; code: string; route_date: string; returned_at: string | null; repartidor: string | null; esperado: Esperado }[];
@@ -24,8 +25,107 @@ export default function Liquidaciones() {
 }
 
 function Pantalla() {
+  const enAppCampo = useEnAppCampo();
   const ruta = useSearchParams().get("ruta");
+  if (enAppCampo) return <LiquidacionCampo rutaParam={ruta} />;
   return ruta ? <Una id={ruta} /> : <Todas />;
+}
+
+/** Vista compacta de Liquidación para la PWA de campo (fiel al prototipo sc.liq). */
+function LiquidacionCampo({ rutaParam }: { rutaParam: string | null }) {
+  const router = useRouter();
+  const lista = useDatos<{ data: RutaResumen[] }>(rutaParam ? null : `/v1/del/app/rutas?fecha=${hoyLima()}`);
+  const rutaId = rutaParam ?? lista.datos?.data.find((r) => ["IN_ROUTE", "RETURNED"].includes(r.status))?.id ?? lista.datos?.data[0]?.id ?? null;
+  const det = useDatos<Detalle>(rutaId ? `/v1/del/rutas/${rutaId}/liquidacion` : null);
+  const [ocupado, setOcupado] = useState(false);
+
+  if (lista.cargando || det.cargando) return <Vacio>Cargando liquidación…</Vacio>;
+  if (lista.error || det.error) return <Alert tone="bad">{lista.error || det.error}</Alert>;
+  if (!rutaId || !det.datos) {
+    return (
+      <div className="mx-auto max-w-[640px] space-y-3">
+        <button type="button" onClick={() => router.back()} className="inline-flex cursor-pointer items-center gap-1.5 text-[14px] font-semibold text-muted hover:text-ink">
+          <ArrowLeft size={16} /> Volver
+        </button>
+        <Alert tone="info">No tienes una ruta activa hoy para liquidar.</Alert>
+      </div>
+    );
+  }
+
+  const { ruta: r, esperado: e, liquidacion: l } = det.datos;
+
+  return (
+    <div className="mx-auto max-w-[640px] space-y-4 pb-6">
+      <button type="button" onClick={() => router.back()} className="inline-flex cursor-pointer items-center gap-1.5 text-[14px] font-semibold text-muted hover:text-ink">
+        <ArrowLeft size={16} /> Volver
+      </button>
+
+      <div>
+        <h1 className="font-display text-[19px] leading-tight font-bold text-ink">Liquidación de la ruta</h1>
+        <p className="text-[12.5px] text-muted">{r.code} · {r.route_date.split("-").reverse().join("/")}</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="relative rounded-xl border border-line bg-surface p-3.5 shadow-card">
+          <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">MÍO</span>
+          <p className="min-h-[28px] pr-10 text-[11.5px] font-bold tracking-wider text-muted uppercase">Efectivo esperado</p>
+          <p className="mt-1.5 font-display text-[22px] leading-tight font-bold text-ink tabular-nums">{soles(e.cobrado_efectivo)}</p>
+          <p className="mt-0.5 text-[12px] text-muted">cobros contra entrega</p>
+        </div>
+        <div className="relative rounded-xl border border-line border-l-[3px] border-l-ok bg-surface p-3.5 shadow-card">
+          <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">MÍO</span>
+          <p className="min-h-[28px] pr-10 text-[11.5px] font-bold tracking-wider text-muted uppercase">Digital (Yape y Plin)</p>
+          <p className="mt-1.5 font-display text-[22px] leading-tight font-bold text-ok tabular-nums">{soles(e.digital)}</p>
+          <p className="mt-0.5 text-[12px] text-muted">validado contra la cuenta</p>
+        </div>
+      </div>
+
+      <div className="divide-y divide-line rounded-xl border border-line bg-surface px-4 shadow-card">
+        <div className="flex items-center justify-between py-3 text-[14px]">
+          <span className="font-semibold text-ink">Efectivo cobrado</span>
+          <span className="font-medium text-ink tabular-nums">{soles(e.cobrado_efectivo)}</span>
+        </div>
+        <div className="flex items-center justify-between py-3 text-[14px]">
+          <div>
+            <span className="block font-semibold text-ink">Menos gastos de ruta</span>
+            <span className="text-[12px] text-muted">{e.gastos.length} {e.gastos.length === 1 ? "registro" : "registros"}</span>
+          </div>
+          <span className="font-semibold text-bad tabular-nums">− {soles(e.gastos_ruta)}</span>
+        </div>
+        <div className="flex items-center justify-between py-3.5 text-[15px]">
+          <span className="font-bold text-ink">A entregar en caja</span>
+          <span className="font-display text-[18px] font-bold text-ink tabular-nums">{soles(e.efectivo)}</span>
+        </div>
+      </div>
+
+      {e.por_reembolsar > 0 && (
+        <Alert tone="info">Pagaste {soles(e.por_reembolsar)} con tu dinero: se te reembolsa aparte en caja.</Alert>
+      )}
+
+      {l ? (
+        <div className="rounded-xl border border-line bg-surface p-4 shadow-card">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-ink">Liquidación {l.number}</span>
+            <StatusBadge status={l.status} labels={LIQUIDACION} />
+          </div>
+          <p className="mt-1 text-[13px] text-muted">Entregado: <b>{soles(l.delivered_cash)}</b> · Diferencia: <b>{soles(l.difference)}</b></p>
+        </div>
+      ) : r.status === "IN_ROUTE" ? (
+        <Button className="min-h-[52px] w-full text-[15px]" variant="primary" icon={Flag} loading={ocupado} onClick={async () => {
+          setOcupado(true);
+          try {
+            await api(`/v1/del/rutas/${r.id}/volver`, { method: "POST", body: {} });
+            toast.ok("Llegada al local registrada.");
+            det.recargar();
+          } catch (x) { toast.error(mensajeDe(x)); } finally { setOcupado(false); }
+        }}>Llegué al local (habilitar liquidación)</Button>
+      ) : (
+        <p className="text-center text-[12.5px] text-muted">
+          Entrega el efectivo en caja o coordinación; ellos registran el cierre. La diferencia, si la hay, pasa a aprobación.
+        </p>
+      )}
+    </div>
+  );
 }
 
 function Todas() {
