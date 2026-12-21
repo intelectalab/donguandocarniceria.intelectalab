@@ -198,13 +198,9 @@ final class App
                 RuleError::fail('RN-DEL-06', 'La entrega exige foto: toma la foto del pedido entregado.');
             }
             $codigo = trim((string) ($d['code'] ?? ''));
-            if (! $firma) {
-                if ($codigo === '') {
-                    RuleError::fail('RN-DEL-06', 'Escribe el código de entrega de 4 dígitos que recibió el cliente o pide su firma.');
-                }
-                if ($codigo !== (string) $s->delivery_code) {
-                    RuleError::fail('RN-DEL-06', "El código {$codigo} no coincide con el código de entrega del pedido {$o->number}. Pide al cliente el código del mensaje «va en camino» o su firma.");
-                }
+            // Código de 4 dígitos y firma son opcionales: si el repartidor ingresa un código, se valida contra la parada.
+            if (! $firma && $codigo !== '' && $s->delivery_code !== null && $codigo !== (string) $s->delivery_code) {
+                RuleError::fail('RN-DEL-06', "El código {$codigo} no coincide con el código de entrega del pedido {$o->number}. Corrígelo o déjalo vacío.");
             }
             if (self::pendiente($s) > Base::EPS) {
                 RuleError::fail('RN-DEL-09', 'Cobra '.Base::soles(self::pendiente($s)).' antes de entregar, o marca «no entregado» con el motivo «sin pago».');
@@ -216,7 +212,7 @@ final class App
             $fotoId = Base::foto($foto, 'sales_orders', $o->id, $u, 'RN-DEL-06');
             $firmaId = Base::foto($firma, 'sales_orders', $o->id, $u, 'RN-DEL-06');
             Base::evento(['route_id' => $r->id, 'stop_id' => $s->id, 'event_type' => 'DELIVERED', 'photo_file_id' => $fotoId, 'signature_file_id' => $firmaId,
-                'delivery_code' => $firmaId ? null : $codigo, 'receiver_name' => $d['receiver'] ?? null,
+                'delivery_code' => $firmaId ? null : ($codigo !== '' ? $codigo : null), 'receiver_name' => $d['receiver'] ?? null,
                 'notes' => $dist !== null ? 'A '.number_format($dist, 0, ',', '.').' m del pin' : null] + $lugar, $u);
             DB::table('delivery_stops')->where('id', $s->id)->update(['status' => 'DELIVERED', 'closed_at' => now(), 'pod_distance_m' => $dist,
                 'arrived_at' => $s->arrived_at ?? now(), 'updated_at' => now()]);

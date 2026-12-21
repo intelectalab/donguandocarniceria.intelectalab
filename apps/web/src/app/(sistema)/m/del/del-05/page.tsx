@@ -313,14 +313,16 @@ function Cobro({ p, op, onClose, onListo }: { p: Parada; op: Opciones; onClose: 
 
 function Entrega({ p, onClose, onListo }: { p: Parada; onClose: () => void; onListo: (sinSenal: boolean) => void }) {
   const [foto, setFoto] = useState<string | null>(null);
+  const [mostrarExtra, setMostrarExtra] = useState(false);
   const [prueba, setPrueba] = useState<"codigo" | "firma">("codigo");
   const [codigo, setCodigo] = useState("");
   const [firma, setFirma] = useState<string | null>(null);
   const [recibe, setRecibe] = useState("");
   const [ocupado, setOcupado] = useState(false);
-  const listo = !!foto && (prueba === "codigo" ? /^\d{4}$/.test(codigo) : !!firma);
+  const codigoValido = !codigo || /^\d{4}$/.test(codigo);
+  const listo = !!foto && (!mostrarExtra || prueba !== "codigo" || codigoValido);
   return (
-    <Modal open onClose={onClose} title="Entregar pedido" description="Foto del pedido entregado y el código de 4 dígitos que recibió el cliente, o su firma." footer={
+    <Modal open onClose={onClose} title="Entregar pedido" description="Toma la foto del pedido entregado para cerrar la parada. Código y firma son opcionales." footer={
       <>
         <Button variant="ghost" onClick={onClose}>Cancelar</Button>
         <Button variant="primary" loading={ocupado} disabled={!listo} onClick={async () => {
@@ -328,22 +330,32 @@ function Entrega({ p, onClose, onListo }: { p: Parada; onClose: () => void; onLi
           try {
             const pos = await posicionActual();
             const r = await enviar<{ outside_radius: boolean; distance_m: number | null }>({ type: "DELIVERED", stop_id: p.id, resumen: `Entrega de la parada ${p.seq}`, client_event_id: nuevoId(),
-              payload: { photo_data: foto, code: prueba === "codigo" ? codigo : null, signature_data: prueba === "firma" ? firma : null, receiver: recibe.trim() || null, ...(pos ?? {}), occurred_at: new Date().toISOString() } });
+              payload: { photo_data: foto, code: mostrarExtra && prueba === "codigo" && codigo ? codigo : null, signature_data: mostrarExtra && prueba === "firma" ? firma : null, receiver: recibe.trim() || null, ...(pos ?? {}), occurred_at: new Date().toISOString() } });
             if (r?.outside_radius) toast.info(`La prueba se tomó a ${Math.round(r.distance_m ?? 0)} m del pin: control recibe el aviso.`);
             onListo(r === null);
           } catch (e) { toast.error(mensajeDe(e)); } finally { setOcupado(false); }
-        }}>Confirmar entrega</Button>
+        }}>Listo, confirmar entrega</Button>
       </>
     }>
       <div className="space-y-4">
         <Field label="Foto del pedido entregado" required><Foto valor={foto} onChange={setFoto} /></Field>
-        <Tabs value={prueba} onChange={setPrueba} tabs={[{ key: "codigo", label: "Código" }, { key: "firma", label: "Firma" }]} />
-        {prueba === "codigo" ? (
-          <Field label="Código de entrega del cliente" hint="Lo recibió en el mensaje «va en camino».">
-            <Input inputMode="numeric" maxLength={4} autoComplete="off" value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))} className="text-center font-mono text-[20px] tracking-[0.4em]" />
-          </Field>
-        ) : <Firma onChange={setFirma} />}
         <Field label="Quién recibe (opcional)"><Input value={recibe} onChange={(e) => setRecibe(e.target.value)} /></Field>
+        <div className="rounded-xl border border-line bg-bg/50">
+          <button type="button" onClick={() => setMostrarExtra((v) => !v)}
+            className="flex min-h-[44px] w-full cursor-pointer items-center justify-between px-3.5 text-[13.5px] font-semibold text-muted hover:text-ink">
+            <span className="flex items-center gap-1.5">{mostrarExtra ? <ChevronDown size={16} /> : <ChevronRight size={16} />} Agregar código o firma (opcional)</span>
+          </button>
+          {mostrarExtra && (
+            <div className="space-y-3 border-t border-line p-3">
+              <Tabs value={prueba} onChange={setPrueba} tabs={[{ key: "codigo", label: "Código" }, { key: "firma", label: "Firma" }]} />
+              {prueba === "codigo" ? (
+                <Field label="Código de entrega (opcional)" hint="4 dígitos del mensaje «va en camino».">
+                  <Input inputMode="numeric" maxLength={4} autoComplete="off" value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))} className="text-center font-mono text-[20px] tracking-[0.4em]" />
+                </Field>
+              ) : <Firma onChange={setFirma} />}
+            </div>
+          )}
+        </div>
       </div>
     </Modal>
   );
