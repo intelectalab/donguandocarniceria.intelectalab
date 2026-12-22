@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, Circle, MapPin, Plus, Save, Search, Send, Trash2, UserPlus } from "lucide-react";
+import { CheckCircle2, ChevronDown, Circle, MapPin, Plus, Save, Search, Send, Trash2, UserPlus } from "lucide-react";
+import { useEnAppCampo } from "@/components/layout/AppCampoShell";
 import { Alert, Badge, Button, Checkbox, Field, IconButton, Input, MapPicker, Modal, Select, Textarea, toast, type LatLng } from "@/components/ui";
 import { ApiError, api, mensajeDe } from "@/lib/api";
 import { kg, soles } from "@/lib/formato";
@@ -23,6 +24,10 @@ export default function NuevoPedido() {
 }
 
 function Formulario() {
+  // En la vista de app (03-app-de-campo, «Nuevo pedido») va en el orden del prototipo: cliente, entrega,
+  // productos y un botón grande para confirmar; descuento y origen quedan plegados en «Más datos».
+  const enApp = useEnAppCampo();
+  const [masDatos, setMasDatos] = useState(false);
   const id = useSearchParams().get("id") ?? "";
   const router = useRouter();
   const { me, marca: marcaSup, can } = useSesion();
@@ -215,7 +220,13 @@ function Formulario() {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-5">
-        {numero && <p className="text-[13px] text-muted">Editando el borrador <b className="text-ink">{numero}</b></p>}
+        {enApp && (
+          <div>
+            <h1 className="text-[22px] leading-tight font-bold text-ink">{numero ? `Borrador ${numero}` : "Nuevo pedido"}</h1>
+            <p className="text-[14px] text-muted">Catálogo de la marca con el precio del canal</p>
+          </div>
+        )}
+        {numero && !enApp && <p className="text-[13px] text-muted">Editando el borrador <b className="text-ink">{numero}</b></p>}
         {error && <Alert tone="bad">{error}</Alert>}
 
         <Seccion titulo="Cliente">
@@ -307,7 +318,7 @@ function Formulario() {
           )}
         </Seccion>
 
-        <Seccion titulo="Productos" accion={<Button size="sm" icon={Plus} disabled={!marca} onClick={() => setSelector(true)}>Agregar producto</Button>}>
+        <Seccion titulo="Productos" accion={!enApp && <Button size="sm" icon={Plus} disabled={!marca} onClick={() => setSelector(true)}>Agregar producto</Button>}>
           {lineas.length === 0 ? <p className="text-[13px] text-muted">Sin productos. Usa «Agregar producto»: solo se venden productos del catálogo de la marca.</p> : (
             <ul className="space-y-2">
               {lineas.map((l, i) => {
@@ -343,6 +354,11 @@ function Formulario() {
             </ul>
           )}
           {lineas.some((l) => l.base === "KG") && <p className="text-[12.5px] text-muted">Los productos por kg se cobran con el peso real; hasta pesarse, el total es estimado.</p>}
+          {enApp && (
+            <Button icon={Plus} className="h-12 w-full text-[15px]" disabled={!marca} onClick={() => setSelector(true)}>
+              {marca ? "Agregar producto" : "Elige la marca para agregar productos"}
+            </Button>
+          )}
         </Seccion>
 
         <Seccion titulo="Pago, comprobante y notas">
@@ -367,6 +383,12 @@ function Formulario() {
           )}
         </Seccion>
 
+        {enApp && !(masDatos || descValor || origenWa || anuncio || referencia) ? (
+          <button type="button" onClick={() => setMasDatos(true)}
+            className="flex min-h-[52px] w-full cursor-pointer items-center justify-between rounded-xl border border-line bg-surface px-4 text-[14.5px] font-medium text-ink">
+            Más datos: descuento y origen del pedido <ChevronDown size={18} className="text-muted" aria-hidden="true" />
+          </button>
+        ) : (<>
         <Seccion titulo="Descuento">
           <div className="grid gap-3 sm:grid-cols-[120px_160px_1fr]">
             <Field label="Tipo"><Select value={descTipo} onChange={(e) => setDescTipo(e.target.value as "pct" | "amount")} options={[{ value: "pct", label: "%" }, { value: "amount", label: "Soles" }]} /></Field>
@@ -388,10 +410,24 @@ function Formulario() {
             <Field label="Referencia externa"><Input value={referencia} disabled={bloqueado} onChange={(e) => setReferencia(e.target.value)} maxLength={40} /></Field>
           </div>
         </Seccion>
+        </>)}
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
-        <div className="rounded-xl border border-line bg-surface p-4">
+        {enApp && (
+          <div className="rounded-xl border border-line border-l-4 border-l-ok bg-surface p-4 shadow-card">
+            <div className="text-[12px] font-semibold tracking-wide text-muted uppercase">Total estimado</div>
+            <div className="mt-1 text-[28px] leading-tight font-bold text-ok tabular-nums">
+              {servidor && !guardando ? soles(servidor.pedido.estimated_total) : soles(subtotal - descuento)}
+            </div>
+            <div className="text-[13px] text-muted">
+              {lineas.length} producto(s){lineas.some((l) => l.sale_mode !== "UNIT") ? ` · ${kg(lineas.reduce((s, l) => s + (l.sale_mode === "KG" ? Number(l.qty) || 0 : Number(l.est_weight_kg) || 0), 0))}` : ""}
+              {descuento > 0 ? ` · descuento ${soles(descuento)}` : ""}
+              {entrega === "DELIVERY" ? (servidor ? (Number(servidor.pedido.delivery_fee) ? ` · delivery ${soles(servidor.pedido.delivery_fee)}` : " · delivery gratis") : " · delivery al guardar") : ""}
+            </div>
+          </div>
+        )}
+        <div className={enApp ? "hidden" : "rounded-xl border border-line bg-surface p-4"}>
           <h2 className="mb-2 text-[14px] font-semibold text-ink">Resumen</h2>
           <dl className="space-y-1 text-[13px]">
             <Fila t="Productos" v={soles(subtotal)} />
@@ -414,9 +450,11 @@ function Formulario() {
         </div>
         <div className="flex flex-col gap-2">
           {can("ped.order.confirm") && (
-            <Button variant="primary" icon={Send} loading={guardando === "confirmar"} disabled={Boolean(guardando) || !ficha || !marca} onClick={() => guardar(true)}>Guardar y confirmar</Button>
+            <Button variant="primary" icon={Send} className={enApp ? "h-14 w-full text-[16px]" : undefined} loading={guardando === "confirmar"} disabled={Boolean(guardando) || !ficha || !marca} onClick={() => guardar(true)}>
+              {enApp ? "Confirmar pedido" : "Guardar y confirmar"}
+            </Button>
           )}
-          <Button icon={Save} loading={guardando === "borrador"} disabled={Boolean(guardando) || !ficha || !marca} onClick={() => guardar(false)}>Guardar borrador</Button>
+          <Button icon={Save} className={enApp ? "h-12 w-full text-[15px]" : undefined} loading={guardando === "borrador"} disabled={Boolean(guardando) || !ficha || !marca} onClick={() => guardar(false)}>Guardar borrador</Button>
           {id && servidor && <Button variant="ghost" onClick={() => router.push(`/m/ped/ped-03?id=${id}`)}>Ver detalle ({nombreEstado(servidor.pedido.status)})</Button>}
         </div>
       </aside>

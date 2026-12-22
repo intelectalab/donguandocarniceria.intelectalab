@@ -45,6 +45,15 @@ export function formatearValor(t: TarjetaInicio): string {
   return numero(t.valor);
 }
 
+/**
+ * Las cifras no se parten en dos líneas: las largas («S/ 19,844.72») se achican con el ancho del celular
+ * (en 320 px caben en media tarjeta). Los textos («Sin turno abierto») sí pueden bajar de línea.
+ */
+function tamanoValor(t: TarjetaInicio): string {
+  if (t.formato === "texto" || typeof t.valor === "string") return "text-[22px] break-words";
+  return formatearValor(t).length > 9 ? "whitespace-nowrap text-[clamp(15px,4.7vw,22px)]" : "whitespace-nowrap text-[22px]";
+}
+
 const BORDE = { ok: "border-l-ok", warn: "border-l-warn", bad: "border-l-bad" } as const;
 const VALOR = { ok: "text-ok", warn: "text-warn", bad: "text-bad" } as const;
 
@@ -104,7 +113,7 @@ export default function InicioCampo({ nombre, rol, tarjetas, lista }: {
                     <span className="text-[11.5px] leading-tight font-semibold tracking-wide text-muted uppercase">{t.titulo}</span>
                     {mio && <span className="shrink-0 rounded-md bg-primary-soft px-1.5 py-0.5 text-[10.5px] font-bold text-primary">MÍO</span>}
                   </span>
-                  <span className={`mt-auto pt-2 font-display text-[22px] leading-tight font-bold tabular-nums break-words ${t.tono ? VALOR[t.tono] : "text-ink"}`}>
+                  <span className={`mt-auto pt-2 font-display leading-tight font-bold tabular-nums ${tamanoValor(t)} ${t.tono ? VALOR[t.tono] : "text-ink"}`}>
                     {formatearValor(t)}
                   </span>
                   <span className="mt-0.5 text-[12.5px] leading-snug text-muted">{detalle}</span>
