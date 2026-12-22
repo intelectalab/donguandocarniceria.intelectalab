@@ -52,6 +52,9 @@ class AppServiceProvider extends ServiceProvider
         // ADS · gasto diario desde las APIs de Meta, Google y TikTok (INT-08).
         \App\Modulos\Int\Services\Corridas::$procesos['ADS_SPEND_IMPORT'] = [\App\Modulos\Ads\Services\Publicidad::class, 'corridaDelConector'];
         \App\Modulos\Int\Services\Salientes::$alEnviar['CRM'] = [\App\Modulos\Crm\Services\Mensajes::class, 'aceptado'];
+        // CMP · correo de campañas (Elastic Email): el id del proveedor al aceptar y los avisos de entrega, rebote, queja y baja.
+        \App\Modulos\Int\Services\Salientes::$alEnviar['CMP'] = [\App\Modulos\Cmp\Services\Correo::class, 'aceptado'];
+        \App\Modulos\Int\Services\Webhooks::$procesadores['ELASTIC_EMAIL'] = [\App\Modulos\Cmp\Services\Correo::class, 'webhook'];
         // WEB instala en INT los procesadores de WooCommerce y Mercado Pago y las corridas de catálogo y stock.
         \App\Modulos\Web\Services\Procesadores::instalar();
         // RN-SEG-09: una sesión sin uso por más del límite se cierra (antes de anotar este uso).

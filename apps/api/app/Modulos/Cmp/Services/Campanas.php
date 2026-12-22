@@ -8,24 +8,28 @@ use App\Support\Access;
 use App\Support\Events;
 use App\Support\RuleError;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
- * CMP-03 a CMP-06 y CMP-13: campañas por WhatsApp con estimación de costo antes de aprobar (RN-CMP-05, 06, 18),
+ * CMP-03 a CMP-06 y CMP-13: campañas por WhatsApp o por correo (Correo) con estimación de costo antes de aprobar (RN-CMP-05, 06, 18),
  * aprobación con umbral y por otra persona (RN-CMP-02), envío solo a quien tiene consentimiento (RN-CMP-03, 17),
  * atribución de un pedido a una sola campaña (RN-CMP-15) y retorno sobre lo cobrado (RN-CMP-16).
  */
 final class Campanas
 {
+    public const CANALES = ['WHATSAPP' => 'WhatsApp', 'EMAIL' => 'Correo'];
+
     public const OBJETIVOS = ['REPURCHASE' => 'Recompra', 'REACTIVATION' => 'Reactivación', 'LAUNCH' => 'Lanzamiento', 'PROMOTION' => 'Promoción', 'LOYALTY' => 'Fidelización'];
 
-    public static function tarifa(): float
+    public static function tarifa(string $canal = 'WHATSAPP'): float
     {
-        return S::num('crm_wa_rate_marketing', 0.2339);
+        return $canal === 'EMAIL' ? Correo::tarifa() : S::num('crm_wa_rate_marketing', 0.2339);
     }
 
-    public static function comision(): float
+    /** Comisión del proveedor de WhatsApp (BSP) por mensaje; el correo no la tiene. */
+    public static function comision(string $canal = 'WHATSAPP'): float
     {
-        return S::num('cmp_bsp_fee_pen', 0);
+        return $canal === 'EMAIL' ? 0.0 : S::num('cmp_bsp_fee_pen', 0);
     }
 
     public static function umbral(): float
@@ -41,14 +45,16 @@ final class Campanas
     }
 
     /** Cálculo de la estimación: elegibles (con consentimiento y bajo el tope) → grupo de control y efectivos. */
-    public static function estimar(int $elegibles, float $controlPct, int $sinConsentimiento = 0, int $porFrecuencia = 0): array
+    public static function estimar(int $elegibles, float $controlPct, int $sinConsentimiento = 0, int $porFrecuencia = 0, int $sinCanal = 0, string $canal = 'WHATSAPP'): array
     {
         $control = (int) round($elegibles * $controlPct / 100);
         $efectivos = $elegibles - $control;
-        $unit = S::r(self::tarifa() + self::comision(), 4);
+        $unit = S::r(self::tarifa($canal) + self::comision($canal), 4);
         $costo = S::r($efectivos * $unit);
 
-        return ['target' => $elegibles + $sinConsentimiento + $porFrecuencia, 'excluded_consent' => $sinConsentimiento, 'excluded_frequency' => $porFrecuencia,
+        // excluded_channel: por correo, sin correo válido o en la lista de supresión de la marca.
+        return ['target' => $elegibles + $sinConsentimiento + $porFrecuencia + $sinCanal, 'excluded_consent' => $sinConsentimiento, 'excluded_frequency' => $porFrecuencia,
+            'excluded_channel' => $sinCanal, 'channel' => $canal,
             'eligible' => $elegibles, 'control' => $control, 'effective' => $efectivos, 'unit' => $unit, 'cost' => $costo,
             'threshold' => self::umbral(), 'needs_manager' => $costo > self::umbral() + 0.0001];
     }
@@ -58,14 +64,25 @@ final class Campanas
     {
         $seg = DB::table('customer_segments')->where('id', $c->segment_id)->first() ?? RuleError::fail('RN-CMP-01', 'La campaña no tiene segmento.');
         $ids = Audiencia::refrescar($seg);
-        $cons = Audiencia::consentimientos($c->brand_id, $ids);
+        $canal = $c->channel ?? 'WHATSAPP';
+        $cons = Audiencia::consentimientos($c->brand_id, $ids, $canal);
         $semana = Audiencia::enLaSemana($fecha, $ids);
         $max = (int) S::num('cmp_max_marketing_per_week', 2);
+        $correos = [];
+        $fuera = [];
+        if ($canal === 'EMAIL') {
+            $correos = DB::table('customers')->whereIn('id', $ids ?: ['00000000-0000-0000-0000-000000000000'])->pluck('email', 'id')->map(fn ($e) => Correo::normalizar($e))->all();
+            $fuera = Correo::suprimidos($c->brand_id, array_values($correos));
+        }
         $filas = [];
         $eleg = [];
         foreach ($ids as $id) {
             if (! ($cons[$id] ?? false)) {
                 $filas[$id] = 'SKIPPED_CONSENT';
+            } elseif ($canal === 'EMAIL' && ! ($correos[$id] ?? null)) {
+                $filas[$id] = 'SKIPPED_NO_EMAIL';
+            } elseif ($canal === 'EMAIL' && isset($fuera[$correos[$id]])) {
+                $filas[$id] = 'SKIPPED_SUPPRESSED';
             } elseif (($semana[$id] ?? 0) >= $max) {
                 $filas[$id] = 'SKIPPED_FREQUENCY';
             } else {
@@ -73,14 +90,15 @@ final class Campanas
             }
         }
         $cuenta = array_count_values($filas);
-        $est = self::estimar(count($eleg), (float) $c->control_group_pct, $cuenta['SKIPPED_CONSENT'] ?? 0, $cuenta['SKIPPED_FREQUENCY'] ?? 0);
+        $est = self::estimar(count($eleg), (float) $c->control_group_pct, $cuenta['SKIPPED_CONSENT'] ?? 0, $cuenta['SKIPPED_FREQUENCY'] ?? 0,
+            ($cuenta['SKIPPED_NO_EMAIL'] ?? 0) + ($cuenta['SKIPPED_SUPPRESSED'] ?? 0), $canal);
         usort($eleg, fn ($a, $b) => crc32($c->code.':'.$a) <=> crc32($c->code.':'.$b));
         $control = array_flip(array_slice($eleg, 0, $est['control']));
         foreach ($eleg as $id) {
             $filas[$id] = isset($control[$id]) ? 'CONTROL' : 'QUEUED';
         }
 
-        return ['rows' => $filas, 'estimate' => $est, 'segment' => $seg];
+        return ['rows' => $filas, 'estimate' => $est, 'segment' => $seg, 'emails' => $correos];
     }
 
     /** Guarda la estimación en la campaña y el descuento esperado por el cupón. */
@@ -133,11 +151,22 @@ final class Campanas
             if ($seg->brand_id && $seg->brand_id !== $marca) {
                 RuleError::fail('RN-CMP-19', "El segmento {$seg->code} es de otra marca.");
             }
-            ($d['channel'] ?? 'WHATSAPP') === 'WHATSAPP' || RuleError::fail('RN-CMP-17', 'Por ahora las campañas van solo por WhatsApp.');
-            $canal = DB::table('messaging_channels')->where('id', $d['channel_id'] ?? null)->first();
-            ($canal && $canal->brand_id === $marca && $canal->kind === 'WHATSAPP') || RuleError::fail('RN-CMP-17', 'Elige un número de WhatsApp de la marca.');
-            $t = DB::table('message_templates')->where('id', $d['template_id'] ?? null)->first();
-            self::plantillaValida($t, $marca, $canal->id) || RuleError::fail('RN-CMP-17', 'La plantilla '.($t->name ?? '').' no es de marketing aprobada por Meta para el número de la marca.');
+            $medio = $d['channel'] ?? 'WHATSAPP';
+            isset(self::CANALES[$medio]) || RuleError::fail('RN-CMP-17', 'Elige el canal: WhatsApp o correo.');
+            $canal = null;
+            $t = null;
+            $tc = null;
+            if ($medio === 'WHATSAPP') {
+                // El número y la plantilla aprobada por Meta siguen siendo obligatorios por WhatsApp.
+                $canal = DB::table('messaging_channels')->where('id', $d['channel_id'] ?? null)->first();
+                ($canal && $canal->brand_id === $marca && $canal->kind === 'WHATSAPP') || RuleError::fail('RN-CMP-17', 'Elige un número de WhatsApp de la marca.');
+                $t = DB::table('message_templates')->where('id', $d['template_id'] ?? null)->first();
+                self::plantillaValida($t, $marca, $canal->id) || RuleError::fail('RN-CMP-17', 'La plantilla '.($t->name ?? '').' no es de marketing aprobada por Meta para el número de la marca.');
+            } else {
+                // Por correo no hay aprobación externa: una plantilla de correo activa de la marca.
+                $tc = DB::table('email_templates')->where('id', $d['email_template_id'] ?? null)->first();
+                Correo::plantillaValida($tc, $marca) || RuleError::fail('RN-CMP-17', 'Elige una plantilla de correo activa de la marca (con asunto y contenido).');
+            }
             if (! empty($d['coupon_id'])) {
                 $cp = DB::table('coupons')->where('id', $d['coupon_id'])->first();
                 ($cp && (! $cp->brand_id || $cp->brand_id === $marca)) || RuleError::fail('RN-CMP-08', 'El cupón no es de la marca de la campaña.');
@@ -148,8 +177,8 @@ final class Campanas
             ($control >= 0 && $control <= 50) || RuleError::fail('RN-CMP-18', 'El grupo de control va de 0 % a 50 %.');
             $obj = $d['objective'] ?? 'PROMOTION';
             isset(self::OBJETIVOS[$obj]) || RuleError::fail('RN-CMP-01', 'Elige el objetivo.');
-            $fila = ['name' => mb_substr(trim($d['name']), 0, 255), 'brand_id' => $marca, 'segment_id' => $seg->id, 'channel' => 'WHATSAPP', 'channel_id' => $canal->id,
-                'template_id' => $t->id, 'objective' => $obj, 'coupon_id' => $d['coupon_id'] ?? null, 'scheduled_at' => $d['scheduled_at'] ?? null,
+            $fila = ['name' => mb_substr(trim($d['name']), 0, 255), 'brand_id' => $marca, 'segment_id' => $seg->id, 'channel' => $medio, 'channel_id' => $canal?->id,
+                'template_id' => $t?->id, 'email_template_id' => $tc?->id, 'objective' => $obj, 'coupon_id' => $d['coupon_id'] ?? null, 'scheduled_at' => $d['scheduled_at'] ?? null,
                 'attribution_window_days' => $ventana, 'control_group_pct' => $control, 'updated_at' => now()];
             if ($actual) {
                 DB::table('campaigns')->where('id', $id)->update($fila);
@@ -218,6 +247,9 @@ final class Campanas
             $c = DB::table('campaigns')->where('id', $id)->lockForUpdate()->first() ?? abort(404);
             $c->status === 'APPROVED' || RuleError::fail('RN-CMP-02', 'Solo se envía una campaña aprobada y con costo estimado.');
             $c->estimated_cost !== null || RuleError::fail('RN-CMP-02', 'La campaña no tiene costo estimado.');
+            if ($c->channel === 'EMAIL') {
+                return self::enviarCorreo($c, $quien);
+            }
             $t = DB::table('message_templates')->where('id', $c->template_id)->first();
             self::plantillaValida($t, $c->brand_id, $c->channel_id) || RuleError::fail('RN-CMP-17', 'La plantilla ya no está aprobada para el número de la marca.');
             $p = self::planificar($c);
@@ -252,6 +284,54 @@ final class Campanas
 
             return ['sent' => $env, 'actual_cost' => S::r($real), 'estimate' => $e];
         });
+    }
+
+    /**
+     * RN-CMP-20: envío por correo. Cada destinatario elegible queda en la cola de salientes del conector de correo de la
+     * marca, con su enlace de baja. Antes de cada uno vuelve a mirar el consentimiento del correo y la supresión.
+     */
+    private static function enviarCorreo(object $c, User $quien): array
+    {
+        $t = DB::table('email_templates')->where('id', $c->email_template_id)->first();
+        Correo::plantillaValida($t, $c->brand_id) || RuleError::fail('RN-CMP-17', 'La plantilla de correo ya no está activa.');
+        $conector = Correo::conector($c->brand_id) ?? RuleError::fail('RN-CMP-20',
+            'La marca no tiene un conector de correo activo: créalo en Integraciones › Conectores (Correo de campañas, Elastic Email) y actívalo.');
+        $marca = DB::table('brands')->where('id', $c->brand_id)->first();
+        $p = self::planificar($c);
+        $cupon = $c->coupon_id ? (string) DB::table('coupons')->where('id', $c->coupon_id)->value('code') : '';
+        $nombres = DB::table('customers')->whereIn('id', array_keys($p['rows']) ?: ['00000000-0000-0000-0000-000000000000'])->pluck('full_name', 'id');
+        $tarifa = self::tarifa('EMAIL');
+        $env = 0;
+        DB::table('campaign_recipients')->where('campaign_id', $c->id)->delete();
+        foreach ($p['rows'] as $cid => $estado) {
+            $correo = $p['emails'][$cid] ?? null;
+            $fila = ['campaign_id' => $c->id, 'customer_id' => $cid, 'email' => $correo, 'is_control' => $estado === 'CONTROL', 'status' => $estado, 'message_cost' => 0, 'opted_out' => false];
+            if ($estado === 'QUEUED') {
+                if (! Audiencia::tieneConsentimiento($cid, $c->brand_id, 'EMAIL')) {
+                    $fila['status'] = 'SKIPPED_CONSENT';
+                } elseif (Correo::suprimidos($c->brand_id, [$correo])) {
+                    $fila['status'] = 'SKIPPED_SUPPRESSED';
+                } else {
+                    $token = Str::random(40);
+                    $rid = DB::table('campaign_recipients')->insertGetId(array_merge($fila, ['status' => 'SENT', 'sent_at' => now(), 'message_cost' => $tarifa, 'unsubscribe_token' => $token]), 'id');
+                    Correo::encolar($c, $t, $conector, $marca, $rid, $correo, strtok((string) ($nombres[$cid] ?? ''), ' ') ?: null, $cupon, $token);
+                    $env++;
+
+                    continue;
+                }
+            }
+            DB::table('campaign_recipients')->insert($fila);
+        }
+        $e = $p['estimate'];
+        $real = S::r($env * $tarifa);
+        DB::table('campaigns')->where('id', $c->id)->update([
+            'status' => 'SENT', 'sent_at' => now(), 'actual_cost' => $real, 'connector_id' => $conector->id, 'target_count' => $e['target'], 'control_count' => $e['control'],
+            'excluded_consent_count' => $e['excluded_consent'], 'excluded_frequency_count' => $e['excluded_frequency'], 'effective_count' => $e['effective'],
+            'history' => self::historia($c, 'SENT', null, $quien), 'updated_at' => now(),
+        ]);
+        Events::emit('campaign.sent', 'campaigns', $c->id, ['code' => $c->code, 'sent' => $env, 'actual_cost' => $real, 'channel' => 'EMAIL']);
+
+        return ['sent' => $env, 'actual_cost' => $real, 'estimate' => $e];
     }
 
     /* ------------------------------------------------------------ atribución y resultados */
@@ -340,7 +420,7 @@ final class Campanas
         $bajas = $recs->where('opted_out', true)->count();
         $cobrado = S::r($atts->sum('collected_amount'));
         $desc = S::r($atts->sum('discount_amount'));
-        $mensajes = $c->actual_cost !== null ? S::r($c->actual_cost) : S::r($entregados->count() * self::tarifa());
+        $mensajes = $c->actual_cost !== null ? S::r($c->actual_cost) : S::r($entregados->count() * self::tarifa($c->channel ?? 'WHATSAPP'));
         $total = S::r($mensajes + $desc);
         $ventana = (int) ($c->attribution_window_days ?: 7);
         $compraron = [];
@@ -355,7 +435,8 @@ final class Campanas
         $tasaC = $ctrl->count() ? S::r($ctrl->filter(fn ($x) => isset($compraron[$x->customer_id]))->count() / $ctrl->count() * 100, 1) : 0.0;
         $canjes = $c->coupon_id ? DB::table('coupon_redemptions')->where('coupon_id', $c->coupon_id)->where('status', 'APPLIED')->count() : 0;
 
-        return ['sent' => $env->count(), 'delivered' => $entregados->count(), 'read' => $leidos, 'replied' => $resp, 'optouts' => $bajas,
+        return ['channel' => $c->channel ?? 'WHATSAPP', 'clicked' => $env->filter(fn ($x) => $x->clicked_at ?? null)->count(), 'failed' => $env->where('status', 'FAILED')->count(),
+            'sent' => $env->count(), 'delivered' => $entregados->count(), 'read' => $leidos, 'replied' => $resp, 'optouts' => $bajas,
             'orders' => $atts->count(), 'paid_orders' => $atts->filter(fn ($a) => (float) $a->collected_amount > 0)->count(), 'by_coupon' => $atts->where('rule', 'COUPON')->count(),
             'collected' => $cobrado, 'discounts' => $desc, 'message_cost' => $mensajes, 'total_cost' => $total, 'roi' => self::roi($cobrado, $total),
             'buy_rate' => $tasaD, 'control_rate' => $tasaC, 'lift' => S::r($tasaD - $tasaC, 1), 'control' => $ctrl->count(),

@@ -23,7 +23,7 @@ class Consentimientos
     public const A_MANO = ['DATA_PROCESSING', 'MARKETING', 'SURVEY'];
 
     public const CANALES = ['WHATSAPP' => 'WhatsApp', 'MESSENGER' => 'Messenger', 'INSTAGRAM' => 'Instagram', 'TIKTOK' => 'TikTok', 'FACEBOOK' => 'Facebook',
-        'PHONE' => 'Teléfono', 'WEB' => 'Web', 'POS' => 'Caja', 'COUNTER' => 'Mostrador'];
+        'PHONE' => 'Teléfono', 'WEB' => 'Web', 'POS' => 'Caja', 'COUNTER' => 'Mostrador', 'EMAIL' => 'Correo'];
 
     public const CANALES_A_MANO = ['WHATSAPP', 'PHONE', 'WEB', 'COUNTER'];
 

@@ -37,7 +37,7 @@ final class Webhooks
     public const MAX_CUERPO = 262144;
 
     /** Cabeceras donde los proveedores mandan la firma. */
-    private const CABECERAS_FIRMA = ['x-signature', 'x-hub-signature-256', 'x-hub-signature', 'x-wc-webhook-signature', 'tiktok-signature', 'x-twilio-signature'];
+    private const CABECERAS_FIRMA = ['x-signature', 'x-hub-signature-256', 'x-hub-signature', 'x-wc-webhook-signature', 'tiktok-signature', 'x-twilio-signature', 'x-elasticemail-signature'];
 
     /** Cabeceras que no se guardan nunca (sesión o credenciales). */
     private const CABECERAS_FUERA = ['authorization', 'cookie', 'proxy-authorization', 'x-api-key', 'php-auth-pw'];
@@ -49,7 +49,7 @@ final class Webhooks
      * Recibe un webhook en la URL pública. Devuelve [código HTTP, cuerpo de la respuesta]. Nunca deja ver si el token
      * existe en otra empresa: un token desconocido o desactivado responde 404 igual.
      */
-    public static function recibir(string $token, string $crudo, array $cabeceras, ?string $ip, float $inicio): array
+    public static function recibir(string $token, string $crudo, array $cabeceras, ?string $ip, float $inicio, string $metodo = 'POST', ?string $destino = null): array
     {
         $empresa = DB::selectOne('SELECT int_webhook_tenant(?) AS t', [$token])?->t;
         if (! $empresa) {
@@ -69,7 +69,7 @@ final class Webhooks
         $ms = fn () => max(1, (int) round((microtime(true) - $inicio) * 1000));
 
         // RN-INT-04: firma
-        if (! self::firmaValida($ep, $crudo, $cabeceras)) {
+        if (! self::firmaValida($ep, $crudo, $cabeceras, $metodo, $destino)) {
             $sinSecreto = ! str_starts_with((string) $ep->secret_enc, 'enc:v2:');
             DB::table('webhook_events')->insert($base + ['status' => 'REJECTED', 'http_status' => 401, 'ack_ms' => $ms(), 'signature_ok' => false,
                 'last_error' => $sinSecreto ? 'El endpoint no tiene secreto de firma cargado: no se procesa.' : 'Firma ausente o inválida: no se procesa.']);
@@ -470,7 +470,7 @@ final class Webhooks
     }
 
     /** HMAC del cuerpo con el secreto del endpoint, en las formas que usan los proveedores (hex o base64, SHA-256 o SHA-1). */
-    private static function firmaValida(object $ep, string $crudo, array $cabeceras): bool
+    private static function firmaValida(object $ep, string $crudo, array $cabeceras, string $metodo = 'POST', ?string $destino = null): bool
     {
         $firma = self::firmaRecibida($cabeceras);
         if (! $firma || ! str_starts_with((string) $ep->secret_enc, 'enc:v2:')) {
@@ -479,6 +479,23 @@ final class Webhooks
         try {
             $secreto = Crypt::decryptString(substr($ep->secret_enc, 7));
         } catch (\Throwable) {
+            return false;
+        }
+        // Elastic Email: «v1=<hex>[,v1=<hex>]» con HMAC-SHA256 de «marca de tiempo \n método \n destino \n cuerpo», donde el
+        // destino es la ruta con su query tal como llegó; se rechaza si la marca de tiempo difiere más de 5 minutos.
+        $h = array_change_key_case($cabeceras);
+        if (! empty($h['x-elasticemail-signature'][0])) {
+            $ts = (string) ($h['x-elasticemail-timestamp'][0] ?? '');
+            if (! preg_match('/^\d{9,12}$/', $ts) || abs(time() - (int) $ts) > 300 || $destino === null) {
+                return false;
+            }
+            $esperada = hash_hmac('sha256', $ts."\n".strtoupper($metodo)."\n".$destino."\n".$crudo, $secreto);
+            foreach (explode(',', (string) $h['x-elasticemail-signature'][0]) as $parte) {
+                if (preg_match('/^v1=([0-9a-f]{64})$/', trim($parte), $m) && hash_equals($esperada, $m[1])) {
+                    return true;
+                }
+            }
+
             return false;
         }
         // TikTok: «t=<segundos>,s=<hex>» con HMAC-SHA256 de «t.cuerpo»; se acepta hasta una hora de diferencia.

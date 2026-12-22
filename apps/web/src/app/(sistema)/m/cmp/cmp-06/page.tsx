@@ -10,7 +10,7 @@ import { fecha, fechaHora, numero, porcentaje, soles } from "@/lib/formato";
 import { Barras, Cifras, CifraLink, Panel, Sub, useAlAbrir, useDatos, useOpcionesDe } from "@/modulos/canales/comunes";
 import { ESTADO_CAMPANA, ESTADO_DESTINATARIO, roiTexto, type Campana, type Opciones } from "@/modulos/cmp/tipos";
 
-type Dest = { id: string; full_name: string; phone: string; is_control: boolean; status: string; message_cost: string; opted_out: boolean; sent_at: string | null; read_at: string | null };
+type Dest = { id: string; full_name: string; phone: string | null; email?: string | null; clicked_at?: string | null; failure_reason?: string | null; is_control: boolean; status: string; message_cost: string; opted_out: boolean; sent_at: string | null; read_at: string | null };
 type Atr = { id: string; order_number: string; full_name: string; rule: string; collected_amount: string; discount_amount: string; attributed_at: string };
 type Ficha = Campana & { recipients: Dest[]; attributions: Atr[] };
 
@@ -34,8 +34,8 @@ export default function Resultados() {
     try { const y = await api<{ attributed: number }>("/v1/cmp/atribuir", { method: "POST" }); toast.ok(`${y.attributed} pedidos nuevos atribuidos`); r.recargar(); } catch (e) { toast.error(mensajeDe(e)); }
   }
   const destCols: Column<Dest>[] = [
-    { key: "full_name", header: "Cliente", cardTitle: true, render: (d) => <div>{d.full_name}<Sub>{d.phone}</Sub></div> },
-    { key: "status", header: "Estado", render: (d) => <div className="flex flex-wrap gap-1"><StatusBadge status={d.status} labels={ESTADO_DESTINATARIO} />{d.opted_out && <Badge tone="bad">Pidió la baja</Badge>}</div> },
+    { key: "full_name", header: "Cliente", cardTitle: true, render: (d) => <div>{d.full_name}<Sub>{d.email ?? d.phone}</Sub></div> },
+    { key: "status", header: "Estado", render: (d) => <div className="flex flex-wrap gap-1"><StatusBadge status={d.status} labels={ESTADO_DESTINATARIO} />{d.opted_out && <Badge tone="bad">Pidió la baja</Badge>}{d.clicked_at && <Badge tone="ok">Hizo clic</Badge>}{d.failure_reason && <Badge tone="bad">{d.failure_reason}</Badge>}</div> },
     { key: "sent_at", header: "Enviado", render: (d) => fechaHora(d.sent_at) },
     { key: "read_at", header: "Leído", render: (d) => fechaHora(d.read_at) },
     { key: "message_cost", header: "Costo", align: "right", render: (d) => d.is_control ? "—" : `S/ ${numero(d.message_cost, 4)}` },
@@ -60,7 +60,7 @@ export default function Resultados() {
       </Cifras>
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel titulo="Mensajes">
-          <Barras formato={(v) => numero(v)} filas={[{ label: "Enviados", value: x.sent }, { label: "Entregados", value: x.delivered }, { label: "Leídos", value: x.read }, { label: "Respondieron", value: x.replied }, { label: "Pidieron la baja", value: x.optouts }]} />
+          <Barras formato={(v) => numero(v)} filas={[{ label: "Enviados", value: x.sent }, { label: "Entregados", value: x.delivered }, { label: x.channel === "EMAIL" ? "Abiertos" : "Leídos", value: x.read }, ...(x.channel === "EMAIL" ? [{ label: "Hicieron clic", value: x.clicked ?? 0 }, { label: "Rebotaron", value: x.failed ?? 0 }] : [{ label: "Respondieron", value: x.replied }]), { label: "Pidieron la baja", value: x.optouts }]} />
           <Sub>Bajas: {porcentaje(x.optout_rate, 1)} de los enviados.</Sub>
         </Panel>
         <Panel titulo="Pedidos atribuidos">

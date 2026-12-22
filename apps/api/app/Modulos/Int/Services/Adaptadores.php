@@ -30,7 +30,7 @@ final class Adaptadores
         'TikTokMessagingAdapter' => 'TikTok Business Messaging', 'OsePseAdapter' => 'OSE o PSE de SUNAT', 'MercadoPagoAdapter' => 'Mercado Pago',
         'AdsApiAdapter' => 'API de anuncios (Meta, Google o TikTok)', 'TwilioAdapter' => 'Twilio', 'GoogleMapsAdapter' => 'Google Maps',
         'WooCommerceRestAdapter' => 'WooCommerce', 'SerialScaleAdapter' => 'Balanza por puerto serie', 'DeliveryCompanyAdapter' => 'Empresa de delivery',
-        'GpsTrackerAdapter' => 'Rastreador GPS', 'GranjaApiAdapter' => 'API de la granja', 'AyniHrAdapter' => 'Ayni HR', 'SmtpAdapter' => 'Correo SMTP',
+        'GpsTrackerAdapter' => 'Rastreador GPS', 'GranjaApiAdapter' => 'API de la granja', 'AyniHrAdapter' => 'Ayni HR', 'SmtpAdapter' => 'Correo SMTP', 'ElasticEmailAdapter' => 'Elastic Email (correo de campañas)',
         'FcmAdapter' => 'Firebase (push)', 'SunatFxAdapter' => 'Tipo de cambio de SUNAT',
         'SunatSireAdapter' => 'SIRE de SUNAT',
     ];
@@ -46,6 +46,7 @@ final class Adaptadores
         'MetaMessagingAdapter' => \App\Modulos\Crm\Services\Proveedores\MetaMensajes::class,
         'SunatFxAdapter' => \App\Modulos\Int\Services\Proveedores\SunatFx::class,
         'SmtpAdapter' => \App\Modulos\Int\Services\Proveedores\Smtp::class,
+        'ElasticEmailAdapter' => \App\Modulos\Int\Services\Proveedores\ElasticEmail::class,
         'GoogleMapsAdapter' => \App\Modulos\Int\Services\Proveedores\GoogleMaps::class,
         'TwilioAdapter' => \App\Modulos\Tel\Services\Proveedores\Twilio::class,
         'TikTokMessagingAdapter' => \App\Modulos\Crm\Services\Proveedores\TikTokMensajes::class,
@@ -64,6 +65,7 @@ final class Adaptadores
         'MercadoPagoAdapter' => ['access_token' => 'Access Token de Mercado Pago'],
         'WooCommerceRestAdapter' => ['consumer_key' => 'Consumer Key de la API REST', 'consumer_secret' => 'Consumer Secret de la API REST'],
         'SmtpAdapter' => ['password' => 'Clave del usuario SMTP'],
+        'ElasticEmailAdapter' => ['api_key' => 'API key de Elastic Email con permiso de envío por HTTP (Settings › Manage API Keys)'],
         'GoogleMapsAdapter' => ['api_key' => 'Clave de API de Google Cloud con la Geocoding API activa'],
         'TwilioAdapter' => ['auth_token' => 'Auth Token de la cuenta de Twilio (con él también se comprueba la firma de los avisos)'],
         'TikTokMessagingAdapter' => ['access_token' => 'Access Token de TikTok for Business con permiso de mensajes directos'],
@@ -93,6 +95,11 @@ final class Adaptadores
             'username' => ['Usuario', 'text', 'Normalmente el mismo correo remitente.'],
             'from_address' => ['Correo remitente', 'email', 'Con el dominio verificado (SPF, DKIM y DMARC).'],
             'from_name' => ['Nombre del remitente', 'text', 'Lo que ve el cliente en su bandeja.'],
+        ],
+        'ElasticEmailAdapter' => [
+            'from_address' => ['Correo remitente', 'email', 'Con el dominio de la marca verificado en Elastic Email (SPF, DKIM y DMARC).'],
+            'from_name' => ['Nombre del remitente', 'text', 'Lo que ve el cliente en su bandeja, por ejemplo el nombre de la marca.'],
+            'reply_to' => ['Responder a', 'email', 'Opcional: a dónde llegan las respuestas del cliente.'],
         ],
         'TwilioAdapter' => [
             'account_sid' => ['Account SID', 'sid_twilio', 'Empieza con AC; está en el inicio de la consola de Twilio.'],

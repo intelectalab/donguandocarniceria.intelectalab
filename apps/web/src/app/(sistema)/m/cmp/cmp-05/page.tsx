@@ -11,9 +11,9 @@ import { useSesion } from "@/lib/sesion";
 import { Panel, Sub, accion, useAlAbrir, useDatos, useOpcionesDe } from "@/modulos/canales/comunes";
 import { ESTADO_CAMPANA, type Campana, type Opciones } from "@/modulos/cmp/tipos";
 
-type Ficha = Campana & { template_name: string; template_body: string; channel_name: string; channel_number: string; created_name: string | null; approved_name: string | null;
+type Ficha = Campana & { template_name: string | null; template_body: string | null; channel_name: string | null; channel_number: string | null; email_preheader?: string | null; created_name: string | null; approved_name: string | null;
   threshold: number; needs_manager: boolean; rate: number; fee: number };
-type Estimacion = { target: number; excluded_consent: number; excluded_frequency: number; eligible: number; control: number; effective: number; unit: number; cost: number; threshold: number;
+type Estimacion = { target: number; excluded_consent: number; excluded_frequency: number; excluded_channel?: number; eligible: number; control: number; effective: number; unit: number; cost: number; threshold: number;
   needs_manager: boolean; estimated_discount: number | null };
 
 /** CMP-05 Estimación y aprobación: a cuántos llega, cuánto cuesta y quién aprueba antes de enviar. */
@@ -44,6 +44,8 @@ export default function Aprobacion() {
   const e = est ?? { target: c.target_count ?? 0, excluded_consent: c.excluded_consent_count ?? 0, excluded_frequency: c.excluded_frequency_count ?? 0,
     eligible: (c.effective_count ?? 0) + (c.control_count ?? 0), control: c.control_count ?? 0, effective: c.effective_count ?? 0, unit: Number(c.unit_cost ?? c.rate), cost: Number(c.estimated_cost ?? 0),
     threshold: c.threshold, needs_manager: c.needs_manager, estimated_discount: c.estimated_discount != null ? Number(c.estimated_discount) : null };
+  const correo = c.channel === "EMAIL";
+  const pieza = correo ? "correos" : "mensajes";
   const esCreador = c.created_by_user === op.me;
   const aprueba = Boolean(op.can["cmp.campaign.approve"]) && (!e.needs_manager || Boolean(op.can["cmp.campaign.approve_over_threshold"]));
   const gestiona = Boolean(op.can["cmp.campaign.manage"]);
@@ -54,8 +56,9 @@ export default function Aprobacion() {
   }
   const embudo = [
     { label: "Clientes del segmento", v: e.target, tono: "" }, { label: "Sin consentimiento de la marca", v: -e.excluded_consent, tono: "text-muted" },
+    ...(correo ? [{ label: "Sin correo o en la lista de supresión", v: -(e.excluded_channel ?? 0), tono: "text-muted" }] : []),
     { label: `Ya recibieron ${op.params.max_per_week} mensajes esta semana`, v: -e.excluded_frequency, tono: "text-muted" }, { label: "Pueden recibir", v: e.eligible, tono: "font-semibold" },
-    { label: `Grupo de control (${numero(c.control_group_pct)} %)`, v: -e.control, tono: "text-muted" }, { label: "Reciben el mensaje", v: e.effective, tono: "text-[16px] font-bold text-primary" },
+    { label: `Grupo de control (${numero(c.control_group_pct)} %)`, v: -e.control, tono: "text-muted" }, { label: correo ? "Reciben el correo" : "Reciben el mensaje", v: e.effective, tono: "text-[16px] font-bold text-primary" },
   ];
 
   return (
@@ -66,8 +69,8 @@ export default function Aprobacion() {
           {gestiona && c.status === "DRAFT" && permite("PUT", `/v1/cmp/campanas/${c.id}`) && <Button icon={Pencil} onClick={() => router.push(`/m/cmp/cmp-04?id=${c.id}`)}>Editar</Button>}
           {gestiona && c.status === "DRAFT" && <Button variant="primary" icon={ShieldCheck} loading={enviando} onClick={() => hacer(`/v1/cmp/campanas/${c.id}/solicitar`, "Enviada a aprobación")}>Pedir aprobación</Button>}
           {c.status === "PENDING_APPROVAL" && aprueba && !esCreador && <Button variant="primary" icon={CheckCircle2} loading={enviando} onClick={() => accion({ title: `¿Aprobar ${c.code}?`,
-            message: `Se enviarán ${numero(e.effective)} mensajes por ${soles(e.cost)}.`, confirmLabel: "Aprobar" }, () => api(`/v1/cmp/campanas/${c.id}/aprobar`, { method: "POST" }), "Campaña aprobada", r.recargar)}>Aprobar</Button>}
-          {c.status === "APPROVED" && gestiona && <Button variant="primary" icon={Send} loading={enviando} onClick={() => accion({ title: `¿Enviar ${c.code} ahora?`, message: `Se envían ${numero(e.effective)} mensajes. No se puede deshacer.`, confirmLabel: "Enviar" },
+            message: `Se enviarán ${numero(e.effective)} ${pieza} por ${soles(e.cost)}.`, confirmLabel: "Aprobar" }, () => api(`/v1/cmp/campanas/${c.id}/aprobar`, { method: "POST" }), "Campaña aprobada", r.recargar)}>Aprobar</Button>}
+          {c.status === "APPROVED" && gestiona && <Button variant="primary" icon={Send} loading={enviando} onClick={() => accion({ title: `¿Enviar ${c.code} ahora?`, message: `Se envían ${numero(e.effective)} ${pieza}. No se puede deshacer.`, confirmLabel: "Enviar" },
             () => api(`/v1/cmp/campanas/${c.id}/enviar`, { method: "POST" }), "Campaña enviada", () => router.push(`/m/cmp/cmp-06?id=${c.id}`))}>Enviar ahora</Button>}
           {abierta && (gestiona || aprueba) && <Button variant="ghost" icon={Ban} onClick={() => accion({ title: `¿Cancelar ${c.code}?`, confirmLabel: "Cancelar campaña", danger: true, reason: { min: 5 } },
             (m) => api(`/v1/cmp/campanas/${c.id}/cancelar`, { method: "POST", body: { reason: m } }), "Campaña cancelada", r.recargar)}>Cancelar</Button>}
@@ -82,15 +85,24 @@ export default function Aprobacion() {
         </Panel>
         <Panel titulo="Cuánto cuesta">
           <DetailList items={[
-            { label: "Por mensaje", value: `S/ ${numero(e.unit, 4)}` },
-            { label: "Costo de mensajes", value: <strong>{soles(e.cost)}</strong> },
+            { label: correo ? "Por correo" : "Por mensaje", value: `S/ ${numero(e.unit, 4)}` },
+            { label: `Costo de ${pieza}`, value: <strong>{soles(e.cost)}</strong> },
             { label: "Descuento estimado", value: e.estimated_discount != null ? `${soles(e.estimated_discount)} (si canjea el 8 %)` : "Sin cupón" },
             { label: "Aprobación", value: e.needs_manager ? `Gerencia: supera ${soles(e.threshold)}` : `Marketing o administración: hasta ${soles(e.threshold)}` },
           ]} />
         </Panel>
         <Panel titulo="Mensaje">
+          {correo ? <>
+            <p className="mb-2 text-[12.5px] text-muted">Correo · plantilla {c.email_template_name ?? "—"}{c.connector_name ? ` · sale por ${c.connector_name}` : ""}</p>
+            <div className="space-y-1 rounded-xl border border-line bg-surface p-3 text-[13px]">
+              <p><span className="text-muted">Asunto:</span> <strong>{c.email_subject}</strong></p>
+              {c.email_preheader && <p className="text-muted">{c.email_preheader}</p>}
+              <p className="text-[12px] text-muted">Con el enlace para darse de baja con un clic al pie.</p>
+            </div>
+          </> : <>
           <p className="mb-2 text-[12.5px] text-muted">{c.channel_name} · {c.channel_number} · plantilla {c.template_name}</p>
           <div className="rounded-xl bg-[#e7f7e1] p-3 text-[13.5px] text-[#14290f] dark:bg-[#1d3a1a] dark:text-[#e2f5dc]">{c.template_body}</div>
+          </>}
           {c.coupon_code && <p className="mt-2 text-[13px]">Cupón <span className="font-mono font-semibold">{c.coupon_code}</span> · atribución {c.attribution_window_days} días</p>}
         </Panel>
         <Panel titulo="Historial">

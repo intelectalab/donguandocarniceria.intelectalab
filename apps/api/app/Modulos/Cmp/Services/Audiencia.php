@@ -150,9 +150,10 @@ final class Audiencia
     /* ------------------------------------------------------------ consentimiento y frecuencia */
 
     /** Último registro de marketing por cliente (de la marca o de todas). Sin registro vale customers.marketing_opt_in. */
-    public static function consentimientos(?string $brandId, array $clientes = []): array
+    /** Consentimiento de marketing por cliente para un canal (WHATSAPP o EMAIL): vale el último registro del canal o general. */
+    public static function consentimientos(?string $brandId, array $clientes = [], string $canal = 'WHATSAPP'): array
     {
-        $rows = DB::table('contact_consents')->where('purpose', 'MARKETING')->where(fn ($q) => $q->whereNull('channel')->orWhere('channel', 'WHATSAPP'))
+        $rows = DB::table('contact_consents')->where('purpose', 'MARKETING')->where(fn ($q) => $q->whereNull('channel')->orWhere('channel', $canal))
             ->when($brandId, fn ($q, $b) => $q->where(fn ($w) => $w->whereNull('brand_id')->orWhere('brand_id', $b)))
             ->when($clientes, fn ($q) => $q->whereIn('customer_id', $clientes))
             ->orderBy('recorded_at')->orderBy('created_at')->get(['customer_id', 'granted']);
@@ -168,19 +169,27 @@ final class Audiencia
         return $m;
     }
 
-    public static function tieneConsentimiento(string $customerId, ?string $brandId): bool
+    public static function tieneConsentimiento(string $customerId, ?string $brandId, string $canal = 'WHATSAPP'): bool
     {
-        return self::consentimientos($brandId, [$customerId])[$customerId] ?? false;
+        return self::consentimientos($brandId, [$customerId], $canal)[$customerId] ?? false;
     }
 
-    /** Mensajes de marketing que recibió cada cliente en los 7 días que terminan en la fecha (todas las marcas). */
+    /** Mensajes de marketing (WhatsApp y correos de campaña) que recibió cada cliente en los 7 días que terminan en la fecha (todas las marcas). */
     public static function enLaSemana(?string $fecha = null, array $clientes = []): array
     {
         $f = S::fecha($fecha);
-
-        return DB::table('messages')->where('kind', 'MARKETING')->where('direction', '<>', 'IN')->where('status', '<>', 'FAILED')
+        $correos = DB::table('campaign_recipients as r')->join('campaigns as c', 'c.id', '=', 'r.campaign_id')->where('c.channel', 'EMAIL')->whereNotNull('r.sent_at')
+            ->whereIn('r.status', ['SENT', 'DELIVERED', 'READ', 'REPLIED'])
+            ->whereRaw("(r.sent_at AT TIME ZONE 'America/Lima')::date BETWEEN ?::date - 6 AND ?::date", [$f, $f])
+            ->when($clientes, fn ($q) => $q->whereIn('r.customer_id', $clientes))->groupBy('r.customer_id')->selectRaw('r.customer_id, count(*) AS n')->pluck('n', 'r.customer_id');
+        $wa = DB::table('messages')->where('kind', 'MARKETING')->where('direction', '<>', 'IN')->where('status', '<>', 'FAILED')
             ->whereRaw("(coalesce(sent_at, created_at) AT TIME ZONE 'America/Lima')::date BETWEEN ?::date - 6 AND ?::date", [$f, $f])
             ->when($clientes, fn ($q) => $q->whereIn('customer_id', $clientes))->groupBy('customer_id')->selectRaw('customer_id, count(*) AS n')->pluck('n', 'customer_id')->map(fn ($n) => (int) $n)->all();
+        foreach ($correos as $id => $n) {
+            $wa[$id] = ($wa[$id] ?? 0) + (int) $n;
+        }
+
+        return $wa;
     }
 
     private static function normalizar(string $s): string
@@ -251,7 +260,7 @@ final class Audiencia
         $ev = S::motivo($d['evidence'] ?? null, 'RN-CMP-03', 'Indica la evidencia del consentimiento o de la baja (mensaje, formulario o llamada).');
         DB::table('customers')->where('id', $d['customer_id'] ?? null)->exists() || abort(404);
         $id = DB::table('contact_consents')->insertGetId([
-            'customer_id' => $d['customer_id'], 'purpose' => 'MARKETING', 'granted' => (bool) ($d['granted'] ?? false), 'channel' => 'WHATSAPP',
+            'customer_id' => $d['customer_id'], 'purpose' => 'MARKETING', 'granted' => (bool) ($d['granted'] ?? false), 'channel' => in_array($d['channel'] ?? null, ['WHATSAPP', 'EMAIL'], true) ? $d['channel'] : 'WHATSAPP',
             'brand_id' => $d['brand_id'] ?? null, 'evidence_text' => mb_substr($ev, 0, 500), 'recorded_at' => now(), 'source' => 'MANUAL', 'recorded_by' => $quien->id,
         ], 'id');
         if (empty($d['granted'])) {

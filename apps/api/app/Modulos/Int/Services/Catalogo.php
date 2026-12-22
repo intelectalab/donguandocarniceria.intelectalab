@@ -29,6 +29,7 @@ final class Catalogo
         'SUNAT_SIRE' => ['SIRE de SUNAT', 'TAX', 'SunatSireAdapter', 'CNT', 'SUNAT-SIRE', 'EMPRESA'],
         'SUNAT_FX' => ['Tipo de cambio de SUNAT', 'FX', 'SunatFxAdapter', 'MAE', 'FX-SUNAT', 'EMPRESA'],
         'SMTP' => ['Correo (SMTP)', 'EMAIL', 'SmtpAdapter', 'INT', 'SMTP', 'EMPRESA'],
+        'ELASTIC_EMAIL' => ['Correo de campañas (Elastic Email)', 'EMAIL', 'ElasticEmailAdapter', 'CMP', 'EMAIL-CMP', 'MARCA'],
         'FCM' => ['Notificaciones push (Firebase)', 'PUSH', 'FcmAdapter', 'INT', 'FCM', 'EMPRESA'],
         'GOOGLE_MAPS' => ['Mapas y direcciones (Google Maps)', 'MAPS', 'GoogleMapsAdapter', 'DEL', 'MAPS', 'EMPRESA'],
         'GPS_TRACKER' => ['GPS de la flota', 'GPS', 'GpsTrackerAdapter', 'DEL', 'GPS', 'EMPRESA'],
@@ -108,6 +109,14 @@ final class Catalogo
             'En Integraciones › Credenciales, guarda la clave del correo en «password».',
             '«Probar conexión» y luego «Activar». Mientras no esté activo, los correos de la empresa salen por el correo de la plataforma.',
         ],
+        'ELASTIC_EMAIL' => [
+            'En Elastic Email entra a Settings › Manage API Keys y crea una clave con permiso «Send Http». Copia la clave (se ve una sola vez).',
+            'Aquí en el sistema, en Integraciones › Credenciales, guárdala en «api_key».',
+            'En la ficha de este conector pulsa «Editar» y escribe el correo remitente (con el dominio de la marca ya verificado en Elastic Email) y el nombre que verá el cliente.',
+            'En la ficha, copia la dirección del webhook. En Elastic Email entra a Settings › Notifications, crea un «Webhook» con esa dirección, elige enviar por POST en JSON y con firma, y marca: Sent, Opened, Clicked, Unsubscribed, Complaints y Bounce/Error. Copia la clave de firma que te muestra (empieza con whsec_, se ve una sola vez).',
+            'En Integraciones › Webhooks, en el webhook de este conector, pulsa «Cargar secreto» y pega esa clave de firma.',
+            '«Probar conexión» y luego «Activar». Desde ahí las campañas por correo de esa marca salen por este conector.',
+        ],
         'FCM' => [
             'En console.firebase.google.com › tu proyecto › Configuración del proyecto › Cloud Messaging, en «Certificados push web», genera el par de claves y copia la clave (VAPID).',
             'En Configuración del proyecto › General › Tus apps, copia de tu app web: ID del proyecto, «apiKey», «messagingSenderId» y «appId».',
@@ -163,6 +172,7 @@ final class Catalogo
         'GPS_TRACKER' => ['GPS · posiciones y alertas', 'HMAC-SHA256 (x-signature)'],
         'DELIVERY_COMPANY' => ['Empresa de delivery · estados del envío', 'HMAC-SHA256 (x-signature)'],
         'GRANJA_API' => ['Granja · despachos y facturas', 'HMAC-SHA256 (x-signature)'],
+        'ELASTIC_EMAIL' => ['Correo · entregas, rebotes, quejas y bajas', 'HMAC-SHA256 (X-ElasticEmail-Signature)'],
         'TWILIO' => ['Telefonía · llamadas y grabaciones', 'HMAC-SHA1 (X-Twilio-Signature)'],
     ];
 
@@ -229,6 +239,12 @@ final class Catalogo
             'Tener tu propio dominio (por ejemplo tuempresa.com) y acceso a donde lo administras (tu hosting o donde lo compraste).',
             'Verificar el dominio: el servicio de correo te da 3 o 4 líneas (se llaman SPF, DKIM y DMARC) que hay que copiar en la configuración del dominio. Si no sabes hacerlo, pásaselas a quien te administra el dominio o el hosting.',
             'Esperar que el servicio de correo marque tu cuenta y tu dominio como «verificados» o «activos».',
+        ]],
+        'ELASTIC_EMAIL' => ['tiempo' => 'De 1 a 3 días (verificar los dominios y que Elastic Email apruebe la cuenta).', 'items' => [
+            'Una cuenta de Elastic Email con plan pago «Email API PRO» o superior: los webhooks (rebotes, quejas y bajas) solo vienen en esos planes, y sin ellos no se puede cuidar la reputación del dominio.',
+            'Verificar en Elastic Email el dominio de envío de cada marca: te da unas líneas (SPF, DKIM, DMARC y el de seguimiento) que hay que copiar en la configuración del dominio. Si no sabes hacerlo, pásaselas a quien administra el dominio.',
+            'Esperar a que Elastic Email marque cada dominio como verificado. Sin eso los correos llegan a no deseados y se quema el dominio desde el primer envío.',
+            'Los consentimientos de los clientes que vengan de otro servicio de correo se registran aquí con su evidencia real (de dónde y cuándo se dieron de alta).',
         ]],
         'FCM' => ['tiempo' => 'El mismo día.', 'items' => [
             'Una cuenta de Google (de preferencia de la empresa, no personal).',

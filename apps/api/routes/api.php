@@ -52,6 +52,10 @@ Route::prefix('v1/publico')->group(function () {
     Route::post('/ubicacion/{token}', [EnlaceController::class, 'completar'])->middleware('throttle:10,1,publico-ubicacion-token-post')->where('token', '[A-Za-z0-9]{32}');
     // SUS · aviso firmado de la pasarela de cobro (RN-SUS-20): sin firma válida no tiene efecto.
     Route::post('/pasarela/{gateway}', PasarelaController::class)->middleware('throttle:120,1,publico-pasarela-gateway-post')->where('gateway', '[a-z]{3,12}');
+    // CMP · baja con un clic del correo de campaña (RN-CMP-22): la empresa sale del enlace. El POST también lo usa el botón
+    // «Cancelar suscripción» del programa de correo (List-Unsubscribe-Post).
+    Route::get('/correo/baja/{token}', [\App\Modulos\Cmp\Http\Controllers\CorreoController::class, 'baja'])->middleware('throttle:30,1,publico-correo-baja-get')->where('token', '[A-Za-z0-9]{40}');
+    Route::post('/correo/baja/{token}', [\App\Modulos\Cmp\Http\Controllers\CorreoController::class, 'darDeBaja'])->middleware('throttle:20,1,publico-correo-baja-post')->where('token', '[A-Za-z0-9]{40}');
     // ETQ-08: página pública del QR de un lote (sin sesión, RN-ETQ-09).
     Route::get('/lotes/{token}', [\App\Modulos\Etq\Http\Controllers\PublicoController::class, 'show'])->middleware('throttle:60,1,publico-lotes-token-get')->where('token', '[A-Za-z0-9]{8,64}');
     // Términos del servicio y política de privacidad: la versión publicada (sin sesión).

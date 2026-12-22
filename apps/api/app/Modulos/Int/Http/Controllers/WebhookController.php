@@ -21,7 +21,7 @@ class WebhookController extends Controller
         if (strlen($crudo) > Webhooks::MAX_CUERPO) {
             return response()->json(['status' => 'TOO_LARGE'], 413);
         }
-        [$http, $cuerpo] = Webhooks::recibir($token, $crudo, $request->headers->all(), $request->ip(), $inicio);
+        [$http, $cuerpo] = Webhooks::recibir($token, $crudo, $request->headers->all(), $request->ip(), $inicio, $request->getMethod(), $request->getRequestUri());
 
         return response()->json($cuerpo, $http);
     }

@@ -2,6 +2,7 @@
 
 use App\Modulos\Cmp\Http\Controllers\AudienciaController;
 use App\Modulos\Cmp\Http\Controllers\CampanaController;
+use App\Modulos\Cmp\Http\Controllers\CorreoController;
 use App\Modulos\Cmp\Http\Controllers\FidelizacionController;
 use Illuminate\Support\Facades\Route;
 
@@ -59,4 +60,9 @@ Route::prefix('cmp')->middleware('portal.fuera')->group(function () {
     Route::post('/consentimientos', [AudienciaController::class, 'registrarConsentimiento'])->middleware(['modulo:CMP', 'permiso:crm.consent.manage|cmp.campaign.manage']);
     Route::post('/mensajes/entrante', [AudienciaController::class, 'entrante'])->middleware(['modulo:CMP', 'permiso:crm.consent.manage|cmp.campaign.manage']);
     Route::get('/recompra', [AudienciaController::class, 'recompra'])->middleware('modulo:CMP');
+
+    // CMP-11 lista de supresión del correo (RN-CMP-21): rebotes, quejas y bajas por marca.
+    Route::get('/supresiones', [CorreoController::class, 'supresiones'])->middleware('modulo:CMP');
+    Route::post('/supresiones', [CorreoController::class, 'suprimir'])->middleware(['modulo:CMP', 'permiso:crm.consent.manage|cmp.campaign.manage']);
+    Route::post('/supresiones/{id}/reactivar', [CorreoController::class, 'reactivar'])->middleware(['modulo:CMP', 'permiso:crm.consent.manage|cmp.campaign.manage'])->whereUuid('id');
 });

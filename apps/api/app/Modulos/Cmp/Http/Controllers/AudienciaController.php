@@ -28,12 +28,17 @@ class AudienciaController extends Controller
             'lines' => DB::table('products')->whereNotNull('line')->distinct()->orderBy('line')->pluck('line'),
             'channels' => DB::table('messaging_channels')->where('kind', 'WHATSAPP')->orderBy('display_name')->get(['id', 'brand_id', 'display_name', 'number', 'status']),
             'templates' => DB::table('message_templates')->where('category', 'MARKETING')->orderBy('name')->get(['id', 'brand_id', 'channel_id', 'name', 'body', 'provider_status', 'category']),
+            'email_templates' => DB::table('email_templates')->where('status', 'ACTIVE')->orderBy('name')->get(['id', 'brand_id', 'code', 'name', 'subject', 'preheader', 'text_body']),
+            // Marcas con conector de correo de campañas activo (sin él, la campaña por correo se guarda pero no sale).
+            'email_brands' => DB::table('integration_connectors')->where('provider', 'ELASTIC_EMAIL')->whereIn('status', ['ACTIVE', 'ERROR'])->pluck('brand_id')
+                ->map(fn ($b) => $b ?? '*')->unique()->values(),
+            'channel_kinds' => Campanas::CANALES, 'suppression_reasons' => \App\Modulos\Cmp\Services\Correo::MOTIVOS,
             'segments' => Alcance::filtrar(DB::table('customer_segments'), $u)->where('status', 'ACTIVE')->orderBy('code')->get(['id', 'code', 'name', 'brand_id', 'member_count', 'consent_count']),
             'coupons' => Alcance::filtrar(DB::table('coupons'), $u)->where('status', 'ACTIVE')->whereNull('customer_id')->orderBy('code')->get(['id', 'code', 'brand_id', 'discount_type', 'value', 'valid_from', 'valid_to', 'campaign_id']),
             'objectives' => Campanas::OBJETIVOS, 'rfm' => Audiencia::RFM, 'discount_types' => Cupones::TIPOS,
             'order_channels' => DB::table('sales_orders')->distinct()->orderBy('channel')->pluck('channel'),
             'params' => [
-                'rate' => Campanas::tarifa(), 'fee' => Campanas::comision(), 'threshold' => Campanas::umbral(), 'control_pct' => S::num('cmp_control_group_pct', 10),
+                'rate' => Campanas::tarifa(), 'fee' => Campanas::comision(), 'email_rate' => Campanas::tarifa('EMAIL'), 'threshold' => Campanas::umbral(), 'control_pct' => S::num('cmp_control_group_pct', 10),
                 'window_days' => (int) S::num('cmp_attribution_window_days', 7), 'max_per_week' => (int) S::num('cmp_max_marketing_per_week', 2),
                 'inactive_days' => (int) S::num('cmp_inactive_days', 60), 'refresh_hours' => (int) S::num('cmp_segment_refresh_hours', 24),
                 'optout_keywords' => json_decode(S::texto('cmp_optout_keywords', '["BAJA","STOP","NO QUIERO"]'), true),
@@ -120,10 +125,11 @@ class AudienciaController extends Controller
             ->where('k.purpose', 'MARKETING')
             ->when($r->query('brand_id'), fn ($q, $v) => $q->where('k.brand_id', $v))
             ->when($r->query('source'), fn ($q, $v) => $q->where('k.source', $v))
+            ->when($r->query('channel'), fn ($q, $v) => $q->where('k.channel', $v))
             ->when($r->has('granted') && $r->query('granted') !== '', fn ($q) => $q->where('k.granted', $r->boolean('granted')))
             ->when($r->query('q'), fn ($q, $v) => $q->where(fn ($w) => $w->where('c.full_name', 'ilike', "%{$v}%")->orWhere('c.phone', 'like', "%{$v}%")))
             ->orderByDesc('k.recorded_at')->limit(300)
-            ->get(['k.*', 'c.full_name', 'c.phone', 'b.name as brand_name']);
+            ->get(['k.*', 'c.full_name', 'c.phone', 'c.email', 'b.name as brand_name']);
         $resumen = DB::table('contact_consents as k')->leftJoin('brands as b', 'b.id', '=', 'k.brand_id')->where('k.purpose', 'MARKETING')
             ->groupBy('b.name', 'k.brand_id')->get([DB::raw("coalesce(b.name, 'Todas las marcas') AS brand"), 'k.brand_id',
                 DB::raw('count(*) FILTER (WHERE k.granted) AS granted'), DB::raw('count(*) FILTER (WHERE NOT k.granted) AS revoked'),
@@ -136,7 +142,7 @@ class AudienciaController extends Controller
 
     public function registrarConsentimiento(Request $r)
     {
-        $d = $r->validate(['customer_id' => 'required|uuid', 'brand_id' => 'nullable|uuid', 'granted' => 'required|boolean', 'evidence' => 'nullable|string|max:500']);
+        $d = $r->validate(['customer_id' => 'required|uuid', 'brand_id' => 'nullable|uuid', 'granted' => 'required|boolean', 'evidence' => 'nullable|string|max:500', 'channel' => 'nullable|in:WHATSAPP,EMAIL']);
 
         return response()->json(Audiencia::registrarConsentimiento($d, $r->user()), 201);
     }

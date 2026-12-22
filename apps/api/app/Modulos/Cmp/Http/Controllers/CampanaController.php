@@ -39,7 +39,9 @@ class CampanaController extends Controller
     {
         $c = DB::table('campaigns as c')->join('brands as b', 'b.id', '=', 'c.brand_id')->leftJoin('customer_segments as s', 's.id', '=', 'c.segment_id')
             ->leftJoin('message_templates as t', 't.id', '=', 'c.template_id')->leftJoin('messaging_channels as m', 'm.id', '=', 'c.channel_id')->leftJoin('coupons as k', 'k.id', '=', 'c.coupon_id')
+            ->leftJoin('email_templates as e', 'e.id', '=', 'c.email_template_id')->leftJoin('integration_connectors as ic', 'ic.id', '=', 'c.connector_id')
             ->where('c.id', $id)->first(['c.*', 'b.name as brand_name', 's.code as segment_code', 's.name as segment_name', 't.name as template_name', 't.body as template_body',
+                'e.name as email_template_name', 'e.subject as email_subject', 'e.preheader as email_preheader', 'ic.name as connector_name', 'ic.environment as connector_environment',
                 'm.display_name as channel_name', 'm.number as channel_number', 'k.code as coupon_code']) ?? abort(404);
         Alcance::exigir($r->user(), $c->brand_id);
         $c->history = json_decode($c->history ?? '[]', true) ?: [];
@@ -47,8 +49,8 @@ class CampanaController extends Controller
         $c->approved_name = S::nombre($c->approved_by);
         $c->threshold = Campanas::umbral();
         $c->needs_manager = (float) $c->estimated_cost > Campanas::umbral() + 0.0001;
-        $c->rate = Campanas::tarifa();
-        $c->fee = Campanas::comision();
+        $c->rate = Campanas::tarifa($c->channel);
+        $c->fee = Campanas::comision($c->channel);
         if (in_array($c->status, ['SENT'], true)) {
             $c->results = Campanas::resultados($c);
             $c->recipients = DB::table('campaign_recipients as r')->join('customers as k', 'k.id', '=', 'r.customer_id')->where('r.campaign_id', $id)
@@ -62,7 +64,8 @@ class CampanaController extends Controller
 
     private function datos(Request $r): array
     {
-        $d = $r->validate(['name' => 'required|string|max:255', 'brand_id' => 'required|uuid', 'segment_id' => 'required|uuid', 'channel_id' => 'required|uuid', 'template_id' => 'required|uuid',
+        $d = $r->validate(['name' => 'required|string|max:255', 'brand_id' => 'required|uuid', 'segment_id' => 'required|uuid', 'channel' => 'nullable|in:WHATSAPP,EMAIL',
+            'channel_id' => 'nullable|required_unless:channel,EMAIL|uuid', 'template_id' => 'nullable|required_unless:channel,EMAIL|uuid', 'email_template_id' => 'nullable|required_if:channel,EMAIL|uuid',
             'objective' => 'nullable|string|max:20', 'coupon_id' => 'nullable|uuid', 'scheduled_at' => 'nullable|date', 'attribution_window_days' => 'nullable|integer',
             'control_group_pct' => 'nullable|numeric']);
         Alcance::exigir($r->user(), $d['brand_id']);
