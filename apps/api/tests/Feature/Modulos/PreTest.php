@@ -142,6 +142,9 @@ class PreTest extends TestCase
         $t = $ts[$p['pedido']['id']]['id'];
         $this->assertSame('IN_PREPARATION', $this->gerente()->getJson("/api/v1/ped/pedidos/{$p['pedido']['id']}")->json('pedido.status'));
 
+        // A mano (código del producto y peso): si escriben gramos, el aviso lo dice en castellano.
+        $this->escanear($t, ['code' => 'DG-CON-ENT', 'weight_kg' => 1600, 'device' => 'MANUAL'])->assertUnprocessable()
+            ->assertJsonPath('errors.weight_kg.0', 'El peso va en kilos y un paquete pesa como máximo 99,999 kg. ¿Escribiste gramos? 1 250 g se escribe 1,250.');
         $r = $this->escanear($t, ['code' => 'DG-CON-ENT', 'weight_kg' => 1.6])->assertOk();
         $this->assertSame('WRONG_PRODUCT', $r->json('result'));
         $this->assertSame('RN-PRE-03', $r->json('code'));

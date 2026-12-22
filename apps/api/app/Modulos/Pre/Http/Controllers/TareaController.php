@@ -95,7 +95,11 @@ class TareaController extends Controller
     public function escanear(Request $request, string $id)
     {
         $d = $request->validate(['code' => ['required', 'string', 'max:120'], 'lot_code' => ['nullable', 'string', 'max:60'], 'weight_kg' => ['nullable', 'numeric', 'min:0', 'max:99.999'],
-            'qty' => ['nullable', 'integer', 'min:1', 'max:500'], 'device' => ['nullable', 'string', 'max:40']]);
+            'qty' => ['nullable', 'integer', 'min:1', 'max:500'], 'device' => ['nullable', 'string', 'max:40']], [
+                'weight_kg.max' => 'El peso va en kilos y un paquete pesa como máximo 99,999 kg. ¿Escribiste gramos? 1 250 g se escribe 1,250.',
+                'weight_kg.numeric' => 'Escribe el peso en kilos, por ejemplo 1,250.',
+                'qty.max' => 'La cantidad de un registro va hasta 500.',
+            ]);
         $u = $request->user();
         $r = Escaneo::escanear($id, $d, $u);
 

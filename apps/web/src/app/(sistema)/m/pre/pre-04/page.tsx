@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertOctagon, CheckCircle2, PackageCheck, ShieldCheck } from "lucide-react";
+import { AlertOctagon, CheckCircle2, Hand, PackageCheck, ShieldCheck } from "lucide-react";
 import { Alert, Button, Field, Input, Modal, StatusBadge, Textarea, toast } from "@/components/ui";
 import { ApiError, api, mensajeDe } from "@/lib/api";
 import { fecha, kg, porcentaje } from "@/lib/formato";
@@ -36,15 +36,18 @@ function Armado({ t, poner }: { t: Tarea; poner: (t: Tarea) => void }) {
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [faltante, setFaltante] = useState<Linea | null>(null);
+  const [aMano, setAMano] = useState<Linea | null>(null);
   const puedeArmar = can("pre.task.pick") && ["PENDING", "PICKING"].includes(t.estado) && t.pedido.status !== "CANCELLED";
   const conLote = t.lineas.some((l) => l.requires_lot && !l.complete);
 
-  async function leer(codigo: string) {
+  // «Registrar a mano» manda los datos del cuadro en vez de los de la caja de escaneo; devuelve si quedó correcto.
+  async function leer(codigo: string, mano?: { lote: string; peso: string; cant: string }): Promise<boolean> {
+    const [lo, pe, ca] = mano ? [mano.lote, mano.peso, mano.cant] : [lote, peso, cant];
     setOcupado(true);
     try {
       const r = await api<Escaneo>(`/v1/pre/tareas/${t.id}/escanear`, {
         method: "POST",
-        body: { code: codigo, lot_code: lote.trim() || undefined, weight_kg: peso ? Number(peso.replace(",", ".")) : undefined, qty: cant ? Number(cant) : undefined, device: "WEB" },
+        body: { code: codigo, lot_code: lo.trim() || undefined, weight_kg: pe ? Number(pe.replace(",", ".")) : undefined, qty: ca ? Number(ca) : undefined, device: mano ? "MANUAL" : "WEB" },
       });
       poner(r.tarea);
       sonar(r.ok);
@@ -52,10 +55,12 @@ function Armado({ t, poner }: { t: Tarea; poner: (t: Tarea) => void }) {
         ok: r.ok, titulo: r.ok ? (r.finished ? "Pedido completo" : "Correcto") : (r.resultado ?? RESULTADOS[r.result]?.[0] ?? "Bloqueado"),
         texto: r.message, codigo, scanId: r.scan_id, fefo: r.result === "NOT_FEFO", fuera: r.over ? (r.diff_pct ?? null) : undefined,
       });
-      if (r.ok) { setPeso(""); setCant(""); }
+      if (r.ok && !mano) { setPeso(""); setCant(""); }
+      return r.ok;
     } catch (e) {
       sonar(false);
       setAviso({ ok: false, titulo: e instanceof ApiError && e.status === 422 ? "Bloqueado" : "Error", texto: mensajeDe(e), codigo });
+      return false;
     } finally {
       setOcupado(false);
     }
@@ -91,7 +96,8 @@ function Armado({ t, poner }: { t: Tarea; poner: (t: Tarea) => void }) {
         </Alert>
       ) : puedeArmar ? (
         <Seccion>
-          <Escaner onLeer={leer} ocupado={ocupado} placeholder="Escanea el código"
+          <p className="mb-2 text-[12.5px] text-muted">Escanea la etiqueta de cada paquete. Sin escáner, usa «Registrar a mano» en la línea del producto.</p>
+          <Escaner onLeer={(c) => { void leer(c); }} ocupado={ocupado} placeholder="Escanea el código"
             extra={
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 <Field label="Lote en uso" hint={conLote ? "Se mantiene entre lecturas" : undefined} className="col-span-2 sm:col-span-1">
@@ -157,15 +163,51 @@ function Armado({ t, poner }: { t: Tarea; poner: (t: Tarea) => void }) {
               </div>
               {l.short_reason && l.status !== "SHORT_APPROVED" && <p className="mt-1 text-[12.5px] text-info">Faltante por aprobar: {l.short_reason}</p>}
               {puedeArmar && !l.complete && !l.short_requested_at && (
-                <div className="mt-2"><Button size="sm" variant="ghost" onClick={() => setFaltante(l)}>No alcanza: registrar faltante</Button></div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button size="sm" variant="primary" icon={Hand} onClick={() => setAMano(l)}>Registrar a mano</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setFaltante(l)}>No alcanza: registrar faltante</Button>
+                </div>
               )}
             </li>
           ))}
         </ul>
       </Seccion>
 
+      {aMano && <AMano l={aMano} ocupado={ocupado} onClose={() => setAMano(null)} registrar={async (d) => { if (await leer(aMano.sku, d)) setAMano(null); }} />}
       {faltante && <Faltante l={faltante} onClose={() => setFaltante(null)} onListo={async () => { setFaltante(null); poner(await api<Tarea>(`/v1/pre/tareas/${t.id}`)); }} />}
     </div>
+  );
+}
+
+/** Sin escáner: el producto y el lote sugerido ya puestos; solo se escribe el peso del paquete o la cantidad. */
+function AMano({ l, ocupado, onClose, registrar }: { l: Linea; ocupado: boolean; onClose: () => void; registrar: (d: { lote: string; peso: string; cant: string }) => Promise<void> }) {
+  const porPeso = l.sale_mode !== "UNIT";
+  const falta = Math.max(0, Math.round(Number(l.qty_required) - Number(l.qty_picked)));
+  const [lote, setLote] = useState(l.lote_sugerido?.code ?? "");
+  const [peso, setPeso] = useState("");
+  const [cant, setCant] = useState(porPeso ? "" : String(falta || 1));
+  const kilos = Number(peso.replace(",", "."));
+  const muyAlto = porPeso && kilos > 99.999;
+  const valido = (porPeso ? kilos > 0 && !muyAlto : Number(cant) >= 1) && (!l.requires_lot || lote.trim() !== "");
+  return (
+    <Modal open onClose={onClose} title="Registrar a mano" description={`${l.name} · ${l.sku} · armado ${hecho(l)} de ${cantidad(l)}`} placement="center" dismissable={!ocupado}
+      footer={<><Button onClick={onClose} disabled={ocupado}>Cancelar</Button><Button variant="primary" type="submit" form="f-a-mano" loading={ocupado} disabled={!valido}>Registrar paquete</Button></>}>
+      <form id="f-a-mano" onSubmit={(e) => { e.preventDefault(); if (valido) void registrar({ lote, peso: porPeso ? peso : "", cant: porPeso ? "" : cant }); }} className="space-y-3">
+        {porPeso ? (
+          <Field label="Peso del paquete (kg)" required error={muyAlto ? "Va en kilos: 1 250 g se escribe 1,250." : undefined} hint={l.sale_mode === "KG" ? "Pesa el paquete y escribe lo que marca la balanza. Si son varios paquetes, regístralos uno por uno." : "Un paquete por vez: el peso real de esta unidad."}>
+            <Input value={peso} onChange={(e) => setPeso(e.target.value.replace(/[^\d.,]/g, ""))} inputMode="decimal" placeholder="0,000" autoFocus />
+          </Field>
+        ) : (
+          <Field label="Cantidad" required hint={`Faltan ${falta}.`}>
+            <Input value={cant} onChange={(e) => setCant(e.target.value.replace(/\D/g, ""))} inputMode="numeric" autoFocus />
+          </Field>
+        )}
+        <Field label="Lote" required={l.requires_lot} hint={l.lote_sugerido ? `Sugerido por vencimiento: ${l.lote_sugerido.code} (${fecha(l.lote_sugerido.vence)})` : undefined}>
+          <Input value={lote} onChange={(e) => setLote(e.target.value.toUpperCase())} className="font-mono" />
+        </Field>
+        <p className="text-[12.5px] text-muted">Queda registrado como armado a mano, con tu nombre y la hora.</p>
+      </form>
+    </Modal>
   );
 }
 
