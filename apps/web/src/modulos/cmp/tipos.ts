@@ -69,3 +69,41 @@ export type PlantillaCorreo = { id: string; code: string; name: string; subject:
 export type FichaPlantillaCorreo = Omit<PlantillaCorreo, "campaigns"> & { blocks: DocCorreo; html: string; text_body: string; has_connector: boolean;
   campaigns: { id: string; code: string; name: string; status: string }[] };
 export type OpcionesConstructor = { brands: { id: string; name: string; estilo: EstiloCorreo }[]; types: Record<string, string>; variables: Record<string, string>; statuses: Record<string, string> };
+
+/* ------------------------------------------------------------ automatizaciones (CMP-16 a 18) */
+
+export const ESTADO_AUTOMATIZACION: Etiquetas = { DRAFT: ["Borrador", "warn"], ACTIVE: ["Activa", "ok"], PAUSED: ["Pausada", "neutral"], ARCHIVED: ["Archivada", "neutral"] };
+export const ESTADO_EN_FLUJO: Etiquetas = { WAITING: ["En el flujo", "info"], DONE: ["Terminó", "ok"], STOPPED: ["Salió", "neutral"] };
+export const MOTIVO_SALIDA: Record<string, string> = { CONDITION_NOT_MET: "No cumplió la condición", ARCHIVED: "Se archivó el flujo" };
+export const TONO_RESULTADO: Record<string, Etiquetas[string][1]> = {
+  MET: "ok", NOT_MET: "neutral", DONE: "ok", SENT: "ok", DELIVERED: "ok", READ: "ok", FAILED: "bad",
+  SKIPPED_CONSENT: "warn", SKIPPED_FREQUENCY: "warn", SKIPPED_NO_CHANNEL: "warn", SKIPPED_NO_EMAIL: "warn", SKIPPED_SUPPRESSED: "warn",
+};
+export type CanalPaso = "AUTO" | "WHATSAPP" | "EMAIL";
+export type PasoFlujo =
+  | { tipo: "esperar"; horas: number }
+  | { tipo: "condicion"; regla: string; segmento_id?: string | null }
+  | { tipo: "enviar"; canal: CanalPaso; texto: string | null; plantilla_whatsapp_id: string | null; plantilla_correo_id: string | null }
+  | { tipo: "tarea"; nota: string; vence_horas: number; asignar: "responsable" | "usuario"; usuario_id: string | null };
+export type Automatizacion = {
+  id: string; code: string; name: string; status: string; trigger_event: string; trigger_label: string; brand_id: string; brand_name: string;
+  steps_count: number; entered: number; inside: number; sent: number; cost: number; activated_at: string | null; updated_at: string | null;
+};
+export type FichaAutomatizacion = {
+  id: string; code: string; name: string; status: string; trigger_event: string; brand_id: string; brand_name: string; reentry_days: number; steps: PasoFlujo[];
+  activated_at: string | null; updated_at: string | null; history: { status: string; at: string; by_name?: string; note?: string }[];
+  per_step: Record<string, Record<string, number>>; runs: Record<string, number>;
+};
+export type OpcionesFlujo = {
+  brands: { id: string; name: string }[]; triggers: { value: string; label: string; hint: string }[]; step_types: Record<string, string>;
+  conditions: Record<string, string>; channels: Record<CanalPaso, string>; assign: Record<string, string>; results: Record<string, string>; statuses: Record<string, string>;
+  email_templates: { id: string; code: string; name: string; brand_id: string; status: string }[];
+  whatsapp_templates: { id: string; name: string; category: string; brand_id: string | null; provider_status: string; body: string }[];
+  segments: { id: string; code: string; name: string; brand_id: string | null }[]; users: { id: string; name: string }[];
+  variables: Record<string, string>; max_per_week: number;
+};
+export type AccionFlujo = { run_id: string; step_index: number; step_type: string; channel: string | null; status: string; detail: string | null; cost: number | string; created_at: string };
+export type ClienteEnFlujo = {
+  id: string; customer_id: string; full_name: string; status: string; step_index: number; next_at: string | null; stop_reason: string | null;
+  entered_at: string; finished_at: string | null; event_name: string; actions: AccionFlujo[];
+};

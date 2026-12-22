@@ -3189,6 +3189,24 @@
     "name": "Constructor de correo",
     "desc": "Asunto, preencabezado y bloques (título, texto, imagen, botón, cupón, separador y espacio) con vista previa en computadora y celular; activar, duplicar y enviar una prueba",
     "roles": null
+   },
+   {
+    "code": "CMP-16",
+    "name": "Automatizaciones",
+    "desc": "Flujos que mandan solos por marca: qué los dispara, cuántos clientes van dentro, mensajes enviados y su costo",
+    "roles": null
+   },
+   {
+    "code": "CMP-17",
+    "name": "Constructor de flujo",
+    "desc": "Disparador y pasos (esperar, condición, enviar por WhatsApp o correo y crear tarea) sin programar; activar, pausar, duplicar y archivar",
+    "roles": null
+   },
+   {
+    "code": "CMP-18",
+    "name": "Seguimiento del flujo",
+    "desc": "Cada cliente que entró al flujo, en qué paso va, cuándo le toca y qué se le mandó o por qué se frenó",
+    "roles": null
    }
   ]
  },

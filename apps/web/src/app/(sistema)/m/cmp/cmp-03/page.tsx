@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Mail, Megaphone, Plus, TrendingUp } from "lucide-react";
+import { CalendarDays, Mail, Megaphone, Plus, TrendingUp, Workflow } from "lucide-react";
 import { Button, DataTable, PageHeader, StatusBadge, type Column } from "@/components/ui";
 import { fecha, fechaHora, numero, soles } from "@/lib/formato";
 import { Cifras, CifraLink, FiltroSelect, Sub, opcionesDe, qs, useDatos, useOpcionesDe } from "@/modulos/canales/comunes";
@@ -36,6 +36,7 @@ export default function Campanas() {
       <PageHeader description={`Campañas por WhatsApp o por correo a un segmento. Cada envío respeta el consentimiento y el tope de ${op?.params.max_per_week ?? 2} mensajes de marketing por cliente a la semana.`}
         actions={<>
           <Button icon={Mail} onClick={() => router.push("/m/cmp/cmp-14")}>Plantillas de correo</Button>
+          <Button icon={Workflow} onClick={() => router.push("/m/cmp/cmp-16")}>Automatizaciones</Button>
           <Button icon={CalendarDays} onClick={() => router.push("/m/cmp/cmp-13")}>Calendario</Button>
           {op?.can["cmp.campaign.manage"] && <Button variant="primary" icon={Plus} onClick={() => router.push("/m/cmp/cmp-04")}>Nueva campaña</Button>}
         </>} />

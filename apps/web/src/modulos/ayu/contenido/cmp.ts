@@ -522,6 +522,76 @@ export const ayudaCmp: AyudaModulo = {
       ],
       claves: ["constructor de correo", "diseñar correo", "plantilla de email", "bloques", "vista previa", "imagen del correo", "asunto"],
     },
+
+    "CMP-16": {
+      queHaces:
+        "Ves los flujos automáticos de tus marcas: qué los dispara (un chat que se cierra, un pedido entregado), cuántos clientes van dentro, cuántos entraron, cuántos mensajes se mandaron y cuánto costaron. Arriba cuentas cuántos hay en cada estado; al pulsar una tarjeta filtras la lista.",
+      acciones: [
+        { boton: "Nuevo flujo", hace: "Abre el constructor con un ejemplo: el seguimiento a las 12 horas de cerrar un chat." },
+        { boton: "Clic en un flujo", hace: "Lo abre en el constructor, con sus resultados por paso." },
+      ],
+      pasos: ["Filtra por marca o estado, o busca por nombre o código.", "Abre el flujo que quieras revisar o arma uno nuevo."],
+      dudas: [
+        {
+          pregunta: "¿Una automatización puede mandar más mensajes de la cuenta?",
+          respuesta:
+            "No. Pasa por los mismos frenos que una campaña: consentimiento del canal y de la marca, el tope de mensajes de marketing por semana (cuenta campañas y automatizaciones juntas) y la lista de supresión del correo. Además no manda entre las 21:00 y las 8:00.",
+        },
+      ],
+      claves: ["automatizaciones", "flujos", "mensajes automáticos", "seguimiento automático", "marketing automático", "disparador"],
+    },
+
+    "CMP-17": {
+      queHaces:
+        "Armas un flujo sin programar: eliges qué lo dispara y pones los pasos uno debajo del otro. Esperar deja pasar horas o días; Condición revisa algo (que no haya pedido, que no haya escrito, que esté en un segmento o que tenga correo) y, si no se cumple, el cliente sale; Enviar mensaje le escribe; Crear tarea le deja un pendiente a la vendedora. A la derecha lees en palabras cómo funciona y, cuando ya corre, cuántos pasaron por cada paso.",
+      acciones: [
+        { boton: "Agregar paso (Esperar, Condición, Enviar mensaje, Crear tarea)", hace: "Pone el paso al final. Con las flechas lo subes o bajas, y con la papelera lo quitas." },
+        { boton: "Guardar", hace: "Guarda el borrador y te dice qué paso falta completar." },
+        { boton: "Activar / Reanudar", hace: "Lo pone a correr. Solo cuenta lo que pase desde ese momento. Lo hace quien aprueba campañas." },
+        { boton: "Pausar", hace: "No entran clientes nuevos y los de dentro esperan donde van." },
+        { boton: "Clientes", hace: "Abre el seguimiento: quién está en qué paso y qué se le hizo." },
+        { boton: "Duplicar", hace: "Crea una copia en borrador para cambiar un flujo activo o pausado." },
+        { boton: "Archivar", hace: "Lo apaga para siempre y saca a los clientes que estaban dentro." },
+      ],
+      pasos: [
+        "Elige la marca, el nombre y qué lo dispara.",
+        "Arma los pasos. En Enviar mensaje conviene «WhatsApp si su conversación está abierta; si no, correo»: dentro de la conversación no se paga plantilla.",
+        "Guarda y revisa el resumen de la derecha.",
+        "Actívalo y mira en Clientes cómo va.",
+      ],
+      dudas: [
+        {
+          pregunta: "¿Por qué no puedo cambiar un flujo activo?",
+          respuesta: "Porque hay clientes a mitad de camino y cambiar los pasos los movería de lugar. Páusalo, duplícalo, cambia la copia y actívala.",
+        },
+        {
+          pregunta: "¿Qué pasa si el cliente no tiene la conversación abierta ni correo?",
+          respuesta: "Ese paso queda registrado como «sin canal» o «sin correo» y el flujo sigue con el siguiente paso (por ejemplo, la tarea para la vendedora).",
+        },
+        {
+          pregunta: "¿Qué se pone en el mensaje de WhatsApp?",
+          respuesta: "Texto libre con {{cliente}} y {{marca}}; si el flujo lo dispara un pedido, también {{pedido}} y {{total}}. Sale solo si la conversación está abierta.",
+        },
+      ],
+      claves: ["constructor de flujo", "pasos", "esperar", "condición", "tarea automática", "activar flujo", "pausar flujo"],
+    },
+
+    "CMP-18": {
+      queHaces:
+        "Ves cada cliente que entró al flujo: en qué paso va y cuándo le toca el siguiente, si terminó o por qué salió. Al pulsar uno ves todo lo que se le hizo: los mensajes enviados (con su costo), las tareas creadas y los envíos frenados por consentimiento, por el tope de la semana o por no tener canal.",
+      acciones: [
+        { boton: "Ver el flujo", hace: "Vuelve al constructor del flujo." },
+        { boton: "Clic en un cliente", hace: "Abre el detalle de lo que se le hizo, paso por paso." },
+      ],
+      pasos: ["Filtra por estado o busca al cliente por nombre o teléfono.", "Pulsa al cliente para ver el detalle."],
+      dudas: [
+        {
+          pregunta: "Un cliente salió del flujo, ¿por qué?",
+          respuesta: "Porque no cumplió una condición (por ejemplo, ya hizo un pedido o ya escribió) o porque se archivó el flujo. Lo ves en la columna «Dónde va».",
+        },
+      ],
+      claves: ["seguimiento del flujo", "clientes en automatización", "quién recibió", "mensajes frenados"],
+    },
   },
   preguntas: [
     {
