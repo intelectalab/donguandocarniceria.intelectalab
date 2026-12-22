@@ -103,6 +103,20 @@ export function useEsPwaInstalada(): boolean {
   return useSyncExternalStore(suscribirPwaInstalada, leerPwaInstalada, () => false);
 }
 
+/** Pantalla de celular: menos de 768 px de ancho, el mismo corte que usa el diseño (md). */
+const CONSULTA_CELULAR = "(max-width: 767.98px)";
+
+function suscribirCelular(cb: () => void): () => void {
+  const mq = window.matchMedia(CONSULTA_CELULAR);
+  mq.addEventListener?.("change", cb);
+  return () => mq.removeEventListener?.("change", cb);
+}
+
+/** ¿Se abre en una pantalla de celular? En el servidor no se sabe: responde que no. */
+export function useEsCelular(): boolean {
+  return useSyncExternalStore(suscribirCelular, () => window.matchMedia(CONSULTA_CELULAR).matches, () => false);
+}
+
 const AppCampoContext = createContext(false);
 export const useEnAppCampo = () => useContext(AppCampoContext);
 

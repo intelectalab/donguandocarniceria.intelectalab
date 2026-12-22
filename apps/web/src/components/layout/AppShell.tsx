@@ -11,7 +11,7 @@ import { pantallaDeRuta, tieneAyuda } from "@/modulos/ayu/manual";
 import { useManual } from "@/modulos/ayu/ediciones";
 import { RUTA_WHATSAPP, puedeConectarWhatsApp } from "@/modulos/crm/whatsapp";
 import Header from "./Header";
-import AppCampoShell, { guardarRolCampo, leerRolCampoGuardado, rolCampoPrincipal, useEsPwaInstalada } from "./AppCampoShell";
+import AppCampoShell, { guardarRolCampo, leerRolCampoGuardado, rolCampoPrincipal, useEsCelular, useEsPwaInstalada } from "./AppCampoShell";
 import { FranjaSoporte } from "@/components/soporte/FranjaSoporte";
 import { FranjaAnuncios } from "@/components/soporte/FranjaAnuncios";
 import { FranjaSuscripcion } from "@/components/suscripcion/FranjaSuscripcion";
@@ -76,6 +76,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { sesion, cargando, error, reintentar } = useEstadoSesion();
   const esPwa = useEsPwaInstalada();
+  const esCelular = useEsCelular();
   const rolCampo = useMemo(() => (sesion && !sesion.me.soporte ? rolCampoPrincipal(sesion.me.roles) : null), [sesion]);
   const rolCampoGuardado = esPwa ? leerRolCampoGuardado() : null;
   useEffect(() => {
@@ -254,7 +255,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
       context={sesion ? <div className={`grid gap-1.5 ${celular ? "" : "lg:hidden"}`}><ContextSelectors variant="sidebar" /></div> : undefined} />
   );
 
-  // El repartidor ve la app de campo también en la web (01-app-de-campo): en una pantalla ancha va centrada, como un celular.
+  // Roles de campo en el navegador del celular: la misma vista que la app instalada, aunque no la instalen.
+  // En la computadora ven la web normal (el cajero en su mostrador, los encargados que revisan).
+  if (!esPwa && rolCampo && rolCampo !== "REPARTIDOR" && esCelular) {
+    return <AppCampoShell rol={rolCampo}>{children}</AppCampoShell>;
+  }
+
+  // El repartidor ve la app de campo siempre, también en la computadora: en una pantalla ancha va centrada, como un celular.
   if (!esPwa && rolCampo === "REPARTIDOR") {
     return (
       <div className="min-h-[100dvh] w-full bg-surface-2 sm:py-0">
