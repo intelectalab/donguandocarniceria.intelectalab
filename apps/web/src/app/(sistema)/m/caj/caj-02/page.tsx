@@ -32,7 +32,7 @@ function Pantalla() {
   const [cuenta, setCuenta] = useState("");
   const [monto, setMonto] = useState("");
   const [ref, setRef] = useState("");
-  const [tarjeta, setTarjeta] = useState({ marca: "VISA", digitos: "" });
+  const [tarjeta, setTarjeta] = useState({ marca: "", digitos: "" });
   const [fechaCobro, setFechaCobro] = useState(hoy());
   const [marca, setMarca] = useState("");
   const [local, setLocal] = useState("");
@@ -67,7 +67,7 @@ function Pantalla() {
   const total = r2(Number(monto) || 0);
   const sobra = r2(total - aplicado);
   const listo = cliente && m && cuentaElegida && total > 0 && (!m.requires_reference || ref.trim()) && aplicado <= total + 0.004
-    && (m.kind !== "CARD" || /^\d{4}$/.test(tarjeta.digitos)) && (aplicaciones.length > 0 || (marcaElegida && localElegido));
+    && (m.kind !== "CARD" || tarjeta.digitos === "" || /^\d{4}$/.test(tarjeta.digitos)) && (aplicaciones.length > 0 || (marcaElegida && localElegido));
 
   async function guardar() {
     if (!cliente || !m) return;
@@ -76,7 +76,7 @@ function Pantalla() {
     const datos: Record<string, unknown> = {
       customer_id: cliente.id, method: m.code, cash_account_id: cuentaElegida, amount: total, reference: ref.trim() || null,
       paid_at: fechaCobro, brand_id: marcaElegida || null, establishment_id: localElegido || null, notes: nota.trim() || null, to_balance: aFavor && sobra > 0,
-      applications: aplicaciones, ...(m.kind === "CARD" ? { card_brand: tarjeta.marca, card_last4: tarjeta.digitos } : {}),
+      applications: aplicaciones, ...(m.kind === "CARD" ? { card_brand: tarjeta.marca || null, card_last4: tarjeta.digitos || null } : {}),
     };
     try {
       let r: DetalleCobro;
@@ -161,10 +161,10 @@ function Pantalla() {
               </Field>
             )}
             {m?.kind === "CARD" && (<>
-              <Field label="Marca de la tarjeta" required error={errores.card_brand}>
-                <Select value={tarjeta.marca} onChange={(e) => setTarjeta({ ...tarjeta, marca: e.target.value })} options={op?.marcas_tarjeta ?? []} />
+              <Field label="Marca de la tarjeta (opcional)" error={errores.card_brand}>
+                <Select value={tarjeta.marca} placeholder="Sin indicar" onChange={(e) => setTarjeta({ ...tarjeta, marca: e.target.value })} options={op?.marcas_tarjeta ?? []} />
               </Field>
-              <Field label="4 últimos dígitos" required error={errores.card_last4}>
+              <Field label="4 últimos dígitos (opcional)" error={errores.card_last4}>
                 <Input inputMode="numeric" maxLength={4} value={tarjeta.digitos} onChange={(e) => setTarjeta({ ...tarjeta, digitos: e.target.value.replace(/\D/g, "").slice(0, 4) })} placeholder="4521" />
               </Field>
             </>)}

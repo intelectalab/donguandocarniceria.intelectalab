@@ -385,8 +385,12 @@ class CajTest extends TestCase
         // La caja del repartidor no recibe cobros de caja.
         $drv = DB::table('cash_accounts')->where('account_type', 'DRIVER_CASH')->value('id');
         $this->cobro($cli, 'CASH', 10, ['cash_account_id' => $drv])->assertStatus(422)->assertJsonPath('code', 'RN-CAJ-01');
-        // RN-CAJ-03: tarjeta con marca y 4 dígitos.
+        // RN-CAJ-03: con tarjeta basta el número de operación; marca y 4 dígitos son opcionales, pero si se escriben se validan.
         $this->cobro($cli, 'CARD', 80, ['reference' => 'POS-1001', 'card_brand' => 'VISA', 'card_last4' => '12'])->assertStatus(422)->assertJsonPath('code', 'RN-CAJ-03');
+        $this->cobro($cli, 'CARD', 80, ['reference' => 'POS-1001', 'card_brand' => 'NARANJA'])->assertStatus(422)->assertJsonPath('code', 'RN-CAJ-03');
+        $this->cobro($cli, 'CARD', 80)->assertStatus(422)->assertJsonPath('code', 'RN-CAJ-02');
+        $solo = $this->cobro($cli, 'CARD', 5, ['reference' => 'POS-0999'])->assertCreated()->json();
+        $this->assertNull($solo['card_last4'] ?? null);
         $c = $this->cobro($cli, 'CARD', 80, ['reference' => 'POS-1001', 'card_brand' => 'VISA', 'card_last4' => '4521'])->assertCreated()->json();
         // La comisión del POS (3.44 %) queda estimada en el cobro, con su IGV.
         $this->assertEqualsWithDelta(2.75, (float) $c['fee_amount'], 0.001);

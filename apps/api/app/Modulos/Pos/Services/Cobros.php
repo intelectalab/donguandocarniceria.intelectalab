@@ -53,13 +53,14 @@ final class Cobros
             $marca = null;
             $digitos = null;
             if ($m['kind'] === 'CARD') {
-                $marca = strtoupper((string) ($p['card_brand'] ?? 'VISA'));
-                $digitos = trim((string) ($p['card_last4'] ?? ''));
-                if (! isset(self::MARCAS_TARJETA[$marca])) {
-                    RuleError::fail('RN-CAJ-03', 'Elige la marca de la tarjeta.');
+                // RN-CAJ-03: basta el número de operación del voucher; marca y 4 dígitos, opcionales (si se escriben, se validan).
+                $marca = strtoupper(trim((string) ($p['card_brand'] ?? ''))) ?: null;
+                $digitos = trim((string) ($p['card_last4'] ?? '')) ?: null;
+                if ($marca !== null && ! isset(self::MARCAS_TARJETA[$marca])) {
+                    RuleError::fail('RN-CAJ-03', 'Elige una marca de tarjeta de la lista.');
                 }
-                if (! preg_match('/^\d{4}$/', $digitos)) {
-                    RuleError::fail('RN-CAJ-03', 'Escribe los 4 últimos dígitos de la tarjeta.');
+                if ($digitos !== null && ! preg_match('/^\d{4}$/', $digitos)) {
+                    RuleError::fail('RN-CAJ-03', 'Los últimos dígitos de la tarjeta son 4 (o déjalos en blanco).');
                 }
             }
             if ($ref) {

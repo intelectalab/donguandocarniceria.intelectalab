@@ -11,7 +11,7 @@ type Fila = { key: number; method: string; amount: string; reference: string; ca
 const ICONOS: Record<string, typeof Banknote> = { CASH: Banknote, CARD: CreditCard, WALLET: Smartphone, INTERNAL: Wallet };
 
 /**
- * POS-04 Cobro: medios mezclados. Efectivo con vuelto, tarjeta (operación, marca y 4 dígitos), Yape
+ * POS-04 Cobro: medios mezclados. Efectivo con vuelto, tarjeta (operación; marca y 4 dígitos opcionales), Yape
  * o Plin (operación) y saldo a favor del cliente identificado. Solo el efectivo puede pasar del total.
  */
 export function Cobro({ total, medios, marcasTarjeta, saldoCliente, clienteIdentificado, enviando, textoBoton = "Cobrar y emitir", onCobrar }: {
@@ -36,7 +36,7 @@ export function Cobro({ total, medios, marcasTarjeta, saldoCliente, clienteIdent
     if (!m) continue;
     if (!(Number(f.amount) > 0)) problemas.push(`${m.name}: escribe el monto.`);
     if (m.requires_reference && !f.reference.trim()) problemas.push(`${m.name}: escribe el número de operación.`);
-    if (m.kind === "CARD" && !/^\d{4}$/.test(f.card_last4)) problemas.push(`${m.name}: escribe los 4 últimos dígitos de la tarjeta.`);
+    if (m.kind === "CARD" && f.card_last4 !== "" && !/^\d{4}$/.test(f.card_last4)) problemas.push(`${m.name}: los últimos dígitos de la tarjeta son 4 (o déjalos en blanco).`);
     if (f.method === "BALANCE" && Number(f.amount) > saldoCliente + 0.005) problemas.push(`El cliente tiene ${soles(saldoCliente)} de saldo a favor.`);
   }
   const listo = filas.length > 0 && falta === 0 && problemas.length === 0;
@@ -45,7 +45,7 @@ export function Cobro({ total, medios, marcasTarjeta, saldoCliente, clienteIdent
     const m = medio(code);
     if (!m) return;
     const resto = code === "BALANCE" ? Math.min(falta, saldoCliente) : falta;
-    setFilas((fs) => [...fs, { key: sig, method: code, amount: resto > 0 ? resto.toFixed(2) : "", reference: "", card_brand: "VISA", card_last4: "" }]);
+    setFilas((fs) => [...fs, { key: sig, method: code, amount: resto > 0 ? resto.toFixed(2) : "", reference: "", card_brand: "", card_last4: "" }]);
     setSig((x) => x + 1);
   }
   const cambiar = (key: number, p: Partial<Fila>) => setFilas((fs) => fs.map((f) => (f.key === key ? { ...f, ...p } : f)));
@@ -55,7 +55,7 @@ export function Cobro({ total, medios, marcasTarjeta, saldoCliente, clienteIdent
       const m = medio(f.method)!;
       const p: Pago = { method: f.method, amount: r2(Number(f.amount)) };
       if (m.requires_reference) p.reference = f.reference.trim();
-      if (m.kind === "CARD") Object.assign(p, { card_brand: f.card_brand, card_last4: f.card_last4 });
+      if (m.kind === "CARD") Object.assign(p, { card_brand: f.card_brand || null, card_last4: f.card_last4 || null });
       return p;
     }));
   }
@@ -105,11 +105,11 @@ export function Cobro({ total, medios, marcasTarjeta, saldoCliente, clienteIdent
                 )}
                 {m.kind === "CARD" && (
                   <>
-                    <Field label="Marca de la tarjeta">
-                      <Select value={f.card_brand} onChange={(e) => cambiar(f.key, { card_brand: e.target.value })}
+                    <Field label="Marca (opcional)">
+                      <Select value={f.card_brand} placeholder="Sin indicar" onChange={(e) => cambiar(f.key, { card_brand: e.target.value })}
                         options={Object.entries(marcasTarjeta).map(([value, label]) => ({ value, label }))} />
                     </Field>
-                    <Field label="4 últimos dígitos">
+                    <Field label="4 últimos dígitos (opcional)">
                       <Input inputMode="numeric" maxLength={4} value={f.card_last4} onChange={(e) => cambiar(f.key, { card_last4: e.target.value.replace(/\D/g, "") })} />
                     </Field>
                   </>
