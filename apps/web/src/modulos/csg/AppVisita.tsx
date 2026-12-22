@@ -1,13 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Camera, CheckCircle2, ClipboardCheck, MapPin, PackageMinus, Refrigerator, Truck } from "lucide-react";
 import { Alert, Badge, Button, Field, Input, StatusBadge, Textarea, confirmAction, toast } from "@/components/ui";
 import { api, apiImagen, mensajeDe } from "@/lib/api";
 import { fecha, fechaHora, numero, soles } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
-import { Panel, Sub, n, num, useAlAbrir, useDatos } from "@/modulos/canales/comunes";
+import { Panel, Sub, n, num, useDatos } from "@/modulos/canales/comunes";
 import type { Num } from "@/modulos/canales/comunes";
 import { ESTADO_VISITA, TIPO_EQUIPO } from "./tipos";
 
@@ -26,6 +27,7 @@ export type VisitaApp = {
   draft: { counts: Record<string, Conteo>; sugg: Record<string, { qty: number; reason: string }>; reported_sale_date: string | null };
   lines: Linea[]; counts: Contado[]; proposals: Propuesta[]; suggestions: Sugerencia[]; photos: Foto[]; equipment: Equipo[];
   deliveries: { id: string; number: string; status: string; gre_series: string | null; gre_number: number | null }[];
+  unsettled_amount?: Num;
 };
 export type Paso = "conteo" | "retiros" | "fotos" | "reposicion";
 
@@ -44,10 +46,27 @@ export function calcular(l: Linea, c: Conteo | undefined) {
   return d >= 0 ? { sold: d, surplus: 0 } : { sold: 0, surplus: -d };
 }
 
+/** «Por liquidar» del prototipo: lo vendido según este conteo más la venta de visitas anteriores que aún no se liquida. */
+function PorLiquidar({ v, cuenta }: { v: VisitaApp; cuenta: (k: string) => Conteo }) {
+  const ahora = v.lines.reduce((t, l) => t + (calcular(l, cuenta(l.key)).sold ?? 0) * l.price, 0);
+  const antes = n(v.unsettled_amount);
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
+      <div><p className="text-[15px] font-semibold">Por liquidar</p>
+        <Sub>{antes > 0 ? `${soles(ahora)} de este conteo + ${soles(antes)} de visitas anteriores sin liquidar` : "lo vendido desde la última visita, según tu conteo"}</Sub></div>
+      <p className="text-[22px] font-bold tabular-nums">{soles(ahora + antes)}</p>
+    </div>
+  );
+}
+
 /** App del visitador (CSG-09 a CSG-12): una visita, en el celular, paso a paso. */
 export function AppVisita({ paso }: { paso: Paso }) {
-  const [id, setId] = useState<string | null>(null);
-  useAlAbrir((p) => setId(p.get("id") ?? ""));
+  return <Suspense><Visita paso={paso} /></Suspense>;
+}
+
+/** Lee el ?id= con useSearchParams: así, al tocar un punto de la lista (misma pantalla, otra dirección), se abre su visita. */
+function Visita({ paso }: { paso: Paso }) {
+  const id = useSearchParams().get("id") ?? "";
   const hoy = useDatos<{ data: { id: string; point_name: string; planned_date: string; status: string; urgent: boolean }[]; today: string }>(id === "" ? "/v1/csg/visitas/hoy" : null);
   const r = useDatos<VisitaApp>(id ? `/v1/csg/visitas/${id}` : null);
   const [local, setLocal] = useState<Record<string, Conteo>>({});
@@ -58,7 +77,6 @@ export function AppVisita({ paso }: { paso: Paso }) {
   const repone = permite("POST", "/v1/csg/visitas/x/reponer");
   const v = r.datos;
 
-  if (id === null) return null;
   if (id === "") return (
     <div className="mx-auto max-w-xl space-y-3">
       <p className="text-[13.5px] text-muted">Visitas de hoy{hoy.datos ? `, ${fecha(hoy.datos.today)}` : ""}. Elige una para empezar.</p>
@@ -103,6 +121,7 @@ export function AppVisita({ paso }: { paso: Paso }) {
       {v.status === "IN_PROGRESS" && v.started_at && <p className="text-[12.5px] text-muted"><MapPin size={13} className="mr-1 inline" />Llegada {fechaHora(v.started_at)}{v.checkin_distance_m != null ? ` a ${numero(v.checkin_distance_m, 0)} m del punto` : ""}{v.checkin_reason ? ` · ${v.checkin_reason}` : ""}.</p>}
       {["MISSED", "CANCELLED"].includes(v.status) && <Alert tone="warn">Esta visita no se puede trabajar: está {ESTADO_VISITA[v.status]?.[0].toLowerCase()}.</Alert>}
 
+      {paso === "conteo" && v.status !== "DONE" && <PorLiquidar v={v} cuenta={cuenta} />}
       {paso === "conteo" && (v.status === "DONE" ? <Resultado v={v} /> : <Panel titulo="Cuenta lo que hay en el anaquel y la congeladora">
         <div className="space-y-3">
           {v.lines.map((l) => {

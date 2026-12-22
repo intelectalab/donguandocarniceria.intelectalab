@@ -278,6 +278,9 @@ final class VisitasService
         $v->radius_m = (int) S::num('csg_visit_checkin_radius_m', 150);
         $v->deliveries = DB::table('consignment_deliveries')->where('visit_id', $id)->orderBy('number')->get(['id', 'number', 'status', 'gre_series', 'gre_number'])->all();
         $v->visitor_name = S::nombre($v->visitor_user_id);
+        // «Por liquidar»: venta de visitas ya cerradas que aún no entra en una liquidación (la de esta visita la suma la app al contar).
+        $v->unsettled_amount = S::r(array_sum(array_map(fn ($c) => (float) $c->sold_qty * (float) $c->unit_price,
+            array_filter(LiquidacionesService::porLiquidar($p->id), fn ($c) => $c->visit_id !== $v->id))));
 
         return $v;
     }

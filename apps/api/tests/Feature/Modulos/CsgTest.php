@@ -247,5 +247,8 @@ class CsgTest extends TestCase
             $api->getJson('/api/v1'.$u)->assertOk();
         }
         $this->como(self::VISITADOR)->getJson('/api/v1/csg/visitas/hoy')->assertOk();
+        // La visita de la app trae «Por liquidar»: la venta cerrada que aún no entra en una liquidación.
+        $vid = DB::table('consignment_visits')->where('point_id', $pt)->orderByDesc('planned_date')->value('id');
+        $api->getJson("/api/v1/csg/visitas/{$vid}")->assertOk()->assertJsonStructure(['unsettled_amount', 'lines']);
     }
 }
