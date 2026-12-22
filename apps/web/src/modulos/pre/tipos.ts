@@ -59,7 +59,7 @@ export type Tarea = {
 /** Fila de la lista de tareas (GET /pre/tareas). */
 export type TareaFila = {
   id: string; pedido: string; cliente: string | null; estado: string; estado_pedido: string; ola: string; ruta: string | null;
-  parada: number | null; avance: number; franja: string | null;
+  parada: number | null; avance: number; franja: string | null; armado_por_mi?: boolean;
 };
 
 export type Escaneo = {

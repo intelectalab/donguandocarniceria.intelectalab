@@ -73,9 +73,18 @@ function Verificar({ t, poner }: { t: Tarea; poner: (t: Tarea) => void }) {
             {t.foto && <FotoGuardada id={t.id} />}
           </div>
         </Alert>
-      ) : !pendiente ? null : (
+      ) : !pendiente ? null : mismo ? (
+        // RN-PRE-13: quien armó no verifica. No se muestran los pasos para no llenarlos en vano.
+        <Alert tone="warn" title="Este pedido lo armaste tú: lo verifica otra persona">
+          <p>La verificación es una segunda revisión del armado, así que la hace alguien distinto: otro preparador o la supervisora, con permiso de verificar.</p>
+          <p className="mt-1 text-[12.5px] text-muted">Si el local trabaja con una sola persona, la gerencia puede apagar «verificar con otra persona» en Parámetros (PLT-10).</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button size="sm" variant="primary" onClick={() => router.push(R.verificacion)}>Ver otros pedidos</Button>
+            {can("pre.task.verify") && <Button size="sm" variant="ghost" icon={TriangleAlert} onClick={() => router.push(`${R.errores}?pedido=${t.pedido.id}&numero=${encodeURIComponent(t.pedido.number)}&etapa=VERIFICATION`)}>Registrar un error</Button>}
+          </div>
+        </Alert>
+      ) : (
         <>
-          {mismo && <Alert tone="warn" title="Verifica otra persona">Tú armaste este pedido: la verificación la hace otra persona (RN-PRE-13).</Alert>}
           {aviso && (
             <Alert tone="bad" title="Falta avisar la diferencia de peso">
               El peso supera la tolerancia: avisa al cliente antes de verificar.

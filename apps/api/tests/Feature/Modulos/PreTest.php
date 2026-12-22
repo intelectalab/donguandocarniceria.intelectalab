@@ -281,6 +281,11 @@ class PreTest extends TestCase
 
         $this->otro()->post("/api/v1/pre/tareas/{$t}/verificar", ['parcel_count' => 2])->assertUnprocessable()->assertJsonPath('code', 'RN-PRE-09');
         $this->preparador()->post("/api/v1/pre/tareas/{$t}/verificar", ['photo' => $this->foto(), 'parcel_count' => 2])->assertUnprocessable()->assertJsonPath('code', 'RN-PRE-13');
+        // En la lista de por verificar, a quien armó le sale «Armado por ti»; a otra persona, no.
+        $fila = fn ($quien) => collect($quien->getJson('/api/v1/pre/tareas?fecha='.DB::table('picking_tasks as x')->join('picking_waves as w', 'w.id', '=', 'x.wave_id')->where('x.id', $t)->value('w.wave_date').'&estados=PACKED')
+            ->assertOk()->json())->firstWhere('id', $t);
+        $this->assertTrue($fila($this->preparador())['armado_por_mi']);
+        $this->assertFalse($fila($this->otro())['armado_por_mi']);
         $this->otro()->post("/api/v1/pre/tareas/{$t}/verificar", ['photo' => $this->foto(), 'parcel_count' => 3])->assertUnprocessable()->assertJsonPath('code', 'RN-PRE-09');
         $r = $this->otro()->post("/api/v1/pre/tareas/{$t}/verificar", ['photo' => $this->foto(), 'parcel_count' => 2])->assertOk();
         $this->assertSame('VERIFIED', $r->json('estado'));

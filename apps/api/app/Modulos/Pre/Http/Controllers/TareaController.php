@@ -32,7 +32,8 @@ class TareaController extends Controller
             ->when($d['wave_id'] ?? null, fn ($x, $v) => $x->where('t.wave_id', $v), fn ($x) => $x->where('w.wave_date', $d['fecha'] ?? Base::hoy()))
             ->when($estados, fn ($x) => $x->whereIn('t.status', $estados), fn ($x) => $x->where('t.status', '<>', 'CANCELLED'))
             ->when($d['establishment_id'] ?? null, fn ($x, $v) => $x->where('t.establishment_id', $v));
-        Base::alcanceTareas($q, $request->user());
+        $u = $request->user();
+        Base::alcanceTareas($q, $u);
         $ts = $q->orderBy('t.slot_from')->orderBy('t.order_number')->limit(300)
             ->get(['t.*', 'w.number as wave_number', 'o.customer_id', 'o.status as order_status']);
 
@@ -40,6 +41,8 @@ class TareaController extends Controller
             'id' => $t->id, 'pedido' => $t->order_number, 'cliente' => Base::cliente($t->customer_id), 'estado' => $t->status, 'estado_pedido' => $t->order_status,
             'ola' => $t->wave_number, 'ruta' => $t->route_code, 'parada' => $t->stop_seq, 'avance' => Tareas::avance($t),
             'franja' => $t->slot_from ? substr($t->slot_from, 0, 5).'–'.substr((string) $t->slot_to, 0, 5) : null,
+            // RN-PRE-13: solo cuenta si la marca exige que verifique otra persona.
+            'armado_por_mi' => $t->preparer_user_id !== null && $t->preparer_user_id === $u->id && Base::bool('pre_verify_by_other', $t->brand_id),
         ])->values());
     }
 

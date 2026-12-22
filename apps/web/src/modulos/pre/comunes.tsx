@@ -151,7 +151,8 @@ export function ElegirTarea({ ruta, estados, titulo, vacio }: { ruta: string; es
               <button type="button" onClick={() => router.push(`${ruta}?id=${t.id}`)}
                 className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface-2">
                 <span className="min-w-0">
-                  <span className="block text-[14px] font-semibold text-ink">{t.pedido} <span className="font-normal text-muted">· {t.cliente}</span></span>
+                  <span className="block text-[14px] font-semibold text-ink">{t.pedido} <span className="font-normal text-muted">· {t.cliente}</span>
+                    {ruta === R.verificacion && t.armado_por_mi && <span className="ml-2 rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-semibold text-warn">Armado por ti</span>}</span>
                   <span className="block text-[12px] text-muted">{t.ola} · {t.franja ?? "sin franja"}{t.ruta ? ` · ruta ${t.ruta}` : ""}{t.parada ? ` · parada ${t.parada}` : ""}</span>
                 </span>
                 <span className="flex w-24 shrink-0 flex-col items-end gap-1">
