@@ -107,10 +107,11 @@ final class Ventas
             ->limit(20)
             ->get(['o.id', 'o.number', 'o.channel', 'o.status', 'o.est_kg', 'o.estimated_total', 'o.final_total', 'c.full_name', 'c.trade_name'])
             ->map(fn ($o) => [
-                'id' => $o->id, 'numero' => $o->number, 'cliente' => $o->trade_name ?: ($o->full_name ?: 'Sin cliente'),
-                'kg' => $o->est_kg !== null ? (float) $o->est_kg : null, 'canal' => $canales[$o->channel] ?? $o->channel,
-                'total' => round((float) ($o->final_total ?? $o->estimated_total ?? 0), 2), 'estado' => $o->status,
+                'id' => $o->id, 'titulo' => $o->number.' · '.($o->trade_name ?: ($o->full_name ?: 'Sin cliente')),
+                'kg' => $o->est_kg !== null ? (float) $o->est_kg : null, 'detalle' => $canales[$o->channel] ?? $o->channel,
+                'monto' => round((float) ($o->final_total ?? $o->estimated_total ?? 0), 2),
                 'estado_nombre' => \App\Modulos\Ped\Services\Estados::NOMBRES[$o->status] ?? $o->status,
+                'tono' => match ($o->status) { 'DELIVERED', 'CLOSED' => 'ok', 'IN_ROUTE', 'READY', 'DRAFT' => 'warn', 'NOT_DELIVERED' => 'bad', default => null },
                 'url' => '/m/ped/ped-03?id='.$o->id,
             ])->all(), []);
     }
@@ -206,7 +207,8 @@ final class Ventas
         $visitasHoy = Ayuda::seguro(fn () => DB::table('consignment_visits')
             ->where('visitor_user_id', $user->id)
             ->where('planned_date', $hoy)
-            ->selectRaw("count(*) as total, count(*) filter (where status = 'COMPLETED') as hechas")
+            ->where('status', '<>', 'CANCELLED')
+            ->selectRaw("count(*) as total, count(*) filter (where status = 'DONE') as hechas")
             ->first(), null);
 
         $puntosSinVisitar = (int) Ayuda::seguro(fn () => DB::table('consignment_points as p')
@@ -216,24 +218,57 @@ final class Ventas
                 ->from('consignment_visits as v')
                 ->whereColumn('v.point_id', 'p.id')
                 ->where('v.planned_date', '>=', $inicioSemana)
-                ->where('v.status', 'COMPLETED'))
+                ->where('v.status', 'DONE'))
             ->count());
 
         $liqPendientes = (int) Ayuda::seguro(fn () => DB::table('consignment_settlements as s')
             ->join('consignment_points as p', 'p.id', '=', 's.point_id')
             ->where('p.visitor_user_id', $user->id)
-            ->whereIn('s.status', ['DRAFT', 'PENDING', 'SUBMITTED'])
+            ->whereIn('s.status', ['DRAFT', 'APPROVED'])
             ->count());
 
-        $porVencer = (int) Ayuda::seguro(fn () => DB::table('stock_expiry_alerts')
-            ->where('days_left', '<=', 7)
-            ->count());
+        // Lo mismo que «Stock en puntos y vencimientos» (CSG-17): lotes en sus puntos cerca de la fecha de retiro.
+        $dias = (int) \App\Modulos\Canales\Soporte::num('csg_withdraw_days_before_expiry', 3);
+        $porVencer = count(array_filter((array) Ayuda::seguro(fn () => \App\Modulos\Csg\Services\IndicadoresService::stockEnPuntos($user), []),
+            fn ($s) => $s->days_left !== null && $s->days_left <= $dias));
 
         return [
-            Ayuda::tarjeta('mis_visitas_hoy', 'Mis visitas de hoy', (int) ($visitasHoy->total ?? 0), 'numero', ((int) ($visitasHoy->hechas ?? 0)).' completada(s)', '/m/csg/csg-08'),
-            Ayuda::tarjeta('puntos_sin_visitar', 'Puntos sin visitar esta semana', $puntosSinVisitar, 'numero', 'de tus puntos activos', '/m/csg/csg-09', $puntosSinVisitar > 0 ? 'warn' : null),
-            Ayuda::tarjeta('liq_pendientes', 'Liquidaciones pendientes', $liqPendientes, 'numero', 'por cerrar o aprobar', '/m/csg/csg-10', $liqPendientes > 0 ? 'warn' : null),
-            Ayuda::tarjeta('productos_vencer_punto', 'Productos por vencer', $porVencer, 'numero', 'en los próximos 7 días', '/m/csg/csg-13', $porVencer > 0 ? 'warn' : null),
+            Ayuda::tarjeta('mis_visitas_hoy', 'Mis visitas de hoy', (int) ($visitasHoy->total ?? 0), 'numero', ((int) ($visitasHoy->hechas ?? 0)).' hecha(s)', '/m/csg/csg-08'),
+            Ayuda::tarjeta('puntos_sin_visitar', 'Mis puntos sin visitar esta semana', $puntosSinVisitar, 'numero', 'de tus puntos activos', '/m/csg/csg-08', $puntosSinVisitar > 0 ? 'warn' : null),
+            Ayuda::tarjeta('liq_pendientes', 'Liquidaciones pendientes', $liqPendientes, 'numero', 'por aprobar o facturar', '/m/csg/csg-13', $liqPendientes > 0 ? 'warn' : null),
+            Ayuda::tarjeta('productos_vencer_punto', 'Lotes por retirar', $porVencer, 'numero', "vencen en {$dias} día(s) o menos", '/m/csg/csg-17', $porVencer > 0 ? 'bad' : null),
         ];
     }
+
+    /**
+     * «Ruta de visitas» de la app del visitador: las visitas de hoy (y la que dejó en curso), las mismas que
+     * «Conteo» (CSG-09) ofrece para empezar, con su última visita hecha.
+     */
+    public static function rutaDeHoyVisitador(User $user): array
+    {
+        $hoy = Ayuda::hoy();
+        $estados = ['PLANNED' => ['Por visitar', 'warn'], 'IN_PROGRESS' => ['En curso', 'warn'], 'DONE' => ['Hecha', 'ok'], 'MISSED' => ['No visitada', 'bad']];
+
+        $q = DB::table('consignment_visits as v')->join('consignment_points as p', 'p.id', '=', 'v.point_id')->join('customers as c', 'c.id', '=', 'p.customer_id')
+            ->where('v.status', '<>', 'CANCELLED')
+            ->where(fn ($x) => $x->where('v.planned_date', $hoy)->orWhere('v.status', 'IN_PROGRESS'))
+            ->orderByRaw("case v.status when 'IN_PROGRESS' then 0 when 'PLANNED' then 1 else 2 end")->orderByDesc('v.urgent')->orderBy('c.full_name')
+            ->limit(30)
+            ->select(['v.id', 'v.point_id', 'v.status', 'v.urgent', DB::raw('coalesce(c.trade_name, c.full_name) as punto'),
+                DB::raw("(select max(x.finished_at) from consignment_visits x where x.point_id = v.point_id and x.status = 'DONE' and x.id <> v.id) as ultima")]);
+        \App\Modulos\Csg\Services\Base::alcance($q, $user);
+
+        return Ayuda::seguro(fn () => $q->get()->map(function ($v) use ($estados, $hoy) {
+            $dias = $v->ultima ? (int) \Illuminate\Support\Carbon::parse($v->ultima)->timezone('America/Lima')->startOfDay()->diffInDays(\Illuminate\Support\Carbon::parse($hoy), false) : null;
+            [$nombre, $tono] = $estados[$v->status] ?? [$v->status, null];
+
+            return [
+                'id' => $v->id, 'titulo' => $v->punto,
+                'detalle' => ($v->urgent ? 'Urgente · ' : '').($dias === null ? 'sin visitas anteriores' : ($dias === 0 ? 'última visita hoy' : "última visita hace {$dias} día(s)")),
+                'estado_nombre' => $nombre, 'tono' => $tono,
+                'url' => '/m/csg/csg-09?id='.$v->id,
+            ];
+        })->all(), []);
+    }
+
 }

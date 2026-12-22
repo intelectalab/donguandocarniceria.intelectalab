@@ -153,7 +153,7 @@ const TABS_POR_ROL: Record<RolCampo, TabDef[]> = {
     { id: "boletas", label: "Boletas", href: "/m/pos/pos-10", code: "POS-10", icon: Receipt, match: ["/m/pos/pos-10"] },
   ],
   PREPARADOR: [
-    { id: "tareas", label: "Mis tareas", href: "/m/pre/pre-11", code: "PRE-11", icon: ClipboardCheck, match: ["/m/pre/pre-11", "/inicio"] },
+    { id: "tareas", label: "Mis tareas", href: "/inicio", icon: ClipboardCheck, match: ["/inicio"] },
     { id: "preparar", label: "Preparar", href: "/m/pre/pre-04", code: "PRE-04", icon: Package, match: ["/m/pre/pre-04", "/m/pre/pre-05"] },
   ],
   ALMACENERO: [
@@ -162,7 +162,7 @@ const TABS_POR_ROL: Record<RolCampo, TabDef[]> = {
     { id: "recep", label: "Recepciones", href: "/m/alm/alm-04", code: "ALM-04", icon: Truck, match: ["/m/alm/alm-04", "/m/com/com-06"] },
   ],
   VISITADOR_CONSIGNACION: [
-    { id: "visitas", label: "Mis visitas", href: "/m/csg/csg-08", code: "CSG-08", icon: MapPin, match: ["/m/csg/csg-08", "/inicio"] },
+    { id: "visitas", label: "Mis visitas", href: "/inicio", icon: MapPin, match: ["/inicio"] },
     { id: "puntos", label: "Puntos", href: "/m/csg/csg-06", code: "CSG-06", icon: Store, match: ["/m/csg/csg-06", "/m/csg/csg-09"] },
   ],
 };
@@ -185,7 +185,7 @@ const EXTRAS_POR_ROL: Record<RolCampo, ExtraDef[]> = {
     { label: "Clientes", href: "/m/cli/cli-01", code: "CLI-01", icon: User },
   ],
   PREPARADOR: [
-    { label: "Inicio", href: "/inicio", icon: Home },
+    { label: "Tablero de preparación", href: "/m/pre/pre-11", code: "PRE-11", icon: ClipboardList },
     { label: "Lista por pedido", href: "/m/pre/pre-03", code: "PRE-03", icon: ClipboardList },
     { label: "Pesado", href: "/m/pre/pre-05", code: "PRE-05", icon: Scale },
     { label: "Verificación", href: "/m/pre/pre-07", code: "PRE-07", icon: ClipboardCheck },
@@ -198,7 +198,7 @@ const EXTRAS_POR_ROL: Record<RolCampo, ExtraDef[]> = {
     { label: "Preparación", href: "/m/pre/pre-11", code: "PRE-11", icon: Package },
   ],
   VISITADOR_CONSIGNACION: [
-    { label: "Inicio", href: "/inicio", icon: Home },
+    { label: "Plan de visitas", href: "/m/csg/csg-08", code: "CSG-08", icon: MapPin },
     { label: "Conteo en punto", href: "/m/csg/csg-09", code: "CSG-09", icon: ClipboardCheck },
     { label: "Retiros y devoluciones", href: "/m/csg/csg-10", code: "CSG-10", icon: RotateCcw },
     { label: "Fotos y equipo", href: "/m/csg/csg-11", code: "CSG-11", icon: Camera },
@@ -208,8 +208,6 @@ const EXTRAS_POR_ROL: Record<RolCampo, ExtraDef[]> = {
 
 const HOME_INICIAL: Partial<Record<RolCampo, { href: string; code: string }>> = {
   REPARTIDOR: { href: "/m/del/del-05", code: "DEL-05" },
-  PREPARADOR: { href: "/m/pre/pre-11", code: "PRE-11" },
-  VISITADOR_CONSIGNACION: { href: "/m/csg/csg-08", code: "CSG-08" },
 };
 
 const NOMBRE_ROL: Record<RolCampo, string> = {

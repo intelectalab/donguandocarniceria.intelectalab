@@ -15,19 +15,27 @@ export type TarjetaInicio = {
   meta?: number;
 };
 
-export type FilaPedidoHoy = {
+/** Una fila de la lista del puesto: pedido de la vendedora, tarea del preparador o visita del visitador. */
+export type FilaInicio = {
   id: string;
-  numero: string;
-  cliente: string;
-  kg: number | null;
-  canal: string;
-  total: number;
-  estado: string;
+  titulo: string;
+  detalle: string;
+  kg?: number | null;
+  monto?: number | null;
   estado_nombre: string;
+  tono?: "ok" | "warn" | "bad" | null;
   url: string;
 };
 
-export type ListaInicio = { titulo: string; filas: FilaPedidoHoy[] } | null;
+type Enlace = { label: string; url: string };
+
+export type ListaInicio = {
+  titulo: string;
+  filas: FilaInicio[];
+  vacio: string;
+  vacio_accion?: Enlace | null;
+  ver_todo?: Enlace | null;
+} | null;
 
 export function formatearValor(t: TarjetaInicio): string {
   if (t.formato === "texto" || typeof t.valor === "string") return String(t.valor);
@@ -40,11 +48,7 @@ export function formatearValor(t: TarjetaInicio): string {
 const BORDE = { ok: "border-l-ok", warn: "border-l-warn", bad: "border-l-bad" } as const;
 const VALOR = { ok: "text-ok", warn: "text-warn", bad: "text-bad" } as const;
 
-const ESTADO_TONO: Record<string, string> = {
-  DELIVERED: "bg-ok-soft text-ok", CLOSED: "bg-ok-soft text-ok",
-  IN_ROUTE: "bg-warn-soft text-warn", READY: "bg-warn-soft text-warn",
-  NOT_DELIVERED: "bg-bad-soft text-bad", DRAFT: "bg-warn-soft text-warn",
-};
+const PILDORA = { ok: "bg-ok-soft text-ok", warn: "bg-warn-soft text-warn", bad: "bg-bad-soft text-bad" } as const;
 
 type Accion = { label: string; href: string; icon: LucideIcon };
 
@@ -139,14 +143,14 @@ export default function InicioCampo({ nombre, rol, tarjetas, lista }: {
               {lista.filas.map((p) => (
                 <Link key={p.id} href={p.url} className="flex items-start justify-between gap-3 px-4 py-3 active:bg-surface-2">
                   <span className="min-w-0">
-                    <span className="block truncate text-[15px] font-semibold text-ink">{p.numero} · {p.cliente}</span>
+                    <span className="block truncate text-[15px] font-semibold text-ink">{p.titulo}</span>
                     <span className="block text-[13px] text-muted">
-                      {p.kg !== null ? `${kg(p.kg)} · ` : ""}{p.canal}
+                      {p.kg != null ? `${kg(p.kg)} · ` : ""}{p.detalle}
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className="block text-[15px] font-semibold tabular-nums text-ink">{soles(p.total)}</span>
-                    <span className={`mt-1 inline-block rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase ${ESTADO_TONO[p.estado] ?? "bg-surface-2 text-muted"}`}>
+                    {p.monto != null && <span className="block text-[15px] font-semibold tabular-nums text-ink">{soles(p.monto)}</span>}
+                    <span className={`mt-1 inline-block rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase ${p.tono ? PILDORA[p.tono] : "bg-surface-2 text-muted"}`}>
                       {p.estado_nombre}
                     </span>
                   </span>
@@ -155,18 +159,20 @@ export default function InicioCampo({ nombre, rol, tarjetas, lista }: {
             </div>
           ) : (
             <div className="rounded-xl border border-line bg-surface px-4 py-5 text-center shadow-card">
-              <p className="text-[15px] text-muted">Todavía no tienes pedidos para hoy.</p>
-              <Link
-                href="/m/ped/ped-02"
-                className="mt-3 inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-primary px-5 text-[15px] font-semibold text-white"
-              >
-                <Plus size={18} aria-hidden="true" /> Nuevo pedido
-              </Link>
+              <p className="text-[15px] text-muted">{lista.vacio}</p>
+              {lista.vacio_accion && (
+                <Link
+                  href={lista.vacio_accion.url}
+                  className="mt-3 inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-primary px-5 text-[15px] font-semibold text-white"
+                >
+                  <Plus size={18} aria-hidden="true" /> {lista.vacio_accion.label}
+                </Link>
+              )}
             </div>
           )}
-          {lista.filas.length > 0 && (
-            <Link href="/m/ped/ped-01" className="flex min-h-[48px] items-center justify-center gap-1 text-[14px] font-semibold text-primary">
-              Ver todos mis pedidos <ChevronRight size={16} aria-hidden="true" />
+          {lista.ver_todo && (
+            <Link href={lista.ver_todo.url} className="flex min-h-[48px] items-center justify-center gap-1 text-[14px] font-semibold text-primary">
+              {lista.ver_todo.label} <ChevronRight size={16} aria-hidden="true" />
             </Link>
           )}
         </section>

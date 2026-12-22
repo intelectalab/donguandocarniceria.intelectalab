@@ -104,7 +104,18 @@ final class InicioPorRol
             'tablero' => ['codigo' => $tabCodigo, 'url' => $tabUrl],
             'tarjetas' => array_slice($tarjetas, 0, 4),
             // Lo que la vista de app muestra debajo de las cifras (03-app-de-campo).
-            'lista' => $rol === 'VENDEDORA' ? ['titulo' => 'Pedidos de hoy', 'filas' => Ventas::pedidosDeHoyVendedora($user, $access)] : null,
+            'lista' => match ($rol) {
+                'VENDEDORA' => ['titulo' => 'Pedidos de hoy', 'filas' => Ventas::pedidosDeHoyVendedora($user, $access),
+                    'vacio' => 'Todavía no tienes pedidos para hoy.', 'vacio_accion' => ['label' => 'Nuevo pedido', 'url' => '/m/ped/ped-02'],
+                    'ver_todo' => ['label' => 'Ver todos mis pedidos', 'url' => '/m/ped/ped-01']],
+                'PREPARADOR' => ['titulo' => 'Cola de preparación', 'filas' => Operaciones::colaDeHoyPreparador($user, $access),
+                    'vacio' => 'No tienes tareas asignadas para hoy.', 'vacio_accion' => null,
+                    'ver_todo' => ['label' => 'Ver lista por pedido', 'url' => '/m/pre/pre-03']],
+                'VISITADOR_CONSIGNACION' => ['titulo' => 'Ruta de visitas', 'filas' => Ventas::rutaDeHoyVisitador($user),
+                    'vacio' => 'No tienes visitas para hoy.', 'vacio_accion' => null,
+                    'ver_todo' => ['label' => 'Ver plan de visitas', 'url' => '/m/csg/csg-08']],
+                default => null,
+            },
         ];
     }
 }

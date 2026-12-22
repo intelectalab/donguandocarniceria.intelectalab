@@ -53,12 +53,12 @@ final class Operaciones
             ->where('delivery_date', $hoy)
             ->where('status', '<>', 'CANCELLED')
             ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('establishment_id', $e))
-            ->selectRaw("count(*) as total, count(*) filter (where status in ('PENDING','IN_PROGRESS','PICKING')) as pendientes")
+            ->selectRaw("count(*) as total, count(*) filter (where status in ('PENDING','PICKING')) as pendientes")
             ->first(), null);
 
         $listos = (int) Ayuda::seguro(fn () => DB::table('picking_tasks')
             ->where('delivery_date', $hoy)
-            ->whereIn('status', ['PACKED', 'VERIFIED', 'READY'])
+            ->where('status', 'VERIFIED')
             ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('establishment_id', $e))
             ->count());
 
@@ -71,14 +71,14 @@ final class Operaciones
         $sinAsignar = (int) Ayuda::seguro(fn () => DB::table('picking_tasks')
             ->whereNull('preparer_user_id')
             ->where('delivery_date', $hoy)
-            ->whereNotIn('status', ['CANCELLED', 'LOADED', 'DONE'])
+            ->whereNotIn('status', ['CANCELLED', 'LOADED'])
             ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('establishment_id', $e))
             ->count());
 
         return [
-            Ayuda::tarjeta('mis_tareas_hoy', 'Mis tareas de preparación de hoy', (int) ($misTareas->total ?? 0), 'numero', ((int) ($misTareas->pendientes ?? 0)).' pendiente(s)', '/m/pre/pre-11'),
-            Ayuda::tarjeta('pedidos_listos', 'Pedidos listos por despachar', $listos, 'numero', 'empacados para salida hoy', '/m/pre/pre-03'),
-            Ayuda::tarjeta('mis_errores_empaque', 'Mis errores de empaque del mes', $misErrores, 'numero', 'en el mes actual', '/m/pre/pre-08', $misErrores > 0 ? 'warn' : null),
+            Ayuda::tarjeta('mis_tareas_hoy', 'Mis tareas de hoy', (int) ($misTareas->total ?? 0), 'numero', ((int) ($misTareas->pendientes ?? 0)).' pendiente(s)', '/m/pre/pre-04', ($misTareas->pendientes ?? 0) > 0 ? 'warn' : null),
+            Ayuda::tarjeta('pedidos_listos', 'Pedidos listos por cargar', $listos, 'numero', 'verificados para salir hoy', '/m/pre/pre-08'),
+            Ayuda::tarjeta('mis_errores_empaque', 'Mis errores del mes', $misErrores, 'numero', 'de armado, en el mes actual', '/m/pre/pre-10', $misErrores > 0 ? 'warn' : null),
             Ayuda::tarjeta('tareas_sin_asignar', 'Tareas sin asignar', $sinAsignar, 'numero', 'disponibles para tomar hoy', '/m/pre/pre-03', $sinAsignar > 0 ? 'warn' : null),
         ];
     }
@@ -259,4 +259,38 @@ final class Operaciones
             Ayuda::tarjeta('lotes_cuarentena', 'Lotes en cuarentena', $cuarentena, 'numero', 'retenidos por control de calidad', '/m/cal/cal-08', $cuarentena > 0 ? 'warn' : null),
         ];
     }
+
+    /**
+     * «Cola de preparación» de la app del preparador: sus tareas de hoy, cada una abierta en el paso que le
+     * toca (armado, embolsado, verificación o carga), como en las pantallas de preparación.
+     */
+    public static function colaDeHoyPreparador(User $user, array $access): array
+    {
+        $estados = ['PENDING' => ['Pendiente', 'warn', 'pre-04'], 'PICKING' => ['Armando', 'warn', 'pre-04'], 'PICKED' => ['Armado', null, 'pre-06'],
+            'PACKED' => ['Embolsado', null, 'pre-07'], 'VERIFIED' => ['Verificado', 'ok', 'pre-08'], 'LOADED' => ['Cargado', 'ok', 'pre-08']];
+
+        return Ayuda::seguro(fn () => DB::table('picking_tasks as t')
+            ->leftJoin('sales_orders as o', 'o.id', '=', 't.order_id')
+            ->leftJoin('customers as c', 'c.id', '=', 'o.customer_id')
+            ->where('t.preparer_user_id', $user->id)
+            ->where('t.delivery_date', Ayuda::hoy())
+            ->where('t.status', '<>', 'CANCELLED')
+            ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('t.establishment_id', $e))
+            ->orderByRaw("case when t.status in ('PENDING','PICKING') then 0 else 1 end")->orderBy('t.slot_from')->orderBy('t.order_number')
+            ->limit(30)
+            ->get(['t.id', 't.order_number', 't.status', 't.slot_from', 't.slot_to', 'c.full_name', 'c.trade_name',
+                DB::raw('(select count(*) from picking_task_lines l where l.task_id = t.id) as lineas')])
+            ->map(function ($t) use ($estados) {
+                [$nombre, $tono, $pantalla] = $estados[$t->status] ?? [$t->status, null, 'pre-04'];
+                $franja = $t->slot_from ? substr((string) $t->slot_from, 0, 5).($t->slot_to ? ' – '.substr((string) $t->slot_to, 0, 5) : '') : null;
+
+                return [
+                    'id' => $t->id, 'titulo' => $t->order_number.' · '.($t->trade_name ?: ($t->full_name ?: 'Sin cliente')),
+                    'detalle' => implode(' · ', array_filter([$t->lineas ? $t->lineas.' línea(s)' : null, $franja])) ?: 'sin franja',
+                    'estado_nombre' => $nombre, 'tono' => $tono,
+                    'url' => "/m/pre/{$pantalla}?id=".$t->id,
+                ];
+            })->all(), []);
+    }
+
 }
