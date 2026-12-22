@@ -190,7 +190,7 @@ function Cabecera({ abierta, ruta, titulo, grupo, usuario, onAlternar, onSalir }
     const nuevo = actual === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = nuevo;
     try {
-      localStorage.setItem("aycha-tema", nuevo);
+      localStorage.setItem("gc-tema", nuevo);
     } catch {}
   }
 

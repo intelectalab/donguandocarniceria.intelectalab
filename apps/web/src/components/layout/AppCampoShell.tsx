@@ -55,7 +55,7 @@ const ROLES_OFICINA = new Set([
   "PRACTICANTE_CONTABLE",
 ]);
 
-const ROL_CAMPO_KEY = "aycha-pwa-campo-rol";
+const ROL_CAMPO_KEY = "gc-pwa-campo-rol";
 
 export function rolCampoPrincipal(roles: string[]): RolCampo | null {
   if (!roles.length) return null;

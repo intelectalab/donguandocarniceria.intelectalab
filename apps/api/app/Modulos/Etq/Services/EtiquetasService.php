@@ -158,7 +158,7 @@ final class EtiquetasService
             }
         }
         $token = self::token($lot->id);
-        $url = rtrim((string) (Params::get('etq_public_base_url') ?? 'https://trazabilidad.aycha.pe/l/'), '/').'/'.$token;
+        $url = rtrim((string) (Params::get('etq_public_base_url') ?? 'https://trazabilidad.gestioncarnica.com/l/'), '/').'/'.$token;
         $codigo = $v->scale_plu && $peso ? Balanza::armar((string) $v->scale_plu, $peso) : ($v->sku ?? '');
         $campos = [
             'product' => $v->product_name.($v->name && $v->name !== $v->product_name ? ' · '.$v->name : ''), 'brand' => $v->brand_name ?? '',

@@ -209,7 +209,7 @@ final class GranjaService
         return DB::transaction(function () use ($d, $quien) {
             $s = self::granja($d['supplier_id'] ?? null) ?? RuleError::fail('RN-GRJ-05', 'No hay un proveedor de granja relacionada.');
             if (empty($d['farm_item_code']) || empty($d['variant_id'])) {
-                RuleError::fail('RN-GRJ-05', 'Indica el código de la granja y la variante de Aycha.');
+                RuleError::fail('RN-GRJ-05', 'Indica el código de la granja y la variante de GestionCarnica.');
             }
             DB::table('product_variants')->where('id', $d['variant_id'])->exists() || RuleError::fail('RN-GRJ-05', 'La variante no existe.');
             $factor = (float) ($d['conversion_factor'] ?? 1);

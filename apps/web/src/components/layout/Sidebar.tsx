@@ -56,8 +56,8 @@ const DIA = "Lo de todos los días";
 
 // Grupos que la persona dejó plegados (true) o desplegados (false). Se recuerda en su navegador;
 // todas las barras abiertas (escritorio, celular, otra pestaña) leen lo mismo.
-const GROUPS_KEY = "aycha-sidebar-grupos";
-const GROUPS_EVENT = "aycha-sidebar-grupos-cambio";
+const GROUPS_KEY = "gc-sidebar-grupos";
+const GROUPS_EVENT = "gc-sidebar-grupos-cambio";
 
 function subscribeToGroups(onChange: () => void) {
   window.addEventListener(GROUPS_EVENT, onChange);

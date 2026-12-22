@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { TOKEN_COOKIE } from "@/lib/auth";
+import { tokenDe } from "@/lib/auth";
 
 const GRAPH_VERSION = "v26.0";
 const SOLO_DIGITOS = /^\d{5,30}$/;
@@ -36,7 +36,7 @@ type Body =
  * persona (la misma regla que «Conectar WhatsApp»). No basta con que exista la cookie.
  */
 async function puedeUsarla(req: NextRequest): Promise<boolean> {
-  const token = req.cookies.get(TOKEN_COOKIE)?.value;
+  const token = tokenDe(req.cookies);
   if (!token) return false;
   const host = (req.headers.get("x-tenant-host") ?? req.headers.get("host") ?? "").split(",")[0].trim().toLowerCase();
   if (!/^[a-z0-9.-]+(:\d{1,5})?$/.test(host)) return false;

@@ -26,8 +26,9 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-// Aplica el tema guardado antes de pintar, para que no parpadee al cargar.
-const THEME_SCRIPT = `try{var t=localStorage.getItem('aycha-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`;
+// Primero pasa lo guardado con el nombre anterior («aycha…») al nuevo («gc…»), sin perder nada (tema, marca, local,
+// aviso de cookies, carrito B2B, filas por página). Luego aplica el tema guardado antes de pintar, para que no parpadee.
+const THEME_SCRIPT = `try{var s=localStorage,v=[],i,k,n;for(i=0;i<s.length;i++){k=s.key(i);if(k&&k.indexOf('aycha')===0)v.push(k)}for(i=0;i<v.length;i++){k=v[i];n='gc'+k.slice(5);if(s.getItem(n)===null)s.setItem(n,s.getItem(k));s.removeItem(k)}}catch(e){}try{var t=localStorage.getItem('gc-tema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

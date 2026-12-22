@@ -73,8 +73,8 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [intento, setIntento] = useState(0);
   // En el servidor no hay localStorage: leer() devuelve "ALL" y nada de esto se pinta antes de /me.
-  const [marca, setMarcaState] = useState(() => leer("aycha-marca"));
-  const [local, setLocalState] = useState(() => leer("aycha-local"));
+  const [marca, setMarcaState] = useState(() => leer("gc-marca"));
+  const [local, setLocalState] = useState(() => leer("gc-local"));
 
   const recargar = useCallback(async () => {
     try {
@@ -86,7 +86,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       // eligió una marca, la marca por defecto.
       if (datos.user.ui_theme_mode) aplicarModo(datos.user.ui_theme_mode);
       let elegida: string | null = null;
-      try { elegida = localStorage.getItem("aycha-marca"); } catch {}
+      try { elegida = localStorage.getItem("gc-marca"); } catch {}
       if (!elegida && datos.user.default_brand_id && datos.brands.some((b) => b.id === datos.user.default_brand_id)) {
         setMarcaState(datos.user.default_brand_id);
       }
@@ -116,8 +116,8 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       me,
       marca: marcaOk,
       local: localOk,
-      setMarca: (id) => (setMarcaState(id), guardar("aycha-marca", id)),
-      setLocal: (id) => (setLocalState(id), guardar("aycha-local", id)),
+      setMarca: (id) => (setMarcaState(id), guardar("gc-marca", id)),
+      setLocal: (id) => (setLocalState(id), guardar("gc-local", id)),
       can,
       puede,
       permite: (metodo, ruta) => {

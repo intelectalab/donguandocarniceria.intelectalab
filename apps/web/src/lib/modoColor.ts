@@ -1,9 +1,9 @@
 // Modo de color de la persona (SEG-06): claro, oscuro o el del sistema. Se guarda en su cuenta y,
-// para pintar sin parpadeo, también en el navegador («aycha-tema», que lee el script de layout.tsx).
+// para pintar sin parpadeo, también en el navegador («gc-tema», que lee el script de layout.tsx).
 
 export type ModoColor = "LIGHT" | "DARK" | "SYSTEM";
 
-const CLAVE = "aycha-tema";
+const CLAVE = "gc-tema";
 
 /** Aplica el modo en la página y lo recuerda en este navegador. */
 export function aplicarModo(modo: ModoColor | string | null | undefined) {

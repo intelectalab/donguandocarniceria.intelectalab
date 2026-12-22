@@ -14,14 +14,14 @@ type Mapeo = { id: string; supplier_id: string; farm_item_code: string; farm_ite
   conversion_factor: Num; transfer_price: Num; status: string; lines: number; received_kg: Num };
 type SinMapear = { code: string; name: string | null; count: number; kg: Num; unit_price: Num };
 
-/** GRJ-02 Mapeo de productos: cada ítem de la granja con su variante en Aycha, el factor de conversión y el precio de transferencia. */
+/** GRJ-02 Mapeo de productos: cada ítem de la granja con su variante en GestionCarnica, el factor de conversión y el precio de transferencia. */
 export default function Mapeo() {
   const op = useOpcionesGrj();
   const { datos, recargar } = useDatos<{ data: Mapeo[]; unmapped: SinMapear[] }>("/v1/grj/mapeos");
   const [editar, setEditar] = useState<Partial<Mapeo> | null>(null);
   const columnas: Column<Mapeo>[] = [
     { key: "farm_item_code", header: "Ítem de la granja", cardTitle: true, render: (m) => <div className="min-w-[140px]"><p className="font-mono font-semibold">{m.farm_item_code}</p><p className="text-[12px] text-muted">{m.farm_item_name ?? ""}</p></div> },
-    { key: "variant_name", header: "Variante en Aycha", render: (m) => <div><p>{m.variant_name}</p><p className="font-mono text-[12px] text-muted">{m.sku}</p></div> },
+    { key: "variant_name", header: "Variante en GestionCarnica", render: (m) => <div><p>{m.variant_name}</p><p className="font-mono text-[12px] text-muted">{m.sku}</p></div> },
     { key: "conversion_factor", header: "Factor", align: "right", render: (m) => numero(m.conversion_factor, 4) },
     { key: "transfer_price", header: "Precio de transferencia", align: "right", render: (m) => m.transfer_price !== null ? `${soles(m.transfer_price)} / kg` : "—" },
     { key: "received_kg", header: "Recibido", align: "right", hideOnMobile: true, render: (m) => `${kg(m.received_kg)} · ${m.lines} líneas` },
@@ -29,7 +29,7 @@ export default function Mapeo() {
   ];
   return (
     <div className="space-y-5">
-      <PageHeader description="La granja usa sus propios códigos. Cada ítem se mapea una vez a su variante en Aycha; un envío con un ítem sin mapear queda detenido hasta mapearlo, y al mapearlo se reprocesa solo."
+      <PageHeader description="La granja usa sus propios códigos. Cada ítem se mapea una vez a su variante en GestionCarnica; un envío con un ítem sin mapear queda detenido hasta mapearlo, y al mapearlo se reprocesa solo."
         actions={op?.can.mapping && <Button variant="primary" icon={Plus} onClick={() => setEditar({})}>Nuevo mapeo</Button>} />
       <div className="grid grid-cols-2 gap-3">
         <CifraLink destacada titulo="Ítems mapeados" valor={datos ? numero(datos.data.filter((m) => m.status === "ACTIVE").length) : undefined} icono={Link2} />
@@ -63,8 +63,8 @@ function FormMapeo({ m, farmId, onClose, onGuardado }: { m: Partial<Mapeo>; farm
       {(e) => <>
         <Field label="Código de la granja" required error={e.farm_item_code}><Input value={f.farm_item_code} maxLength={40} disabled={Boolean(m.id)} onChange={set("farm_item_code")} /></Field>
         <Field label="Nombre en la granja" error={e.farm_item_name}><Input value={f.farm_item_name} maxLength={200} onChange={set("farm_item_name")} /></Field>
-        <Field label="Variante en Aycha" required error={e.variant_id} className="sm:col-span-2" hint={m.variant_name ? `Actual: ${m.sku} · ${m.variant_name}` : undefined}><BuscaVariante value={v} onChange={setV} invalid={Boolean(e.variant_id)} /></Field>
-        <Field label="Factor de conversión" error={e.conversion_factor} hint="Kg de Aycha por kg de la granja"><Input inputMode="decimal" value={f.conversion_factor} onChange={set("conversion_factor")} /></Field>
+        <Field label="Variante en GestionCarnica" required error={e.variant_id} className="sm:col-span-2" hint={m.variant_name ? `Actual: ${m.sku} · ${m.variant_name}` : undefined}><BuscaVariante value={v} onChange={setV} invalid={Boolean(e.variant_id)} /></Field>
+        <Field label="Factor de conversión" error={e.conversion_factor} hint="Kg de GestionCarnica por kg de la granja"><Input inputMode="decimal" value={f.conversion_factor} onChange={set("conversion_factor")} /></Field>
         <Field label="Precio de transferencia" error={e.transfer_price}><Input inputMode="decimal" prefix="S/" suffix="/ kg" value={f.transfer_price} onChange={set("transfer_price")} /></Field>
         {m.id && <Field label="Estado" error={e.status}><Select value={f.status} onChange={set("status")} options={[{ value: "ACTIVE", label: "Activo" }, { value: "INACTIVE", label: "Inactivo" }]} /></Field>}
       </>}

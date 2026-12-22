@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { CONSOLA_COOKIE, TOKEN_COOKIE } from "@/lib/auth";
+import { CONSOLA_COOKIE, tokenDe } from "@/lib/auth";
 
 // Solo decide a dónde llevar a cada quien según tenga o no sesión: los permisos reales
 // los valida la API en cada petición.
@@ -18,7 +18,7 @@ const ABIERTAS = ["/u", "/l", "/s", "/instalar"];
 // Consola de Intelectalab: lo que se abre sin su sesión (ingreso y activación de la cuenta).
 const CONSOLA_PUBLICAS = ["/consola/ingreso", "/consola/activar"];
 
-// Dos dominios, como «aycha.pe» (página pública) y «app.aycha.pe» (el sistema), igual que erp-saas.
+// Dos dominios, como «gestioncarnica.com» (página pública) y «app.gestioncarnica.com» (el sistema), igual que erp-saas.
 // Se activa al definir SITE_URL y APP_URL; sin ellas todo vive en un solo dominio.
 const SITE_URL = process.env.SITE_URL?.replace(/\/+$/, "");
 const APP_URL = process.env.APP_URL?.replace(/\/+$/, "");
@@ -44,7 +44,7 @@ const esPagina = (pathname: string) => PAGINAS.includes(pathname) || coincide(pa
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const host = DOS_DOMINIOS ? request.headers.get("host")?.toLowerCase() : null;
-  const conSesion = Boolean(request.cookies.get(TOKEN_COOKIE)?.value);
+  const conSesion = Boolean(tokenDe(request.cookies));
 
   // En el dominio público solo vive la página: lo demás se abre en el del sistema.
   if (DOS_DOMINIOS && host === SITE_HOST && !esPagina(pathname)) {

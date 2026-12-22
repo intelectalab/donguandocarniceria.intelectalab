@@ -13,7 +13,7 @@ type Opciones = {
 };
 
 // Filas por página que eligió la persona, por pantalla y lista, guardadas en este navegador.
-const CLAVE_TAMANO = "aycha.porPagina:";
+const CLAVE_TAMANO = "gc.porPagina:";
 const sinSuscripcion = () => () => {};
 function leerTamano(clave: string): number | null {
   try {

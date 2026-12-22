@@ -74,7 +74,7 @@ export default function Header({ open, onToggle, user, onLogout, tenantName, scr
     const nuevo = actual === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = nuevo;
     try {
-      localStorage.setItem("aycha-tema", nuevo);
+      localStorage.setItem("gc-tema", nuevo);
     } catch {}
     // También en la cuenta (SEG-06), para que el modo siga a la persona en otros equipos.
     api("/v1/seg/mi-cuenta/preferencias", { method: "PUT", body: { ui_theme_mode: nuevo === "dark" ? "DARK" : "LIGHT" } }).catch(() => {});

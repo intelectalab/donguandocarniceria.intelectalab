@@ -18,13 +18,13 @@ type FilaMenu = { code: string; nombre: string; grupo: string; encendido: boolea
 const ACCIONES: Record<string, string> = { C: "Crear", L: "Ver", E: "Editar", A: "Aprobar" };
 const MODOS = [{ value: "light", label: "Claro" }, { value: "dark", label: "Oscuro" }, { value: "system", label: "El del sistema" }];
 
-// Modo de color: el mismo guardado que usa el botón de la barra (aycha-tema).
+// Modo de color: el mismo guardado que usa el botón de la barra (gc-tema).
 const oyentesModo = new Set<() => void>();
-const leerModo = () => { try { return localStorage.getItem("aycha-tema") ?? "system"; } catch { return "system"; } };
+const leerModo = () => { try { return localStorage.getItem("gc-tema") ?? "system"; } catch { return "system"; } };
 function guardarModo(modo: string) {
   try {
-    if (modo === "system") { localStorage.removeItem("aycha-tema"); delete document.documentElement.dataset.theme; }
-    else { localStorage.setItem("aycha-tema", modo); document.documentElement.dataset.theme = modo; }
+    if (modo === "system") { localStorage.removeItem("gc-tema"); delete document.documentElement.dataset.theme; }
+    else { localStorage.setItem("gc-tema", modo); document.documentElement.dataset.theme = modo; }
   } catch {}
   oyentesModo.forEach((f) => f());
 }

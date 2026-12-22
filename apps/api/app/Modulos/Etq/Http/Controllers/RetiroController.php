@@ -31,7 +31,7 @@ class RetiroController extends Controller
     {
         DB::table('lots')->where('id', $id)->exists() || abort(404);
         $token = Etq::token($id);
-        $base = rtrim((string) (\App\Support\Params::get('etq_public_base_url') ?? 'https://trazabilidad.aycha.pe/l/'), '/');
+        $base = rtrim((string) (\App\Support\Params::get('etq_public_base_url') ?? 'https://trazabilidad.gestioncarnica.com/l/'), '/');
 
         return response()->json(['token' => $token, 'url' => $base.'/'.$token, 'public' => Etq::publico($token)]);
     }

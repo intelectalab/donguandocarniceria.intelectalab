@@ -12,14 +12,20 @@ use Illuminate\Support\Facades\DB;
 /**
  * Dominios de acceso de la empresa (PLT-13, RN-PLT-19). tenant_hostnames es global (sin RLS): el
  * ingreso la consulta antes de saber la empresa. Por eso aquí TODA consulta filtra por la empresa
- * de la sesión, y una empresa solo agrega dominios propios: los de GestionCarnica (*.aycha.pe) los asigna
+ * de la sesión, y una empresa solo agrega dominios propios: los de GestionCarnica (*.gestioncarnica.com) los asigna
  * Intelectalab. Un dominio nuevo queda «pendiente de DNS» hasta que su registro TXT pruebe que es
  * de la empresa. Publicarlo en el servidor (Nginx y certificado) lo hace Intelectalab.
  */
 final class Dominios
 {
+    /** Dominio de la plataforma: sus subdominios los asigna Intelectalab y sí identifican a una empresa. */
+    public const RAIZ = 'gestioncarnica.com';
+
+    /** Internos o de demostración: nunca identifican a una empresa. aycha.pe se reserva mientras exista. */
+    public const INTERNOS = ['aycha.pe', 'localhost', 'test'];
+
     /** Dominios que solo asigna la plataforma. */
-    public const DE_LA_PLATAFORMA = ['aycha.pe', 'localhost', 'test'];
+    public const DE_LA_PLATAFORMA = [self::RAIZ, ...self::INTERNOS];
 
     /** El TXT de verificación va en «_gestioncarnica.<dominio>». */
     public const PREFIJO_TXT = '_gestioncarnica';
@@ -41,7 +47,7 @@ final class Dominios
             RuleError::fail('RN-PLT-19', 'Escribe un dominio válido, por ejemplo sistema.donguando.com.');
         }
         if (self::esDeLaPlataforma($hn)) {
-            RuleError::fail('RN-PLT-19', 'Los dominios de aycha.pe los asigna Intelectalab: aquí solo se agrega un dominio propio.');
+            RuleError::fail('RN-PLT-19', 'Los dominios de gestioncarnica.com los asigna Intelectalab: aquí solo se agrega un dominio propio.');
         }
         if (DB::table('tenant_hostnames')->where('hostname', $hn)->exists()) {
             // No se dice de quién es: solo que no está disponible.
@@ -50,7 +56,7 @@ final class Dominios
 
         $id = DB::table('tenant_hostnames')->insertGetId([
             'tenant_id' => self::empresa(), 'hostname' => $hn, 'is_primary' => false, 'status' => 'PENDING_DNS',
-            'verify_token' => 'aycha-verify='.bin2hex(random_bytes(10)),
+            'verify_token' => 'gestioncarnica-verify='.bin2hex(random_bytes(10)),
             'created_at' => now(), 'updated_at' => now(),
         ], 'id');
         Events::emit('hostname.requested', 'tenant_hostnames', $id, ['hostname' => $hn, 'primary' => $principal, 'by' => $quien->name]);
@@ -135,12 +141,12 @@ final class Dominios
         if ($hn === '' || preg_match('/^[\d.]+$/', $hn)) {
             return false;
         }
-        foreach (self::DE_LA_PLATAFORMA as $interno) {
+        foreach (self::INTERNOS as $interno) {
             if ($hn === $interno || str_ends_with($hn, ".{$interno}")) {
                 return false;
             }
         }
-        if (in_array($hn, self::hostsPlataforma(), true)) {
+        if (in_array($hn, [self::RAIZ, 'www.'.self::RAIZ, ...self::hostsPlataforma()], true)) {
             return false;
         }
 

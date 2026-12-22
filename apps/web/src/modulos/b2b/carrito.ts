@@ -9,7 +9,7 @@ export type ItemCarrito = { variant_id: string; name: string; sku: string; sale_
 export const importe = (x: Pick<ItemCarrito, "price" | "basis" | "sale_mode" | "qty" | "nominal_kg">) =>
   x.price * (x.basis === "KG" ? (x.sale_mode === "KG" ? x.qty : x.qty * (x.nominal_kg ?? 1)) : x.qty);
 
-const CLAVE = "aycha.b2b.carrito";
+const CLAVE = "gc.b2b.carrito";
 const oyentes = new Set<() => void>();
 let cache: { raw: string | null; items: ItemCarrito[] } = { raw: null, items: [] };
 

@@ -6,7 +6,7 @@ export type Colores = Record<string, string>;
 export type TemaMarca = { light: Colores; dark: Colores };
 
 const CLAVES = ["primary", "primary_dark", "accent", "background", "surface", "text", "on_primary"] as const;
-export const CLAVE_CSS = "aycha-tema-marca";
+export const CLAVE_CSS = "gc-tema-marca";
 
 /** Solo colores #RRGGBB: nada más llega a la hoja de estilos (evita inyectar CSS). */
 const esHex = (c: unknown): c is string => typeof c === "string" && /^#[0-9A-Fa-f]{6}$/.test(c);

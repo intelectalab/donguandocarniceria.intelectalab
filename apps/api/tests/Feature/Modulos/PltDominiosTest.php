@@ -27,9 +27,9 @@ class PltDominiosTest extends TestCase
         $r = $this->gerente()->getJson('/api/v1/plt/dominios')->assertOk();
         $hosts = array_column($r->json('dominios'), 'hostname');
 
-        $this->assertContains('donguando.aycha.pe', $hosts);
+        $this->assertContains('cliente1.gestioncarnica.com', $hosts);
         $this->assertContains('sistema.donguando.com', $hosts);
-        $this->assertNotContains('carnesselectas.aycha.pe', $hosts);
+        $this->assertNotContains('cliente2.gestioncarnica.com', $hosts);
         $this->assertSame('ACTIVE', $r->json('empresa.status'));
 
         // Uno asignado por la plataforma no se desactiva desde aquí.
@@ -38,12 +38,15 @@ class PltDominiosTest extends TestCase
         $this->gerente()->postJson("/api/v1/plt/dominios/{$local['id']}/desactivar")->assertUnprocessable()->assertJsonPath('code', 'RN-PLT-19');
     }
 
-    public function test_no_agrega_dominios_de_aycha_ni_ajenos_ni_invalidos(): void
+    public function test_no_agrega_dominios_de_la_plataforma_ni_ajenos_ni_invalidos(): void
     {
         $agregar = fn (string $h) => $this->gerente()->postJson('/api/v1/plt/dominios', ['hostname' => $h]);
 
+        $agregar('prueba.gestioncarnica.com')->assertUnprocessable()->assertJsonPath('code', 'RN-PLT-19')
+            ->assertJsonPath('message', 'Los dominios de gestioncarnica.com los asigna Intelectalab: aquí solo se agrega un dominio propio.');
+        $agregar('gestioncarnica.com')->assertUnprocessable()->assertJsonPath('code', 'RN-PLT-19');
         $agregar('otra.aycha.pe')->assertUnprocessable()->assertJsonPath('code', 'RN-PLT-19');
-        $agregar('carnesselectas.aycha.pe')->assertUnprocessable();
+        $agregar('cliente2.gestioncarnica.com')->assertUnprocessable();
         $agregar('donguando.localhost')->assertUnprocessable();
         $agregar('no es un dominio')->assertUnprocessable();
         $agregar('192.168.0.10')->assertUnprocessable();
@@ -54,7 +57,7 @@ class PltDominiosTest extends TestCase
         $nuevo = $agregar('Pedidos.DonGuando.pe')->assertCreated();
         $this->assertSame('pedidos.donguando.pe', $nuevo->json('hostname'));
         $this->assertSame('PENDING_DNS', $nuevo->json('status'));
-        $this->assertStringStartsWith('aycha-verify=', $nuevo->json('verify_token'));
+        $this->assertStringStartsWith('gestioncarnica-verify=', $nuevo->json('verify_token'));
     }
 
     public function test_verifica_con_el_registro_txt_y_cambia_el_principal(): void
@@ -77,7 +80,7 @@ class PltDominiosTest extends TestCase
     public function test_no_toca_dominios_de_otra_empresa(): void
     {
         $this->gerente()->getJson('/api/v1/me')->assertOk();
-        $ajeno = DB::table('tenant_hostnames')->where('hostname', 'carnesselectas.aycha.pe')->value('id');
+        $ajeno = DB::table('tenant_hostnames')->where('hostname', 'cliente2.gestioncarnica.com')->value('id');
 
         foreach (['verificar', 'principal', 'desactivar'] as $accion) {
             $this->gerente()->postJson("/api/v1/plt/dominios/{$ajeno}/{$accion}")->assertUnprocessable()->assertJsonPath('message', 'Dominio no encontrado.');
@@ -129,10 +132,26 @@ class PltDominiosTest extends TestCase
         DB::table('tenant_hostnames')->where('hostname', 'sistema.donguando.com')->update(['is_primary' => true, 'status' => 'ACTIVE']);
         $this->assertSame('https://sistema.donguando.com', Dominios::base($dg));
 
-        // Uno de la plataforma como principal no cambia la dirección de los enlaces.
+        // Un subdominio de gestioncarnica.com asignado por Intelectalab sí lleva los enlaces.
         DB::table('tenant_hostnames')->where('tenant_id', $dg)->update(['is_primary' => false]);
-        DB::table('tenant_hostnames')->where('hostname', 'donguando.aycha.pe')->update(['is_primary' => true]);
+        DB::table('tenant_hostnames')->where('hostname', 'cliente1.gestioncarnica.com')->update(['is_primary' => true]);
+        $this->assertSame('https://cliente1.gestioncarnica.com', Dominios::base($dg));
+
+        // Uno interno (localhost, aycha.pe) como principal no cambia la dirección de los enlaces.
+        DB::table('tenant_hostnames')->where('tenant_id', $dg)->update(['is_primary' => false]);
+        DB::table('tenant_hostnames')->where('hostname', 'donguando.localhost')->update(['is_primary' => true, 'status' => 'ACTIVE']);
         $this->assertSame(rtrim((string) config('app.url'), '/'), Dominios::base($dg));
+    }
+
+    /** La raíz de la plataforma no es de ninguna empresa aunque PLATAFORMA_HOSTS venga vacía; sus subdominios sí. */
+    public function test_raiz_de_la_plataforma_reservada_sin_variable_de_entorno(): void
+    {
+        config(['aycha.hosts_plataforma' => []]);
+        $this->assertFalse(Dominios::esHostDeEmpresa('gestioncarnica.com'));
+        $this->assertFalse(Dominios::esHostDeEmpresa('www.gestioncarnica.com'));
+        $this->assertFalse(Dominios::esHostDeEmpresa('donguando.aycha.pe'));
+        $this->assertTrue(Dominios::esHostDeEmpresa('donguando.gestioncarnica.com'));
+        $this->assertTrue(Dominios::esDeLaPlataforma('donguando.gestioncarnica.com'));
     }
 
     public function test_la_direccion_general_no_se_puede_registrar(): void

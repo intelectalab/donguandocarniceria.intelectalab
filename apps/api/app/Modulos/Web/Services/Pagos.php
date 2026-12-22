@@ -401,7 +401,7 @@ final class Pagos
             ->when($storeId, fn ($w) => $w->where('store_id', $storeId));
         foreach ($q->get(['id', 'external_payment_id', 'external_reference']) as $t) {
             $n = DB::table('gateway_transactions')->where('id', $t->id)->whereIn('status', self::PENDIENTES)
-                ->update(['status' => 'expired', 'status_detail' => 'expired_by_aycha', 'expired_at' => now(), 'updated_at' => now()]);
+                ->update(['status' => 'expired', 'status_detail' => 'expired_by_system', 'expired_at' => now(), 'updated_at' => now()]);
             if ($n) {
                 self::anotarTx($t->id, 'expired', "Vencido: {$horas} h sin aprobación (web_mp_pending_expire_hours); el pedido no se prepara");
                 $out[] = $t;

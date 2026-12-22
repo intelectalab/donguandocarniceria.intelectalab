@@ -56,8 +56,8 @@ const RESPALDOS = [{ href: "/respaldos/copias", label: "Copias descargadas" }, {
 const OTRAS = [...CUENTA, AYUDA, ...RESPALDOS, { href: "/componentes", label: "Componentes" }];
 
 // Barra desplegada o en modo íconos: se recuerda en el navegador.
-const SIDEBAR_KEY = "aycha-sidebar-abierta";
-const SIDEBAR_EVENT = "aycha-sidebar-abierta-cambio";
+const SIDEBAR_KEY = "gc-sidebar-abierta";
+const SIDEBAR_EVENT = "gc-sidebar-abierta-cambio";
 const leerSidebar = () => {
   try {
     return localStorage.getItem(SIDEBAR_KEY) !== "false";

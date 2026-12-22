@@ -14,7 +14,7 @@ export type Notificacion = {
 export type ResumenNotificaciones = { unread: number; importantes: number; latest: Notificacion[]; latest_importantes: Notificacion[] };
 
 // Al marcar como leídas en una pantalla, la campana se actualiza sin esperar su próxima consulta.
-const EVENTO = "aycha-notificaciones-cambio";
+const EVENTO = "gc-notificaciones-cambio";
 const avisar = () => window.dispatchEvent(new Event(EVENTO));
 
 export function onNotificacionesCambio(fn: () => void) {

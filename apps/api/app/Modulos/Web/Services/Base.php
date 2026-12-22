@@ -35,7 +35,7 @@ final class Base
         'pending_review_manual' => 'en revisión manual de Mercado Pago', 'cc_rejected_insufficient_amount' => 'fondos insuficientes',
         'cc_rejected_bad_filled_security_code' => 'código de seguridad incorrecto', 'cc_rejected_call_for_authorize' => 'el banco pide autorizar la compra',
         'cc_rejected_other_reason' => 'rechazado por el banco', 'cardholder_dispute' => 'desconocimiento del tarjetahabiente', 'refunded_by_seller' => 'reembolso hecho por la tienda',
-        'expired_by_system' => 'venció sin aprobación', 'expired_by_aycha' => 'venció sin aprobación', 'by_collector' => 'reembolso hecho por la tienda'];
+        'expired_by_system' => 'venció sin aprobación', 'expired_by_aycha' => 'venció sin aprobación', /* registros anteriores */ 'by_collector' => 'reembolso hecho por la tienda'];
 
     /** Forma de pago de WooCommerce => código del medio de pago de la empresa. */
     public const MEDIOS_WOO = ['woo-mercado-pago-basic' => 'MP', 'woo-mercado-pago-custom' => 'MP', 'woo-mercado-pago-pse' => 'MP', 'woo-mercado-pago-pix' => 'MP',

@@ -13,8 +13,8 @@ import { Cookie } from "lucide-react";
 const ID = (process.env.NEXT_PUBLIC_GA_ID ?? "").trim().toUpperCase();
 export const conAnalitica = /^G-[A-Z0-9]{4,15}$/.test(ID);
 
-const CLAVE = "aycha-cookies";
-const EVENTO_CAMBIO = "aycha-cookies-cambio";
+const CLAVE = "gc-cookies";
+const EVENTO_CAMBIO = "gc-cookies-cambio";
 type Eleccion = "todas" | "necesarias" | null;
 
 function leer(): Eleccion {
