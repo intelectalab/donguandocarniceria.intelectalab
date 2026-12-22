@@ -11,6 +11,7 @@ import { useSesion } from "@/lib/sesion";
 import { useListado } from "@/lib/useListado";
 import { BuscarCliente } from "@/modulos/cli/BuscarCliente";
 import { ClienteForm } from "@/modulos/cli/ClienteForm";
+import { EtiquetasCliente } from "@/modulos/cli/EtiquetasCliente";
 import { TablaDirecciones } from "@/modulos/cli/TablaDirecciones";
 import { CANALES, ESTADOS_CLIENTE, TIPOS_CLIENTE, celular, etiqueta, type FichaCliente } from "@/modulos/cli/tipos";
 import { HistoriaRegistro } from "@/modulos/aud/comunes";
@@ -167,6 +168,7 @@ function Pantalla() {
             { label: "Estado", value: fusionado ? <Badge>Fusionado</Badge> : <StatusBadge status={c.status} labels={ESTADOS_CLIENTE} /> },
           ]} />
           {c.notes && <p className="mt-3 text-[12.5px] whitespace-pre-line text-muted">{c.notes}</p>}
+          <EtiquetasCliente clienteId={c.id} etiquetas={c.etiquetas ?? []} puedeEditar={puedeEditar} onCambio={recargar} />
         </section>
 
         <section className="rounded-xl border border-line bg-surface p-4 shadow-card">

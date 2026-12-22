@@ -281,4 +281,127 @@ class CmpAutomatizacionesTest extends TestCase
         $api->getJson('/api/v1/cmp/automatizaciones/opciones')->assertOk()->assertJsonPath('triggers.0.value', 'conversation.closed');
         $this->api(self::VENDEDORA)->getJson('/api/v1/cmp/automatizaciones')->assertForbidden();
     }
+
+    /* ------------------------------------------------------------ tanda 4c */
+
+    public function test_rn_cmp_25_dos_caminos_etiqueta_y_segmento(): void
+    {
+        $u = $this->usuario();
+        $cv = $this->conversacion();
+        $marca = $cv->brand_id;
+        $fijo = DB::table('customer_segments')->insertGetId(['code' => 'SEG-ZZ'.random_int(100, 999), 'name' => 'Lista fija de prueba', 'brand_id' => $marca,
+            'segment_type' => 'STATIC', 'rules' => '{}', 'status' => 'ACTIVE', 'created_at' => now(), 'updated_at' => now()], 'id');
+        $dinamico = DB::table('customer_segments')->insertGetId(['code' => 'SEG-ZY'.random_int(100, 999), 'name' => 'Dinámico de prueba', 'brand_id' => $marca,
+            'segment_type' => 'DYNAMIC', 'rules' => '{}', 'status' => 'ACTIVE', 'created_at' => now(), 'updated_at' => now()], 'id');
+        $d = ['brand_id' => $marca, 'name' => 'Dos caminos', 'trigger_event' => 'conversation.closed', 'reentry_days' => 0, 'steps' => [
+            ['tipo' => 'condicion', 'regla' => 'tiene_etiqueta', 'etiqueta' => '  Cliente   VIP ', 'si_no' => 'saltar', 'ir_al_paso' => 4],
+            ['tipo' => 'etiqueta', 'etiqueta' => 'VIP atendido'],
+            ['tipo' => 'fin'],
+            ['tipo' => 'etiqueta', 'etiqueta' => 'Sin VIP'],
+            ['tipo' => 'segmento', 'segmento_id' => $fijo],
+        ]];
+
+        // Los saltos van hacia abajo y a un paso que existe; los segmentos dinámicos no se llenan a mano.
+        foreach ([2, 9] as $mal) {
+            $x = $d;
+            $x['steps'][0]['ir_al_paso'] = $mal;
+            $this->assertStringContainsString('Paso 1', $this->falla('RN-CMP-25', fn () => A::guardar($x, null, $u))->getMessage());
+        }
+        $x = $d;
+        $x['steps'][4]['segmento_id'] = $dinamico;
+        $this->falla('RN-CMP-25', fn () => A::guardar($x, null, $u));
+        $x = $d;
+        $x['steps'][0] = ['tipo' => 'condicion', 'regla' => 'encuesta_baja'];
+        $this->falla('RN-CMP-25', fn () => A::guardar($x, null, $u));
+
+        $a = A::guardar($d, null, $u);
+        $this->assertSame('Cliente VIP', $a->steps[0]['etiqueta'], 'La etiqueta se guarda limpia');
+        A::activar($a->id, $u);
+
+        // Sin la etiqueta: no cumple y sigue en el paso 4 (no pasa por el 2).
+        $this->evento('conversation.closed', 'conversations', $cv->id);
+        $this->assertSame([1, 3], A::correr($this->t0));
+        $run = DB::table('automation_runs')->where('automation_id', $a->id)->first();
+        $this->assertSame('DONE', $run->status);
+        $acc = DB::table('automation_actions')->where('run_id', $run->id)->orderBy('step_index')->get();
+        $this->assertSame([0, 3, 4], $acc->pluck('step_index')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame('NOT_MET', $acc[0]->status);
+        $this->assertStringContainsString('sigue en el paso 4', $acc[0]->detail);
+        $this->assertSame(['Sin VIP'], DB::table('customer_tags')->where('customer_id', $cv->customer_id)->pluck('tag')->all());
+        $this->assertTrue(DB::table('customer_segment_members')->where('segment_id', $fijo)->where('customer_id', $cv->customer_id)->exists());
+        $this->assertSame(1, (int) DB::table('customer_segments')->where('id', $fijo)->value('member_count'));
+
+        // Con la etiqueta (sin distinguir mayúsculas): cumple, pone la suya y termina en el paso 3.
+        $this->assertTrue(\App\Modulos\Cmp\Services\Etiquetas::poner($cv->customer_id, 'cliente vip'));
+        $this->assertFalse(\App\Modulos\Cmp\Services\Etiquetas::poner($cv->customer_id, 'CLIENTE VIP'), 'No se repite');
+        $this->evento('conversation.closed', 'conversations', $cv->id);
+        $this->assertSame([1, 2], A::correr($this->t0->copy()->addMinute()));
+        $run2 = DB::table('automation_runs')->where('automation_id', $a->id)->where('id', '<>', $run->id)->first();
+        $this->assertSame('DONE', $run2->status);
+        $this->assertSame(['MET', 'DONE'], DB::table('automation_actions')->where('run_id', $run2->id)->orderBy('step_index')->pluck('status')->all());
+        $this->assertTrue(\App\Modulos\Cmp\Services\Etiquetas::tiene($cv->customer_id, 'vip atendido'));
+
+        // La etiqueta sirve como regla de un segmento.
+        $this->assertContains($cv->customer_id, Audiencia::evaluar(['tags' => ['sin vip']]));
+        $this->assertStringContainsString('«Sin VIP»', Audiencia::describir(['tags' => ['Sin VIP']]));
+    }
+
+    public function test_rn_cmp_28_disparadores_nuevos_llevan_al_cliente(): void
+    {
+        $u = $this->usuario();
+        $cv = $this->conversacion();
+        $marca = $cv->brand_id;
+        $pedidos = DB::table('sales_orders as o')->where('o.brand_id', $marca)->whereNotNull('o.customer_id')
+            ->whereNotExists(fn ($q) => $q->from('delivery_surveys as s')->whereColumn('s.order_id', 'o.id'))->limit(2)->get(['o.id', 'o.customer_id', 'o.seller_id']);
+        $this->assertCount(2, $pedidos);
+        $o = $pedidos[0];
+        // Encuesta respondida con nota baja: se avisa con una tarea; con nota alta, sale del flujo.
+        $a = A::guardar(['brand_id' => $marca, 'name' => 'Encuesta baja', 'trigger_event' => 'survey.answered', 'reentry_days' => 0, 'steps' => [
+            ['tipo' => 'condicion', 'regla' => 'encuesta_baja'],
+            ['tipo' => 'tarea', 'nota' => 'Llamar: calificó mal la entrega', 'vence_horas' => 4, 'asignar' => 'responsable'],
+        ]], null, $u);
+        A::activar($a->id, $u);
+        $encuesta = fn (int $nota, object $o) => DB::table('delivery_surveys')->insertGetId(['order_id' => $o->id, 'customer_id' => $o->customer_id, 'seller_user_id' => $o->seller_id,
+            'brand_id' => $marca, 'sent_at' => now()->subHour(), 'send_mode' => 'SESSION', 'answered_at' => now(), 'rating_service' => $nota, 'rating_product' => 5,
+            'created_at' => now(), 'updated_at' => now()], 'id');
+        $this->evento('survey.answered', 'delivery_surveys', $encuesta(2, $o));
+        $this->assertSame([1, 2], A::correr($this->t0));
+        $run = DB::table('automation_runs')->where('automation_id', $a->id)->first();
+        $this->assertSame([$o->customer_id, $o->id, 'DONE'], [$run->customer_id, $run->order_id, $run->status]);
+        $this->evento('survey.answered', 'delivery_surveys', $encuesta(5, $pedidos[1]));
+        A::correr($this->t0->copy()->addMinute());
+        $otra = DB::table('automation_runs')->where('automation_id', $a->id)->where('id', '<>', $run->id)->first();
+        $this->assertSame(['STOPPED', 'CONDITION_NOT_MET'], [$otra?->status, $otra?->stop_reason]);
+
+        // Un cliente nuevo no tiene marca: entra a los flujos de cualquier marca.
+        $b = A::guardar(['brand_id' => $marca, 'name' => 'Bienvenida', 'trigger_event' => 'customer.created', 'steps' => [['tipo' => 'etiqueta', 'etiqueta' => 'Nuevo']]], null, $u);
+        A::activar($b->id, $u);
+        $this->evento('customer.created', 'customers', $cv->customer_id);
+        $this->assertSame([1, 1], A::correr($this->t0->copy()->addMinutes(2)));
+        $this->assertTrue(\App\Modulos\Cmp\Services\Etiquetas::tiene($cv->customer_id, 'Nuevo'));
+
+        // Cada disparador sabe sacar al cliente de su registro (con lo que haya en la demo).
+        $contexto = new \ReflectionMethod(A::class, 'contexto');
+        foreach (A::DISPARADORES as $evento => [, $tabla]) {
+            $id = DB::table($tabla)->value('id');
+            if (! $id) {
+                continue;
+            }
+            $ctx = $contexto->invoke(null, (object) ['aggregate_type' => $tabla, 'aggregate_id' => $id]);
+            $this->assertTrue($ctx === null || isset($ctx['customer_id']), "{$evento} devuelve el cliente");
+        }
+    }
+
+    public function test_etiquetas_en_la_ficha_del_cliente(): void
+    {
+        $this->usuario();
+        $cliente = DB::table('customers')->whereNull('merged_into_id')->where('full_name', 'not ilike', 'clientes varios%')->value('id');
+        $api = $this->desde(self::DG, $this->ingresar(self::DG, 'rquispe@donguando.pe'));
+        $api->postJson("/api/v1/cli/clientes/{$cliente}/etiquetas", ['tag' => 'Compra por mayor'])->assertCreated()->assertJsonPath('0.tag', 'Compra por mayor');
+        $api->postJson("/api/v1/cli/clientes/{$cliente}/etiquetas", ['tag' => 'compra POR mayor'])->assertStatus(422);
+        $r = $api->getJson("/api/v1/cli/clientes/{$cliente}")->assertOk()->assertJsonPath('etiquetas.0.source', 'MANUAL');
+        $api->deleteJson("/api/v1/cli/clientes/{$cliente}/etiquetas/".$r->json('etiquetas.0.id'))->assertOk()->assertJsonCount(0);
+        $this->api(self::VENDEDORA)->postJson("/api/v1/cli/clientes/{$cliente}/etiquetas", ['tag' => 'Pide los lunes'])->assertCreated();
+        $this->api()->getJson('/api/v1/cmp/automatizaciones/opciones')->assertOk()->assertJsonPath('if_not.saltar', 'Sigue en otro paso de más abajo');
+    }
 }

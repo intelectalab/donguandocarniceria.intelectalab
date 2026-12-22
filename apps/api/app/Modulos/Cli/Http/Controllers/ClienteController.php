@@ -8,6 +8,7 @@ use App\Modulos\Cli\Services\Celulares;
 use App\Modulos\Cli\Services\Clientes;
 use App\Modulos\Cli\Services\Documentos;
 use App\Modulos\Cli\Services\Duplicados;
+use App\Modulos\Cmp\Services\Etiquetas;
 use App\Support\Exportar;
 use App\Support\Listado;
 use Illuminate\Http\Request;
@@ -123,6 +124,7 @@ class ClienteController extends Controller
             'vendedora' => $c->seller_user_id ? DB::table('users')->where('id', $c->seller_user_id)->value('name') : null,
             'fusionado_en' => $c->merged_into_id ? DB::table('customers')->where('id', $c->merged_into_id)->first(['id', 'full_name', 'trade_name']) : null,
             'direcciones' => DireccionController::deCliente($id),
+            'etiquetas' => Etiquetas::deCliente($id),
             'duplicados' => $this->duplicados($id),
             'cifras' => [
                 'pedidos' => (clone $pedidos)->count(), 'entregados' => $nEntregados, 'compras' => round($totalEntregado, 2),
@@ -221,6 +223,24 @@ class ClienteController extends Controller
             'evidencia' => ['nullable', 'string', 'max:500']]);
 
         return response()->json(Clientes::consentimiento(Customer::findOrFail($id), $d['acepta'], $d['canal'], $d['evidencia'] ?? null, $request->user()));
+    }
+
+    /** Etiquetas del cliente (las ponen los flujos de Campañas o una persona). */
+    public function ponerEtiqueta(Request $request, string $id)
+    {
+        $d = $request->validate(['tag' => ['required', 'string', 'max:'.Etiquetas::MAX]]);
+        $c = Customer::findOrFail($id);
+        $c->merged_into_id && \App\Support\RuleError::fail('RN-CMP-30', 'Este cliente fue fusionado: ponle la etiqueta al que quedó.');
+        Etiquetas::poner($c->id, $d['tag'], 'MANUAL', null, $request->user()->id) || \App\Support\RuleError::fail('RN-CMP-30', 'El cliente ya tiene esa etiqueta.');
+
+        return response()->json(Etiquetas::deCliente($c->id), 201);
+    }
+
+    public function quitarEtiqueta(Request $request, string $id, string $tagId)
+    {
+        Etiquetas::quitar(Customer::findOrFail($id)->id, $tagId, $request->user()->id);
+
+        return response()->json(Etiquetas::deCliente($id));
     }
 
     /** Pares abiertos del cliente, con el otro cliente de cada par. */

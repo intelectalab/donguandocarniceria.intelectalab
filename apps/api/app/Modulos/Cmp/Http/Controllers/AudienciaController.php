@@ -35,7 +35,7 @@ class AudienciaController extends Controller
             'channel_kinds' => Campanas::CANALES, 'suppression_reasons' => \App\Modulos\Cmp\Services\Correo::MOTIVOS,
             'segments' => Alcance::filtrar(DB::table('customer_segments'), $u)->where('status', 'ACTIVE')->orderBy('code')->get(['id', 'code', 'name', 'brand_id', 'member_count', 'consent_count']),
             'coupons' => Alcance::filtrar(DB::table('coupons'), $u)->where('status', 'ACTIVE')->whereNull('customer_id')->orderBy('code')->get(['id', 'code', 'brand_id', 'discount_type', 'value', 'valid_from', 'valid_to', 'campaign_id']),
-            'objectives' => Campanas::OBJETIVOS, 'rfm' => Audiencia::RFM, 'discount_types' => Cupones::TIPOS,
+            'objectives' => Campanas::OBJETIVOS, 'rfm' => Audiencia::RFM, 'tags' => \App\Modulos\Cmp\Services\Etiquetas::todas(), 'discount_types' => Cupones::TIPOS,
             'order_channels' => DB::table('sales_orders')->distinct()->orderBy('channel')->pluck('channel'),
             'params' => [
                 'rate' => Campanas::tarifa(), 'fee' => Campanas::comision(), 'email_rate' => Campanas::tarifa('EMAIL'), 'threshold' => Campanas::umbral(), 'control_pct' => S::num('cmp_control_group_pct', 10),

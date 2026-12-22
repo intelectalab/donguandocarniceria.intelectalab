@@ -4,6 +4,7 @@ namespace App\Modulos\Cli\Services;
 
 use App\Models\User;
 use App\Modulos\Cli\Models\Customer;
+use App\Modulos\Cmp\Services\Etiquetas;
 use App\Support\Events;
 use App\Support\RuleError;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,7 @@ final class Fusion
         'delivery_surveys' => 'Encuestas de entrega', 'customer_rebuy_profiles' => 'Perfil de recompra', 'tel_calls' => 'Llamadas',
         'web_order_inbox' => 'Pedidos web', 'ad_attributions' => 'Atribución de anuncios', 'warehouses' => 'Almacenes en consignación',
         'users' => 'Usuarios del portal B2B', 'contact_consents' => 'Consentimientos (quedan en el fusionado)',
+        'customer_tags' => 'Etiquetas', 'customer_segment_members' => 'Segmentos', 'automation_runs' => 'Automatizaciones',
     ];
 
     /** @return array<int, array{tabla: string, columna: string}> */
@@ -108,6 +110,10 @@ final class Fusion
             if ($teniaPredeterminada) {
                 DB::table('customer_addresses')->where('customer_id', $m->id)->update(['is_default' => false]);
             }
+            // Lo que solo puede estar una vez por cliente: si el sobreviviente ya lo tiene, lo del fusionado no se mueve.
+            Etiquetas::antesDeFusionar($s->id, $m->id);
+            DB::table('customer_segment_members as x')->where('x.customer_id', $m->id)
+                ->whereExists(fn ($q) => $q->from('customer_segment_members as y')->whereColumn('y.segment_id', 'x.segment_id')->where('y.customer_id', $s->id))->delete();
             $movido = [];
             foreach (self::columnas() as ['tabla' => $t, 'columna' => $col]) {
                 $n = DB::table($t)->where($col, $m->id)->update([$col => $s->id]);

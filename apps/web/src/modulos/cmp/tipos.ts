@@ -23,14 +23,14 @@ export type Opciones = {
   email_brands: string[]; channel_kinds: Record<string, string>; suppression_reasons: Record<string, string>;
   segments: { id: string; code: string; name: string; brand_id: string | null; member_count: number; consent_count: number }[];
   coupons: { id: string; code: string; brand_id: string | null; discount_type: string; value: string; valid_from: string; valid_to: string; campaign_id: string | null }[];
-  objectives: Record<string, string>; rfm: Record<string, string>; discount_types: Record<string, string>; order_channels: string[];
+  objectives: Record<string, string>; rfm: Record<string, string>; tags: { tag: string; customers: number }[]; discount_types: Record<string, string>; order_channels: string[];
   params: { rate: number; fee: number; email_rate: number; threshold: number; control_pct: number; window_days: number; max_per_week: number; inactive_days: number; refresh_hours: number; optout_keywords: string[] };
   can: Record<string, boolean>; today: string; me: string;
 };
 
 export type Reglas = {
   brands?: string[]; last_purchase_days?: { min?: number | null; max?: number | null }; inactive?: boolean; never_bought?: boolean; rebuy_product?: string; rebuy_due?: boolean;
-  products?: string[]; lines?: string[]; zones?: string[]; channels?: string[]; min_avg_ticket?: number | null; min_orders?: number | null; rfm?: string[]; b2b?: "ONLY" | "EXCLUDE" | ""; customer_types?: string[];
+  products?: string[]; lines?: string[]; zones?: string[]; channels?: string[]; min_avg_ticket?: number | null; min_orders?: number | null; rfm?: string[]; b2b?: "ONLY" | "EXCLUDE" | ""; customer_types?: string[]; tags?: string[];
 };
 
 export type Segmento = { id: string; code: string; name: string; brand_id: string | null; brand_name?: string | null; segment_type: string; rules: Reglas; refresh_hours: number;
@@ -82,9 +82,12 @@ export const TONO_RESULTADO: Record<string, Etiquetas[string][1]> = {
 export type CanalPaso = "AUTO" | "WHATSAPP" | "EMAIL";
 export type PasoFlujo =
   | { tipo: "esperar"; horas: number }
-  | { tipo: "condicion"; regla: string; segmento_id?: string | null }
+  | { tipo: "condicion"; regla: string; segmento_id?: string | null; etiqueta?: string | null; si_no?: "salir" | "saltar"; ir_al_paso?: number | null }
   | { tipo: "enviar"; canal: CanalPaso; texto: string | null; plantilla_whatsapp_id: string | null; plantilla_correo_id: string | null }
-  | { tipo: "tarea"; nota: string; vence_horas: number; asignar: "responsable" | "usuario"; usuario_id: string | null };
+  | { tipo: "tarea"; nota: string; vence_horas: number; asignar: "responsable" | "usuario"; usuario_id: string | null }
+  | { tipo: "etiqueta"; etiqueta: string }
+  | { tipo: "segmento"; segmento_id: string | null }
+  | { tipo: "fin" };
 export type Automatizacion = {
   id: string; code: string; name: string; status: string; trigger_event: string; trigger_label: string; brand_id: string; brand_name: string;
   steps_count: number; entered: number; inside: number; sent: number; cost: number; activated_at: string | null; updated_at: string | null;
@@ -96,10 +99,10 @@ export type FichaAutomatizacion = {
 };
 export type OpcionesFlujo = {
   brands: { id: string; name: string }[]; triggers: { value: string; label: string; hint: string }[]; step_types: Record<string, string>;
-  conditions: Record<string, string>; channels: Record<CanalPaso, string>; assign: Record<string, string>; results: Record<string, string>; statuses: Record<string, string>;
+  conditions: Record<string, string>; if_not: Record<"salir" | "saltar", string>; tags: { tag: string; customers: number }[]; channels: Record<CanalPaso, string>; assign: Record<string, string>; results: Record<string, string>; statuses: Record<string, string>;
   email_templates: { id: string; code: string; name: string; brand_id: string; status: string }[];
   whatsapp_templates: { id: string; name: string; category: string; brand_id: string | null; provider_status: string; body: string }[];
-  segments: { id: string; code: string; name: string; brand_id: string | null }[]; users: { id: string; name: string }[];
+  segments: { id: string; code: string; name: string; brand_id: string | null; segment_type: string }[]; users: { id: string; name: string }[];
   variables: Record<string, string>; max_per_week: number;
 };
 export type AccionFlujo = { run_id: string; step_index: number; step_type: string; channel: string | null; status: string; detail: string | null; cost: number | string; created_at: string };

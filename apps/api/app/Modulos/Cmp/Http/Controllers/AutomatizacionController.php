@@ -63,12 +63,13 @@ class AutomatizacionController extends Controller
         return response()->json([
             'brands' => DB::table('brands')->when($marcas, fn ($q) => $q->whereIn('id', $marcas))->where('status', 'ACTIVE')->orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
             'triggers' => collect(A::DISPARADORES)->map(fn ($d, $k) => ['value' => $k, 'label' => $d[0], 'hint' => $d[2]])->values(),
-            'step_types' => A::PASOS, 'conditions' => A::CONDICIONES, 'channels' => A::CANALES, 'assign' => A::ASIGNAR, 'results' => A::RESULTADOS, 'statuses' => A::ESTADOS,
+            'step_types' => A::PASOS, 'conditions' => A::CONDICIONES, 'if_not' => A::SI_NO, 'channels' => A::CANALES, 'assign' => A::ASIGNAR, 'results' => A::RESULTADOS, 'statuses' => A::ESTADOS,
             'email_templates' => DB::table('email_templates')->when($marcas, fn ($q) => $q->whereIn('brand_id', $marcas))->where('status', '<>', 'ARCHIVED')
                 ->orderBy('code')->get(['id', 'code', 'name', 'brand_id', 'status']),
             'whatsapp_templates' => $deMarcas(DB::table('message_templates'))->where('provider_status', '<>', 'DISABLED')->orderBy('name')
                 ->get(['id', 'name', 'category', 'brand_id', 'provider_status', 'body']),
-            'segments' => $deMarcas(DB::table('customer_segments'))->orderBy('name')->get(['id', 'code', 'name', 'brand_id']),
+            'segments' => $deMarcas(DB::table('customer_segments'))->where('status', 'ACTIVE')->orderBy('name')->get(['id', 'code', 'name', 'brand_id', 'segment_type']),
+            'tags' => \App\Modulos\Cmp\Services\Etiquetas::todas(),
             'users' => DB::table('users')->where('status', 'ACTIVE')->orderBy('name')->limit(300)->get(['id', 'name']),
             // Las del mensaje de WhatsApp; las del pedido solo cuando lo dispara un pedido.
             'variables' => ['{{cliente}}' => 'Nombre del cliente', '{{marca}}' => 'Nombre de la marca', '{{pedido}}' => 'Número del pedido', '{{total}}' => 'Total del pedido'],

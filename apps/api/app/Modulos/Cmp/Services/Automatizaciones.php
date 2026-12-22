@@ -18,10 +18,14 @@ use Illuminate\Support\Str;
  * Un flujo es «cuando pasa esto, espera tanto, si se cumple aquello, haz esto». El disparador es un evento que el
  * sistema ya guarda en domain_events y que lleva a un cliente; los pasos van en orden:
  *   esperar   {horas}                                   el cliente queda en espera y el flujo sigue a la hora.
- *   condicion {regla, segmento_id?}                     si no se cumple, el cliente sale del flujo.
+ *   condicion {regla, segmento_id?, etiqueta?,          si no se cumple, el cliente sale del flujo o (si_no = saltar)
+ *              si_no, ir_al_paso?}                      sigue en un paso de más abajo: así se arman dos caminos.
  *   enviar    {canal, texto?, plantilla_whatsapp_id?,   AUTO = por WhatsApp si su conversación está abierta (no se
  *              plantilla_correo_id?}                    cobra como plantilla), si no por correo.
  *   tarea     {nota, vence_horas, asignar, usuario_id?} una tarea de seguimiento para la vendedora.
+ *   etiqueta  {etiqueta}                                le pone una etiqueta al cliente (customer_tags).
+ *   segmento  {segmento_id}                             lo agrega a un segmento de lista fija.
+ *   fin       {}                                        termina el flujo ahí (cierra el camino «si cumple»).
  *
  * RN-CMP-25 a 29. Los frenos de las campañas valen igual (no se saltan por ser automáticos): consentimiento del canal y
  * de la marca, tope de mensajes de marketing por semana (cmp_max_marketing_per_week, contando campañas y
@@ -32,27 +36,45 @@ class Automatizaciones
 {
     public const ESTADOS = ['DRAFT' => 'Borrador', 'ACTIVE' => 'Activa', 'PAUSED' => 'Pausada', 'ARCHIVED' => 'Archivada'];
 
-    /** Disparadores: eventos que llevan a un cliente (tabla del agregado y de dónde sale el cliente). */
+    /**
+     * Disparadores: los eventos de domain_events que llevan a un cliente (paquete de gerencia, cambio 4.1), con la tabla
+     * del agregado y para qué sirven. Los que no tienen marca (un cliente nuevo, una entrega en consignación) entran a
+     * los flujos de cualquier marca.
+     */
     public const DISPARADORES = [
         'conversation.closed' => ['Se cerró una conversación', 'conversations', 'El chat se cerró (atendido o sin respuesta). Sirve para el seguimiento a las 12 y 24 horas.'],
+        'order.confirmed' => ['Se confirmó un pedido', 'sales_orders', 'El pedido pasó a confirmado. Sirve para la confirmación con la fecha estimada.'],
         'order.delivered_pod' => ['Se entregó un pedido', 'sales_orders', 'El repartidor marcó el pedido como entregado. Sirve para la encuesta o el agradecimiento.'],
+        'order.not_delivered' => ['No se pudo entregar un pedido', 'sales_orders', 'El repartidor no lo pudo entregar. Sirve para avisarle al cliente y reprogramar.'],
+        'order.cancelled' => ['Se canceló un pedido', 'sales_orders', 'El pedido se canceló. Sirve para recuperarlo a los 3 días.'],
+        'customer.created' => ['Se registró un cliente nuevo', 'customers', 'Un cliente nuevo en el sistema (de cualquier marca). Sirve para la bienvenida.'],
+        'coupon.redeemed' => ['Usó un cupón', 'coupon_redemptions', 'El cliente usó un cupón en un pedido. Sirve para agradecerle y darle el siguiente.'],
+        'survey.answered' => ['Respondió la encuesta de entrega', 'delivery_surveys', 'Se registró su calificación. Con la condición «calificó con 3 o menos», sirve para avisar a supervisión.'],
+        'web_order.received' => ['Llegó un pedido de la tienda web', 'web_order_inbox', 'Entró un pedido de la tienda en línea. Sirve para confirmarle que lo recibimos.'],
+        'consignment.delivered' => ['Se entregó mercadería en consignación', 'consignment_deliveries', 'Se dejó mercadería en un punto de consignación. Sirve para recordarle la liquidación.'],
     ];
 
-    public const PASOS = ['esperar' => 'Esperar', 'condicion' => 'Condición', 'enviar' => 'Enviar mensaje', 'tarea' => 'Crear tarea'];
+    public const PASOS = ['esperar' => 'Esperar', 'condicion' => 'Condición', 'enviar' => 'Enviar mensaje', 'tarea' => 'Crear tarea',
+        'etiqueta' => 'Poner etiqueta', 'segmento' => 'Agregar a un segmento', 'fin' => 'Terminar el flujo'];
 
     public const CONDICIONES = [
         'sin_pedido' => 'No hizo un pedido desde que entró al flujo',
         'no_respondio' => 'No escribió a la marca desde que entró al flujo',
         'en_segmento' => 'Está en un segmento',
         'tiene_correo' => 'Tiene correo registrado',
+        'tiene_etiqueta' => 'Tiene una etiqueta',
+        'encuesta_baja' => 'Calificó la entrega con 3 o menos',
     ];
+
+    /** Qué pasa si la condición no se cumple. */
+    public const SI_NO = ['salir' => 'Sale del flujo', 'saltar' => 'Sigue en otro paso de más abajo'];
 
     public const CANALES = ['AUTO' => 'WhatsApp si su conversación está abierta; si no, correo', 'WHATSAPP' => 'WhatsApp', 'EMAIL' => 'Correo'];
 
     public const ASIGNAR = ['responsable' => 'Quien lo atendió (chat, pedido o su vendedora)', 'usuario' => 'Una persona elegida'];
 
     public const RESULTADOS = [
-        'MET' => 'Cumplió', 'NOT_MET' => 'No cumplió (salió del flujo)', 'DONE' => 'Tarea creada', 'SENT' => 'Enviado', 'DELIVERED' => 'Entregado', 'READ' => 'Leído',
+        'MET' => 'Cumplió', 'NOT_MET' => 'No cumplió', 'DONE' => 'Hecho', 'SENT' => 'Enviado', 'DELIVERED' => 'Entregado', 'READ' => 'Leído',
         'FAILED' => 'Falló', 'SKIPPED_CONSENT' => 'Sin consentimiento', 'SKIPPED_FREQUENCY' => 'Tope de la semana', 'SKIPPED_NO_CHANNEL' => 'Sin canal para escribirle',
         'SKIPPED_NO_EMAIL' => 'Sin correo', 'SKIPPED_SUPPRESSED' => 'Correo en la lista de supresión',
     ];
@@ -62,7 +84,7 @@ class Automatizaciones
     /* ------------------------------------------------------------ armar el flujo */
 
     /** Valida y limpia los pasos (RN-CMP-25). Devuelve la lista lista para guardar; con $avisos no frena, junta lo que falta. */
-    public static function normalizar(mixed $pasos, string $brandId): array
+    public static function normalizar(mixed $pasos, string $brandId, ?string $disparador = null): array
     {
         is_array($pasos) || RuleError::fail('RN-CMP-25', 'Los pasos no tienen el formato esperado.');
         $pasos = array_values($pasos);
@@ -80,10 +102,18 @@ class Automatizaciones
 
                     return ['tipo' => 'esperar', 'horas' => $h];
                 })(),
-                'condicion' => (function () use ($p, $falla, $brandId) {
+                'condicion' => (function () use ($p, $falla, $brandId, $disparador) {
                     $regla = (string) ($p['regla'] ?? '');
                     isset(self::CONDICIONES[$regla]) || $falla('elige qué condición revisar.');
-                    $x = ['tipo' => 'condicion', 'regla' => $regla];
+                    $siNo = (string) ($p['si_no'] ?? 'salir');
+                    isset(self::SI_NO[$siNo]) || $falla('elige qué pasa si no se cumple.');
+                    $x = ['tipo' => 'condicion', 'regla' => $regla, 'si_no' => $siNo, 'ir_al_paso' => $siNo === 'saltar' ? filter_var($p['ir_al_paso'] ?? null, FILTER_VALIDATE_INT) : null];
+                    if ($regla === 'tiene_etiqueta') {
+                        $x['etiqueta'] = Etiquetas::normalizar($p['etiqueta'] ?? '') ?? $falla('escribe la etiqueta que debe tener.');
+                    }
+                    if ($regla === 'encuesta_baja' && $disparador !== 'survey.answered') {
+                        $falla('«calificó la entrega con 3 o menos» solo sirve cuando el flujo se dispara al responder la encuesta.');
+                    }
                     if ($regla === 'en_segmento') {
                         $seg = (string) ($p['segmento_id'] ?? '');
                         Str::isUuid($seg) && DB::table('customer_segments')->where('id', $seg)->where(fn ($w) => $w->whereNull('brand_id')->orWhere('brand_id', $brandId))->exists()
@@ -137,8 +167,28 @@ class Automatizaciones
 
                     return $x;
                 })(),
+                'etiqueta' => ['tipo' => 'etiqueta', 'etiqueta' => Etiquetas::normalizar($p['etiqueta'] ?? '') ?? $falla('escribe la etiqueta.')],
+                'segmento' => (function () use ($p, $falla, $brandId) {
+                    $seg = (string) ($p['segmento_id'] ?? '');
+                    Str::isUuid($seg) && DB::table('customer_segments')->where('id', $seg)->where('segment_type', 'STATIC')->where('status', 'ACTIVE')
+                        ->where(fn ($w) => $w->whereNull('brand_id')->orWhere('brand_id', $brandId))->exists()
+                        || $falla('elige un segmento de lista fija de la marca (los dinámicos se arman solos con sus reglas).');
+
+                    return ['tipo' => 'segmento', 'segmento_id' => $seg];
+                })(),
+                'fin' => ['tipo' => 'fin'],
                 default => $falla('tipo de paso no válido.'),
             };
+        }
+        // Los saltos van siempre hacia abajo (sin vueltas) y a un paso que existe.
+        $total = count($limpios);
+        foreach ($limpios as $i => $p) {
+            if ($p['tipo'] === 'condicion' && $p['si_no'] === 'saltar') {
+                $n = $i + 1;
+                $ir = $p['ir_al_paso'];
+                ($ir !== false && $ir !== null && $ir >= $n + 2 && $ir <= $total)
+                    || RuleError::fail('RN-CMP-25', "Paso {$n}: si no se cumple, elige un paso de más abajo (del ".($n + 2)." al {$total}) para seguir.");
+            }
         }
 
         return $limpios;
@@ -157,7 +207,7 @@ class Automatizaciones
             $reingreso = (int) ($d['reentry_days'] ?? 30);
             ($reingreso >= 0 && $reingreso <= 365) || RuleError::fail('RN-CMP-25', 'Los días para volver a entrar van de 0 a 365.');
             $fila = ['name' => $nombre, 'trigger_event' => $d['trigger_event'], 'reentry_days' => $reingreso,
-                'steps' => json_encode(self::normalizar($d['steps'] ?? [], $marca), JSON_UNESCAPED_UNICODE), 'updated_at' => now()];
+                'steps' => json_encode(self::normalizar($d['steps'] ?? [], $marca, $d['trigger_event']), JSON_UNESCAPED_UNICODE), 'updated_at' => now()];
             if ($actual) {
                 DB::table('automations')->where('id', $actual->id)->update($fila);
                 $id = $actual->id;
@@ -181,8 +231,12 @@ class Automatizaciones
             $a = DB::table('automations')->where('id', $id)->lockForUpdate()->first() ?? abort(404);
             in_array($a->status, ['DRAFT', 'PAUSED'], true) || RuleError::fail('RN-CMP-27', 'Solo se activa un flujo en borrador o pausado.');
             $pasos = json_decode((string) $a->steps, true) ?: [];
-            collect($pasos)->whereIn('tipo', ['enviar', 'tarea'])->isNotEmpty() || RuleError::fail('RN-CMP-27', 'Agrega al menos un paso que envíe un mensaje o cree una tarea.');
+            collect($pasos)->whereIn('tipo', ['enviar', 'tarea', 'etiqueta', 'segmento'])->isNotEmpty()
+                || RuleError::fail('RN-CMP-27', 'Agrega al menos un paso que haga algo: enviar un mensaje, crear una tarea, poner una etiqueta o agregar a un segmento.');
             foreach ($pasos as $i => $p) {
+                if (($p['tipo'] ?? '') === 'segmento' && DB::table('customer_segments')->where('id', $p['segmento_id'])->value('status') !== 'ACTIVE') {
+                    RuleError::fail('RN-CMP-27', 'Paso '.($i + 1).': el segmento ya no está activo.');
+                }
                 if (($p['tipo'] ?? '') !== 'enviar') {
                     continue;
                 }
@@ -311,7 +365,7 @@ class Automatizaciones
     private static function entrar(object $a, object $ev, Carbon $ahora): bool
     {
         $ctx = self::contexto($ev);
-        if (! $ctx || $ctx['brand_id'] !== $a->brand_id) {
+        if (! $ctx || ($ctx['brand_id'] !== null && $ctx['brand_id'] !== $a->brand_id)) {
             return false;
         }
         $c = DB::table('customers')->where('id', $ctx['customer_id'])->first(['id', 'full_name', 'status', 'merged_into_id']);
@@ -343,14 +397,29 @@ class Automatizaciones
 
             return $cv && $cv->customer_id ? ['customer_id' => $cv->customer_id, 'brand_id' => $cv->brand_id, 'conversation_id' => $cv->id, 'order_id' => null] : null;
         }
-        if ($ev->aggregate_type === 'sales_orders') {
-            $o = DB::table('sales_orders')->where('id', $ev->aggregate_id)->first(['id', 'customer_id', 'brand_id', 'conversation_id']);
+        $pedido = function (?string $orderId, ?string $customerId = null, ?string $brandId = null): ?array {
+            $o = $orderId ? DB::table('sales_orders')->where('id', $orderId)->first(['id', 'customer_id', 'brand_id', 'conversation_id']) : null;
+            $cliente = $customerId ?? $o?->customer_id;
+            if (! $cliente) {
+                return null;
+            }
 
-            return $o && $o->customer_id ? ['customer_id' => $o->customer_id, 'brand_id' => $o->brand_id, 'order_id' => $o->id,
-                'conversation_id' => $o->conversation_id ?? DB::table('conversation_orders')->where('order_id', $o->id)->value('conversation_id')] : null;
-        }
+            return ['customer_id' => $cliente, 'brand_id' => $brandId ?? $o?->brand_id, 'order_id' => $o?->id,
+                'conversation_id' => $o ? ($o->conversation_id ?? DB::table('conversation_orders')->where('order_id', $o->id)->value('conversation_id')) : null];
+        };
+        $id = $ev->aggregate_id;
 
-        return null;
+        return match ($ev->aggregate_type) {
+            'sales_orders' => $pedido($id),
+            'customers' => DB::table('customers')->where('id', $id)->exists() ? ['customer_id' => $id, 'brand_id' => null, 'conversation_id' => null, 'order_id' => null] : null,
+            'coupon_redemptions' => ($x = DB::table('coupon_redemptions')->where('id', $id)->first(['customer_id', 'order_id'])) ? $pedido($x->order_id, $x->customer_id) : null,
+            'delivery_surveys' => ($x = DB::table('delivery_surveys')->where('id', $id)->first(['customer_id', 'order_id', 'brand_id'])) ? $pedido($x->order_id, $x->customer_id, $x->brand_id) : null,
+            'web_order_inbox' => ($x = DB::table('web_order_inbox as w')->join('web_stores as s', 's.id', '=', 'w.store_id')->where('w.id', $id)->first(['w.customer_id', 'w.order_ids', 's.brand_id']))
+                ? $pedido((json_decode((string) $x->order_ids, true) ?: [])[0] ?? null, $x->customer_id, $x->brand_id) : null,
+            'consignment_deliveries' => ($x = DB::table('consignment_deliveries as d')->join('consignment_points as p', 'p.id', '=', 'd.point_id')->where('d.id', $id)->value('p.customer_id'))
+                ? ['customer_id' => $x, 'brand_id' => null, 'conversation_id' => null, 'order_id' => null] : null,
+            default => null,
+        };
     }
 
     /** Avanza a un cliente desde el paso en que va hasta la próxima espera o el final. Devuelve los pasos hechos. */
@@ -379,10 +448,20 @@ class Automatizaciones
 
                     return $hechos;
                 }
+                if ($p['tipo'] === 'fin') {
+                    break;
+                }
                 $hechos++;
                 if ($p['tipo'] === 'condicion') {
                     $si = self::cumple($p, $r);
-                    self::registrar($r, $i, 'condicion', $si ? 'MET' : 'NOT_MET', self::CONDICIONES[$p['regla']]);
+                    $saltar = ! $si && ($p['si_no'] ?? 'salir') === 'saltar' && ($p['ir_al_paso'] ?? 0) > $i + 1;
+                    self::registrar($r, $i, 'condicion', $si ? 'MET' : 'NOT_MET', self::CONDICIONES[$p['regla']].($p['regla'] === 'tiene_etiqueta' ? " «{$p['etiqueta']}»" : '')
+                        .($saltar ? " · sigue en el paso {$p['ir_al_paso']}" : ''));
+                    if ($saltar) {
+                        $i = (int) $p['ir_al_paso'] - 2;   // el for suma uno: sigue en ese paso
+
+                        continue;
+                    }
                     if (! $si) {
                         DB::table('automation_runs')->where('id', $r->id)->update(['status' => 'STOPPED', 'stop_reason' => 'CONDITION_NOT_MET', 'step_index' => $i,
                             'next_at' => null, 'finished_at' => $ahora, 'updated_at' => now()]);
@@ -393,6 +472,11 @@ class Automatizaciones
                     self::enviar($a, $r, $i, $p, $ahora);
                 } elseif ($p['tipo'] === 'tarea') {
                     self::tarea($r, $i, $p, $ahora);
+                } elseif ($p['tipo'] === 'etiqueta') {
+                    $puesta = Etiquetas::poner($r->customer_id, $p['etiqueta'], 'AUTOMATION', $r->automation_id);
+                    self::registrar($r, $i, 'etiqueta', 'DONE', ($puesta ? 'Etiqueta puesta: ' : 'Ya tenía la etiqueta: ').$p['etiqueta']);
+                } elseif ($p['tipo'] === 'segmento') {
+                    self::alSegmento($r, $i, $p['segmento_id']);
                 }
             }
             DB::table('automation_runs')->where('id', $r->id)->update(['status' => 'DONE', 'step_index' => count($pasos), 'next_at' => null, 'finished_at' => $ahora, 'updated_at' => now()]);
@@ -429,6 +513,11 @@ class Automatizaciones
                 ->where('c.customer_id', $r->customer_id)->where('c.brand_id', $r->brand_id)->where('m.direction', 'IN')->where('m.created_at', '>', $r->entered_at)->exists(),
             'en_segmento' => DB::table('customer_segment_members')->where('segment_id', $p['segmento_id'] ?? null)->where('customer_id', $r->customer_id)->exists(),
             'tiene_correo' => Correo::normalizar(DB::table('customers')->where('id', $r->customer_id)->value('email')) !== null,
+            'tiene_etiqueta' => Etiquetas::tiene($r->customer_id, (string) ($p['etiqueta'] ?? '')),
+            // La encuesta del evento (o, si el flujo no entró por una, la última del cliente): servicio o producto con 3 o menos.
+            'encuesta_baja' => (bool) DB::table('delivery_surveys')->where($r->source_type === 'delivery_surveys' ? ['id' => $r->source_id] : ['customer_id' => $r->customer_id])
+                ->whereNotNull('answered_at')->orderByDesc('answered_at')
+                ->first([DB::raw('(coalesce(rating_service, 5) <= 3 OR coalesce(rating_product, 5) <= 3) AS baja')])?->baja,
             default => false,
         };
     }
@@ -547,6 +636,22 @@ class Automatizaciones
         $marca = DB::table('brands')->where('id', $r->brand_id)->first();
         $nombre = strtok((string) DB::table('customers')->where('id', $r->customer_id)->value('full_name'), ' ') ?: null;
         Correo::encolar($a, $t, $conector, $marca, $id, $correo, $nombre, '', $token);
+    }
+
+    /** Lo agrega al segmento de lista fija (si ya estaba, no se repite) y actualiza cuántos tiene. */
+    private static function alSegmento(object $r, int $i, string $segmentoId): void
+    {
+        $seg = DB::table('customer_segments')->where('id', $segmentoId)->first(['id', 'name', 'status', 'segment_type']);
+        if (! $seg || $seg->status !== 'ACTIVE' || $seg->segment_type !== 'STATIC') {
+            self::registrar($r, $i, 'segmento', 'FAILED', 'El segmento ya no está activo');
+
+            return;
+        }
+        $nuevo = DB::table('customer_segment_members')->insertOrIgnore(['segment_id' => $seg->id, 'customer_id' => $r->customer_id, 'added_at' => now()]) > 0;
+        if ($nuevo) {
+            DB::table('customer_segments')->where('id', $seg->id)->update(['member_count' => DB::table('customer_segment_members')->where('segment_id', $seg->id)->count(), 'updated_at' => now()]);
+        }
+        self::registrar($r, $i, 'segmento', 'DONE', ($nuevo ? 'Agregado a ' : 'Ya estaba en ').$seg->name);
     }
 
     /** Tarea de seguimiento para quien atendió al cliente (o la persona elegida). */

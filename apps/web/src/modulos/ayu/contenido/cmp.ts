@@ -49,7 +49,7 @@ export const ayudaCmp: AyudaModulo = {
 
     "CMP-02": {
       queHaces:
-        "Creas o cambias un segmento marcando reglas sobre el historial de compras. En «Datos» pones el código, el nombre, la marca de la audiencia (para contar el consentimiento de esa marca) y cada cuántas horas se actualiza. En «Qué compró» eliges marcas, líneas de producto, productos, ticket promedio desde y pedidos desde. En «Cuándo compró» pones los días desde la última compra (mínimo y máximo), «Inactivos», «Nunca compraron», «Les toca recomprar según su frecuencia» (con un producto, si quieres) y el grupo RFM (Campeones, Leales, Prometedores, Nuevos, En riesgo o Dormidos). En «Dónde y cómo» eliges zonas de reparto, canal por el que compró y si son personas, empresas o ambos. A la derecha, la «Vista previa» cuenta en vivo cuántos clientes cumplen todas las reglas, cuántos aceptan promociones, la regla escrita en palabras y una muestra de clientes. Si abriste un segmento guardado, ves también sus «Miembros guardados» con sus pedidos, ticket y grupo.",
+        "Creas o cambias un segmento marcando reglas sobre el historial de compras. En «Datos» pones el código, el nombre, la marca de la audiencia (para contar el consentimiento de esa marca) y cada cuántas horas se actualiza. En «Qué compró» eliges marcas, líneas de producto, productos, ticket promedio desde y pedidos desde. En «Cuándo compró» pones los días desde la última compra (mínimo y máximo), «Inactivos», «Nunca compraron», «Les toca recomprar según su frecuencia» (con un producto, si quieres) y el grupo RFM (Campeones, Leales, Prometedores, Nuevos, En riesgo o Dormidos). En «Dónde y cómo» eliges zonas de reparto, canal por el que compró, si son personas, empresas o ambos, y las etiquetas que deben tener. Si en «Tipo» eliges «Lista fija», no hay reglas: la llenan los flujos de Automatizaciones con el paso «Agregar a un segmento». A la derecha, la «Vista previa» cuenta en vivo cuántos clientes cumplen todas las reglas, cuántos aceptan promociones, la regla escrita en palabras y una muestra de clientes. Si abriste un segmento guardado, ves también sus «Miembros guardados» con sus pedidos, ticket y grupo.",
       acciones: [
         {
           boton: "Marcar una regla",
@@ -543,9 +543,9 @@ export const ayudaCmp: AyudaModulo = {
 
     "CMP-17": {
       queHaces:
-        "Armas un flujo sin programar: eliges qué lo dispara y pones los pasos uno debajo del otro. Esperar deja pasar horas o días; Condición revisa algo (que no haya pedido, que no haya escrito, que esté en un segmento o que tenga correo) y, si no se cumple, el cliente sale; Enviar mensaje le escribe; Crear tarea le deja un pendiente a la vendedora. A la derecha lees en palabras cómo funciona y, cuando ya corre, cuántos pasaron por cada paso.",
+        "Armas un flujo sin programar: eliges qué lo dispara y pones los pasos uno debajo del otro. Esperar deja pasar horas o días; Condición revisa algo (que no haya pedido, que no haya escrito, que esté en un segmento, que tenga correo o una etiqueta, o que haya calificado mal la entrega) y, si no se cumple, el cliente sale o sigue en otro paso de más abajo; Enviar mensaje le escribe; Crear tarea le deja un pendiente a la vendedora; Poner etiqueta lo marca; Agregar a un segmento lo suma a una lista fija; y Terminar el flujo cierra un camino. A la derecha lees en palabras cómo funciona y, cuando ya corre, cuántos pasaron por cada paso.",
       acciones: [
-        { boton: "Agregar paso (Esperar, Condición, Enviar mensaje, Crear tarea)", hace: "Pone el paso al final. Con las flechas lo subes o bajas, y con la papelera lo quitas." },
+        { boton: "Agregar paso (Esperar, Condición, Enviar mensaje, Crear tarea, Poner etiqueta, Agregar a un segmento, Terminar el flujo)", hace: "Pone el paso al final. Con las flechas lo subes o bajas, y con la papelera lo quitas. Si una condición salta a ese paso, el salto lo sigue." },
         { boton: "Guardar", hace: "Guarda el borrador y te dice qué paso falta completar." },
         { boton: "Activar / Reanudar", hace: "Lo pone a correr. Solo cuenta lo que pase desde ese momento. Lo hace quien aprueba campañas." },
         { boton: "Pausar", hace: "No entran clientes nuevos y los de dentro esperan donde van." },
@@ -567,6 +567,14 @@ export const ayudaCmp: AyudaModulo = {
         {
           pregunta: "¿Qué pasa si el cliente no tiene la conversación abierta ni correo?",
           respuesta: "Ese paso queda registrado como «sin canal» o «sin correo» y el flujo sigue con el siguiente paso (por ejemplo, la tarea para la vendedora).",
+        },
+        {
+          pregunta: "¿Cómo armo dos caminos?",
+          respuesta: "En la condición elige «Si no se cumple: sigue en otro paso de más abajo» y el paso donde empieza el segundo camino. Debajo de la condición van los pasos de los que cumplen; ciérralos con «Terminar el flujo» para que no sigan al otro camino.",
+        },
+        {
+          pregunta: "¿Para qué sirven las etiquetas?",
+          respuesta: "Para marcar al cliente («Pidió por la web», «Calificó mal»). Se ven en su ficha, otro flujo puede revisarlas como condición y un segmento puede pedirlas como regla. Si ya la tiene, no se repite.",
         },
         {
           pregunta: "¿Qué se pone en el mensaje de WhatsApp?",

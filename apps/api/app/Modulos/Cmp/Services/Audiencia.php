@@ -303,9 +303,13 @@ final class Audiencia
         }
         $inactivo = (int) S::num('cmp_inactive_days', 60);
         $zonaPorDefecto = DB::table('customer_addresses')->where('is_default', true)->pluck('zone_id', 'customer_id');
+        $conEtiqueta = ! empty($r['tags']) ? array_flip(Etiquetas::clientesCon((array) $r['tags'])) : null;
         $out = [];
         foreach (self::universo() as $c) {
             $s = $st[$c->id] ?? null;
+            if ($conEtiqueta !== null && ! isset($conEtiqueta[$c->id])) {
+                continue;
+            }
             if (! empty($r['customer_types']) && ! in_array($c->customer_type, $r['customer_types'], true)) {
                 continue;
             }
@@ -393,6 +397,7 @@ final class Audiencia
         ! empty($r['min_avg_ticket']) && $p[] = 'ticket promedio desde '.S::soles($r['min_avg_ticket']);
         ! empty($r['min_orders']) && $p[] = "{$r['min_orders']} pedidos o más";
         ! empty($r['rfm']) && $p[] = 'grupo: '.implode(', ', array_map(fn ($x) => self::RFM[$x] ?? $x, $r['rfm']));
+        ! empty($r['tags']) && $p[] = 'con la etiqueta '.implode(' o ', array_map(fn ($t) => "«{$t}»", (array) $r['tags']));
         ($r['b2b'] ?? null) === 'ONLY' && $p[] = 'solo clientes empresa';
         ($r['b2b'] ?? null) === 'EXCLUDE' && $p[] = 'solo personas';
 
@@ -475,7 +480,7 @@ final class Audiencia
     /** Deja solo las reglas conocidas y sin valores vacíos. */
     public static function limpiar(array $r): array
     {
-        $ok = ['brands', 'last_purchase_days', 'inactive', 'never_bought', 'rebuy_product', 'rebuy_due', 'products', 'lines', 'zones', 'channels', 'min_avg_ticket', 'min_orders', 'rfm', 'b2b', 'customer_types'];
+        $ok = ['brands', 'last_purchase_days', 'inactive', 'never_bought', 'rebuy_product', 'rebuy_due', 'products', 'lines', 'zones', 'channels', 'min_avg_ticket', 'min_orders', 'rfm', 'b2b', 'customer_types', 'tags'];
         $out = [];
         foreach ($ok as $k) {
             $v = $r[$k] ?? null;

@@ -30,6 +30,8 @@ Route::prefix('cli')->group(function () {
     Route::get('/clientes/{id}/comprobantes', [ClienteController::class, 'comprobantes'])->middleware('modulo:CLI')->whereUuid('id');
     Route::post('/clientes', [ClienteController::class, 'store'])->middleware(['modulo:CLI,C', $manage]);
     Route::put('/clientes/{id}', [ClienteController::class, 'update'])->middleware(['modulo:CLI,E', $manage])->whereUuid('id');
+    Route::post('/clientes/{id}/etiquetas', [ClienteController::class, 'ponerEtiqueta'])->middleware(['modulo:CLI,E', $manage, 'throttle:60,1,cli-etiquetas-post'])->whereUuid('id');
+    Route::delete('/clientes/{id}/etiquetas/{tagId}', [ClienteController::class, 'quitarEtiqueta'])->middleware(['modulo:CLI,E', $manage])->whereUuid(['id', 'tagId']);
     Route::post('/clientes/{id}/consentimiento', [ClienteController::class, 'consentimiento'])->middleware(['modulo:CLI,E', $manage])->whereUuid('id');
     Route::post('/clientes/{id}/bloquear', [ClienteController::class, 'bloquear'])->middleware(['modulo:CLI,E', 'permiso:cli.customer.block'])->whereUuid('id');
     Route::post('/clientes/{id}/desbloquear', [ClienteController::class, 'desbloquear'])->middleware(['modulo:CLI,E', 'permiso:cli.customer.block'])->whereUuid('id');

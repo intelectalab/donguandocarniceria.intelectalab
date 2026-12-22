@@ -22,6 +22,7 @@ export default function Constructor() {
   const ficha = useDatos<Ficha>(id ? `/v1/cmp/segmentos/${id}` : null);
   const [f, setF] = useState<{ code: string; name: string; brand_id: string; refresh_hours: string; status: string } | null>(null);
   const [reglas, setReglas] = useState<Reglas>({});
+  const [tipo, setTipo] = useState<"DYNAMIC" | "STATIC">("DYNAMIC");
   const [previa, setPrevia] = useState<Previa | null>(null);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [guardando, setGuardando] = useState(false);
@@ -31,6 +32,7 @@ export default function Constructor() {
     const s = ficha.datos;
     setF({ code: s.code, name: s.name, brand_id: s.brand_id ?? "", refresh_hours: String(s.refresh_hours), status: s.status });
     setReglas(s.rules ?? {});
+    setTipo(s.segment_type === "STATIC" ? "STATIC" : "DYNAMIC");
   }
 
   const clave = JSON.stringify({ reglas, b: f?.brand_id });
@@ -52,7 +54,7 @@ export default function Constructor() {
   async function guardar() {
     setGuardando(true); setErrores({});
     try {
-      await api(id ? `/v1/cmp/segmentos/${id}` : "/v1/cmp/segmentos", { method: id ? "PUT" : "POST", body: { ...f, brand_id: f!.brand_id || null, refresh_hours: Number(f!.refresh_hours), segment_type: "DYNAMIC", rules: reglas } });
+      await api(id ? `/v1/cmp/segmentos/${id}` : "/v1/cmp/segmentos", { method: id ? "PUT" : "POST", body: { ...f, brand_id: f!.brand_id || null, refresh_hours: Number(f!.refresh_hours), segment_type: tipo, rules: tipo === "STATIC" ? {} : reglas } });
       toast.ok("Segmento guardado"); router.push("/m/cmp/cmp-01");
     } catch (e) { const x = erroresDe(e); setErrores(x); if (!Object.keys(x).length) toast.error(mensajeDe(e)); } finally { setGuardando(false); }
   }
@@ -68,9 +70,15 @@ export default function Constructor() {
               <Field label="Código" required error={errores.code} hint="Mayúsculas, números y guiones."><Input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} placeholder="SEG-DG-CUY" /></Field>
               <Field label="Nombre" required error={errores.name}><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
               <Field label="Marca de la audiencia" error={errores.brand_id} hint="El consentimiento se cuenta para esta marca."><Select value={f.brand_id} onChange={(e) => setF({ ...f, brand_id: e.target.value })} placeholder="Todas las marcas" options={op.brands.map((b) => ({ value: b.id, label: b.name }))} /></Field>
-              <Field label="Actualizar cada (horas)" error={errores.refresh_hours}><Input inputMode="numeric" value={f.refresh_hours} onChange={(e) => setF({ ...f, refresh_hours: e.target.value })} /></Field>
+              <Field label="Tipo" hint={id ? "El tipo no cambia después de crearlo." : undefined}>
+                <Select value={tipo} disabled={Boolean(id)} onChange={(e) => setTipo(e.target.value as "DYNAMIC" | "STATIC")}
+                  options={[{ value: "DYNAMIC", label: "Dinámico: se arma solo con sus reglas" }, { value: "STATIC", label: "Lista fija: la llenan los flujos de automatización" }]} />
+              </Field>
+              {tipo === "DYNAMIC" && <Field label="Actualizar cada (horas)" error={errores.refresh_hours}><Input inputMode="numeric" value={f.refresh_hours} onChange={(e) => setF({ ...f, refresh_hours: e.target.value })} /></Field>}
             </div>
           </Panel>
+          {tipo === "STATIC" && <Alert tone="info">Una lista fija no tiene reglas: los clientes entran con el paso «Agregar a un segmento» de un flujo de Automatizaciones y se quedan hasta que se archive el segmento.</Alert>}
+          {tipo === "DYNAMIC" && <>
           <Panel titulo="Qué compró">
             <div className="space-y-4">
               <Field label="Compró de la marca"><Chips etiqueta="Marcas" opciones={op.brands.map((b) => ({ value: b.id, label: b.name }))} valor={reglas.brands ?? []} onChange={(v) => set("brands", v)} /></Field>
@@ -106,11 +114,14 @@ export default function Constructor() {
               <Field label="Canal por el que compró"><Chips etiqueta="Canales" opciones={op.order_channels.map((c) => ({ value: c, label: CANAL_PEDIDO[c] ?? c }))} valor={reglas.channels ?? []} onChange={(v) => set("channels", v)} /></Field>
               <Field label="Clientes empresa"><Select value={reglas.b2b ?? ""} onChange={(e) => set("b2b", e.target.value as Reglas["b2b"])} placeholder="Personas y empresas"
                 options={[{ value: "ONLY", label: "Solo empresas y restaurantes" }, { value: "EXCLUDE", label: "Solo personas" }]} /></Field>
+              <Field label="Tiene la etiqueta" hint={op.tags.length ? "Las ponen los flujos de Automatizaciones o una persona en la ficha del cliente." : "Todavía no hay clientes con etiquetas."}>
+                <Chips etiqueta="Etiquetas" opciones={op.tags.map((t) => ({ value: t.tag, label: `${t.tag} (${numero(t.customers)})` }))} valor={reglas.tags ?? []} onChange={(v) => set("tags", v)} /></Field>
             </div>
           </Panel>
+          </>}
         </div>
         <div className="space-y-5 lg:sticky lg:top-4 lg:self-start">
-          <Panel titulo="Vista previa">
+          {tipo === "DYNAMIC" && <Panel titulo="Vista previa">
             {!previa ? <p className="text-[13px] text-muted">Calculando…</p> : <>
               <p className="text-[28px] font-bold leading-none">{numero(previa.size)}</p><Sub>clientes cumplen la regla</Sub>
               <p className="mt-3 text-[18px] font-semibold text-ok">{numero(previa.consent)} <span className="text-[13px] font-normal text-muted">aceptan promociones ({previa.size ? porcentaje((previa.consent / previa.size) * 100, 0) : "—"})</span></p>
@@ -118,7 +129,7 @@ export default function Constructor() {
               <ul className="mt-3 divide-y divide-line text-[12.5px]">{previa.sample.map((c) => <li key={c.id} className="flex justify-between gap-2 py-1">
                 <span>{c.full_name}<Sub>{c.n} pedidos · última {fecha(c.last)}</Sub></span>{c.consent ? <Badge tone="ok">Acepta</Badge> : <Badge tone="neutral">No acepta</Badge>}</li>)}</ul>
             </>}
-          </Panel>
+          </Panel>}
           {ficha.datos && <Panel titulo={`Miembros guardados (${numero(ficha.datos.member_count)})`}>
             <ul className="max-h-[300px] divide-y divide-line overflow-y-auto text-[12.5px]">{ficha.datos.members.map((m) => <li key={m.id} className="flex justify-between gap-2 py-1">
               <span>{m.full_name}<Sub>{m.n} pedidos · ticket {soles(m.avg)}</Sub></span>{m.rfm && <Badge tone="info">{op.rfm[m.rfm] ?? m.rfm}</Badge>}</li>)}</ul>

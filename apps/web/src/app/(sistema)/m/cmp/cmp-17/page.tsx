@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Archive, ArrowDown, ArrowUp, CheckCircle2, ClipboardList, Clock, Copy, Filter, Pause, Play, Save, Send, Trash2, Users, Zap,
+  Archive, ArrowDown, ArrowUp, CheckCircle2, ClipboardList, Clock, Copy, CornerDownRight, Filter, Flag, ListPlus, Pause, Play, Save, Send, Tag, Trash2, Users, Zap,
 } from "lucide-react";
 import { Alert, Button, Field, Input, PageHeader, Select, StatusBadge, Textarea, toast } from "@/components/ui";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
@@ -13,14 +13,22 @@ import { ESTADO_AUTOMATIZACION, TONO_RESULTADO, type CanalPaso, type FichaAutoma
 
 type Datos = { brand_id: string; name: string; trigger_event: string; reentry_days: number };
 
-const ICONOS = { esperar: Clock, condicion: Filter, enviar: Send, tarea: ClipboardList } as const;
+const ICONOS = { esperar: Clock, condicion: Filter, enviar: Send, tarea: ClipboardList, etiqueta: Tag, segmento: ListPlus, fin: Flag } as const;
 
 const NUEVO: Record<PasoFlujo["tipo"], () => PasoFlujo> = {
   esperar: () => ({ tipo: "esperar", horas: 12 }),
-  condicion: () => ({ tipo: "condicion", regla: "no_respondio", segmento_id: null }),
+  condicion: () => ({ tipo: "condicion", regla: "no_respondio", segmento_id: null, si_no: "salir", ir_al_paso: null }),
   enviar: () => ({ tipo: "enviar", canal: "AUTO", texto: "Hola {{cliente}}, ", plantilla_whatsapp_id: null, plantilla_correo_id: null }),
   tarea: () => ({ tipo: "tarea", nota: "", vence_horas: 24, asignar: "responsable", usuario_id: null }),
+  etiqueta: () => ({ tipo: "etiqueta", etiqueta: "" }),
+  segmento: () => ({ tipo: "segmento", segmento_id: null }),
+  fin: () => ({ tipo: "fin" }),
 };
+
+/** Al mover o quitar pasos, los saltos de las condiciones siguen apuntando al mismo paso (número nuevo, o ninguno si ya no existe). */
+function renumerar(xs: PasoFlujo[], nuevoNumero: (n: number) => number | null): PasoFlujo[] {
+  return xs.map((p) => (p.tipo === "condicion" && p.si_no === "saltar" && p.ir_al_paso ? { ...p, ir_al_paso: nuevoNumero(p.ir_al_paso) } : p));
+}
 
 const horasTexto = (h: number) => (h % 24 === 0 ? `${h / 24} ${h === 24 ? "día" : "días"}` : `${h} ${h === 1 ? "hora" : "horas"}`);
 
@@ -68,7 +76,19 @@ export default function ConstructorFlujo() {
   const poner = (k: keyof Datos, v: string | number) => { setF({ ...f, [k]: v }); setCambios(true); };
   const ponerPasos = (xs: PasoFlujo[]) => { setPasos(xs); setCambios(true); };
   const paso = (i: number, p: PasoFlujo) => ponerPasos(pasos.map((x, j) => (j === i ? p : x)));
-  const mover = (i: number, d: -1 | 1) => { const xs = [...pasos]; [xs[i], xs[i + d]] = [xs[i + d], xs[i]]; ponerPasos(xs); };
+  const mover = (i: number, d: -1 | 1) => {
+    const xs = [...pasos]; [xs[i], xs[i + d]] = [xs[i + d], xs[i]];
+    const a1 = i + 1, b1 = i + d + 1;
+    ponerPasos(renumerar(xs, (n) => (n === a1 ? b1 : n === b1 ? a1 : n)));
+  };
+  const quitar = (i: number) => {
+    const quedan = pasos.filter((_, j) => j !== i);
+    // Los que saltaban al paso quitado siguen en el que quedó en su lugar.
+    ponerPasos(renumerar(quedan, (n) => { const m = n > i + 1 ? n - 1 : n; return m <= quedan.length ? m : null; }));
+  };
+  // A qué pasos llegan los que no cumplen una condición (para marcarlo en el paso de destino).
+  const llegan: Record<number, number[]> = {};
+  pasos.forEach((p, i) => { if (p.tipo === "condicion" && p.si_no === "saltar" && p.ir_al_paso) (llegan[p.ir_al_paso] ??= []).push(i + 1); });
 
   async function guardar() {
     setGuardando(true); setErrores({}); setError("");
@@ -133,8 +153,8 @@ export default function ConstructorFlujo() {
                 <Zap size={16} className="text-muted" aria-hidden="true" /><span><strong>Cuando:</strong> {disparador?.label ?? "—"}</span>
               </li>
               {pasos.map((p, i) => (
-                <EditorPaso key={i} p={p} i={i} total={pasos.length} op={op} brandId={f.brand_id} puede={puede} resultado={resultado(i)}
-                  onChange={(x) => paso(i, x)} onMover={(d) => mover(i, d)} onQuitar={() => ponerPasos(pasos.filter((_, j) => j !== i))} />
+                <EditorPaso key={i} p={p} i={i} pasos={pasos} op={op} brandId={f.brand_id} disparador={f.trigger_event} puede={puede} resultado={resultado(i)}
+                  llegan={llegan[i + 1]} onChange={(x) => paso(i, x)} onMover={(d) => mover(i, d)} onQuitar={() => quitar(i)} />
               ))}
             </ol>
             {pasos.length === 0 && <p className="mt-3 text-[13px] text-muted">Agrega el primer paso con los botones de abajo.</p>}
@@ -150,6 +170,7 @@ export default function ConstructorFlujo() {
             <ol className="list-decimal space-y-1.5 pl-5 text-[13.5px]">
               <li>Cuando {(disparador?.label ?? "pase el evento").toLowerCase()}, el cliente entra al flujo{f.reentry_days > 0 ? ` (una vez cada ${f.reentry_days} días como máximo)` : ""}.</li>
               {pasos.map((p, i) => <li key={i}>{resumen(p, op)}</li>)}
+              {pasos.length > 0 && pasos[pasos.length - 1].tipo !== "fin" && <li>Termina el flujo.</li>}
             </ol>
             <div className="mt-4 rounded-lg bg-surface-2 p-3 text-[12.5px] text-muted">
               Antes de cada mensaje se revisa, como en las campañas: que tenga consentimiento de ese canal para la marca, que no haya recibido ya {op.max_per_week} mensajes
@@ -172,28 +193,65 @@ export default function ConstructorFlujo() {
 
 function resumen(p: PasoFlujo, op: OpcionesFlujo): string {
   if (p.tipo === "esperar") return `Espera ${horasTexto(p.horas)}.`;
-  if (p.tipo === "condicion") return `Si no cumple «${(op.conditions[p.regla] ?? "").toLowerCase()}», sale del flujo.`;
+  if (p.tipo === "condicion") {
+    const que = `${(op.conditions[p.regla] ?? "").toLowerCase()}${p.regla === "tiene_etiqueta" ? ` «${p.etiqueta || "…"}»` : ""}`;
+    return p.si_no === "saltar" ? `Si cumple «${que}», sigue abajo; si no, salta al paso ${p.ir_al_paso ?? "…"}.` : `Si no cumple «${que}», sale del flujo.`;
+  }
   if (p.tipo === "tarea") return `Crea una tarea: «${p.nota || "…"}», que vence en ${horasTexto(p.vence_horas)}.`;
+  if (p.tipo === "etiqueta") return `Le pone la etiqueta «${p.etiqueta || "…"}».`;
+  if (p.tipo === "segmento") return `Lo agrega al segmento ${op.segments.find((s) => s.id === p.segmento_id)?.name ?? "…"}.`;
+  if (p.tipo === "fin") return "Termina el flujo aquí.";
   return p.canal === "AUTO" ? "Le escribe por WhatsApp si su conversación está abierta; si no, le manda el correo." : `Le escribe por ${p.canal === "EMAIL" ? "correo" : "WhatsApp"}.`;
 }
 
-function EditorPaso({ p, i, total, op, brandId, puede, resultado, onChange, onMover, onQuitar }: {
-  p: PasoFlujo; i: number; total: number; op: OpcionesFlujo; brandId: string; puede: boolean; resultado?: Record<string, number>;
-  onChange: (p: PasoFlujo) => void; onMover: (d: -1 | 1) => void; onQuitar: () => void;
+function EditorPaso({ p, i, pasos, op, brandId, disparador, puede, resultado, llegan, onChange, onMover, onQuitar }: {
+  p: PasoFlujo; i: number; pasos: PasoFlujo[]; op: OpcionesFlujo; brandId: string; disparador: string; puede: boolean; resultado?: Record<string, number>;
+  llegan?: number[]; onChange: (p: PasoFlujo) => void; onMover: (d: -1 | 1) => void; onQuitar: () => void;
 }) {
+  const total = pasos.length;
   const I = ICONOS[p.tipo];
+  const etiquetas = <datalist id={`etiquetas-${i}`}>{op.tags.map((t) => <option key={t.tag} value={t.tag} />)}</datalist>;
   let cuerpo: ReactNode = null;
   if (p.tipo === "esperar") cuerpo = <div className="flex flex-wrap items-center gap-3">
     <Input aria-label="Horas de espera" type="number" min={1} max={720} value={p.horas} onChange={(e) => onChange({ ...p, horas: Number(e.target.value) })} suffix="horas" className="w-40" />
     <Sub>= {horasTexto(p.horas || 0)}. Máximo 30 días.</Sub>
   </div>;
-  if (p.tipo === "condicion") cuerpo = <div className="grid gap-3 sm:grid-cols-2">
-    <Select aria-label="Condición" value={p.regla} onChange={(e) => onChange({ ...p, regla: e.target.value, segmento_id: null })}
-      options={Object.entries(op.conditions).map(([value, label]) => ({ value, label }))} />
-    {p.regla === "en_segmento" && <Select aria-label="Segmento" value={p.segmento_id ?? ""} placeholder="Elige el segmento" onChange={(e) => onChange({ ...p, segmento_id: e.target.value || null })}
-      options={op.segments.filter((s) => !s.brand_id || s.brand_id === brandId).map((s) => ({ value: s.id, label: `${s.code} · ${s.name}` }))} />}
-    <p className="text-[12.5px] text-muted sm:col-span-2">Si no se cumple, el cliente sale del flujo y no sigue a los pasos de abajo.</p>
+  if (p.tipo === "condicion") {
+    const siNo = p.si_no ?? "salir";
+    const destinos = pasos.map((x, j) => ({ value: String(j + 1), label: `Paso ${j + 1} · ${op.step_types[x.tipo]}` })).slice(i + 2);
+    cuerpo = <div className="grid gap-3 sm:grid-cols-2">
+      <Select aria-label="Condición" value={p.regla} onChange={(e) => onChange({ ...p, regla: e.target.value, segmento_id: null, etiqueta: null })}
+        options={Object.entries(op.conditions).filter(([k]) => k !== "encuesta_baja" || disparador === "survey.answered" || p.regla === k).map(([value, label]) => ({ value, label }))} />
+      {p.regla === "en_segmento" && <Select aria-label="Segmento" value={p.segmento_id ?? ""} placeholder="Elige el segmento" onChange={(e) => onChange({ ...p, segmento_id: e.target.value || null })}
+        options={op.segments.filter((s) => !s.brand_id || s.brand_id === brandId).map((s) => ({ value: s.id, label: `${s.code} · ${s.name}` }))} />}
+      {p.regla === "tiene_etiqueta" && <><Input aria-label="Etiqueta" list={`etiquetas-${i}`} maxLength={40} value={p.etiqueta ?? ""} placeholder="Escribe o elige la etiqueta"
+        onChange={(e) => onChange({ ...p, etiqueta: e.target.value })} />{etiquetas}</>}
+      <Field label="Si no se cumple" className="sm:col-span-2">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Select aria-label="Si no se cumple" value={siNo} onChange={(e) => onChange({ ...p, si_no: e.target.value as "salir" | "saltar", ir_al_paso: null })}
+            options={Object.entries(op.if_not).map(([value, label]) => ({ value, label, disabled: value === "saltar" && destinos.length === 0 }))} />
+          {siNo === "saltar" && <Select aria-label="Paso donde sigue" value={p.ir_al_paso ? String(p.ir_al_paso) : ""} placeholder="Elige el paso"
+            onChange={(e) => onChange({ ...p, ir_al_paso: e.target.value ? Number(e.target.value) : null })} options={destinos} />}
+        </div>
+      </Field>
+      <p className="text-[12.5px] text-muted sm:col-span-2">{siNo === "saltar"
+        ? "Así se arman dos caminos: los que cumplen siguen con el paso de abajo y los que no, en el paso elegido. Cierra el primer camino con «Terminar el flujo» para que no sigan al otro."
+        : "Si no se cumple, el cliente sale del flujo y no sigue a los pasos de abajo."}</p>
+    </div>;
+  }
+  if (p.tipo === "etiqueta") cuerpo = <div className="space-y-1.5">
+    <Input aria-label="Etiqueta" list={`etiquetas-${i}`} maxLength={40} value={p.etiqueta} placeholder="Pidió por la web" onChange={(e) => onChange({ ...p, etiqueta: e.target.value })} />{etiquetas}
+    <Sub>Se ve en la ficha del cliente y sirve para condiciones de otros flujos y para armar segmentos. Si ya la tiene, no se repite.</Sub>
   </div>;
+  if (p.tipo === "segmento") {
+    const fijos = op.segments.filter((s) => s.segment_type === "STATIC" && (!s.brand_id || s.brand_id === brandId));
+    cuerpo = <div className="space-y-1.5">
+      <Select aria-label="Segmento" value={p.segmento_id ?? ""} placeholder="Elige el segmento" onChange={(e) => onChange({ ...p, segmento_id: e.target.value || null })}
+        options={fijos.map((s) => ({ value: s.id, label: `${s.code} · ${s.name}` }))} />
+      <Sub>{fijos.length ? "Solo segmentos de lista fija: los dinámicos se arman solos con sus reglas." : "La marca no tiene segmentos de lista fija: créalo en Segmentos con el tipo «Lista fija»."}</Sub>
+    </div>;
+  }
+  if (p.tipo === "fin") cuerpo = <Sub>El cliente termina aquí y no sigue a los pasos de abajo. Sirve para cerrar el camino de los que cumplieron una condición.</Sub>;
   if (p.tipo === "enviar") {
     const correos = op.email_templates.filter((t) => t.brand_id === brandId);
     const was = op.whatsapp_templates.filter((t) => !t.brand_id || t.brand_id === brandId);
@@ -224,6 +282,8 @@ function EditorPaso({ p, i, total, op, brandId, puede, resultado, onChange, onMo
   const r = resultado ? Object.entries(resultado).filter(([k]) => k !== "_costo") : [];
   return (
     <li className="rounded-xl border border-line bg-surface p-3">
+      {llegan && llegan.length > 0 && <p className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-info">
+        <CornerDownRight size={13} aria-hidden="true" />Aquí siguen los que no cumplen {llegan.length > 1 ? "los pasos" : "el paso"} {llegan.join(" y ")}.</p>}
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-[13px] font-semibold"><I size={15} className="text-muted" aria-hidden="true" />{i + 1}. {op.step_types[p.tipo]}</p>
         {puede && <div className="flex gap-1">

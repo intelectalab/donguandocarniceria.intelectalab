@@ -72,7 +72,10 @@ export type FichaCliente = {
   por_marca: { nombre: string; n: number }[];
   por_canal: { canal: string; n: number }[];
   consentimientos: Consentimiento[];
+  etiquetas: EtiquetaCliente[];
 };
+
+export type EtiquetaCliente = { id: string; tag: string; source: "AUTOMATION" | "MANUAL"; created_at: string; automation_code: string | null; created_by_name: string | null };
 
 export type Zona = {
   id: string; code: string; name: string; establishment_id: string; local: string | null; local_code: string | null; districts: string[] | null;
