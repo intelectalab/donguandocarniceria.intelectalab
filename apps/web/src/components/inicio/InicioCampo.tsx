@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, Package, Plus, type LucideIcon } from "lucide-react";
+import { Banknote, ChevronRight, LockOpen, Package, Plus, Scale, type LucideIcon } from "lucide-react";
 import { kg, numero, porcentaje, soles } from "@/lib/formato";
 
 export type TarjetaInicio = {
@@ -46,10 +46,24 @@ const ESTADO_TONO: Record<string, string> = {
   NOT_DELIVERED: "bg-bad-soft text-bad", DRAFT: "bg-warn-soft text-warn",
 };
 
-/** Lo principal de cada puesto, debajo de las cifras (03-app-de-campo: un solo botón grande por pantalla). */
-const ACCION: Record<string, { label: string; href: string; icon: LucideIcon }> = {
-  ALMACENERO: { label: "Ver lotes por vencer", href: "/m/alm/alm-11", icon: Package },
-};
+type Accion = { label: string; href: string; icon: LucideIcon };
+
+/**
+ * Lo principal de cada puesto, debajo de las cifras (03-app-de-campo: un solo botón grande por pantalla y,
+ * si hace falta, uno secundario). El del cajero depende de su turno: sin turno, abrirlo; abierto hoy, ir al
+ * mostrador; abierto desde otro día, cerrarlo primero.
+ */
+function accionesDe(rol: string, tarjetas: TarjetaInicio[] | null): { pri: Accion; sec?: Accion } | null {
+  if (rol === "ALMACENERO") return { pri: { label: "Ver lotes por vencer", href: "/m/alm/alm-11", icon: Package } };
+  if (rol === "CAJERO" && tarjetas) {
+    const turno = tarjetas.find((t) => t.clave === "mi_turno");
+    const cerrar: Accion = { label: "Cerrar turno y arquear caja", href: "/m/pos/pos-07", icon: Banknote };
+    if (!turno || turno.valor !== "Abierto") return { pri: { label: "Abrir turno", href: "/m/pos/pos-01", icon: LockOpen } };
+    if (turno.tono === "bad") return { pri: cerrar };
+    return { pri: { label: "Ir al mostrador", href: "/m/pos/pos-02", icon: Scale }, sec: cerrar };
+  }
+  return null;
+}
 
 /**
  * Inicio en la vista de app de los roles de campo (prototipo app-de-campo): saludo, las cuatro cifras de
@@ -62,7 +76,7 @@ export default function InicioCampo({ nombre, rol, tarjetas, lista }: {
   tarjetas: TarjetaInicio[] | null;
   lista: ListaInicio;
 }) {
-  const accion = ACCION[rol];
+  const acciones = accionesDe(rol, tarjetas);
 
   return (
     <div className="space-y-5 pb-2">
@@ -74,7 +88,7 @@ export default function InicioCampo({ nombre, rol, tarjetas, lista }: {
       <section aria-label="Mis cifras" className="grid grid-cols-2 gap-3">
         {tarjetas
           ? tarjetas.map((t) => {
-              const mio = /^mis?\s/i.test(t.titulo);
+              const mio = /(^|\s)mis?\s/i.test(t.titulo);
               const detalle = t.meta ? `${t.detalle} · meta ${t.formato === "soles" ? soles(t.meta) : numero(t.meta)}` : t.detalle;
               return (
                 <Link
@@ -96,14 +110,25 @@ export default function InicioCampo({ nombre, rol, tarjetas, lista }: {
           : [0, 1, 2, 3].map((n) => <div key={n} className="h-[112px] animate-pulse rounded-xl border border-line bg-surface" />)}
       </section>
 
-      {accion && (
-        <Link
-          href={accion.href}
-          className="flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-primary px-4 text-[16px] font-semibold text-white shadow-sm active:opacity-90"
-        >
-          <accion.icon size={20} aria-hidden="true" />
-          {accion.label}
-        </Link>
+      {acciones && (
+        <div className="space-y-3">
+          <Link
+            href={acciones.pri.href}
+            className="flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-primary px-4 text-[16px] font-semibold text-white shadow-sm active:opacity-90"
+          >
+            <acciones.pri.icon size={20} aria-hidden="true" />
+            {acciones.pri.label}
+          </Link>
+          {acciones.sec && (
+            <Link
+              href={acciones.sec.href}
+              className="flex min-h-[56px] items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-[16px] font-semibold text-ink shadow-xs active:bg-surface-2"
+            >
+              <acciones.sec.icon size={20} aria-hidden="true" />
+              {acciones.sec.label}
+            </Link>
+          )}
+        </div>
       )}
 
       {lista && (

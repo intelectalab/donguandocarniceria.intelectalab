@@ -126,18 +126,19 @@ final class Ventas
             ->orderByDesc('opened_at')
             ->first(), null);
 
+        // Lo vendido y los comprobantes del propio turno, igual que «Comprobantes del turno» (POS-10):
+        // boletas y facturas emitidas con ese turno, no todo lo del local desde la apertura.
         $vendidoTurno = 0.0;
         $compTurno = 0;
         if ($turnoAbierto) {
-            $vendidoTurno = (float) Ayuda::seguro(fn () => DB::table('payments')
-                ->where('collected_by_user_id', $user->id)
-                ->where('paid_at', '>=', $turnoAbierto->opened_at)
-                ->sum('amount'), 0.0);
-
-            $compTurno = (int) Ayuda::seguro(fn () => DB::table('sales_documents')
-                ->where('created_at', '>=', $turnoAbierto->opened_at)
-                ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('establishment_id', $e))
-                ->count());
+            $ventas = Ayuda::seguro(fn () => DB::table('sales_documents')
+                ->where('pos_shift_id', $turnoAbierto->id)
+                ->whereIn('doc_type', ['RECEIPT', 'INVOICE'])
+                ->where('status', 'ISSUED')
+                ->selectRaw('count(*) as n, coalesce(sum(total), 0) as total')
+                ->first(), null);
+            $vendidoTurno = round((float) ($ventas->total ?? 0), 2);
+            $compTurno = (int) ($ventas->n ?? 0);
         }
 
         $ultimoCierre = Ayuda::seguro(fn () => DB::table('pos_shifts')
@@ -149,15 +150,21 @@ final class Ventas
         $difCierre = round((float) ($ultimoCierre->difference ?? 0), 2);
         $cobros = Ayuda::cobrosVencidos($access, $hoy);
 
-        $hora = $turnoAbierto ? \Illuminate\Support\Carbon::parse($turnoAbierto->opened_at)->timezone('America/Lima')->format('H:i') : null;
+        $abierto = $turnoAbierto ? \Illuminate\Support\Carbon::parse($turnoAbierto->opened_at)->timezone('America/Lima') : null;
+        $deOtroDia = $abierto && $abierto->toDateString() !== $hoy;
+        $cerrado = $ultimoCierre ? \Illuminate\Support\Carbon::parse($ultimoCierre->closed_at)->timezone('America/Lima')->format('d/m') : null;
 
         return [
             $turnoAbierto
-                ? Ayuda::tarjeta('mi_turno', 'Mi turno abierto', round($vendidoTurno, 2), 'soles', "Abierto desde las {$hora} · {$turnoAbierto->number}", '/m/pos/pos-01')
+                ? Ayuda::tarjeta('mi_turno', 'Mi turno', 'Abierto', 'texto',
+                    $deOtroDia ? "desde el {$abierto->format('d/m')}: ciérralo con su arqueo" : "desde las {$abierto->format('H:i')} · {$turnoAbierto->number}",
+                    '/m/pos/pos-01', $deOtroDia ? 'bad' : 'ok')
                 : Ayuda::tarjeta('mi_turno', 'Mi turno', 'Sin turno abierto', 'texto', 'Abre tu turno para empezar a cobrar', '/m/pos/pos-01', 'warn'),
-            Ayuda::tarjeta('diferencia_cierre', 'Diferencia de mi último cierre', $difCierre, 'soles', $ultimoCierre ? 'del último turno cerrado' : 'sin cierres registrados', '/m/pos/pos-01', abs($difCierre) > 0.01 ? 'warn' : null),
-            Ayuda::tarjeta('comprobantes_turno', 'Comprobantes de mi turno', $compTurno, 'numero', $turnoAbierto ? 'emitidos desde la apertura' : 'abre tu turno primero', '/m/pos/pos-07'),
-            Ayuda::tarjeta('fiados_cobrar', 'Fiados por cobrar', $cobros['monto'], 'soles', $cobros['cantidad'].' comprobante(s) con saldo', '/m/pos/pos-09', $cobros['cantidad'] > 0 ? 'warn' : null),
+            Ayuda::tarjeta('vendido_turno', 'Vendido en mi turno', $vendidoTurno, 'soles',
+                $turnoAbierto ? "{$compTurno} comprobante(s)" : 'abre tu turno primero', '/m/pos/pos-10'),
+            Ayuda::tarjeta('diferencia_cierre', 'Diferencia de mi último cierre', $difCierre, 'soles',
+                $cerrado ? "turno cerrado el {$cerrado}" : 'sin cierres registrados', '/m/pos/pos-01', abs($difCierre) > 0.01 ? 'warn' : null),
+            Ayuda::tarjeta('fiados_cobrar', 'Fiados por cobrar', $cobros['monto'], 'soles', $cobros['cantidad'].' comprobante(s) con saldo', '/m/caj/caj-11', $cobros['cantidad'] > 0 ? 'warn' : null),
         ];
     }
 

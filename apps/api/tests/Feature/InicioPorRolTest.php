@@ -130,5 +130,8 @@ class InicioPorRolTest extends TestCase
         $cajero = $this->crearUsuarioConRoles('cajero.sin.turno@donguando.test', ['CAJERO']);
         $rCaj = $this->comoUsuario($cajero)->getJson('/api/v1/me/inicio')->assertOk();
         $this->assertSame('Sin turno abierto', collect($rCaj->json('tarjetas'))->firstWhere('clave', 'mi_turno')['valor']);
+        // Como en la app de campo: el turno, lo vendido en él, la diferencia anterior y los fiados (CAJ-11).
+        $this->assertSame(['mi_turno', 'vendido_turno', 'diferencia_cierre', 'fiados_cobrar'], array_column($rCaj->json('tarjetas'), 'clave'));
+        $this->assertSame('/m/caj/caj-11', collect($rCaj->json('tarjetas'))->firstWhere('clave', 'fiados_cobrar')['url']);
     }
 }

@@ -148,7 +148,7 @@ const TABS_POR_ROL: Record<RolCampo, TabDef[]> = {
     { id: "clientes", label: "Clientes", href: "/m/cli/cli-01", code: "CLI-01", icon: User, match: ["/m/cli/cli-01", "/m/cli/cli-02"] },
   ],
   CAJERO: [
-    { id: "turno", label: "Mi turno", href: "/m/pos/pos-01", code: "POS-01", icon: Home, match: ["/m/pos/pos-01", "/inicio"] },
+    { id: "turno", label: "Mi turno", href: "/inicio", icon: Home, match: ["/inicio"] },
     { id: "mostrador", label: "Mostrador", href: "/m/pos/pos-02", code: "POS-02", icon: Scale, match: ["/m/pos/pos-02"] },
     { id: "boletas", label: "Boletas", href: "/m/pos/pos-10", code: "POS-10", icon: Receipt, match: ["/m/pos/pos-10"] },
   ],
@@ -179,7 +179,7 @@ const EXTRAS_POR_ROL: Record<RolCampo, ExtraDef[]> = {
     { label: "Mi tablero", href: "/m/tab/tab-02", code: "TAB-02", icon: BarChart3 },
   ],
   CAJERO: [
-    { label: "Inicio", href: "/inicio", icon: Home },
+    { label: "Abrir turno", href: "/m/pos/pos-01", code: "POS-01", icon: Banknote },
     { label: "Cerrar turno", href: "/m/pos/pos-07", code: "POS-07", icon: Banknote },
     { label: "Pedidos por recoger", href: "/m/pos/pos-12", code: "POS-12", icon: Package },
     { label: "Clientes", href: "/m/cli/cli-01", code: "CLI-01", icon: User },
@@ -208,7 +208,6 @@ const EXTRAS_POR_ROL: Record<RolCampo, ExtraDef[]> = {
 
 const HOME_INICIAL: Partial<Record<RolCampo, { href: string; code: string }>> = {
   REPARTIDOR: { href: "/m/del/del-05", code: "DEL-05" },
-  CAJERO: { href: "/m/pos/pos-01", code: "POS-01" },
   PREPARADOR: { href: "/m/pre/pre-11", code: "PRE-11" },
   VISITADOR_CONSIGNACION: { href: "/m/csg/csg-08", code: "CSG-08" },
 };
