@@ -264,6 +264,33 @@ class ComTest extends TestCase
         $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $base)->assertCreated()->assertJsonPath('paid_to_account', '0011-0182-0100099999');
     }
 
+    /** Análisis GC-10 (48): la detracción va solo al Banco de la Nación y Yape o Plin solo al celular registrado. */
+    public function test_rn_com_13_detraccion_y_yape_con_destino_controlado(): void
+    {
+        $oc = $this->oc(10, 9.50);
+        $rc = $this->recibir($oc, 10)->assertCreated()->json();
+        $doc = $this->factura($oc, '7005', 95, [], $rc)->assertCreated()->json();
+        $base = ['supplier_id' => $oc['supplier_id'], 'cash_account_id' => $this->id('cash_accounts', 'code', 'BCP-CTE'), 'allocations' => [['document_id' => $doc['id'], 'amount' => 10]]];
+        $det = $base + ['method' => 'TRANSFER', 'is_detraction' => true];
+        // Detracción a una cuenta cualquiera, o sin cuenta: rechazada.
+        $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $det + ['paid_to_account' => '0011-9999-0000000001'])->assertStatus(422)->assertJsonPath('code', 'RN-COM-13');
+        $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $det)->assertStatus(422)->assertJsonPath('code', 'RN-COM-13');
+        $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $base + ['method' => 'YAPE', 'is_detraction' => true, 'paid_to_account' => '00-123-456789'])
+            ->assertStatus(422)->assertJsonPath('code', 'RN-COM-13');
+        $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $det + ['paid_to_account' => '00-123-456789'])->assertCreated()
+            ->assertJsonPath('paid_to_account', 'Banco de la Nación · 00-123-456789');
+
+        // Yape: solo al celular registrado del proveedor.
+        $this->usuario();
+        DB::table('suppliers')->where('id', $oc['supplier_id'])->update(['phone' => null]);
+        $yape = $base + ['method' => 'YAPE'];
+        $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $yape)->assertStatus(422)->assertJsonPath('code', 'RN-COM-13');
+        $this->usuario();
+        DB::table('suppliers')->where('id', $oc['supplier_id'])->update(['phone' => '+51 987 654 321']);
+        $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $yape + ['paid_to_account' => '912345678'])->assertStatus(422)->assertJsonPath('code', 'RN-COM-13');
+        $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $yape)->assertCreated()->assertJsonPath('paid_to_account', 'Yape · 987654321');
+    }
+
     /* ------------------------------------------------------------ permisos, pantallas y aislamiento */
 
     public function test_calidad_solo_lee_y_las_pantallas_responden(): void

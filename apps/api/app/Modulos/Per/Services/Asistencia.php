@@ -289,7 +289,9 @@ final class Asistencia
         $ahora = Base::ahora();
         $en = $ahora;
         $tarde = false;
-        if (! empty($d['marked_at'])) {
+        // La hora del celular solo vale en una marca guardada sin señal (con su id de la cola) o en una manual con motivo;
+        // con señal manda la del servidor (análisis GC-10, 200).
+        if (! empty($d['marked_at']) && ($off || $metodo === 'MANUAL')) {
             try {
                 $en = CarbonImmutable::parse((string) $d['marked_at'], 'America/Lima')->setTimezone('America/Lima');
             } catch (\Throwable) {

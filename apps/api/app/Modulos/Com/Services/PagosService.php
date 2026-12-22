@@ -100,7 +100,27 @@ final class PagosService
             Periodos::abierto($cuando, $empresa);
             $metodo = $d['method'] ?? 'TRANSFER';
             $detraccion = (bool) ($d['is_detraction'] ?? false);
-            if ($metodo === 'TRANSFER' && ! $detraccion) {
+            $digitos = fn ($x) => preg_replace('/\D/', '', (string) $x);
+            $destinoFinal = $metodo === 'TRANSFER' ? $s->bank_account : null;
+            if ($detraccion) {
+                // RN-COM-13 (análisis GC-10, 48): la detracción solo se deposita en la cuenta de detracciones del
+                // proveedor en el Banco de la Nación (11 dígitos, empieza en 00), por transferencia o depósito.
+                $metodo === 'TRANSFER' || RuleError::fail('RN-COM-13', 'La detracción se deposita por transferencia en la cuenta de detracciones del Banco de la Nación.');
+                $bn = $digitos($d['paid_to_account'] ?? '');
+                (strlen($bn) === 11 && str_starts_with($bn, '00')) || RuleError::fail('RN-COM-13',
+                    'Escribe la cuenta de detracciones del proveedor en el Banco de la Nación (11 dígitos, empieza en 00).');
+                $bn !== $digitos($s->bank_account) || RuleError::fail('RN-COM-13', 'La detracción no va a la cuenta corriente del proveedor: va a su cuenta del Banco de la Nación.');
+                $destinoFinal = 'Banco de la Nación · '.substr($bn, 0, 2).'-'.substr($bn, 2, 3).'-'.substr($bn, 5);
+            } elseif (in_array($metodo, ['YAPE', 'PLIN'], true)) {
+                // Yape o Plin: solo al celular registrado del proveedor.
+                $cel = $digitos($s->phone);
+                strlen($cel) >= 9 || RuleError::fail('RN-COM-13', C::nombreProveedor($s).' no tiene celular registrado: regístralo en su ficha antes de pagar por '.ucfirst(strtolower($metodo)).'.');
+                $otro = $digitos($d['paid_to_account'] ?? '');
+                if (strlen($otro) === 9 && $otro !== substr($cel, -9)) {
+                    RuleError::fail('RN-COM-13', "El celular {$d['paid_to_account']} no es el registrado de ".C::nombreProveedor($s).' ('.substr($cel, -9).'). Solo se paga al registrado.');
+                }
+                $destinoFinal = ucfirst(strtolower($metodo)).' · '.substr($cel, -9);
+            } elseif ($metodo === 'TRANSFER') {
                 if (! $s->bank_account) {
                     RuleError::fail('RN-COM-13', C::nombreProveedor($s).' no tiene cuenta bancaria registrada: regístrala (la aprueba el gerente) antes de transferir.');
                 }
@@ -116,7 +136,7 @@ final class PagosService
             $id = DB::table('supplier_payments')->insertGetId([
                 'number' => C::numero('supplier_payments', 'PP-', 5), 'company_id' => $empresa, 'supplier_id' => $s->id, 'cash_account_id' => $cuenta->id, 'paid_at' => $cuando,
                 'amount' => $monto, 'method' => $metodo, 'reference' => $d['reference'] ?? null,
-                'paid_to_account' => $detraccion ? ($d['paid_to_account'] ?? 'Banco de la Nación · cuenta de detracciones') : ($metodo === 'TRANSFER' ? $s->bank_account : null),
+                'paid_to_account' => $destinoFinal,
                 'status' => 'CONFIRMED', 'is_detraction' => $detraccion, 'registered_by' => $quien->id, 'currency' => 'PEN',
             ], 'id');
             foreach ($docs as [$doc, $importe]) {

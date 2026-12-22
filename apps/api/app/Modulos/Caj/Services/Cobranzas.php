@@ -18,6 +18,8 @@ final class Cobranzas
 
     public static function consulta(User $u, array $f = [])
     {
+        // La fecha de hoy en Lima (la de la base va en UTC: de 19:00 a 24:00 ya es mañana). Viene de Carbon, no del usuario.
+        $hoy = "DATE '".now('America/Lima')->toDateString()."'";
         $q = DB::table('sales_documents as p')->leftJoin('customers as c', 'c.id', '=', 'p.customer_id')->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')
             ->leftJoin('users as s', 's.id', '=', 'p.seller_id')
             ->whereIn('p.doc_type', ['INVOICE', 'RECEIPT'])->where('p.status', 'ISSUED')->where('p.sunat_status', '<>', 'REJECTED')->where('p.balance', '>', 0.005)
@@ -25,19 +27,19 @@ final class Cobranzas
             ->when($f['cliente'] ?? null, fn ($w, $v) => $w->where('p.customer_id', $v))
             ->when($f['marca'] ?? null, fn ($w, $v) => $w->where('p.brand_id', $v))
             ->when($f['tramo'] ?? null, fn ($w, $v) => match ($v) {
-                '0-30' => $w->whereRaw('current_date - p.issue_date <= 30'),
-                '31-60' => $w->whereRaw('current_date - p.issue_date between 31 and 60'),
-                '60+' => $w->whereRaw('current_date - p.issue_date > 60'),
+                '0-30' => $w->whereRaw("{$hoy} - p.issue_date <= 30"),
+                '31-60' => $w->whereRaw("{$hoy} - p.issue_date between 31 and 60"),
+                '60+' => $w->whereRaw("{$hoy} - p.issue_date > 60"),
                 default => $w,
             })
-            ->when(($f['vencidos'] ?? null) === '1', fn ($w) => $w->whereRaw('coalesce(p.due_date, p.issue_date) < current_date'));
+            ->when(($f['vencidos'] ?? null) === '1', fn ($w) => $w->whereRaw("coalesce(p.due_date, p.issue_date) < {$hoy}"));
 
         return Base::alcance($q, $u)->select([
             'p.id', 'p.full_number', 'p.doc_type', 'p.issue_date', 'p.due_date', 'p.total', 'p.balance', 'p.payment_terms', 'p.customer_id', 'p.order_id',
             'c.full_name as cliente', 'c.doc_number as cliente_doc', 'b.name as marca', 's.name as vendedora',
-            DB::raw('current_date - p.issue_date as dias'),
-            DB::raw('greatest(0, current_date - coalesce(p.due_date, p.issue_date)) as dias_vencido'),
-            DB::raw("case when current_date - p.issue_date <= 30 then '0-30' when current_date - p.issue_date <= 60 then '31-60' else '60+' end as tramo"),
+            DB::raw("{$hoy} - p.issue_date as dias"),
+            DB::raw("greatest(0, {$hoy} - coalesce(p.due_date, p.issue_date)) as dias_vencido"),
+            DB::raw("case when {$hoy} - p.issue_date <= 30 then '0-30' when {$hoy} - p.issue_date <= 60 then '31-60' else '60+' end as tramo"),
         ]);
     }
 

@@ -289,14 +289,15 @@ final class Abonos
     public static function pendientes(User $u, array $f)
     {
         $dias = (int) Base::num('caj_reconciliation_alert_days', 3);
+        $hoy = "DATE '".now('America/Lima')->toDateString()."'";   // hoy en Lima (la base va en UTC)
         $q = DB::table('payments as p')->join('payment_methods as m', 'm.id', '=', 'p.payment_method_id')->join('cash_accounts as c', 'c.id', '=', 'p.cash_account_id')
             ->leftJoin('customers as cu', 'cu.id', '=', 'p.customer_id')->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')
             ->where('p.status', 'CONFIRMED')->where('p.reconciliation_status', 'PENDING')->where('m.kind', '<>', 'CASH')
             ->when($f['cuenta'] ?? null, fn ($w, $v) => $w->where('p.cash_account_id', $v))
-            ->when(($f['alerta'] ?? null) === '1', fn ($w) => $w->whereRaw("current_date - (p.paid_at at time zone 'America/Lima')::date >= ?", [$dias]));
+            ->when(($f['alerta'] ?? null) === '1', fn ($w) => $w->whereRaw("{$hoy} - (p.paid_at at time zone 'America/Lima')::date >= ?", [$dias]));
 
         return Base::alcance($q, $u)->select(['p.id', 'p.number', 'p.paid_at', 'p.amount', 'p.reference', 'p.settlement_batch_id', 'm.name as medio', 'c.name as cuenta', 'c.id as cuenta_id',
-            'cu.full_name as cliente', 'b.name as marca', DB::raw("current_date - (p.paid_at at time zone 'America/Lima')::date as dias")]);
+            'cu.full_name as cliente', 'b.name as marca', DB::raw("{$hoy} - (p.paid_at at time zone 'America/Lima')::date as dias")]);
     }
 
     public static function resumenPendientes(User $u): array

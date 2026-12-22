@@ -231,6 +231,33 @@ class ProTest extends TestCase
         $this->assertNull($ok->fefo_override_reason);
     }
 
+    /** Local sin inventario (ControlStock, 21/12/2026): consumo y producción se registran con costo, sin mover stock. */
+    public function test_local_sin_inventario_produce_sin_mover_stock(): void
+    {
+        $this->bloquearLotesDe('MP-CER-REC');
+        $o = $this->ordenChorizo();
+        $temprano = $this->loteConStock('MP-CER-REC', 'T-SIN-1410', '2026-10-14', 20, 18);
+        $tarde = $this->loteConStock('MP-CER-REC', 'T-SIN-1810', '2026-10-18', 20, 19);
+        $linea = $this->linea('L1-EMB');
+        $local = DB::table('warehouses')->where('id', $linea->input_warehouse_id)->value('establishment_id');
+        DB::table('establishments')->where('id', $local)->update(['stock_control' => false]);
+        $saldo = fn (string $lote) => (float) DB::table('stock_balances')->where('lot_id', $lote)->sum('qty');
+        $movs = DB::table('stock_movements')->count();
+
+        // Sin inventario no se pide FEFO ni se descuenta: el consumo queda con el costo estándar de la variante.
+        $c = Pro::consumir($o->id, ['lot_id' => $tarde, 'qty' => 5], $this->usuario());
+        $this->assertNull($c->stock_movement_id);
+        $this->assertEqualsWithDelta(5 * (float) $this->variante('MP-CER-REC')->std_cost, (float) $c->total_cost, 0.01);
+        $this->assertEqualsWithDelta(20.0, $saldo($tarde), 0.001);
+        $this->assertEqualsWithDelta(20.0, $saldo($temprano), 0.001);
+
+        // La producción crea su lote (trazabilidad) pero no entra stock.
+        $s = Pro::producir($o->id, ['weight_kg' => 4.5], $this->usuario());
+        $this->assertNotNull($s->lot_id);
+        $this->assertEquals(0.0, $saldo($s->lot_id));
+        $this->assertSame($movs, DB::table('stock_movements')->count(), 'Ningún movimiento de stock');
+    }
+
     public function test_el_operario_no_toma_otro_lote_que_el_fefo(): void
     {
         $this->bloquearLotesDe('MP-CER-REC');

@@ -391,6 +391,7 @@ final class Empresas
                 $filaKpi['created_at'] = $ahora;
                 $db->table('kpi_definitions')->insert($filaKpi);
             }
+            \App\Modulos\Tab\Unidades::aplicar($db); // unidades corregidas de la plantilla
         }
         $filas = [];
         foreach ($plantilla['access'] as $codigo => $matriz) {

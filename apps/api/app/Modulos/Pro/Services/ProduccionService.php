@@ -3,6 +3,7 @@
 namespace App\Modulos\Pro\Services;
 
 use App\Models\User;
+use App\Modulos\Alm\Services\ControlStock;
 use App\Modulos\Alm\Services\InventarioService;
 use App\Modulos\Alm\Services\LotesService;
 use App\Modulos\Des\Services\DespieceService;
@@ -238,6 +239,8 @@ final class ProduccionService
                 ->first(['v.*', 'p.requires_lot', 'p.product_type', 'p.name as product_name']) ?? RuleError::fail('RN-PRO-02', 'Elige el insumo o escanea su lote.');
             ($v->requires_lot && ! $lote) && RuleError::fail('RN-PRO-02', "{$v->name} se controla por lote: escanea o elige el lote.");
             $almacen = $d['warehouse_id'] ?? $linea->input_warehouse_id;
+            // Local sin inventario (ControlStock): se registra el consumo y su costo estándar, sin descontar stock ni pedir FEFO.
+            $controla = ControlStock::delAlmacen($almacen);
             $cuando = isset($d['consumed_at']) ? CarbonImmutable::parse($d['consumed_at'])->setTimezone('America/Lima') : Comun::ahora();
             $fechaConsumo = $cuando->toDateString();
             if ($lote) {
@@ -250,7 +253,7 @@ final class ProduccionService
                     ->where('l.qc_status', 'RELEASED')->where('l.expiry_date', '>=', $fechaConsumo)->where('l.expiry_date', '<', $lote->expiry_date)
                     ->orderBy('l.expiry_date')->first(['l.code', 'l.expiry_date']);
                 $motivo = Comun::texto($d['fefo_override_reason'] ?? null, 500);
-                if ($antes) {
+                if ($antes && $controla) {
                     $motivo || RuleError::fail('RN-PRO-03', "Por FEFO va primero el lote {$antes->code}, que vence el ".Comun::dmy($antes->expiry_date).". Para usar {$lote->code} escribe el motivo.");
                     Access::can($quien, 'pro.fefo.override') || RuleError::fail('RN-PRO-03', "Por FEFO va primero el lote {$antes->code}. Tomar otro lote lo autoriza el jefe de producción.");
                 }
@@ -261,7 +264,8 @@ final class ProduccionService
             $teoricos = self::teoricos($o);
             $rol = in_array($d['role'] ?? null, self::ROLES_CONSUMO, true) ? $d['role'] : self::rolDe($v, $teoricos);
 
-            $mov = InventarioService::mover([
+            $mov = ! $controla ? ['moves' => [['lot_id' => $lote?->id, 'qty' => -$qty, 'weight_kg' => $peso, 'unit_cost' => (float) ($v->std_cost ?? 0),
+                'total_cost' => -round((float) ($v->std_cost ?? 0) * $qty, 2), 'movement_id' => null]]] : InventarioService::mover([
                 'type' => 'PRODUCTION_OUT', 'warehouse_id' => $almacen, 'variant_id' => $v->id, 'lot_id' => $lote?->id, 'qty' => $qty, 'weight_kg' => $peso,
                 'source_type' => 'PRODUCTION_ORDER', 'source_id' => $o->id, 'reason' => "Consumo de la orden {$o->number}", 'moved_at' => $cuando->toDateTimeString(),
             ], $quien);
@@ -382,8 +386,10 @@ final class ProduccionService
             // Costo provisional del ingreso: el estándar por kg (el final se fija al cerrar, RN-PRO-17).
             $estandar = (float) ($o->standard_cost_per_kg ?: ($v->std_cost ?: 0));
             $porUnidad = $qty > 0 ? $estandar * $peso / $qty : 0;
-            $mov = InventarioService::mover([
-                'type' => 'PRODUCTION_IN', 'warehouse_id' => $d['warehouse_id'] ?? $linea->output_warehouse_id, 'variant_id' => $v->id, 'lot_id' => $lote->id,
+            $destino = $d['warehouse_id'] ?? $linea->output_warehouse_id;
+            // Local sin inventario: el lote queda para la trazabilidad, pero no entra stock.
+            $mov = ! ControlStock::delAlmacen($destino) ? ['moves' => [['warehouse_id' => $destino, 'movement_id' => null]]] : InventarioService::mover([
+                'type' => 'PRODUCTION_IN', 'warehouse_id' => $destino, 'variant_id' => $v->id, 'lot_id' => $lote->id,
                 'qty' => $qty, 'weight_kg' => $peso, 'unit_cost' => round($porUnidad, 4), 'source_type' => 'PRODUCTION_ORDER', 'source_id' => $o->id,
                 'reason' => "Producción de la orden {$o->number}",
             ], $quien);

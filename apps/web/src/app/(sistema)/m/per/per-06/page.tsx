@@ -114,7 +114,10 @@ export default function Marcacion() {
   async function enviar(extra: Partial<Pendiente>) {
     const body: Pendiente = { method: metodo, mark_type: marcaTipo, establishment_id: datos?.local?.id, marked_at: ahoraIso(), offline_uuid: uuid(), device_id: dispositivo(), ...(foto ? { foto } : {}), ...extra };
     try {
-      const r = await api<Marca>("/v1/per/marcaciones", { method: "POST", body });
+      // Con señal vale la hora del servidor (análisis GC-10, 200): la del celular solo viaja en la cola sin señal.
+      const { marked_at: _horaDelCelular, ...enLinea } = body;
+      void _horaDelCelular;
+      const r = await api<Marca>("/v1/per/marcaciones", { method: "POST", body: enLinea });
       setResultado(r);
       sonar(r.is_valid);
       setFoto(null);

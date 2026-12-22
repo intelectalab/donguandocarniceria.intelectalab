@@ -326,6 +326,23 @@ class DelTest extends TestCase
         $this->getJson('/api/v1/publico/seguimiento/NOEXISTE0000000000000000')->assertUnprocessable()->assertJsonPath('code', 'RN-DEL-08');
     }
 
+    /** Análisis GC-10 (190): un cobro reenviado por la cola o repetido por el repartidor no se registra dos veces. */
+    public function test_cobro_repetido_desde_la_cola_no_duplica(): void
+    {
+        $h = $this->enCalle(1, 'CASH');
+        $s = $h['paradas'][0];
+        $id = 'cola-'.$s['id'];
+        $this->repartidor()->postJson("/api/v1/del/app/paradas/{$s['id']}/cobrar", ['method' => 'CASH', 'amount' => $s['pendiente'], 'client_event_id' => $id])->assertOk();
+        // La cola reintenta con el mismo id: no hay otro cobro.
+        $this->repartidor()->postJson("/api/v1/del/app/paradas/{$s['id']}/cobrar", ['method' => 'CASH', 'amount' => $s['pendiente'], 'client_event_id' => $id])->assertOk();
+        // El repartidor toca otra vez (id nuevo): la parada ya no tiene saldo.
+        $this->repartidor()->postJson("/api/v1/del/app/paradas/{$s['id']}/cobrar", ['method' => 'CASH', 'amount' => $s['pendiente'], 'client_event_id' => 'otro-'.$s['id']])
+            ->assertUnprocessable()->assertJsonPath('code', 'RN-DEL-09');
+        $this->contexto();
+        $this->assertSame(1, DB::table('delivery_events')->where('stop_id', $s['id'])->where('event_type', 'COD_COLLECTED')->count());
+        $this->assertEqualsWithDelta($s['pendiente'], (float) DB::table('delivery_stops')->where('id', $s['id'])->value('collected_amount'), 0.001);
+    }
+
     public function test_ca_del_04_entrega_exige_foto_y_codigo_correcto_y_guarda_la_distancia(): void
     {
         $h = $this->enCalle(1, 'CASH');

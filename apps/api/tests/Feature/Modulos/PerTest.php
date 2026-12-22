@@ -147,6 +147,22 @@ class PerTest extends TestCase
         }
     }
 
+    /** Análisis GC-10 (200): con señal vale la hora del servidor; la del celular solo en la cola sin señal (y queda como tardía). */
+    public function test_la_hora_del_celular_solo_vale_en_la_cola_sin_senal(): void
+    {
+        $l1 = $this->valor(fn () => DB::table('establishments')->where('code', 'L1')->first());
+        $antes = CarbonImmutable::now('America/Lima')->subHours(3)->toIso8601String();
+        $base = ['method' => 'GEO', 'mark_type' => 'IN', 'establishment_id' => $l1->id, 'lat' => (float) $l1->lat, 'lng' => (float) $l1->lng, 'marked_at' => $antes];
+        // Con señal (sin id de la cola) se ignora la hora adelantada o atrasada del celular.
+        $m = $this->como('ana.torres@donguando.pe')->postJson('/api/v1/per/marcaciones', $base)->assertCreated()->json();
+        $this->assertLessThan(120, abs(CarbonImmutable::parse($m['marked_at'])->diffInSeconds(CarbonImmutable::now(), false)));
+        $this->assertFalse($m['synced_late']);
+        // Guardada sin señal: vale su hora, pero queda marcada como enviada tarde.
+        $c = $this->como('ana.torres@donguando.pe')->postJson('/api/v1/per/marcaciones', $base + ['offline_uuid' => 'test-cola-3h'])->assertCreated()->json();
+        $this->assertTrue($c['synced_late']);
+        $this->assertLessThan(120, abs(CarbonImmutable::parse($c['marked_at'])->diffInSeconds(CarbonImmutable::parse($antes), false)));
+    }
+
     public function test_ca_per_04_qr_de_hace_3_minutos_se_rechaza(): void
     {
         $this->contexto();
