@@ -84,6 +84,20 @@ final class Asistente
     ];
 
     /** @return array<string, array{code: string, name: string, screen: string, required: bool, pre: array<int, string>, owner: string}> */
+    /**
+     * La empresa principal del cliente va primero: la del RUC del cliente, luego la que tiene más marcas y al final la
+     * más antigua. Sin esto se tomaba la más antigua, que puede ser una empresa sin marcas ni locales.
+     */
+    private static function empresasPorPrioridad()
+    {
+        $ruc = TenantContext::id() ? DB::table('tenants')->where('id', TenantContext::id())->value('ruc') : null;
+
+        return DB::table('companies')
+            ->orderByRaw('CASE WHEN ruc IS NOT NULL AND ruc = ? THEN 0 ELSE 1 END', [$ruc])
+            ->orderByRaw('(SELECT count(*) FROM brands b WHERE b.company_id = companies.id) DESC')
+            ->orderBy('created_at');
+    }
+
     public static function mapaPasos(): array
     {
         $out = [];
@@ -181,7 +195,7 @@ final class Asistente
     {
         $tenantId = TenantContext::id();
         $t = DB::table('tenants')->where('id', $tenantId)->first();
-        $co = DB::table('companies')->orderBy('created_at')->first();
+        $co = self::empresasPorPrioridad()->first();
         $sub = Suscripcion::vigente();
         $ind = self::plantillaDeRubro($t->business_type ?? 'DISTRIBUIDORA_CARNES');
         $tpl = DB::table('industry_templates')->where('code', $ind)->where('status', 'PUBLISHED')->first();
@@ -547,7 +561,7 @@ final class Asistente
     {
         $run = self::corridaParaLeer();
         $co = ($run->company_id ? DB::table('companies')->where('id', $run->company_id)->first() : null)
-            ?? DB::table('companies')->orderBy('created_at')->first();
+            ?? self::empresasPorPrioridad()->first();
 
         return [
             'company' => $co,
@@ -562,7 +576,7 @@ final class Asistente
     {
         $run = self::corridaActual();
         $co = ($run->company_id ? DB::table('companies')->where('id', $run->company_id)->first() : null)
-            ?? DB::table('companies')->orderBy('created_at')->first()
+            ?? self::empresasPorPrioridad()->first()
             ?? RuleError::fail('RN-ONB-01', 'Empresa no encontrada.');
 
         if (empty(trim((string) ($d['trade_name'] ?? '')))) {
@@ -630,7 +644,7 @@ final class Asistente
         Suscripcion::exigirLimite('brands', 1);
 
         $co = ($run->company_id ? DB::table('companies')->where('id', $run->company_id)->first() : null)
-            ?? DB::table('companies')->orderBy('created_at')->first();
+            ?? self::empresasPorPrioridad()->first();
         $orden = (int) DB::table('brands')->count() + 1;
 
         $id = DB::table('brands')->insertGetId([
@@ -697,7 +711,7 @@ final class Asistente
         }
         Suscripcion::exigirLimite('sites', 1);
 
-        $coId = $run->company_id ?? DB::table('companies')->orderBy('created_at')->value('id');
+        $coId = $run->company_id ?? self::empresasPorPrioridad()->value('id');
         $name = trim((string) ($d['name'] ?? ''));
 
         $id = DB::table('establishments')->insertGetId([
@@ -774,7 +788,7 @@ final class Asistente
     {
         $run = self::corridaParaLeer();
         $co = ($run->company_id ? DB::table('companies')->where('id', $run->company_id)->first() : null)
-            ?? DB::table('companies')->orderBy('created_at')->first();
+            ?? self::empresasPorPrioridad()->first();
         $series = DB::table('document_series as s')
             ->leftJoin('brands as b', 'b.id', '=', 's.brand_id')
             ->leftJoin('establishments as e', 'e.id', '=', 's.establishment_id')
@@ -914,7 +928,7 @@ final class Asistente
                 : 'Credenciales rechazadas por el OSE (usuario o clave).',
         ];
 
-        $coId = $run->company_id ?? DB::table('companies')->orderBy('created_at')->value('id');
+        $coId = $run->company_id ?? self::empresasPorPrioridad()->value('id');
         DB::table('companies')->where('id', $coId)->update([
             'einvoice_provider' => $provider,
             'einvoice_user' => mb_substr($user, 0, 40),
