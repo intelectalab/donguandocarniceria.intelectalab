@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Inicio por rol (01-inicio-por-rol):
+ * Inicio por rol (01-inicio-por-rol). La función filtra por empresa a mano: un dueño superusuario se salta el RLS.
  * - Agrega los roles faltantes a los tableros TAB sembrados (REPARTIDOR, OPERARIO_PRODUCCION, COMPRAS, PRACTICANTE_CONTABLE).
  * - Agrega los tableros CONSIGNACION (VISITADOR_CONSIGNACION) y PERSONAL (RRHH) a tab_seed_dashboards().
  * - Concede lectura de TAB en role_module_access a los seis roles que no la tenían para evitar errores de permiso al pulsar «Ver más».
@@ -35,7 +35,7 @@ return new class extends Migration
                 ('PERSONAL', 'TAB-01', 'Tablero de personal', '["RRHH"]'::jsonb,
                   ARRAY['KPI-PER-01','KPI-PER-02','KPI-PER-03','KPI-PER-04','KPI-PER-05','KPI-PER-06','KPI-PER-07','KPI-PER-08','KPI-PER-09'], ARRAY['PER'])
               ) AS t(code, screen, name, roles, tiles, mods) LOOP
-                SELECT id INTO d_id FROM dashboards WHERE code = r.code;
+                SELECT id INTO d_id FROM dashboards WHERE code = r.code AND tenant_id = app_tenant_id();
                 IF d_id IS NULL THEN
                   INSERT INTO dashboards (code, name, role_codes, is_system, layout, created_at)
                   VALUES (r.code, r.name, r.roles, true, jsonb_build_object('screen', r.screen), now()) RETURNING id INTO d_id;
@@ -44,13 +44,13 @@ return new class extends Migration
                 END IF;
                 SELECT coalesce(max(position), 0) INTO pos FROM dashboard_widgets WHERE dashboard_id = d_id;
                 FOREACH c IN ARRAY r.tiles LOOP
-                  IF EXISTS (SELECT 1 FROM kpi_definitions WHERE code = c) AND NOT EXISTS (SELECT 1 FROM dashboard_widgets WHERE dashboard_id = d_id AND kpi_code = c) THEN
+                  IF EXISTS (SELECT 1 FROM kpi_definitions WHERE code = c AND tenant_id = app_tenant_id()) AND NOT EXISTS (SELECT 1 FROM dashboard_widgets WHERE dashboard_id = d_id AND kpi_code = c) THEN
                     pos := pos + 1; n := n + 1;
                     INSERT INTO dashboard_widgets (dashboard_id, kpi_id, kpi_code, position, viz, created_at)
-                    SELECT d_id, id, code, pos, 'TILE', now() FROM kpi_definitions WHERE code = c;
+                    SELECT d_id, id, code, pos, 'TILE', now() FROM kpi_definitions WHERE code = c AND tenant_id = app_tenant_id();
                   END IF;
                 END LOOP;
-                FOR k IN SELECT id, code FROM kpi_definitions WHERE module_code = ANY (r.mods) AND code NOT IN (SELECT kpi_code FROM dashboard_widgets WHERE dashboard_id = d_id) ORDER BY code LOOP
+                FOR k IN SELECT id, code FROM kpi_definitions WHERE tenant_id = app_tenant_id() AND module_code = ANY (r.mods) AND code NOT IN (SELECT kpi_code FROM dashboard_widgets WHERE dashboard_id = d_id) ORDER BY code LOOP
                   pos := pos + 1; n := n + 1;
                   INSERT INTO dashboard_widgets (dashboard_id, kpi_id, kpi_code, position, viz, created_at) VALUES (d_id, k.id, k.code, pos, 'TABLE', now());
                 END LOOP;
