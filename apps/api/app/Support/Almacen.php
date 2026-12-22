@@ -68,6 +68,21 @@ final class Almacen
         abort(404);
     }
 
+    /** Para mostrar en la página o en un correo (imágenes): sin «descargar como», con su tipo y caché pública de un día. */
+    public static function mostrar(?string $clave, string $tipo)
+    {
+        [$donde, $ruta] = self::partes($clave);
+        $cab = ['Content-Type' => $tipo, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'public, max-age=86400',
+            'Content-Security-Policy' => "default-src 'none'; sandbox", 'Cross-Origin-Resource-Policy' => 'cross-origin'];
+        if ($donde === 'local' && Storage::disk(self::DISCO)->exists($ruta)) {
+            return Storage::disk(self::DISCO)->response($ruta, null, $cab);
+        }
+        if ($donde === 's3' && ($s3 = S3::desdeConfig())) {
+            return redirect()->away($s3->url($ruta, 3600, null, $tipo))->header('Cache-Control', 'public, max-age=1800')->header('Referrer-Policy', 'no-referrer');
+        }
+        abort(404);
+    }
+
     public static function borrar(?string $clave): void
     {
         [$donde, $ruta] = self::partes($clave);

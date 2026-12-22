@@ -3177,6 +3177,18 @@
     "name": "Calendario de campañas",
     "desc": "Vista mensual por marca para no saturar a los mismos clientes",
     "roles": null
+   },
+   {
+    "code": "CMP-14",
+    "name": "Plantillas de correo",
+    "desc": "Plantillas de correo por marca y estado, con el asunto y en cuántas campañas se usan",
+    "roles": null
+   },
+   {
+    "code": "CMP-15",
+    "name": "Constructor de correo",
+    "desc": "Asunto, preencabezado y bloques (título, texto, imagen, botón, cupón, separador y espacio) con vista previa en computadora y celular; activar, duplicar y enviar una prueba",
+    "roles": null
    }
   ]
  },

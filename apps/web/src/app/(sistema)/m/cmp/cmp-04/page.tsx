@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Alert, Button, Field, Input, PageHeader, Select, toast } from "@/components/ui";
@@ -77,7 +78,7 @@ export default function NuevaCampana() {
               <Field label="Plantilla de correo" required error={errores.email_template_id} className="sm:col-span-2" hint="Solo plantillas activas de la marca.">
                 <Select value={f.email_template_id} onChange={c("email_template_id")} placeholder={correosDeMarca.length ? "Elige la plantilla" : "La marca aún no tiene plantillas de correo"}
                   options={correosDeMarca.map((t) => ({ value: t.id, label: `${t.name} · ${t.subject}` }))} /></Field>
-              {!correosDeMarca.length && <div className="sm:col-span-2"><Alert tone="info">Aún no hay plantillas de correo activas para esta marca: se arman en el constructor de plantillas (próxima entrega).</Alert></div>}
+              {!correosDeMarca.length && <div className="sm:col-span-2"><Alert tone="info">Aún no hay plantillas de correo activas para esta marca. Ármala en <Link className="font-semibold underline" href="/m/cmp/cmp-15">el constructor de correo</Link> y actívala.</Alert></div>}
               {!conConector && <div className="sm:col-span-2"><Alert tone="warn">La marca no tiene un conector de correo activo. La campaña se puede preparar, pero no sale hasta crear y activar «Correo de campañas (Elastic Email)» en Integraciones › Conectores.</Alert></div>}
             </> : <>
             <Field label="Número de WhatsApp" required error={errores.channel_id}><Select value={f.channel_id} onChange={c("channel_id")} placeholder="Elige el número"

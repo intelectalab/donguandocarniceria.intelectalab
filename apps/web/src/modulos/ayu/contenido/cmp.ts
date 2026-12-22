@@ -465,6 +465,63 @@ export const ayudaCmp: AyudaModulo = {
       ],
       claves: ["calendario", "agenda de campañas", "planificar campañas", "saturación", "campañas del mes", "choque de campañas"],
     },
+
+    "CMP-14": {
+      queHaces:
+        "Ves las plantillas de correo de tus marcas: nombre, asunto, en cuántas campañas se usan y su estado (borrador, activa o archivada). Arriba cuentas cuántas hay en cada estado; al pulsar una tarjeta filtras la lista. Las archivadas no salen salvo que las filtres.",
+      acciones: [
+        { boton: "Nueva plantilla", hace: "Abre el constructor para armar un correo nuevo. Solo aparece si tu rol puede manejar campañas." },
+        { boton: "Clic en una plantilla", hace: "La abre en el constructor: en borrador se edita; activa o archivada se ve y se puede duplicar." },
+      ],
+      pasos: [
+        "Filtra por marca o busca por nombre, asunto o código.",
+        "Abre la plantilla que quieras revisar o pulsa «Nueva plantilla».",
+        "Cuando esté lista, actívala en el constructor para poder elegirla en una campaña por correo.",
+      ],
+      dudas: [
+        {
+          pregunta: "¿Por qué no puedo cambiar una plantilla activa?",
+          respuesta:
+            "Porque una campaña aprobada mandaría otra cosa de la que se aprobó. Duplícala, edita la copia y actívala; luego elige la copia en la campaña.",
+        },
+      ],
+      claves: ["plantillas de correo", "mailing", "correo de promoción", "email", "newsletter", "boletín"],
+    },
+
+    "CMP-15": {
+      queHaces:
+        "Armas un correo de promoción con bloques, sin escribir código: título, texto, imagen, botón, cupón, separador y espacio. A la izquierda escribes el nombre, el asunto, el preencabezado y los colores, y ordenas los bloques; a la derecha ves el correo como le llega al cliente, en computadora o en celular, con un cliente de ejemplo. Al pie de cada correo va siempre el enlace para darse de baja.",
+      acciones: [
+        { boton: "Agregar bloque (Título, Texto, Imagen…)", hace: "Pone el bloque al final. Con las flechas lo subes o bajas, y con la papelera lo quitas." },
+        { boton: "Guardar", hace: "Guarda el borrador. El sistema revisa cada bloque y te dice cuál falta completar." },
+        { boton: "Activar", hace: "La deja lista para las campañas por correo. Desde ahí ya no se edita." },
+        { boton: "Enviarme una prueba", hace: "Manda el correo a tu propio correo, con «[Prueba]» en el asunto. Necesita el conector de correo de la marca activo." },
+        { boton: "Duplicar", hace: "Crea una copia en borrador de una plantilla activa o archivada, para cambiarla." },
+        { boton: "Archivar", hace: "La saca de la lista de las campañas nuevas. No se puede si una campaña por enviar la usa." },
+      ],
+      pasos: [
+        "Elige la marca y escribe el nombre, el asunto y el preencabezado.",
+        "Arma el cuerpo con los bloques; usa {{nombre}} para saludar al cliente por su nombre.",
+        "Revisa la vista previa en computadora y en celular.",
+        "Guarda, envíate una prueba y, si todo está bien, actívala.",
+      ],
+      dudas: [
+        {
+          pregunta: "¿Cómo pongo negrita o un enlace en un texto?",
+          respuesta: "Escribe **así** para negrita y [el texto](https://tu-enlace) para un enlace. Los enlaces deben empezar con https://.",
+        },
+        {
+          pregunta: "¿Qué imágenes puedo subir?",
+          respuesta:
+            "PNG, JPG o GIF de hasta 2 MB, de la misma marca. Para que carguen rápido en el celular, mejor de 1200 píxeles de ancho o menos. Escribe siempre el texto alternativo: algunos programas de correo no muestran las imágenes hasta que el cliente lo permite.",
+        },
+        {
+          pregunta: "¿Para qué sirve el bloque Cupón?",
+          respuesta: "Muestra en un recuadro el código del cupón de la campaña. Si la campaña no tiene cupón, el recuadro sale vacío: úsalo solo en campañas con cupón.",
+        },
+      ],
+      claves: ["constructor de correo", "diseñar correo", "plantilla de email", "bloques", "vista previa", "imagen del correo", "asunto"],
+    },
   },
   preguntas: [
     {

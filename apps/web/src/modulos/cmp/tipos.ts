@@ -49,3 +49,23 @@ export type Campana = { id: string; code: string; name: string; brand_id: string
 
 /** Retorno: cuánto se ganó, neto, por cada sol gastado en la campaña. */
 export const roiTexto = (roi: number | null | undefined) => (roi == null ? "—" : `S/ ${roi.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} por sol`);
+
+// CMP-14/15 · constructor de plantillas de correo (RN-CMP-23 a 25).
+export const ESTADO_PLANTILLA_CORREO: Etiquetas = { DRAFT: ["Borrador", "warn"], ACTIVE: ["Activa", "ok"], ARCHIVED: ["Archivada", "neutral"] };
+export type EstiloCorreo = { color: string; fondo: string };
+export type Alineacion = "left" | "center" | "right";
+export type BloqueCorreo =
+  | { tipo: "titulo"; texto: string; tamano: "grande" | "chico"; alineacion: Alineacion }
+  | { tipo: "texto"; texto: string; alineacion: Alineacion }
+  | { tipo: "imagen"; imagen_id: string; alt: string; ancho: 100 | 75 | 50; enlace: string | null }
+  | { tipo: "boton"; texto: string; enlace: string; alineacion: Alineacion }
+  | { tipo: "cupon"; texto: string }
+  | { tipo: "separador" }
+  | { tipo: "espacio"; alto: number };
+export type DocCorreo = { estilo: EstiloCorreo; bloques: BloqueCorreo[] };
+export type ImagenCorreo = { id: string; brand_id: string; name: string; width: number; height: number; size_bytes: number; url: string; created_at: string };
+export type PlantillaCorreo = { id: string; code: string; name: string; subject: string; preheader: string | null; status: string; brand_id: string; brand_name: string;
+  created_name?: string | null; created_at: string; updated_at: string | null; campaigns: number };
+export type FichaPlantillaCorreo = Omit<PlantillaCorreo, "campaigns"> & { blocks: DocCorreo; html: string; text_body: string; has_connector: boolean;
+  campaigns: { id: string; code: string; name: string; status: string }[] };
+export type OpcionesConstructor = { brands: { id: string; name: string; estilo: EstiloCorreo }[]; types: Record<string, string>; variables: Record<string, string>; statuses: Record<string, string> };

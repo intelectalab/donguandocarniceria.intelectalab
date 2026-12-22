@@ -3,6 +3,7 @@
 use App\Modulos\Cmp\Http\Controllers\AudienciaController;
 use App\Modulos\Cmp\Http\Controllers\CampanaController;
 use App\Modulos\Cmp\Http\Controllers\CorreoController;
+use App\Modulos\Cmp\Http\Controllers\PlantillaCorreoController;
 use App\Modulos\Cmp\Http\Controllers\FidelizacionController;
 use Illuminate\Support\Facades\Route;
 
@@ -60,6 +61,21 @@ Route::prefix('cmp')->middleware('portal.fuera')->group(function () {
     Route::post('/consentimientos', [AudienciaController::class, 'registrarConsentimiento'])->middleware(['modulo:CMP', 'permiso:crm.consent.manage|cmp.campaign.manage']);
     Route::post('/mensajes/entrante', [AudienciaController::class, 'entrante'])->middleware(['modulo:CMP', 'permiso:crm.consent.manage|cmp.campaign.manage']);
     Route::get('/recompra', [AudienciaController::class, 'recompra'])->middleware('modulo:CMP');
+
+    // CMP-14 plantillas de correo y CMP-15 constructor (RN-CMP-23 a 25)
+    $plantillas = 'permiso:cmp.campaign.manage|cmp.campaign.approve';
+    Route::get('/plantillas-correo', [PlantillaCorreoController::class, 'index'])->middleware($plantillas);
+    Route::get('/plantillas-correo/opciones', [PlantillaCorreoController::class, 'opciones'])->middleware($plantillas);
+    Route::get('/plantillas-correo/imagenes', [PlantillaCorreoController::class, 'imagenes'])->middleware($plantillas);
+    Route::get('/plantillas-correo/{id}', [PlantillaCorreoController::class, 'show'])->middleware($plantillas)->whereUuid('id');
+    Route::post('/plantillas-correo', [PlantillaCorreoController::class, 'store'])->middleware(['modulo:CMP,C', 'permiso:cmp.campaign.manage']);
+    Route::put('/plantillas-correo/{id}', [PlantillaCorreoController::class, 'update'])->middleware(['modulo:CMP,E', 'permiso:cmp.campaign.manage'])->whereUuid('id');
+    Route::post('/plantillas-correo/previa', [PlantillaCorreoController::class, 'previa'])->middleware(['permiso:cmp.campaign.manage', 'throttle:60,1,cmp-plantillas-previa']);
+    Route::post('/plantillas-correo/imagenes', [PlantillaCorreoController::class, 'subirImagen'])->middleware(['modulo:CMP,C', 'permiso:cmp.campaign.manage', 'throttle:30,1,cmp-plantillas-imagen']);
+    Route::post('/plantillas-correo/{id}/activar', [PlantillaCorreoController::class, 'activar'])->middleware(['modulo:CMP,E', 'permiso:cmp.campaign.manage'])->whereUuid('id');
+    Route::post('/plantillas-correo/{id}/archivar', [PlantillaCorreoController::class, 'archivar'])->middleware(['modulo:CMP,E', 'permiso:cmp.campaign.manage'])->whereUuid('id');
+    Route::post('/plantillas-correo/{id}/duplicar', [PlantillaCorreoController::class, 'duplicar'])->middleware(['modulo:CMP,C', 'permiso:cmp.campaign.manage'])->whereUuid('id');
+    Route::post('/plantillas-correo/{id}/prueba', [PlantillaCorreoController::class, 'prueba'])->middleware(['permiso:cmp.campaign.manage', 'throttle:5,1,cmp-plantillas-prueba'])->whereUuid('id');
 
     // CMP-11 lista de supresión del correo (RN-CMP-21): rebotes, quejas y bajas por marca.
     Route::get('/supresiones', [CorreoController::class, 'supresiones'])->middleware('modulo:CMP');

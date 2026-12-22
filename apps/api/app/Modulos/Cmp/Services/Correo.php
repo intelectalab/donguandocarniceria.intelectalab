@@ -32,6 +32,9 @@ final class Correo
     public const MOTIVOS = ['HARD_BOUNCE' => 'Rebote duro', 'SOFT_BOUNCE' => 'Rebotes blandos', 'COMPLAINT' => 'Queja de correo no deseado',
         'UNSUBSCRIBE' => 'Baja', 'MANUAL' => 'Agregado a mano'];
 
+    /** Donde el constructor (Plantillas::renderizar) deja el pie con la baja; las plantillas antiguas lo llevan al final. */
+    public const MARCA_PIE = '<!--pie-->';
+
     /** Costo por correo enviado (Elastic Email, unos US$ 0,38 el millar). */
     public static function tarifa(): float
     {
@@ -83,11 +86,17 @@ final class Correo
         $vars = ['{{nombre}}' => $nombre ?: 'hola', '{{cupon}}' => $cupon, '{{marca}}' => $marca->name, '{{baja_url}}' => $urlBaja];
         $html = strtr((string) $t->html, array_map($e, $vars));
         $texto = strtr((string) $t->text_body, $vars);
+        $pie = '';
         if (! str_contains((string) $t->html, '{{baja_url}}')) {
-            $html .= '<p style="margin:24px 0 0;font:12px/1.5 Arial,sans-serif;color:#6b6b6b">Recibes este correo porque aceptaste promociones de '
+            $pie = '<p style="margin:24px 0 0;font:12px/1.5 Arial,sans-serif;color:#6b6b6b">Recibes este correo porque aceptaste promociones de '
                 .$e($marca->name).'. <a href="'.$e($urlBaja).'" style="color:#6b6b6b">Darte de baja</a></p>';
             $texto .= "\n\n—\nRecibes este correo porque aceptaste promociones de {$marca->name}. Para darte de baja: {$urlBaja}";
         }
+        if (str_contains($html, self::MARCA_PIE)) {
+            // Hecha con el constructor: el pie va dentro del cuerpo y el preencabezado ya está al inicio.
+            return ['subject' => strtr((string) $t->subject, $vars), 'html' => str_replace(self::MARCA_PIE, $pie, $html), 'text' => $texto];
+        }
+        $html .= $pie;
         if ($t->preheader) {
             $html = '<div style="display:none;max-height:0;overflow:hidden">'.$e(strtr($t->preheader, $vars)).'</div>'.$html;
         }

@@ -56,6 +56,8 @@ Route::prefix('v1/publico')->group(function () {
     // «Cancelar suscripción» del programa de correo (List-Unsubscribe-Post).
     Route::get('/correo/baja/{token}', [\App\Modulos\Cmp\Http\Controllers\CorreoController::class, 'baja'])->middleware('throttle:30,1,publico-correo-baja-get')->where('token', '[A-Za-z0-9]{40}');
     Route::post('/correo/baja/{token}', [\App\Modulos\Cmp\Http\Controllers\CorreoController::class, 'darDeBaja'])->middleware('throttle:20,1,publico-correo-baja-post')->where('token', '[A-Za-z0-9]{40}');
+    // CMP · imágenes de los correos de campaña (RN-CMP-25): las pide el programa de correo del cliente, sin sesión.
+    Route::get('/correo/imagen/{token}', [\App\Modulos\Cmp\Http\Controllers\PlantillaCorreoController::class, 'imagen'])->middleware('throttle:600,1,publico-correo-imagen')->where('token', '[A-Za-z0-9]{40}');
     // ETQ-08: página pública del QR de un lote (sin sesión, RN-ETQ-09).
     Route::get('/lotes/{token}', [\App\Modulos\Etq\Http\Controllers\PublicoController::class, 'show'])->middleware('throttle:60,1,publico-lotes-token-get')->where('token', '[A-Za-z0-9]{8,64}');
     // Términos del servicio y política de privacidad: la versión publicada (sin sesión).
