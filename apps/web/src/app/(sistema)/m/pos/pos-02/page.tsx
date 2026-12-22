@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Minus, Plus, ScanBarcode, Scale, Search, ShoppingCart, Trash2 } from "lucide-react";
 import { Alert, Button, IconButton, Input, Modal, toast } from "@/components/ui";
+import { useEnAppCampo } from "@/components/layout/AppCampoShell";
 import { api, mensajeDe } from "@/lib/api";
 import { kg, numero, soles } from "@/lib/formato";
 import { BuscarCliente } from "@/modulos/pos/BuscarCliente";
@@ -18,6 +19,9 @@ type Lectura = { tipo: "ETIQUETA"; etiqueta: { variant_id: string; weight_kg: st
 
 /** POS-02 Venta: buscador, lector, accesos rápidos por línea, carrito con peso y precio por kg, cliente opcional y total. */
 export default function Venta() {
+  // En la vista de app (03-app-de-campo, «Venta por peso») los productos van en lista, el total en una
+  // tarjeta «Total a cobrar» y un solo botón grande; lo demás (lector, carrito, cliente, factura) se conserva.
+  const enApp = useEnAppCampo();
   const { ctx, error, cargando } = useContexto();
   const carrito = useCarrito();
   const { cot, error: errorCot, cargando: cotizando } = useCotizacion(carrito.lineas);
@@ -28,6 +32,16 @@ export default function Venta() {
   const [pesando, setPesando] = useState<{ producto: Producto; key?: string; inicial?: { weight_kg?: string; qty?: number } } | null>(null);
   const [cobrando, setCobrando] = useState(false);
   const [hecha, setHecha] = useState<VentaHecha | null>(null);
+  // La barra fija que lleva al total se esconde cuando el total ya está a la vista (no tapa el botón de cobrar).
+  const [totalALaVista, setTotalALaVista] = useState(false);
+  const listo = Boolean(ctx);
+  useEffect(() => {
+    const el = document.getElementById("pos-total");
+    if (!listo || !el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setTotalALaVista(e.isIntersecting), { threshold: 0.1 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [listo]);
 
   const clave = `${q.trim()}|${linea}`;
   useEffect(() => {
@@ -119,8 +133,21 @@ export default function Venta() {
   const total = cot?.total ?? 0;
   const facturaSinRuc = carrito.doc_type === "INVOICE" && carrito.cliente?.doc_type !== "RUC";
 
+  const kilos = carrito.lineas.reduce((s, l) => s + (esPeso(l.sale_mode) ? Number(l.weight_kg) || 0 : 0), 0);
+  const unidades = carrito.lineas.reduce((s, l) => s + (esPeso(l.sale_mode) ? 0 : l.qty ?? 1), 0);
+  const detalleTotal = carrito.lineas.length === 0
+    ? "Toca un producto o pasa el lector"
+    : [kilos > 0 ? kg(kilos) : null, unidades > 0 ? `${unidades} unidad(es)` : null, `${carrito.lineas.length} producto(s)`].filter(Boolean).join(" · ");
+  const documento = carrito.doc_type === "INVOICE" ? "factura" : "boleta";
+
   return (
     <div className="space-y-4">
+      {enApp && (
+        <div>
+          <h1 className="text-[22px] leading-tight font-bold text-ink">Venta por peso</h1>
+          <p className="text-[14px] text-muted">{datos?.r ? `${datos.r.caja.name} · precio por kilo de la caja` : "Precio por kilo de la caja"}</p>
+        </div>
+      )}
       {!ctx.turno && <SinTurno abrir={ctx.puede.abrir} />}
       {ctx.turno && !ctx.puede.vender && <Alert tone="warn">Tu rol no registra ventas en el mostrador.</Alert>}
       <Alertas alertas={ctx.alertas.filter((a) => a.pantalla !== "pos-08")} />
@@ -150,8 +177,31 @@ export default function Venta() {
           {datos?.error && <Alert tone="bad">{datos.error}</Alert>}
           {!datos && <Vacio>Cargando productos…</Vacio>}
           {datos?.r && productos.length === 0 && <Vacio>No hay productos con esa búsqueda.</Vacio>}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-            {productos.map((p) => {
+          {enApp && productos.length > 0 && (
+            <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-card">
+              {productos.map((p) => {
+                const sinPrecio = p.precio === null;
+                const sinStock = p.disponible <= 0;
+                return (
+                  <button key={p.id} type="button" disabled={sinPrecio} onClick={() => agregar(p)}
+                    className="flex min-h-[60px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left active:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50">
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-semibold text-ink">{p.name}</span>
+                      <span className={`block truncate text-[12.5px] ${sinStock ? "text-bad" : "text-muted"}`}>
+                        {p.marca}{" · "}{sinStock ? "sin stock en la exhibidora" : `disp. ${numero(p.disponible, 3)}`}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1.5 text-[15px] font-semibold text-ink tabular-nums">
+                      {sinPrecio ? "Sin precio" : `${soles(p.precio)}${p.base === "KG" ? "/kg" : ""}`}
+                      {esPeso(p.sale_mode) ? <Scale size={16} className="text-muted" aria-label="Se pesa" /> : <Plus size={16} className="text-muted" aria-hidden="true" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className={enApp ? "hidden" : "grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4"}>
+            {!enApp && productos.map((p) => {
               const sinPrecio = p.precio === null;
               const sinStock = p.disponible <= 0;
               return (
@@ -247,13 +297,22 @@ export default function Venta() {
                   <div className="flex justify-between text-muted"><span>IGV</span><span className="tabular-nums">{soles(cot.igv)}</span></div>
                 </div>
               )}
-              <div className="flex items-baseline justify-between">
-                <span className="text-[15px] font-semibold text-ink">Total</span>
-                <span className="text-[26px] font-semibold text-ink tabular-nums">{soles(total)}</span>
-              </div>
-              <Button variant="primary" className="h-12 w-full text-[15px]" disabled={!puedeVender || !cot || cotizando || Boolean(errorCot) || facturaSinRuc}
-                onClick={() => setCobrando(true)}>
-                Cobrar {cot ? soles(total) : ""}
+              <div id="pos-total" />
+              {enApp ? (
+                <div className="rounded-xl border border-line border-l-4 border-l-ok bg-surface p-4 shadow-card">
+                  <div className="text-[12px] font-semibold tracking-wide text-muted uppercase">Total a cobrar</div>
+                  <div className="mt-1 text-[28px] leading-tight font-bold text-ok tabular-nums">{soles(total)}</div>
+                  <div className="text-[13px] text-muted">{detalleTotal}</div>
+                </div>
+              ) : (
+                <div className="flex items-baseline justify-between">
+                  <span className="text-[15px] font-semibold text-ink">Total</span>
+                  <span className="text-[26px] font-semibold text-ink tabular-nums">{soles(total)}</span>
+                </div>
+              )}
+              <Button variant="primary" className={enApp ? "h-14 w-full text-[16px]" : "h-12 w-full text-[15px]"}
+                disabled={!puedeVender || !cot || cotizando || Boolean(errorCot) || facturaSinRuc} onClick={() => setCobrando(true)}>
+                {enApp ? `Cobrar y emitir ${documento}` : `Cobrar ${cot ? soles(total) : ""}`}
               </Button>
               {ctx.turno && <p className="text-center text-[11.5px] text-muted">Turno {ctx.turno.number} · {ctx.turno.caja.name}</p>}
             </div>
@@ -262,7 +321,7 @@ export default function Venta() {
       </div>
 
       {/* En el celular el carrito queda bajo los productos: una barra fija lleva al total. */}
-      {carrito.lineas.length > 0 && (
+      {carrito.lineas.length > 0 && !totalALaVista && (
         <div className="sticky bottom-3 z-10 lg:hidden">
           <button type="button" onClick={() => document.getElementById("pos-carrito")?.scrollIntoView({ behavior: "smooth" })}
             className="flex h-12 w-full cursor-pointer items-center justify-between rounded-xl bg-primary px-4 text-[14.5px] font-semibold text-primary-ink shadow-card">
