@@ -48,7 +48,8 @@ class VentaController extends Controller
 
         return response()->json([
             'caja' => ['id' => $caja->id, 'name' => $caja->name, 'scale_mode' => $caja->scale_mode,
-                'almacen' => DB::table('warehouses')->where('id', $caja->warehouse_id)->value('name')],
+                'almacen' => DB::table('warehouses')->where('id', $caja->warehouse_id)->value('name'),
+                'controla_stock' => \App\Modulos\Alm\Services\ControlStock::delLocal($caja->establishment_id)],
             'productos' => Mostrador::productos($caja, $request->user(), $request->query('q'), $request->query('linea'), $request->boolean('con_stock')),
         ]);
     }

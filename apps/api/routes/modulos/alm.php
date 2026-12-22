@@ -6,6 +6,7 @@ use App\Modulos\Alm\Http\Controllers\ConteoController;
 use App\Modulos\Alm\Http\Controllers\LoteController;
 use App\Modulos\Alm\Http\Controllers\MermaController;
 use App\Modulos\Alm\Http\Controllers\MinimoController;
+use App\Modulos\Alm\Http\Controllers\StockLocalController;
 use App\Modulos\Alm\Http\Controllers\PantallaController;
 use App\Modulos\Alm\Http\Controllers\RecepcionController;
 use App\Modulos\Alm\Http\Controllers\ReservaController;
@@ -40,6 +41,11 @@ Route::prefix('alm')->group(function () {
     // ALM-11 Stock bajo mínimo: mínimo fijado por local o, si no hay, por la venta de 28 días
     Route::get('/minimos', [MinimoController::class, 'index'])->middleware('modulo:ALM');
     Route::put('/minimos', [MinimoController::class, 'guardar'])->middleware(['modulo:ALM,E', 'permiso:alm.min.manage', 'throttle:60,1,almput-minimos']);
+
+    // Registrar stock por local (inicial o corrección) y vender con o sin control de stock
+    Route::get('/stock-local', [StockLocalController::class, 'index'])->middleware('modulo:ALM');
+    Route::post('/stock-local', [StockLocalController::class, 'registrar'])->middleware(['modulo:ALM,E', 'permiso:alm.stock.initial', 'throttle:30,1,almpost-stock-local']);
+    Route::put('/stock-local/control', [StockLocalController::class, 'control'])->middleware(['modulo:ALM,E', 'permiso:alm.stock.control', 'throttle:20,1,almput-stock-local-control']);
 
     // ALM-04 Recepción
     Route::get('/recepciones', [RecepcionController::class, 'index'])->middleware('modulo:ALM');

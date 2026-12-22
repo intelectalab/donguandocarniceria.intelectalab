@@ -7,6 +7,7 @@ import {
   DollarSign, Package, Rocket, Star, Truck, TrendingUp, type LucideIcon,
 } from "lucide-react";
 import { Cifra } from "@/components/ui";
+import { PrimerPaso, type PrimerPasoInicio } from "@/components/inicio/PrimerPaso";
 import InicioCampo, { formatearValor, type ListaInicio, type TarjetaInicio } from "@/components/inicio/InicioCampo";
 import { useEnAppCampo } from "@/components/layout/AppCampoShell";
 import { api } from "@/lib/api";
@@ -25,6 +26,7 @@ type RespuestaInicio = {
   tablero: { codigo: string; url: string };
   tarjetas: TarjetaInicio[];
   lista?: ListaInicio;
+  primer_paso?: PrimerPasoInicio;
 };
 
 function iconoDe(t: TarjetaInicio): LucideIcon {
@@ -91,6 +93,7 @@ export default function Inicio() {
         rol={inicio?.rol_principal ?? ""}
         tarjetas={inicio?.tarjetas ?? null}
         lista={inicio?.lista ?? null}
+        primerPaso={inicio?.primer_paso ?? null}
       />
     );
   }
@@ -117,6 +120,8 @@ export default function Inicio() {
           </Link>
         )}
       </div>
+
+      <PrimerPaso paso={inicio?.primer_paso ?? null} />
 
       {/* Capa 1 · Mis indicadores */}
       <section aria-label="Mis indicadores" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

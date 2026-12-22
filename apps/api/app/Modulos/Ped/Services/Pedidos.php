@@ -494,7 +494,7 @@ final class Pedidos
             // RN-PED-17: reserva por FEFO en el almacén del local que atiende.
             $reservas = null;
             $sinStock = false;
-            if (ReservasService::reservaAlConfirmar($o->brand_id)) {
+            if (ReservasService::reservaAlConfirmar($o->brand_id) && \App\Modulos\Alm\Services\ControlStock::delLocal($o->establishment_id)) {
                 $ls = DB::table('sales_order_lines')->where('sales_order_id', $o->id)->orderBy('line_no')->get();
                 $reservas = ReservasService::reservar([
                     'order_id' => $o->id, 'order_number' => $o->number, 'brand_id' => $o->brand_id, 'establishment_id' => $o->establishment_id,

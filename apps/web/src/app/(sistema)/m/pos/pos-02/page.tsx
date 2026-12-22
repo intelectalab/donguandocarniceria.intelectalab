@@ -14,7 +14,7 @@ import { esPeso, type LineaCarrito, type Producto, type VentaHecha } from "@/mod
 import { useContexto } from "@/modulos/pos/useContexto";
 import { CobrarVenta, ResultadoVenta, useCotizacion } from "@/modulos/pos/Venta";
 
-type Respuesta = { caja: { id: string; name: string; scale_mode: "MANUAL" | "SCALE" | "LABEL"; almacen: string }; productos: Producto[] };
+type Respuesta = { caja: { id: string; name: string; scale_mode: "MANUAL" | "SCALE" | "LABEL"; almacen: string; controla_stock?: boolean }; productos: Producto[] };
 type Lectura = { tipo: "ETIQUETA"; etiqueta: { variant_id: string; weight_kg: string; barcode: string }; producto: Producto | null } | { tipo: "PRODUCTO"; producto: Producto };
 
 /** POS-02 Venta: buscador, lector, accesos rápidos por línea, carrito con peso y precio por kg, cliente opcional y total. */
@@ -60,6 +60,8 @@ export default function Venta() {
   if (error || !ctx) return <Alert tone="bad">{error || "No se pudo cargar el mostrador."}</Alert>;
 
   const modo = datos?.r?.caja.scale_mode ?? "MANUAL";
+  // Local sin control de stock: no se muestra ni se advierte stock.
+  const sinControl = datos?.r?.caja.controla_stock === false;
   // Con stock primero: la cajera ve antes lo que puede vender.
   const productos = [...(datos?.r?.productos ?? [])].sort((a, b) => Number(b.disponible > 0) - Number(a.disponible > 0));
   const puedeVender = Boolean(ctx.turno) && ctx.puede.vender;
@@ -171,7 +173,7 @@ export default function Venta() {
               <Chip activo={!linea} onClick={() => setLinea("")}>Todo</Chip>
               {Object.entries(ctx.lineas).map(([k, v]) => <Chip key={k} activo={linea === k} onClick={() => setLinea(linea === k ? "" : k)}>{v}</Chip>)}
             </div>
-            {datos?.r && <p className="mt-2 text-[12px] text-muted">{datos.r.caja.name} · precios de la caja · stock de {datos.r.caja.almacen}</p>}
+            {datos?.r && <p className="mt-2 text-[12px] text-muted">{datos.r.caja.name} · precios de la caja · {sinControl ? "vende sin control de stock" : `stock de ${datos.r.caja.almacen}`}</p>}
           </Seccion>
 
           {datos?.error && <Alert tone="bad">{datos.error}</Alert>}
@@ -181,14 +183,14 @@ export default function Venta() {
             <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-card">
               {productos.map((p) => {
                 const sinPrecio = p.precio === null;
-                const sinStock = p.disponible <= 0;
+                const sinStock = !sinControl && p.disponible <= 0;
                 return (
                   <button key={p.id} type="button" disabled={sinPrecio} onClick={() => agregar(p)}
                     className="flex min-h-[60px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left active:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50">
                     <span className="min-w-0">
                       <span className="block truncate text-[15px] font-semibold text-ink">{p.name}</span>
                       <span className={`block truncate text-[12.5px] ${sinStock ? "text-bad" : "text-muted"}`}>
-                        {p.marca}{" · "}{sinStock ? "sin stock en la exhibidora" : `disp. ${numero(p.disponible, 3)}`}
+                        {p.marca}{sinControl ? "" : sinStock ? " · sin stock en la exhibidora" : ` · disp. ${numero(p.disponible, 3)}`}
                       </span>
                     </span>
                     <span className="flex shrink-0 items-center gap-1.5 text-[15px] font-semibold text-ink tabular-nums">
@@ -203,7 +205,7 @@ export default function Venta() {
           <div className={enApp ? "hidden" : "grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4"}>
             {!enApp && productos.map((p) => {
               const sinPrecio = p.precio === null;
-              const sinStock = p.disponible <= 0;
+              const sinStock = !sinControl && p.disponible <= 0;
               return (
                 <button key={p.id} type="button" disabled={sinPrecio} onClick={() => agregar(p)}
                   className="flex min-h-[108px] cursor-pointer flex-col justify-between rounded-xl border border-line bg-surface p-3 text-left shadow-card hover:border-primary disabled:cursor-not-allowed disabled:opacity-50">
@@ -218,7 +220,7 @@ export default function Venta() {
                     {esPeso(p.sale_mode) && <Scale size={15} className="shrink-0 text-muted" aria-label="Se pesa" />}
                   </div>
                   <div className={`text-[11.5px] ${sinStock ? "text-bad" : "text-muted"}`}>
-                    {sinStock ? "Sin stock en la exhibidora" : `Disp. ${numero(p.disponible, 3)}${p.reservado > 0 ? ` · ${numero(p.reservado, 3)} reservado` : ""}`}
+                    {sinControl ? "" : sinStock ? "Sin stock en la exhibidora" : `Disp. ${numero(p.disponible, 3)}${p.reservado > 0 ? ` · ${numero(p.reservado, 3)} reservado` : ""}`}
                   </div>
                 </button>
               );

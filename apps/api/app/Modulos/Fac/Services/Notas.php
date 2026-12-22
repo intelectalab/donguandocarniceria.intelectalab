@@ -238,6 +238,10 @@ final class Notas
                 return;
             }
         }
+        // Local sin control de stock: no se reingresa nada.
+        if (! \App\Modulos\Alm\Services\ControlStock::delLocal($ref->establishment_id)) {
+            return;
+        }
         // Sin salida registrada (comprobante directo o histórico): entra al almacén de devoluciones del local con el lote de la línea.
         $wh = $almacen ?? DB::table('warehouses')->where('establishment_id', $ref->establishment_id)->where('status', 'ACTIVE')
             ->orderByRaw("CASE wh_type WHEN 'RETURNS' THEN 0 WHEN 'COLD_ROOM' THEN 1 ELSE 2 END")->orderBy('pick_priority')->value('id');

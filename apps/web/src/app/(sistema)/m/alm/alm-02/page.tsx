@@ -3,11 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeftRight, Boxes, CalendarClock, Lock, Trash2 } from "lucide-react";
-import { Alert, Checkbox, DataTable, DetailList, Modal, PageHeader, StatusBadge, buttonClass, type Column } from "@/components/ui";
+import { Alert, Checkbox, DataTable, DetailList, Modal, PageHeader, StatusBadge, Tabs, buttonClass, type Column } from "@/components/ui";
 import { fecha, fechaHora, kg, numero, soles } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
 import { useListado } from "@/lib/useListado";
 import { Cant, CifraLink, Dias, FiltroSelect, opcionesAlmacen, qs, useAlAbrir, useDatos, useOpciones } from "@/modulos/alm/comunes";
+import { RegistrarStock } from "@/modulos/alm/RegistrarStock";
 import { ESTADOS_LOTE, LOTE, MOVIMIENTO, PEDIDO, etiqueta, TIPOS_ALMACEN, type Num, type Saldo } from "@/modulos/alm/tipos";
 
 type Resumen = { balances: number; variants: number; value: Num; quarantine: number; blocked: number; expired: number; expiring: number; reserved: Num;
@@ -26,7 +27,9 @@ export default function Stock() {
   const [estadoLote, setEstadoLote] = useState("");
   const [conCero, setConCero] = useState(false);
   const [abierto, setAbierto] = useState<Saldo | null>(null);
-  useAlAbrir((p) => { setAlmacen(p.get("wh") ?? ""); setEstadoLote(p.get("estado") ?? ""); });
+  const [vista, setVista] = useState<"saldos" | "registrar">("saldos");
+  const [localRegistro, setLocalRegistro] = useState("");
+  useAlAbrir((p) => { setAlmacen(p.get("wh") ?? ""); setEstadoLote(p.get("estado") ?? ""); if (p.get("tab") === "registrar") { setVista("registrar"); setLocalRegistro(p.get("local") ?? ""); } });
   const filtros = { warehouse_id: almacen, line: linea, lot_status: estadoLote, con_cero: conCero ? 1 : "", site: local, brand: marca, brand_id: marcaF };
   const lista = useListado<Saldo>("/v1/alm/stock", { orden: "expiry_date", filtros });
   const r = useDatos<Resumen>(`/v1/alm/stock/resumen${qs(filtros)}`).datos;
@@ -65,6 +68,8 @@ export default function Stock() {
   return (
     <div className="space-y-5">
       <PageHeader description="Lo que hay en cada almacén, por producto y lote. Disponible es el saldo menos lo reservado para pedidos confirmados." />
+      <Tabs<"saldos" | "registrar"> value={vista} onChange={setVista} tabs={[{ key: "saldos", label: "Stock" }, { key: "registrar", label: "Registrar stock" }]} />
+      {vista === "registrar" ? <RegistrarStock key={localRegistro} localInicial={localRegistro} /> : <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <CifraLink titulo={costos ? "Valor del stock" : "Saldos"} valor={r ? (costos ? soles(r.value) : numero(r.balances)) : undefined}
           detalle={r ? `${numero(r.balances)} saldos · ${numero(r.variants)} productos` : undefined} icono={Boxes} destacada />
@@ -95,6 +100,7 @@ export default function Stock() {
         </p>
       )}
       {abierto && <FichaSaldo id={abierto.id} onClose={() => setAbierto(null)} />}
+      </>}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 namespace App\Modulos\Pre\Services;
 
 use App\Models\User;
+use App\Modulos\Alm\Services\ControlStock;
 use App\Modulos\Alm\Services\InventarioService;
 use App\Modulos\Alm\Services\ReservasService;
 use App\Modulos\Cat\Services\Balanza;
@@ -181,7 +182,7 @@ final class Escaneo
 
                 return $registrar('WRONG_PRODUCT', 'RN-ALM-08', "El lote {$lote->code} es de {$otro}, no de {$v->name}.");
             }
-            if ($v->requires_lot && ! $lote) {
+            if ($v->requires_lot && ! $lote && ControlStock::delLocal($o->establishment_id)) {
                 return $registrar('LOT_NOT_RELEASED', 'RN-PRE-04', "{$v->name} se controla por lote: escanea la etiqueta del lote o escribe su código.");
             }
             if ($lote) {
@@ -484,6 +485,9 @@ final class Escaneo
     {
         $t = Tareas::tarea($taskId);
         $o = DB::table('sales_orders')->where('id', $t->order_id)->first(['id', 'number', 'establishment_id']);
+        if (! ControlStock::delLocal($o->establishment_id)) {
+            return; // local sin control de stock: lo preparado no descuenta inventario
+        }
         ReservasService::liberar($o->id, "Preparado en PRE: sale lo escaneado del pedido {$o->number}", $u);
         $almacenes = DB::table('warehouses')->where('establishment_id', $o->establishment_id)->where('allows_sale', true)->where('status', 'ACTIVE')
             ->orderBy('pick_priority')->pluck('id')->all();

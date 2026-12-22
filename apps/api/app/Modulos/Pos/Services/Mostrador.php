@@ -3,6 +3,7 @@
 namespace App\Modulos\Pos\Services;
 
 use App\Models\User;
+use App\Modulos\Alm\Services\ControlStock;
 use App\Modulos\Alm\Services\InventarioService;
 use App\Modulos\Cat\Services\Balanza;
 use App\Modulos\Cat\Services\Precios;
@@ -341,7 +342,11 @@ final class Mostrador
                 Comprobantes::validarCliente($tipo, $cliente, $m['total'], $m['brand_id']);
             }
             $v = Cobros::validar($d['payments'] ?? [], $c['total'], $cliente->id);
-            self::revisarStock($caja, $c['lineas']);
+            // Local sin control de stock (ControlStock): no se revisa ni se descuenta.
+            $controla = ControlStock::delLocal($caja->establishment_id);
+            if ($controla) {
+                self::revisarStock($caja, $c['lineas']);
+            }
 
             $ticket = self::ticket();
             $principal = collect($v['pagos'])->where('medio.code', '<>', 'BALANCE')->sortByDesc('amount')->first();
@@ -381,13 +386,19 @@ final class Mostrador
                 $docLineas = [];
                 foreach ($lineasPedido as $k => $lp) {
                     $l = $ls[$k];
-                    $mov = InventarioService::mover([
-                        'type' => 'SALE', 'warehouse_id' => $caja->warehouse_id, 'variant_id' => $l['variant_id'], 'qty' => $l['stock_qty'],
-                        'weight_kg' => $l['weight_kg'], 'source_type' => 'POS_SALE', 'source_id' => $o->id, 'reason' => "Venta del mostrador {$ticket}",
-                    ], $u);
-                    $lote = $mov['moves'][0]['lot_id'] ?? null;
-                    DB::table('sales_order_lines')->where('id', $lp->id)->update(['lot_id' => $lote, 'updated_at' => now()]);
-                    $costo = abs((float) $mov['total_cost']);
+                    if ($controla) {
+                        $mov = InventarioService::mover([
+                            'type' => 'SALE', 'warehouse_id' => $caja->warehouse_id, 'variant_id' => $l['variant_id'], 'qty' => $l['stock_qty'],
+                            'weight_kg' => $l['weight_kg'], 'source_type' => 'POS_SALE', 'source_id' => $o->id, 'reason' => "Venta del mostrador {$ticket}",
+                        ], $u);
+                        $lote = $mov['moves'][0]['lot_id'] ?? null;
+                        DB::table('sales_order_lines')->where('id', $lp->id)->update(['lot_id' => $lote, 'updated_at' => now()]);
+                        $costo = abs((float) $mov['total_cost']);
+                    } else {
+                        // Sin inventario: el costo de la venta sale del costo estándar del producto.
+                        $lote = null;
+                        $costo = (float) DB::table('product_variants')->where('id', $l['variant_id'])->value('std_cost') * (float) $l['stock_qty'];
+                    }
                     $docLineas[] = [
                         'variant_id' => $l['variant_id'], 'description' => $l['name'], 'qty' => $l['doc_qty'], 'uom_code' => $l['uom'],
                         'unit_price' => $l['price'], 'total' => $l['amount'], 'lot_id' => $lote,

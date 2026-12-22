@@ -513,4 +513,34 @@ class PosTest extends TestCase
         $this->falla($this->como(self::GERENTE)->putJson("/api/v1/pos/cajas/{$c->id}", ['status' => 'INACTIVE']), 'RN-POS-01');
         $this->como(self::CAJERO)->getJson('/api/v1/pos/contexto')->assertOk()->assertJsonPath('turno.number', 'TUR-00003');
     }
+
+    /** 21/12/2026: un local sin control de stock (el que sacrifica y vende ahí mismo) cobra sin revisar ni descontar stock. */
+    public function test_local_sin_control_de_stock_vende_sin_revisar_ni_descontar(): void
+    {
+        $conejo = $this->variante('DG-CON-ENT')->id;
+        $caja = $this->caja();
+        // Sin stock vendible: todos los lotes bloqueados.
+        $this->usuario();
+        DB::statement("SELECT set_config('app.cal_decision', 'on', true)");
+        DB::table('lots')->where('variant_id', $conejo)->update(['qc_status' => 'BLOCKED']);
+        $linea = [['variant_id' => $conejo, 'qty' => 1, 'weight_kg' => '1.850']];
+        $this->falla($this->venta($linea, [['method' => 'CASH', 'amount' => 80]]), 'RN-ALM-03');
+
+        // La cajera no puede cambiar el modo; gerencia sí.
+        $this->como(self::CAJERO)->putJson('/api/v1/alm/stock-local/control', ['establishment_id' => $caja->establishment_id, 'stock_control' => false])->assertForbidden();
+        $this->como(self::GERENTE)->putJson('/api/v1/alm/stock-local/control', ['establishment_id' => $caja->establishment_id, 'stock_control' => false])->assertOk();
+        $this->como(self::CAJERO)->getJson('/api/v1/pos/productos')->assertOk()->assertJsonPath('caja.controla_stock', false);
+
+        $v = $this->venta($linea, [['method' => 'CASH', 'amount' => 80]])->assertCreated();
+        $this->assertEquals(70.30, $v->json('total'));
+        $this->usuario();
+        $pedido = DB::table('sales_documents')->where('pos_ticket', $v->json('ticket'))->value('order_id')
+            ?? DB::table('sales_orders')->where('pos_ticket', $v->json('ticket'))->value('id');
+        $this->assertNotNull($pedido);
+        $this->assertFalse(DB::table('stock_movements')->where('source_id', $pedido)->exists(), 'Sin control de stock no hay movimiento de inventario.');
+
+        // De vuelta con control, otra vez exige stock.
+        $this->como(self::GERENTE)->putJson('/api/v1/alm/stock-local/control', ['establishment_id' => $caja->establishment_id, 'stock_control' => true])->assertOk();
+        $this->falla($this->venta($linea, [['method' => 'CASH', 'amount' => 80]]), 'RN-ALM-03');
+    }
 }

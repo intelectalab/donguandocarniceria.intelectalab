@@ -105,7 +105,9 @@ final class Recojos
             $ls = DB::table('sales_order_lines as l')->join('product_variants as v', 'v.id', '=', 'l.variant_id')->where('l.sales_order_id', $o->id)->orderBy('l.line_no')
                 ->get(['l.*', 'v.sale_mode', 'v.name']);
             $tieneReservas = DB::table('stock_reservations')->where('order_id', $o->id)->where('status', 'ACTIVE')->exists();
-            if ($tieneReservas) {
+            if (! \App\Modulos\Alm\Services\ControlStock::delLocal($caja->establishment_id)) {
+                // Local sin control de stock: el recojo no descuenta nada.
+            } elseif ($tieneReservas) {
                 ReservasService::consumir($o->id, $u, $ls->filter(fn ($l) => $l->weighed_kg !== null)->mapWithKeys(fn ($l) => [$l->id => $l->weighed_kg])->all());
             } elseif (! DB::table('stock_movements')->where('source_type', 'SALES_ORDER')->where('source_id', $o->id)->where('movement_type', 'SALE')->exists()) {
                 foreach ($ls as $l) {

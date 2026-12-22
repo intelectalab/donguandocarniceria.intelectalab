@@ -1,5 +1,6 @@
 "use client";
 
+import { PrimerPaso, type PrimerPasoInicio } from "@/components/inicio/PrimerPaso";
 import Link from "next/link";
 import { Banknote, ChevronRight, LockOpen, Package, Plus, Scale, type LucideIcon } from "lucide-react";
 import { kg, numero, porcentaje, soles } from "@/lib/formato";
@@ -83,11 +84,12 @@ function accionesDe(rol: string, tarjetas: TarjetaInicio[] | null): { pri: Accio
  * su puesto en 2×2 (las suyas llevan «MÍO») y debajo lo que el puesto revisa primero. Las cifras son las
  * mismas del Inicio web (GET /v1/me/inicio); el repartidor no pasa por aquí: tiene sus propias pantallas.
  */
-export default function InicioCampo({ nombre, rol, tarjetas, lista }: {
+export default function InicioCampo({ nombre, rol, tarjetas, lista, primerPaso = null }: {
   nombre: string;
   rol: string;
   tarjetas: TarjetaInicio[] | null;
   lista: ListaInicio;
+  primerPaso?: PrimerPasoInicio;
 }) {
   const acciones = accionesDe(rol, tarjetas);
 
@@ -97,6 +99,8 @@ export default function InicioCampo({ nombre, rol, tarjetas, lista }: {
         <h2 className="font-display text-[24px] leading-tight font-bold text-ink">Hola, {nombre}</h2>
         <p className="text-[14px] text-muted">Lo tuyo de hoy</p>
       </div>
+
+      <PrimerPaso paso={primerPaso} />
 
       <section aria-label="Mis cifras" className="grid grid-cols-2 gap-3">
         {tarjetas

@@ -70,6 +70,35 @@ final class InicioPorRol
         return $roles[0] ?? 'GERENTE';
     }
 
+    /** Aviso «registra tu stock» para quien puede hacerlo o decidir trabajar sin inventario. */
+    private static function primerPaso(User $user, array $access, string $rol): ?array
+    {
+        if (! in_array($rol, ['GERENTE', 'ADMINISTRACION', 'ALMACENERO', 'ADMIN_SISTEMA'], true)
+            || ! (\App\Support\Access::can($user, 'alm.stock.initial') || \App\Support\Access::can($user, 'alm.stock.control'))) {
+            return null;
+        }
+        $pendientes = (array) Ayuda::seguro(fn () => \App\Modulos\Alm\Services\StockLocalService::pendientes($user), []);
+        if (! $pendientes) {
+            return null;
+        }
+        $nombres = array_column($pendientes, 'nombre');
+        $url = '/m/alm/alm-02?tab=registrar'.(count($pendientes) === 1 ? '&local='.$pendientes[0]['id'] : '');
+        $acciones = [];
+        if (\App\Support\Access::can($user, 'alm.stock.initial')) {
+            $acciones[] = ['label' => 'Registrar stock', 'url' => $url];
+        }
+        if (\App\Support\Access::can($user, 'alm.stock.control')) {
+            $acciones[] = ['label' => 'Trabajamos sin inventario', 'url' => $url];
+        }
+
+        return [
+            'titulo' => 'Primer paso: registra tu stock',
+            'detalle' => (count($nombres) === 1 ? "{$nombres[0]} aún no tiene stock registrado" : 'Aún no tienen stock registrado: '.implode(', ', $nombres))
+                .'. Sin stock, la caja no deja cobrar. Si el local sacrifica y vende ahí mismo, puede trabajar sin inventario.',
+            'acciones' => $acciones,
+        ];
+    }
+
     public static function para(User $user, array $access): array
     {
         $rol = self::rolPrincipal($access['roles'] ?? []);
@@ -103,6 +132,8 @@ final class InicioPorRol
             'rol_principal' => $rol,
             'tablero' => ['codigo' => $tabCodigo, 'url' => $tabUrl],
             'tarjetas' => array_slice($tarjetas, 0, 4),
+            // Primer paso (21/12/2026): locales que controlan stock y aún no registran nada; sin stock la caja no cobra.
+            'primer_paso' => self::primerPaso($user, $access, $rol),
             // Lo que la vista de app muestra debajo de las cifras (03-app-de-campo).
             'lista' => match ($rol) {
                 'VENDEDORA' => ['titulo' => 'Pedidos de hoy', 'filas' => Ventas::pedidosDeHoyVendedora($user, $access),

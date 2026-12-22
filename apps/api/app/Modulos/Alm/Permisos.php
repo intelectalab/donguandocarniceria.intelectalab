@@ -13,6 +13,8 @@ class Permisos
     /** código => [descripción, roles que lo reciben]. El gerente los tiene todos sin asignarlos. */
     public const NUEVOS = [
         'alm.min.manage' => ['Fijar el stock mínimo de cada producto por local', ['ADMINISTRACION', 'ALMACENERO']],
+        'alm.stock.initial' => ['Registrar el stock de un local (stock inicial o corrección)', ['ADMINISTRACION', 'ALMACENERO']],
+        'alm.stock.control' => ['Elegir si un local vende con control de stock o sin inventario', ['ADMINISTRACION']],
     ];
 
     public const MODULO = 'ALM';
