@@ -79,6 +79,7 @@ final class ProduccionService
             $local = $d['establishment_id'] ?? $antes?->establishment_id;
             DB::table('establishments')->where('id', $local)->exists() || RuleError::fail('RN-PRO-01', 'Elige el local de la línea.');
             Comun::exigirLocal($quien, $local, 'RN-PRO-09', 'La línea');
+            $antes && Comun::exigirLocal($quien, $antes->establishment_id, 'RN-PRO-09', 'La línea'); // GC-10 #122: también su local de antes
             $codigo = strtoupper((string) Comun::texto($d['code'] ?? $antes?->code, 40));
             $nombre = Comun::texto($d['name'] ?? $antes?->name, 80);
             ($codigo !== '' && $nombre) || RuleError::fail('RN-PRO-01', 'La línea necesita código y nombre.');
@@ -218,6 +219,13 @@ final class ProduccionService
 
     /* ================================================================ registro en planta (PRO-06 a PRO-09) */
 
+    /** GC-10 #121: el insumo sale y el producto entra en un almacén del mismo local de la línea. */
+    private static function almacenDeLaLinea(?string $almacen, object $linea): void
+    {
+        DB::table('warehouses')->where('id', $almacen)->where('establishment_id', $linea->establishment_id)->exists()
+            || RuleError::fail('RN-PRO-01', 'El almacén tiene que ser del mismo local de la línea de producción.');
+    }
+
     /**
      * PRO-06 Consumo de un insumo. $d: lot_id o lot_code, variant_id (si no hay lote), qty, weight_kg, warehouse_id (por defecto el de insumos
      * de la línea), role, fefo_override_reason, consumed_at.
@@ -239,6 +247,7 @@ final class ProduccionService
                 ->first(['v.*', 'p.requires_lot', 'p.product_type', 'p.name as product_name']) ?? RuleError::fail('RN-PRO-02', 'Elige el insumo o escanea su lote.');
             ($v->requires_lot && ! $lote) && RuleError::fail('RN-PRO-02', "{$v->name} se controla por lote: escanea o elige el lote.");
             $almacen = $d['warehouse_id'] ?? $linea->input_warehouse_id;
+            self::almacenDeLaLinea($almacen, $linea);
             // Local sin inventario (ControlStock): se registra el consumo y su costo estándar, sin descontar stock ni pedir FEFO.
             $controla = ControlStock::delAlmacen($almacen);
             $cuando = isset($d['consumed_at']) ? CarbonImmutable::parse($d['consumed_at'])->setTimezone('America/Lima') : Comun::ahora();
@@ -387,6 +396,7 @@ final class ProduccionService
             $estandar = (float) ($o->standard_cost_per_kg ?: ($v->std_cost ?: 0));
             $porUnidad = $qty > 0 ? $estandar * $peso / $qty : 0;
             $destino = $d['warehouse_id'] ?? $linea->output_warehouse_id;
+            self::almacenDeLaLinea($destino, $linea);
             // Local sin inventario: el lote queda para la trazabilidad, pero no entra stock.
             $mov = ! ControlStock::delAlmacen($destino) ? ['moves' => [['warehouse_id' => $destino, 'movement_id' => null]]] : InventarioService::mover([
                 'type' => 'PRODUCTION_IN', 'warehouse_id' => $destino, 'variant_id' => $v->id, 'lot_id' => $lote->id,

@@ -163,6 +163,10 @@ final class Cuentas
             if ($id && ! $antes) {
                 abort(404, 'No se encontró la cuenta.');
             }
+            // GC-10 #24: la cuenta que se edita y el local o la marca que se le asignan están en el alcance de quien la guarda.
+            if ($antes && ! Base::enAlcance($u, $antes->brand_id, $antes->establishment_id)) {
+                abort(404, 'No se encontró la cuenta.');
+            }
             $v = fn (string $k) => array_key_exists($k, $d) ? (is_string($d[$k]) ? (trim($d[$k]) === '' ? null : trim($d[$k])) : $d[$k]) : ($antes->{$k} ?? null);
             $code = strtoupper((string) $v('code'));
             $name = (string) $v('name');
@@ -192,6 +196,9 @@ final class Cuentas
             $marca = $v('brand_id');
             if ($marca && ! DB::table('brands')->where('id', $marca)->exists()) {
                 RuleError::fail('RN-CAJ-01', 'La marca no existe.');
+            }
+            if (! Base::enAlcance($u, $marca, $local)) {
+                RuleError::fail('RN-CAJ-01', 'Ese local o esa marca no están en tu alcance.');
             }
             $comision = $v('fee_pct');
             if ($comision !== null && (! is_numeric($comision) || (float) $comision < 0 || (float) $comision > 100)) {

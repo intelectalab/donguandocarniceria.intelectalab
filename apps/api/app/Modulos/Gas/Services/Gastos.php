@@ -364,6 +364,7 @@ final class Gastos
             if (! $g) {
                 abort(404, 'No se encontró el gasto.');
             }
+            self::visible($id, $u); // GC-10 #86: dentro del alcance de marca y local de quien actúa
             if ($g->status === 'VOIDED') {
                 RuleError::fail('RN-GAS-14', 'El gasto ya está anulado.');
             }

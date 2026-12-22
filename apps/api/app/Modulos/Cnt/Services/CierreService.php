@@ -31,9 +31,60 @@ final class CierreService
         return CarbonImmutable::parse($p)->endOfMonth()->toDateString();
     }
 
-    public static function empresa(?string $id = null): string
+    public static function empresa(?string $id = null, ?User $u = null): string
     {
+        if ($u) {
+            $id && self::exigirEmpresa($u, $id);
+            $permitidas = self::empresasDe($u);
+
+            return $id ?? DB::table('companies')->when($permitidas !== null, fn ($q) => $q->whereIn('id', $permitidas))->orderBy('legal_name')->value('id') ?? abort(404);
+        }
+
         return $id ?? DB::table('companies')->orderBy('legal_name')->value('id');
+    }
+
+    /** GC-10 #34: las razones sociales que la persona ve: las de sus marcas y locales. null = todas (sin límite de marca ni local). */
+    public static function empresasDe(User $u): ?array
+    {
+        $a = Access::for($u);
+        if (! $a['brands'] && ! $a['establishments']) {
+            return null;
+        }
+
+        return DB::table('brands')->whereIn('id', $a['brands'])->pluck('company_id')
+            ->merge(DB::table('establishments')->whereIn('id', $a['establishments'])->pluck('company_id'))->filter()->unique()->values()->all();
+    }
+
+    public static function exigirEmpresa(User $u, ?string $empresa): void
+    {
+        $permitidas = self::empresasDe($u);
+        if ($empresa && $permitidas !== null && ! in_array($empresa, $permitidas, true)) {
+            abort(404, 'No se encontró.');
+        }
+    }
+
+    /** GC-10 #35: lo que se abre por su id es de una razón social del alcance de la persona. */
+    public static function exigirDe(User $u, string $tabla, ?string $id): void
+    {
+        if (! $id || self::empresasDe($u) === null) {
+            return;
+        }
+        $empresa = match ($tabla) {
+            'journal_lines' => DB::table('journal_lines as l')->join('journal_entries as e', 'e.id', '=', 'l.entry_id')->where('l.id', $id)->value('e.company_id'),
+            'sire_proposal_lines' => DB::table('sire_proposal_lines as l')->join('sire_proposals as p', 'p.id', '=', 'l.proposal_id')->where('l.id', $id)->value('p.company_id'),
+            'bank_statement_lines' => DB::table('bank_statement_lines as l')->join('bank_reconciliations as b', 'b.id', '=', 'l.reconciliation_id')->where('l.id', $id)->value('b.company_id'),
+            default => DB::table($tabla)->where('id', $id)->value('company_id'),
+        };
+        self::exigirEmpresa($u, $empresa);
+    }
+
+    /** La razón social de una cuenta de banco: la de su marca o, si no tiene, la de su local. */
+    private static function empresaDeCaja(string $caId): ?string
+    {
+        $c = DB::table('cash_accounts')->where('id', $caId)->first(['brand_id', 'establishment_id']);
+
+        return ($c?->brand_id ? DB::table('brands')->where('id', $c->brand_id)->value('company_id') : null)
+            ?? ($c?->establishment_id ? DB::table('establishments')->where('id', $c->establishment_id)->value('company_id') : null);
     }
 
     /* ================================================================ bancos (CNT-11) */
@@ -42,8 +93,10 @@ final class CierreService
     public static function lineasLibro(string $caId, string $periodo): \Illuminate\Support\Collection
     {
         $gl = AsientosService::cuentaDeCaja($caId);
+        $emp = self::empresaDeCaja($caId); // GC-10 #46: sin mezclar las razones sociales que usan la misma cuenta contable
 
         return DB::table('journal_lines as l')->join('journal_entries as e', 'e.id', '=', 'l.entry_id')->where('e.status', 'APPROVED')->where('l.account_code', $gl)
+            ->when($emp, fn ($q) => $q->where('e.company_id', $emp))
             ->whereBetween('e.entry_date', [$periodo, self::fin($periodo)])->orderBy('e.entry_date')->orderBy('e.seq')
             ->get(['l.id', 'e.entry_date as date', DB::raw('round(l.debit - l.credit, 2) as amount'), 'e.description as label', 'e.number', 'e.id as entry_id'])
             ->map(function ($x) {
@@ -56,8 +109,10 @@ final class CierreService
     public static function saldoLibro(string $caId, string $hasta): float
     {
         $gl = AsientosService::cuentaDeCaja($caId);
+        $emp = self::empresaDeCaja($caId);
 
         return round((float) DB::table('journal_lines as l')->join('journal_entries as e', 'e.id', '=', 'l.entry_id')->where('e.status', 'APPROVED')->where('l.account_code', $gl)
+            ->when($emp, fn ($q) => $q->where('e.company_id', $emp))
             ->where('e.entry_date', '<=', $hasta)->sum(DB::raw('l.debit - l.credit')), 2);
     }
 
@@ -77,7 +132,7 @@ final class CierreService
             }
             $apertura = isset($d['opening_balance']) && $d['opening_balance'] !== '' ? round((float) $d['opening_balance'], 2) : self::saldoLibro($ca->id, CarbonImmutable::parse($periodo)->subDay()->toDateString());
             if (! $rec) {
-                $id = DB::table('bank_reconciliations')->insertGetId(['company_id' => self::empresa($d['company_id'] ?? null), 'cash_account_id' => $ca->id, 'period' => $periodo,
+                $id = DB::table('bank_reconciliations')->insertGetId(['company_id' => self::empresa($d['company_id'] ?? null, $quien), 'cash_account_id' => $ca->id, 'period' => $periodo,
                     'opening_balance' => $apertura, 'statement_balance' => $apertura, 'status' => 'OPEN', 'file_name' => $d['file_name'] ?? null, 'imported_at' => now(), 'imported_by' => $quien->id], 'id');
             } else {
                 $id = $rec->id;
@@ -173,25 +228,34 @@ final class CierreService
     /** Registra el cargo que solo está en el extracto (comisión, ITF) como asiento manual por aprobar. */
     public static function registrarCargo(string $stmtId, array $d, User $quien): object
     {
-        $s = DB::table('bank_statement_lines')->where('id', $stmtId)->first() ?? abort(404);
-        if ($s->booked_entry_id) {
-            RuleError::fail('RN-CNT-15', 'Ese movimiento del extracto ya tiene su asiento.');
-        }
-        $gl = AsientosService::cuentaDeCaja($s->cash_account_id);
-        $m = abs((float) $s->amount);
-        $cc = $d['cost_center_id'] ?? DB::table('cost_centers')->where('code', 'FIN')->value('id');
-        $marca = $d['brand_id'] ?? DB::table('cost_centers')->where('id', $cc)->value('brand_id') ?? DB::table('brands')->orderBy('name')->value('id');
-        $lineas = (float) $s->amount < 0
-            ? [['account_code' => $d['account_code'] ?? '6391', 'debit' => $m, 'credit' => 0, 'cost_center_id' => $cc, 'brand_id' => $marca, 'description' => $s->description],
-                ['account_code' => $gl, 'debit' => 0, 'credit' => $m, 'description' => $s->description]]
-            : [['account_code' => $gl, 'debit' => $m, 'credit' => 0, 'description' => $s->description],
-                ['account_code' => $d['account_code'] ?? '7599', 'debit' => 0, 'credit' => $m, 'brand_id' => $marca, 'description' => $s->description]];
-        $cuenta = DB::table('cash_accounts')->where('id', $s->cash_account_id)->value('name');
-        $e = AsientosService::manual(['entry_date' => $s->line_date, 'description' => "Extracto {$cuenta}: {$s->description}", 'reference' => $s->reference, 'lines' => $lineas,
-            'bank_line_id' => $s->id], $quien);
-        DB::table('bank_statement_lines')->where('id', $s->id)->update(['booked_entry_id' => $e->id, 'match_status' => 'BOOKED', 'updated_at' => now()]);
+        // GC-10 #45: con candado (no dos asientos por la misma línea), con la conciliación abierta y en la razón social de la cuenta.
+        return DB::transaction(function () use ($stmtId, $d, $quien) {
+            $s = DB::table('bank_statement_lines')->where('id', $stmtId)->lockForUpdate()->first() ?? abort(404);
+            if ($s->booked_entry_id) {
+                RuleError::fail('RN-CNT-15', 'Ese movimiento del extracto ya tiene su asiento.');
+            }
+            $rec = DB::table('bank_reconciliations')->where('id', $s->reconciliation_id)->first(['company_id', 'status']);
+            if ($rec?->status === 'CLOSED') {
+                RuleError::fail('RN-CNT-15', 'La conciliación de ese mes ya está cerrada.');
+            }
+            $emp = $rec?->company_id ?? self::empresaDeCaja($s->cash_account_id);
+            $gl = AsientosService::cuentaDeCaja($s->cash_account_id);
+            $m = abs((float) $s->amount);
+            $cc = $d['cost_center_id'] ?? DB::table('cost_centers')->where('code', 'FIN')->value('id');
+            $marca = $d['brand_id'] ?? DB::table('cost_centers')->where('id', $cc)->value('brand_id')
+                ?? DB::table('brands')->when($emp, fn ($q) => $q->where('company_id', $emp))->orderBy('name')->value('id');
+            $lineas = (float) $s->amount < 0
+                ? [['account_code' => $d['account_code'] ?? '6391', 'debit' => $m, 'credit' => 0, 'cost_center_id' => $cc, 'brand_id' => $marca, 'description' => $s->description],
+                    ['account_code' => $gl, 'debit' => 0, 'credit' => $m, 'description' => $s->description]]
+                : [['account_code' => $gl, 'debit' => $m, 'credit' => 0, 'description' => $s->description],
+                    ['account_code' => $d['account_code'] ?? '7599', 'debit' => 0, 'credit' => $m, 'brand_id' => $marca, 'description' => $s->description]];
+            $cuenta = DB::table('cash_accounts')->where('id', $s->cash_account_id)->value('name');
+            $e = AsientosService::manual(['entry_date' => $s->line_date, 'description' => "Extracto {$cuenta}: {$s->description}", 'reference' => $s->reference, 'lines' => $lineas,
+                'bank_line_id' => $s->id, 'company_id' => $emp], $quien);
+            DB::table('bank_statement_lines')->where('id', $s->id)->update(['booked_entry_id' => $e->id, 'match_status' => 'BOOKED', 'updated_at' => now()]);
 
-        return $e;
+            return $e;
+        });
     }
 
     public static function cerrarBanco(string $recId, User $quien): object

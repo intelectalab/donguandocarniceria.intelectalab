@@ -130,6 +130,6 @@ class CampanaController extends Controller
     {
         $mes = preg_match('/^\d{4}-\d{2}$/', (string) $r->query('month')) ? $r->query('month') : substr(S::fecha(), 0, 7);
 
-        return response()->json(Campanas::calendario($mes) + ['month' => $mes]);
+        return response()->json(Campanas::calendario($mes, $r->user()) + ['month' => $mes]);
     }
 }

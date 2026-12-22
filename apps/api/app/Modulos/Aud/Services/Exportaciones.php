@@ -71,7 +71,7 @@ final class Exportaciones
         if (! self::puedePedir($reporte, $quien)) {
             RuleError::fail('RN-AUD-09', 'La bitácora de cambios es solo para administración del sistema, gerencia y auditoría.');
         }
-        $f = self::normalizar($reporte, $filtros);
+        $f = self::normalizar($reporte, $filtros, $quien);
         $filas = self::contar($reporte, $f);
         $aprobar = $personal && ($filas > self::umbral() || ! Access::can($quien, 'aud.export.personal_data'));
         $numero = self::siguienteNumero();
@@ -327,10 +327,22 @@ final class Exportaciones
     }
 
     /** Los filtros que usa el reporte, con el mes en curso por defecto. */
-    private static function normalizar(string $reporte, array $f): array
+    private static function normalizar(string $reporte, array $f, User $quien): array
     {
         $usa = self::REPORTES[$reporte][2];
         $out = [];
+        // GC-10 #15: el reporte queda dentro de las marcas y locales de quien lo pide; lo que no tiene marca ni local, solo con alcance total.
+        $a = Access::for($quien);
+        if ($a['brands'] || $a['establishments']) {
+            if (! in_array($reporte, ['orders', 'order_contacts', 'payments', 'documents'], true)) {
+                RuleError::fail('RN-AUD-05', 'Ese reporte abarca toda la empresa: lo pide quien tiene todas las marcas y locales.');
+            }
+            if (! empty($f['marca']) && $a['brands'] && ! in_array($f['marca'], $a['brands'], true)) {
+                RuleError::fail('RN-AUD-05', 'Esa marca no está en tu alcance.');
+            }
+            $a['brands'] && $out['marcas'] = array_values($a['brands']);
+            $a['establishments'] && $out['locales'] = array_values($a['establishments']);
+        }
         if (in_array('desde', $usa, true)) {
             $out['desde'] = $f['desde'] ?? now('America/Lima')->startOfMonth()->toDateString();
             $out['hasta'] = $f['hasta'] ?? now('America/Lima')->toDateString();
@@ -373,7 +385,9 @@ final class Exportaciones
     private static function consulta(string $reporte, array $f)
     {
         $rango = fn ($q, $col) => isset($f['desde']) ? $q->whereRaw("({$col} AT TIME ZONE 'America/Lima')::date BETWEEN ? AND ?", [$f['desde'], $f['hasta']]) : $q;
-        $marca = fn ($q, $col) => ! empty($f['marca']) ? $q->where($col, $f['marca']) : $q;
+        $marca = fn ($q, $col) => (! empty($f['marca']) ? $q->where($col, $f['marca']) : $q)
+            ->when(! empty($f['marcas']), fn ($w) => $w->whereIn($col, $f['marcas']))
+            ->when(! empty($f['locales']), fn ($w) => $w->whereIn(str_replace('brand_id', 'establishment_id', $col), $f['locales']));
 
         return match ($reporte) {
             'order_contacts', 'orders' => $marca($rango(DB::table('sales_orders as o'), 'o.created_at'), 'o.brand_id'),

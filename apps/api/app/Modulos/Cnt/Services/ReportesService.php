@@ -181,7 +181,7 @@ final class ReportesService
         if ($uit !== null && $uit <= 0) {
             RuleError::fail('RN-CNT-13', 'La UIT debe ser mayor que cero.');
         }
-        $emp = self::empresa($d['company_id'] ?? null);
+        $emp = CierreService::empresa($d['company_id'] ?? null, $quien);
         $fila = ['uit_value_pen' => $uit, 'revenue_pen' => isset($d['revenue_pen']) && $d['revenue_pen'] !== '' ? (float) $d['revenue_pen'] : null, 'uit_source' => $d['uit_source'] ?? null,
             'notes' => $d['notes'] ?? null, 'uit_confirmed_by' => $uit ? $quien->id : null, 'uit_confirmed_at' => $uit ? now() : null, 'updated_at' => now()];
         $ex = DB::table('cnt_fiscal_years')->where('company_id', $emp)->where('year', $anio)->first();
@@ -235,7 +235,7 @@ final class ReportesService
             RuleError::fail('RN-CNT-17', 'Generar libros es del equipo contable.');
         }
         $periodo = substr($d['period'], 0, 7).'-01';
-        $emp = self::empresa($d['company_id'] ?? null);
+        $emp = CierreService::empresa($d['company_id'] ?? null, $quien);
         $codigo = $d['book_code'];
         if (! isset(self::LIBROS[$codigo])) {
             RuleError::fail('RN-CNT-12', 'Elige el libro.');
@@ -301,7 +301,7 @@ final class ReportesService
 
         return DB::transaction(function () use ($d, $quien) {
             $periodo = substr($d['period'], 0, 7).'-01';
-            $emp = self::empresa($d['company_id'] ?? null);
+            $emp = CierreService::empresa($d['company_id'] ?? null, $quien);
             if (Periodos::cerrado($periodo, $emp)) {
                 RuleError::fail('RN-CNT-06', 'El período de '.Periodos::nombre($periodo).' está cerrado.');
             }

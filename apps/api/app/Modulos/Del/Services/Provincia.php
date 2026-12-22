@@ -29,6 +29,14 @@ final class Provincia
         return $s;
     }
 
+    /** El envío existe y su pedido es de un local de la persona (si no, como si no existiera). */
+    private static function delLocal(?object $s, User $u): void
+    {
+        if (! $s || ! Base::veLocal($u, DB::table('sales_orders')->where('id', $s->order_id)->value('establishment_id'))) {
+            abort(404, 'No se encontró el envío.');
+        }
+    }
+
     /** Guías de remisión emitidas (FAC) para el pedido. */
     public static function guias(string $orderId): array
     {
@@ -92,6 +100,7 @@ final class Provincia
     {
         return DB::transaction(function () use ($id, $d) {
             $s = DB::table('province_shipments')->where('id', $id)->lockForUpdate()->first();
+            self::delLocal($s, $u); // GC-10 #70
             if ($s->status !== 'PREPARED') {
                 RuleError::fail('RN-DEL-12', 'El envío ya se entregó a la agencia: no se cambian sus datos.');
             }
@@ -136,6 +145,7 @@ final class Provincia
     {
         return DB::transaction(function () use ($id, $seguimiento, $u) {
             $s = DB::table('province_shipments')->where('id', $id)->lockForUpdate()->first();
+            self::delLocal($s, $u); // GC-10 #70
             $o = DB::table('sales_orders')->where('id', $s->order_id)->lockForUpdate()->first();
             if ($s->status !== 'PREPARED') {
                 RuleError::fail('RN-DEL-12', 'El envío ya fue entregado a la agencia.');
@@ -176,6 +186,7 @@ final class Provincia
     {
         return DB::transaction(function () use ($id, $estado, $nota, $u) {
             $s = DB::table('province_shipments')->where('id', $id)->lockForUpdate()->first();
+            self::delLocal($s, $u); // GC-10 #70
             if (! in_array($estado, self::FLUJO[$s->status] ?? [], true)) {
                 RuleError::fail('RN-DEL-12', 'Un envío '.(Base::PROVINCIA[$s->status] ?? $s->status).' no pasa a '.(Base::PROVINCIA[$estado] ?? $estado).'.');
             }

@@ -273,7 +273,7 @@ final class Cobros
         }
         $linea = (int) DB::table('payment_allocations')->where('payment_id', $p->id)->max('line_no');
         foreach ($aplicaciones as $a) {
-            [$o, $doc] = self::destino($a, $p);
+            [$o, $doc] = self::destino($a, $p, $u);
             if ($o) {
                 $pendiente = self::pendientePedido($o);
                 if ($a['amount'] > $pendiente + Base::EPS) {
@@ -300,8 +300,8 @@ final class Cobros
         Credito::refrescar($p->customer_id);
     }
 
-    /** El pedido y el comprobante de una aplicación, del mismo cliente del cobro. */
-    private static function destino(array $a, object $p): array
+    /** El pedido y el comprobante de una aplicación, del mismo cliente del cobro y del alcance de quien cobra (GC-10 #23). */
+    private static function destino(array $a, object $p, User $u): array
     {
         $doc = null;
         $o = null;
@@ -319,6 +319,9 @@ final class Cobros
             if ($doc->customer_id !== $p->customer_id) {
                 RuleError::fail('RN-CAJ-05', "{$doc->full_number} es de otro cliente.");
             }
+            if (! Base::enAlcance($u, $doc->brand_id, $doc->establishment_id)) {
+                abort(404, 'No se encontró el comprobante.');
+            }
             if ($a['order_id'] && $doc->order_id && $doc->order_id !== $a['order_id']) {
                 RuleError::fail('RN-CAJ-05', "{$doc->full_number} es de otro pedido.");
             }
@@ -334,6 +337,9 @@ final class Cobros
             }
             if ($o->customer_id !== $p->customer_id && $o->billing_customer_id !== $p->customer_id) {
                 RuleError::fail('RN-CAJ-05', "El pedido {$o->number} es de otro cliente.");
+            }
+            if (! Base::enAlcance($u, $o->brand_id, $o->establishment_id)) {
+                abort(404, 'No se encontró el pedido.');
             }
             if (! $doc) {
                 $docId = DB::table('sales_documents')->where('order_id', $o->id)->where('status', 'ISSUED')->whereIn('doc_type', ['INVOICE', 'RECEIPT'])

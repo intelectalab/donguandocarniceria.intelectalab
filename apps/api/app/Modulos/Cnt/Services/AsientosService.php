@@ -885,7 +885,7 @@ final class AsientosService
     public static function manual(array $d, User $quien, bool $borrador = false): object
     {
         return DB::transaction(function () use ($d, $quien, $borrador) {
-            $empresa = $d['company_id'] ?? DB::table('companies')->orderBy('legal_name')->value('id');
+            $empresa = CierreService::empresa($d['company_id'] ?? null, $quien); // GC-10 #34
             $fecha = substr($d['entry_date'], 0, 10);
             if (Periodos::cerrado($fecha, $empresa)) {
                 RuleError::fail('RN-CNT-06', 'El período de '.Periodos::nombre($fecha).' está cerrado: no se registran asientos con esa fecha.');

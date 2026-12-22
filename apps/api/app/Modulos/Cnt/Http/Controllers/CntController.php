@@ -24,7 +24,7 @@ class CntController extends Controller
 {
     private static function empresa(Request $r): string
     {
-        return $r->query('company_id') ?: $r->input('company_id') ?: K::empresa();
+        return K::empresa($r->query('company_id') ?: $r->input('company_id') ?: null, $r->user()); // GC-10 #34
     }
 
     private static function mes(Request $r, string $k = 'period'): string
@@ -124,6 +124,7 @@ class CntController extends Controller
 
     public function propuesta(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'sire_proposals', $id); // GC-10 #35
         $p = S::ver($id);
         $lineas = DB::table('sire_proposal_lines as l')->leftJoin('users as u', 'u.id', '=', 'l.resolved_by')->where('l.proposal_id', $id)
             ->when($r->query('status'), fn ($x, $v) => $v === 'DIFF' ? $x->where('l.match_status', '<>', 'MATCHED') : $x->where('l.match_status', $v))
@@ -154,6 +155,7 @@ class CntController extends Controller
 
     public function cruzar(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'sire_proposals', $id); // GC-10 #35
         S::ver($id);
 
         return response()->json(['summary' => S::cruzar($id, $r->boolean('inbox')), 'proposal' => S::ver($id)]);
@@ -161,6 +163,7 @@ class CntController extends Controller
 
     public function resolver(Request $r, string $lineId)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'sire_proposal_lines', $lineId); // GC-10 #35
         $d = $r->validate(['resolution' => 'required|string|max:30', 'note' => 'nullable|string|max:500']);
 
         return response()->json(S::resolver($lineId, $d['resolution'], (string) ($d['note'] ?? ''), $r->user()));
@@ -202,6 +205,7 @@ class CntController extends Controller
 
     public function enviado(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'sire_submissions', $id); // GC-10 #35
         $d = $r->validate(['ticket' => 'required|string|max:60']);
 
         return response()->json(S::marcarEnviado($id, $d['ticket'], $r->user()));
@@ -209,6 +213,7 @@ class CntController extends Controller
 
     public function resultado(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'sire_submissions', $id); // GC-10 #35
         $d = $r->validate(['accepted' => 'required|boolean', 'reference' => 'required|string|max:80']);
 
         return response()->json(S::marcarResultado($id, (bool) $d['accepted'], $d['reference'], $r->user()));
@@ -294,6 +299,7 @@ class CntController extends Controller
 
     public function banco(string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'bank_reconciliations', $id); // GC-10 #35
         return response()->json(K::resumenBanco($id));
     }
 
@@ -308,6 +314,7 @@ class CntController extends Controller
 
     public function recruzar(string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'bank_reconciliations', $id); // GC-10 #35
         $n = K::cruzarBanco($id);
 
         return response()->json(['matched' => $n, 'reconciliation' => K::resumenBanco($id)]);
@@ -315,6 +322,7 @@ class CntController extends Controller
 
     public function cruzarLinea(Request $r, string $lineId)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'bank_statement_lines', $lineId); // GC-10 #35
         $d = $r->validate(['book_line_id' => 'nullable|uuid']);
         Access::can($r->user(), 'cnt.entry.prepare') || RuleError::fail('RN-CNT-21', 'Conciliar bancos es del equipo contable.');
 
@@ -323,6 +331,7 @@ class CntController extends Controller
 
     public function cargo(Request $r, string $lineId)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'bank_statement_lines', $lineId); // GC-10 #35
         $d = $r->validate(['account_code' => 'nullable|string|max:10', 'cost_center_id' => 'nullable|uuid', 'brand_id' => 'nullable|uuid']);
         Access::can($r->user(), 'cnt.entry.prepare') || RuleError::fail('RN-CNT-21', 'Registrar cargos bancarios es del equipo contable.');
 
@@ -331,6 +340,7 @@ class CntController extends Controller
 
     public function cerrarBanco(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'bank_reconciliations', $id); // GC-10 #35
         return response()->json(K::cerrarBanco($id, $r->user()));
     }
 
@@ -362,6 +372,7 @@ class CntController extends Controller
 
     public function marcar(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'period_close_tasks', $id); // GC-10 #35
         $d = $r->validate(['waive' => 'nullable|boolean', 'reason' => 'nullable|string|max:500', 'evidence' => 'nullable|string|max:500']);
 
         return response()->json(K::marcar($id, $d, $r->user()));
@@ -369,6 +380,7 @@ class CntController extends Controller
 
     public function desmarcar(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'period_close_tasks', $id); // GC-10 #35
         Access::can($r->user(), 'cnt.entry.prepare') || RuleError::fail('RN-CNT-21', 'Las tareas del cierre las marca el equipo contable.');
 
         return response()->json(K::desmarcar($id));

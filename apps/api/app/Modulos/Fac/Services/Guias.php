@@ -58,6 +58,16 @@ final class Guias
                     RuleError::fail('RN-FAC-11', 'El comprobante es de otra empresa.');
                 }
             }
+            // GC-10 #78: el vehículo, el conductor, el transportista y el destinatario existen y están activos.
+            foreach (['vehicle_id' => ['vehicles', 'El vehículo'], 'driver_employee_id' => ['employees', 'El conductor'],
+                'carrier_supplier_id' => ['suppliers', 'El transportista']] as $campo => [$tabla, $que]) {
+                if (! empty($d[$campo]) && ! DB::table($tabla)->where('id', $d[$campo])->where('status', 'ACTIVE')->exists()) {
+                    RuleError::fail('RN-FAC-11', "{$que} no existe o no está activo.");
+                }
+            }
+            if (! empty($d['recipient_customer_id']) && ! DB::table('customers')->where('id', $d['recipient_customer_id'])->exists()) {
+                RuleError::fail('RN-FAC-11', 'El destinatario no existe.');
+            }
             $destLocal = ! empty($d['dest_establishment_id']) ? DB::table('establishments')->where('id', $d['dest_establishment_id'])->first() : null;
             if ($transfer && ! $destLocal) {
                 $destLocal = DB::table('establishments')->where('id', $transfer->to_site)->first();

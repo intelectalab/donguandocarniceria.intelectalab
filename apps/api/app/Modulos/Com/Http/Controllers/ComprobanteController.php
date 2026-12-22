@@ -101,11 +101,13 @@ class ComprobanteController extends Controller
 
     public function cruce(string $id)
     {
+        $this->dentroDelAlcance(request(), \Illuminate\Support\Facades\DB::table('purchase_documents')->where('id', $id)->value('establishment_id')); // GC-10 #42
         return response()->json(D::cruce($id));
     }
 
     public function aprobarDiferencia(Request $r, string $id)
     {
+        $this->dentroDelAlcance(request(), \Illuminate\Support\Facades\DB::table('purchase_documents')->where('id', $id)->value('establishment_id')); // GC-10 #42
         $d = $r->validate(['note' => 'required|string|min:5|max:300']);
 
         return response()->json(D::aprobarDiferencia($id, $d['note'], $r->user()));
@@ -113,6 +115,7 @@ class ComprobanteController extends Controller
 
     public function anular(Request $r, string $id)
     {
+        $this->dentroDelAlcance(request(), \Illuminate\Support\Facades\DB::table('purchase_documents')->where('id', $id)->value('establishment_id')); // GC-10 #42
         $d = $r->validate(['reason' => 'required|string|min:5|max:300']);
 
         return response()->json(D::anular($id, $d['reason'], $r->user()));

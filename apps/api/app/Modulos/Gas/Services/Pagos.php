@@ -28,6 +28,7 @@ final class Pagos
             if (! $g) {
                 abort(404, 'No se encontró el gasto.');
             }
+            Gastos::visible($id, $u); // GC-10 #86: dentro del alcance de marca y local de quien actúa
             if (! self::puede($u)) {
                 RuleError::fail('RN-GAS-14', 'El pago de gastos lo registra administración.');
             }
@@ -68,6 +69,7 @@ final class Pagos
             if (! $g) {
                 abort(404, 'No se encontró el gasto.');
             }
+            Gastos::visible($id, $u); // GC-10 #86: dentro del alcance de marca y local de quien actúa
             if (! self::puede($u)) {
                 RuleError::fail('RN-GAS-14', 'El reverso del pago lo registra administración.');
             }

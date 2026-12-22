@@ -130,7 +130,7 @@ final class SireService
         return DB::transaction(function () use ($d, $quien) {
             $periodo = substr($d['period'], 0, 7).'-01';
             $reg = $d['register'] ?? 'PURCHASES';
-            $emp = self::empresa($d['company_id'] ?? null);
+            $emp = self::empresa(CierreService::empresa($d['company_id'] ?? null, $quien)); // GC-10 #34
             $x = isset($d['lines']) ? ['lines' => $d['lines'], 'errors' => []] : self::leer((string) ($d['text'] ?? ''), $reg);
             if ($x['errors']) {
                 RuleError::fail('RN-CNT-11', implode(' ', array_slice($x['errors'], 0, 3)));
@@ -273,7 +273,7 @@ final class SireService
         }
         $periodo = substr($d['period'], 0, 7).'-01';
         $reg = $d['register'];
-        $p = self::vigente($reg, $periodo, $d['company_id'] ?? null) ?? RuleError::fail('RN-CNT-18', 'No hay propuesta de '.($reg === 'SALES' ? 'ventas' : 'compras').' de '.Periodos::nombre($periodo).' importada.');
+        $p = self::vigente($reg, $periodo, CierreService::empresa($d['company_id'] ?? null, $quien)) ?? RuleError::fail('RN-CNT-18', 'No hay propuesta de '.($reg === 'SALES' ? 'ventas' : 'compras').' de '.Periodos::nombre($periodo).' importada.');
         $pend = self::sinResolver($p->id)->count();
         if ($pend) {
             RuleError::fail('RN-CNT-18', "Quedan {$pend} diferencia(s) sin resolver o justificar en la propuesta de ".Periodos::nombre($periodo).': resuélvelas antes de preparar el envío.');

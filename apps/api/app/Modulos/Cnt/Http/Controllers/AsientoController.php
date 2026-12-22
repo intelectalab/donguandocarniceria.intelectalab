@@ -15,7 +15,7 @@ class AsientoController extends Controller
 {
     private static function empresa(Request $r): string
     {
-        return $r->query('company_id') ?: $r->input('company_id') ?: DB::table('companies')->orderBy('legal_name')->value('id');
+        return \App\Modulos\Cnt\Services\CierreService::empresa($r->query('company_id') ?: $r->input('company_id') ?: null, $r->user()); // GC-10 #34
     }
 
     /* ---------------- CNT-01 plan de cuentas */
@@ -68,11 +68,13 @@ class AsientoController extends Controller
 
     public function regla(string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'journal_rules', $id); // GC-10 #35
         return response()->json(P::verRegla($id));
     }
 
     public function guardarRegla(Request $r, ?string $id = null)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'journal_rules', $id); // GC-10 #35
         $d = $r->validate(['company_id' => 'nullable|uuid', 'code' => 'nullable|string|max:20', 'source' => ($id ? 'nullable' : 'required').'|string', 'subtype' => 'nullable|string|max:40',
             'name' => ($id ? 'nullable' : 'required').'|string|max:200', 'auto_approve' => 'nullable|boolean', 'allocate_common' => 'nullable|boolean', 'valid_from' => 'nullable|date',
             'valid_to' => 'nullable|date', 'account_map' => 'nullable|array', 'lines' => 'required|array|min:2', 'lines.*.side' => 'required|in:D,C',
@@ -84,6 +86,7 @@ class AsientoController extends Controller
 
     public function estadoRegla(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'journal_rules', $id); // GC-10 #35
         $d = $r->validate(['status' => 'required|in:ACTIVE,INACTIVE']);
 
         return response()->json(P::estadoRegla($id, $d['status'], $r->user()));
@@ -121,6 +124,7 @@ class AsientoController extends Controller
 
     public function asiento(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'journal_entries', $id); // GC-10 #35
         $e = A::ver($id);
         $e->source_name = A::ORIGENES[$e->source_type] ?? (P::ORIGENES[$e->source_type] ?? ($e->source_type === 'MANUAL' ? 'Manual' : $e->source_type));
         $u = $r->user();
@@ -147,16 +151,19 @@ class AsientoController extends Controller
 
     public function enviar(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'journal_entries', $id); // GC-10 #35
         return response()->json(A::enviar($id, $r->user()));
     }
 
     public function aprobar(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'journal_entries', $id); // GC-10 #35
         return response()->json(A::ver(A::aprobar($id, $r->user())->id ?? $id));
     }
 
     public function cambiarLinea(Request $r, string $lineId)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'journal_lines', $lineId); // GC-10 #35
         $d = $r->validate(['account_code' => 'sometimes|string|max:10', 'debit' => 'sometimes|numeric|min:0', 'credit' => 'sometimes|numeric|min:0',
             'cost_center_id' => 'sometimes|nullable|uuid', 'brand_id' => 'sometimes|nullable|uuid', 'description' => 'sometimes|nullable|string|max:300']);
 
@@ -165,6 +172,7 @@ class AsientoController extends Controller
 
     public function anular(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'journal_entries', $id); // GC-10 #35
         $d = $r->validate(['reason' => 'required|string|min:5|max:255']);
 
         return response()->json(A::anular($id, $d['reason'], $r->user()));
@@ -172,6 +180,7 @@ class AsientoController extends Controller
 
     public function reversar(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'journal_entries', $id); // GC-10 #35
         $d = $r->validate(['reason' => 'required|string|min:5|max:255']);
 
         return response()->json(A::reversar($id, $d['reason'], $r->user()), 201);
@@ -221,6 +230,7 @@ class AsientoController extends Controller
 
     public function item(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'accountant_inbox_items', $id); // GC-10 #35
         $it = B::ver($id);
         $u = $r->user();
         $it->can = ['classify' => \App\Support\Access::can($u, 'cnt.entry.prepare') && in_array($it->status, ['PENDING', 'RETURNED'], true),
@@ -232,6 +242,7 @@ class AsientoController extends Controller
 
     public function clasificar(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'accountant_inbox_items', $id); // GC-10 #35
         $d = $r->validate(['account_code' => 'nullable|string|max:10', 'cost_center_id' => 'nullable|uuid', 'brand_id' => 'nullable|uuid', 'note' => 'nullable|string|max:500',
             'remember' => 'nullable|boolean', 'action' => 'nullable|string|max:30']);
 
@@ -240,6 +251,7 @@ class AsientoController extends Controller
 
     public function aprobarItem(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'accountant_inbox_items', $id); // GC-10 #35
         $d = $r->validate(['note' => 'nullable|string|max:500']);
 
         return response()->json(B::aprobar($id, $r->user(), $d['note'] ?? null));
@@ -247,6 +259,7 @@ class AsientoController extends Controller
 
     public function devolverItem(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'accountant_inbox_items', $id); // GC-10 #35
         $d = $r->validate(['reason' => 'required|string|min:5|max:300']);
 
         return response()->json(B::devolver($id, $d['reason'], $r->user()));
@@ -254,6 +267,7 @@ class AsientoController extends Controller
 
     public function asignarItem(Request $r, string $id)
     {
+        \App\Modulos\Cnt\Services\CierreService::exigirDe(request()->user(), 'accountant_inbox_items', $id); // GC-10 #35
         $d = $r->validate(['user_id' => 'nullable|uuid']);
 
         return response()->json(B::asignar($id, $d['user_id'] ?? null, $r->user()));

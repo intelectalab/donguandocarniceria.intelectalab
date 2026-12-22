@@ -446,12 +446,13 @@ final class Campanas
     }
 
     /** CMP-13: campañas del mes por marca y clientes que recibirían dos o más en la misma semana. */
-    public static function calendario(string $mes): array
+    public static function calendario(string $mes, ?User $u = null): array
     {
         $desde = $mes.'-01';
         $hasta = \Carbon\CarbonImmutable::parse($desde)->endOfMonth()->toDateString();
         $rows = DB::table('campaigns as c')->join('brands as b', 'b.id', '=', 'c.brand_id')->leftJoin('customer_segments as s', 's.id', '=', 'c.segment_id')
             ->where('c.status', '<>', 'CANCELLED')
+            ->when($u, fn ($q) => \App\Modulos\Cmp\Http\Controllers\Alcance::filtrar($q, $u, 'c.brand_id')) // GC-10 #37: solo las marcas de la persona
             ->whereRaw("(coalesce(c.sent_at, c.scheduled_at, c.created_at) AT TIME ZONE 'America/Lima')::date BETWEEN ? AND ?", [$desde, $hasta])
             ->orderByRaw('coalesce(c.sent_at, c.scheduled_at, c.created_at)')
             ->get(['c.id', 'c.code', 'c.name', 'c.status', 'c.brand_id', 'b.name as brand_name', 'c.segment_id', 's.code as segment_code', 'c.effective_count',

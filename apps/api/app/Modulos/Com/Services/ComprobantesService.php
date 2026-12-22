@@ -140,6 +140,22 @@ final class ComprobantesService
                 'description' => $d['description'] ?? ($lineas ? collect($lineas)->map(fn ($l) => $l['description'] ?? DB::table('product_variants')->where('id', $l['variant_id'])->value('name'))->take(3)->implode(', ') : null),
             ], 'id');
             $cc = DB::table('purchase_documents')->where('id', $id)->value('cost_center_id');
+            // GC-10 #52: la línea de recepción que se cita es de una recepción de este proveedor y no está en otro comprobante vigente.
+            foreach ($lineas as $l) {
+                if (empty($l['receipt_line_id'])) {
+                    continue;
+                }
+                $deQuien = DB::table('purchase_receipt_lines as rl')->join('purchase_receipts as r', 'r.id', '=', 'rl.receipt_id')
+                    ->where('rl.id', $l['receipt_line_id'])->value('r.supplier_id');
+                if ($deQuien !== $s->id) {
+                    RuleError::fail('RN-COM-07', 'Una de las líneas es de una recepción de otro proveedor.');
+                }
+                if (DB::table('purchase_document_lines as dl')->join('purchase_documents as d', 'd.id', '=', 'dl.document_id')
+                    ->where('dl.receipt_line_id', $l['receipt_line_id'])->where('d.id', '<>', $id)->where('d.status', '<>', 'VOIDED')
+                    ->whereNotIn('d.doc_type', ['CREDIT_NOTE', 'DEBIT_NOTE'])->exists()) {
+                    RuleError::fail('RN-COM-07', 'Una de las líneas de la recepción ya está en otro comprobante vigente.');
+                }
+            }
             foreach ($lineas as $l) {
                 $sub = C::r((float) $l['qty'] * (float) $l['unit_price']);
                 $li = $conIgv ? C::r($sub * C::igv()) : 0;

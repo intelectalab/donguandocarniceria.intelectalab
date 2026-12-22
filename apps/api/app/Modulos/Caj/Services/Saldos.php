@@ -75,6 +75,9 @@ final class Saldos
                 if ($doc->customer_id !== $clienteId || $doc->status !== 'ISSUED' || ! in_array($doc->doc_type, ['INVOICE', 'RECEIPT'], true) || $doc->sunat_status === 'REJECTED') {
                     RuleError::fail('RN-CAJ-07', 'El comprobante no es una boleta o factura vigente del cliente.');
                 }
+                if (! Base::enAlcance($u, $doc->brand_id, $doc->establishment_id)) {
+                    abort(404, 'No se encontró el comprobante.'); // GC-10 #22: un comprobante de otra marca o local
+                }
                 if ($monto > Cobros::saldoComprobante($doc->id) + Base::EPS) {
                     RuleError::fail('RN-CAJ-07', "A {$doc->full_number} le quedan ".Base::soles(max(0, Cobros::saldoComprobante($doc->id))).' por cobrar.');
                 }

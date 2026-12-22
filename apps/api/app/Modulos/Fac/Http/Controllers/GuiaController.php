@@ -4,6 +4,7 @@ namespace App\Modulos\Fac\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modulos\Fac\Services\Catalogos;
+use App\Modulos\Fac\Services\Emision;
 use App\Modulos\Fac\Services\Guias;
 use App\Support\Access;
 use App\Support\Listado;
@@ -39,6 +40,7 @@ class GuiaController extends Controller
             ->where('g.id', $id)->first(['g.*', 'e.name as origen', 'de.name as destino', 'v.plate', 'em.full_name as conductor', 'em.doc_number as conductor_dni',
                 's.legal_name as transportista', 's.doc_number as transportista_ruc', 'c.full_name as destinatario', 'c.doc_type as destinatario_doc_type', 'c.doc_number as destinatario_doc',
                 'o.number as pedido', 'd.full_number as comprobante']) ?? abort(404);
+        Emision::alcance(request()->user(), $g->brand_id, $g->establishment_id); // GC-10 #75
         $empresa = DB::table('companies')->where('id', $g->company_id)->first(['ruc', 'legal_name', 'fiscal_address']);
 
         return response()->json([
@@ -74,11 +76,14 @@ class GuiaController extends Controller
 
     public function desdePedido(string $id)
     {
+        $o = DB::table('sales_orders')->where('id', $id)->first(['brand_id', 'establishment_id']) ?? abort(404);
+        Emision::alcance(request()->user(), $o->brand_id, $o->establishment_id); // GC-10 #75
         return response()->json(Guias::datosDePedido($id));
     }
 
     public function desdeTransferencia(string $id)
     {
+        Emision::alcance(request()->user(), null, DB::table('stock_transfers')->where('id', $id)->value('from_site') ?? abort(404)); // GC-10 #75
         return response()->json(Guias::datosDeTransferencia($id));
     }
 

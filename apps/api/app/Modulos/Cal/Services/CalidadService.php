@@ -279,6 +279,14 @@ final class CalidadService
             $local = $d['establishment_id'] ?? $prog?->establishment_id ?? $orden?->establishment_id ?? null;
             DB::table('establishments')->where('id', $local)->exists() || RuleError::fail('RN-CAL-08', 'Elige el local de la inspección.');
             Comun::exigirLocal($quien, $local, 'RN-CAL-08', 'La inspección');
+            // GC-10 #28: la programación, la orden, la recepción y el pedido que se citan son del mismo local de la inspección.
+            foreach (['la programación' => $prog?->establishment_id, 'la orden de producción' => $orden?->establishment_id,
+                'la recepción' => ! empty($d['purchase_receipt_id']) ? DB::table('purchase_receipts')->where('id', $d['purchase_receipt_id'])->value('establishment_id') : null,
+                'el pedido' => ! empty($d['sales_order_id']) ? DB::table('sales_orders')->where('id', $d['sales_order_id'])->value('establishment_id') : null] as $que => $suLocal) {
+                if ($suLocal && $suLocal !== $local) {
+                    RuleError::fail('RN-CAL-08', "La inspección es de un local y {$que} es de otro: elige los datos del mismo local.");
+                }
+            }
             $items = DB::table('qc_checklist_items')->where('checklist_id', $c->id)->orderBy('seq')->get()->keyBy('id');
             $resp = collect($d['answers'] ?? [])->keyBy('item_id');
             $terminar = (bool) ($d['finish'] ?? true);
@@ -312,7 +320,8 @@ final class CalidadService
                             $f['answer_text'] = Comun::texto($r['answer_text'] ?? null, 1000);
                             $f['is_conforming'] = $f['answer_text'] !== null ? (array_key_exists('is_conforming', $r) ? (bool) $r['is_conforming'] : true) : null;
                     }
-                    if (array_key_exists('is_conforming', $r) && $r['is_conforming'] !== null && $it->answer_type !== 'NUMBER') {
+                    // GC-10 #29: «conforme» escrito a mano solo vale para preguntas de texto o foto; Sí/No y número salen de la respuesta.
+                    if (array_key_exists('is_conforming', $r) && $r['is_conforming'] !== null && in_array($it->answer_type, ['TEXT', 'PHOTO'], true)) {
                         $f['is_conforming'] = (bool) $r['is_conforming'];
                     }
                 }
@@ -489,9 +498,14 @@ final class CalidadService
     {
         self::exigir($quien, 'cal.lot.release', 'RN-CAL-15', 'La carga fuera de rango la aprueba Calidad.');
         $r = DB::table('temperature_readings')->where('id', $id)->first() ?? RuleError::fail('RN-CAL-15', 'Lectura no encontrada.');
+        // GC-10 #27: del local de quien aprueba, solo lecturas de un vehículo, y una sola vez aunque dos aprueben a la vez.
+        Comun::exigirLocal($quien, $r->establishment_id, 'RN-CAL-15', 'La lectura');
+        DB::table('temperature_points')->where('id', $r->point_id)->value('point_type') === 'VEHICLE'
+            || RuleError::fail('RN-CAL-15', 'Solo se aprueba la carga de un vehículo: esta lectura es de otro punto.');
         $r->in_range && RuleError::fail('RN-CAL-15', 'La lectura está en rango: no necesita aprobación.');
         $r->approved_by && RuleError::fail('RN-CAL-15', 'La lectura ya está aprobada.');
-        DB::table('temperature_readings')->where('id', $id)->update(['approved_by' => $quien->id, 'approved_at' => now(), 'updated_at' => now()]);
+        DB::table('temperature_readings')->where('id', $id)->whereNull('approved_by')->update(['approved_by' => $quien->id, 'approved_at' => now(), 'updated_at' => now()])
+            || RuleError::fail('RN-CAL-15', 'La lectura ya está aprobada.');
 
         return DB::table('temperature_readings')->where('id', $id)->first();
     }
@@ -600,6 +614,10 @@ final class CalidadService
                 RuleError::fail('RN-CAL-02', "Registraste el lote {$lot->code} o supervisaste su orden: lo libera otra persona de Calidad.");
             }
             self::exigir($quien, 'cal.lot.release', 'RN-CAL-01', 'Liberar, retener o rechazar lotes lo hace Calidad.');
+            // GC-10 #26: el lote no tiene local propio; es el de su orden de producción, si la tiene.
+            if ($lot->production_order_ref) {
+                Comun::exigirLocal($quien, DB::table('production_orders')->where('number', $lot->production_order_ref)->value('establishment_id'), 'RN-CAL-01', "El lote {$lot->code}");
+            }
             $motivo = Comun::texto($d['reason'] ?? null, 255);
             // RN-CAL-02 vale para toda decisión de liberación; el resto de los bloqueos, solo al liberar.
             if ($nuevo === 'RELEASED') {
@@ -644,7 +662,12 @@ final class CalidadService
                 : ($lot?->production_order_ref ? DB::table('production_orders')->where('number', $lot->production_order_ref)->first() : null);
             $local = $d['establishment_id'] ?? $orden?->establishment_id ?? DB::table('establishments')->orderBy('name')->value('id');
             Comun::exigirLocal($quien, $local, 'RN-CAL-06', 'La no conformidad');
+            // GC-10 #30: la orden es del mismo local y el responsable es una persona activa de la empresa.
+            if ($orden && $orden->establishment_id !== $local) {
+                RuleError::fail('RN-CAL-06', "La orden {$orden->number} es de otro local.");
+            }
             $resp = $d['responsible_user_id'] ?? (Comun::usuariosDeRol(['CALIDAD'], $local)[0] ?? $quien->id);
+            DB::table('users')->where('id', $resp)->where('status', 'ACTIVE')->exists() || RuleError::fail('RN-CAL-06', 'Elige un responsable activo.');
             $plazo = ! empty($d['due_date']) ? Comun::fecha($d['due_date']) : Comun::ahora()->addDays($sev === 'CRITICAL' ? 2 : ($sev === 'MAJOR' ? 7 : 15))->toDateString();
             $anio = Comun::ahora()->format('Y');
             $id = DB::table('nonconformities')->insertGetId([

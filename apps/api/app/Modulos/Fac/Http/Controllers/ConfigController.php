@@ -88,9 +88,11 @@ class ConfigController extends Controller
         $p = Consultas::periodo($d['month'] ?? now('America/Lima')->format('Y-m'), $u, $request->query('brand'), $request->query('site'));
         $resumen = collect($p['filas'])->map(fn ($f) => [Catalogos::TIPOS[$f->doc_type] ?? $f->doc_type, $f->marca, Catalogos::ESTADOS_SUNAT[$f->sunat_status] ?? $f->sunat_status,
             $f->status === 'VOIDED' ? 'Anulado' : 'Emitido', (int) $f->cantidad, $f->desde.' a '.$f->hasta, (float) $f->subtotal, (float) $f->igv, (float) $f->total]);
-        $detalle = DB::table('sales_documents as d')->leftJoin('sales_documents as r', 'r.id', '=', 'd.related_document_id')
+        // GC-10 #74: el detalle con el mismo alcance y el mismo local que el resumen.
+        $detalle = \App\Modulos\Fac\Services\Emision::filtrar(DB::table('sales_documents as d'), $u)->leftJoin('sales_documents as r', 'r.id', '=', 'd.related_document_id')
             ->whereBetween('d.issue_date', [$p['desde'], $p['hasta']])
             ->when($request->query('brand') && $request->query('brand') !== 'ALL', fn ($w) => $w->where('d.brand_id', $request->query('brand')))
+            ->when($request->query('site') && $request->query('site') !== 'ALL', fn ($w) => $w->where('d.establishment_id', $request->query('site')))
             ->orderBy('d.issue_date')->orderBy('d.full_number')->limit(50000)
             ->get(['d.issue_date', 'd.doc_type', 'd.full_number', 'd.brand_name', 'd.customer_doc_type', 'd.customer_doc_number', 'd.customer_name', 'd.subtotal', 'd.igv', 'd.total',
                 'd.sunat_status', 'd.status', 'r.full_number as ref'])

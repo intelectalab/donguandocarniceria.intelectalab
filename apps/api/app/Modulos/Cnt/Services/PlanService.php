@@ -31,7 +31,7 @@ final class PlanService
         if (! Access::can($quien, 'cnt.account.manage')) {
             RuleError::fail('RN-CNT-21', 'El plan de cuentas lo edita la contadora.');
         }
-        $empresa = $d['company_id'] ?? DB::table('companies')->orderBy('legal_name')->value('id');
+        $empresa = CierreService::empresa($d['company_id'] ?? null, $quien); // GC-10 #34
         $actual = $id ? (DB::table('gl_accounts')->where('id', $id)->first() ?? abort(404)) : null;
         $codigo = $actual->code ?? trim((string) ($d['code'] ?? ''));
         if (! preg_match('/^\d{2,10}$/', $codigo)) {
@@ -93,7 +93,7 @@ final class PlanService
         }
 
         return DB::transaction(function () use ($d, $id, $quien) {
-            $empresa = $d['company_id'] ?? DB::table('companies')->orderBy('legal_name')->value('id');
+            $empresa = CierreService::empresa($d['company_id'] ?? null, $quien); // GC-10 #34
             $actual = $id ? (DB::table('journal_rules')->where('id', $id)->lockForUpdate()->first() ?? abort(404)) : null;
             if (! isset(self::ORIGENES[$d['source'] ?? $actual->source ?? ''])) {
                 RuleError::fail('RN-CNT-09', 'Elige el origen de la regla.');

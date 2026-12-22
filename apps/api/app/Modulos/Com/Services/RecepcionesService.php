@@ -129,6 +129,13 @@ final class RecepcionesService
                 if ($pl && $po && $pl->po_id !== $po->id) {
                     RuleError::fail('RN-COM-04', 'Esa línea no es de la OC elegida.');
                 }
+                // GC-10 #51: una línea de OC sin OC elegida tiene que ser de una OC abierta del mismo proveedor.
+                if ($pl && ! $po) {
+                    $suOc = DB::table('purchase_orders')->where('id', $pl->po_id)->first(['number', 'supplier_id', 'status']);
+                    if (! $suOc || $suOc->supplier_id !== $s->id || ! in_array($suOc->status, OrdenesService::ABIERTAS, true)) {
+                        RuleError::fail('RN-COM-04', 'Esa línea es de una OC de otro proveedor o que no está abierta: elige la OC para recibirla.');
+                    }
+                }
                 $evals[] = [$l, $pl, self::evaluar($l, $pl, $quien)];
             }
             $tipo = $d['receipt_type'] ?? 'PURCHASE';
