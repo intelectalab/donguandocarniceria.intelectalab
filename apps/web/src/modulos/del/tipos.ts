@@ -86,7 +86,11 @@ export type Parada = {
   support_from: string | null; handoff_id: string | null; codigo: string | null; token: string | null;
 };
 
-export type Evento = { id: string; stop_id: string | null; event_type: string; occurred_at: string; notes: string | null; amount: number | null; usuario: string | null };
+export type Evento = { id: string; stop_id: string | null; event_type: string; occurred_at: string; notes: string | null; amount: number | null; usuario: string | null; incident_type?: string | null };
+
+/** La hora en que la parada pasó a su estado actual: llegada o cierre (entregado, no entregado, derivado). */
+export const horaDelEstado = (p: { status: string; arrived_at: string | null; closed_at: string | null }) =>
+  p.status === "PENDING" ? null : p.status === "ARRIVED" ? p.arrived_at : (p.closed_at ?? p.arrived_at);
 
 export type Esperado = {
   cobrado_efectivo: number; gastos_ruta: number; efectivo: number; digital: number; por_reembolsar: number;

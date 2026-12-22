@@ -43,8 +43,16 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
   const queda = datos ? Math.max(0, Math.round((Math.max(datos.cobrado, datos.cobrar - devuelto) - datos.cobrado) * 100) / 100) : 0;
   const pideRef = medio === "YAPE" || medio === "PLIN";
   const rechazos = Object.entries(marcas).filter(([, m]) => Number(m.qty) > 0);
-  const listo = rechazos.length > 0 && rechazos.every(([, m]) => m.reason) && !!foto && (prueba === "codigo" ? /^\d{4}$/.test(codigo) : !!firma)
-    && (queda <= 0 || ((!pideRef || ref.trim()) && (medio !== "CARD" || /^\d{4}$/.test(tarjeta))));
+  // Como en la entrega normal, el código y la firma son opcionales (el servidor tampoco los exige); lo obligatorio es qué se rechaza, el motivo y la foto.
+  const falta = [
+    !rechazos.length && "la cantidad rechazada de al menos un producto",
+    rechazos.some(([, m]) => !m.reason) && "el motivo de cada producto rechazado",
+    !foto && "la foto del pedido entregado",
+    prueba === "codigo" && codigo !== "" && !/^\d{4}$/.test(codigo) && "el código completo (4 dígitos) o borrarlo",
+    queda > 0 && pideRef && !ref.trim() && "el n.º de operación",
+    queda > 0 && medio === "CARD" && !/^\d{4}$/.test(tarjeta) && "los 4 últimos dígitos de la tarjeta",
+  ].filter(Boolean) as string[];
+  const listo = !falta.length;
 
   async function confirmar() {
     setOcupado(true); setError("");
@@ -53,6 +61,7 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
       const r = await api<{ amount: number }>(`/v1/del/app/paradas/${p.id}/entregar-con-rechazo`, { method: "POST", body: {
         client_event_id: nuevoId(), ...(pos ?? {}), photo_data: foto, code: prueba === "codigo" ? codigo : null, signature_data: prueba === "firma" ? firma : null,
         comment: comentario.trim() || null,
+        ...(prueba === "codigo" && !codigo ? { code: null } : {}),
         rejects: rechazos.map(([line_id, m]) => ({ line_id, qty: Number(m.qty), reason: m.reason, note: m.note.trim() || null })),
         ...(queda > 0 ? { method: medio, reference: ref.trim() || null, card_last4: medio === "CARD" ? tarjeta : null } : {}),
       } });
@@ -105,12 +114,14 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
         )}
         <Field label="Comentario (opcional)"><Input value={comentario} maxLength={500} onChange={(e) => setComentario(e.target.value)} placeholder="Lo que dijo el cliente o lo que viste" /></Field>
         <Field label="Foto del pedido entregado" required><Foto valor={foto} onChange={setFoto} /></Field>
+        <p className="text-[13px] font-semibold text-muted">Código o firma del cliente (opcional)</p>
         <Tabs value={prueba} onChange={setPrueba} tabs={[{ key: "codigo", label: "Código" }, { key: "firma", label: "Firma" }]} />
         {prueba === "codigo" ? (
-          <Field label="Código de entrega del cliente">
+          <Field label="Código de entrega del cliente (opcional)" hint="4 dígitos del mensaje «va en camino».">
             <Input inputMode="numeric" maxLength={4} autoComplete="off" value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))} className="text-center font-mono text-[20px] tracking-[0.4em]" />
           </Field>
         ) : <Firma onChange={setFirma} />}
+        {falta.length > 0 && <Alert tone="info">Para entregar con rechazo falta: {falta.join(", ")}.</Alert>}
       </div>
     </Modal>
   );

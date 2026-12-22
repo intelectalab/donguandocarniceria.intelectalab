@@ -10,7 +10,7 @@ import { BarraApp, BarraCola, usePosicion } from "@/modulos/del/App";
 import { nuevoId } from "@/modulos/del/cola";
 import { Avance, Seccion, Vacio, hoyLima, useDatosOffline, useOpciones } from "@/modulos/del/comunes";
 import { MapaRuta } from "@/modulos/del/MapaRuta";
-import { PARADAS_POR_ENLACE, PARADA, R, RUTA, conWaze, hora, navegar, rutaCompleta, type Hoja, type RutaResumen } from "@/modulos/del/tipos";
+import { PARADAS_POR_ENLACE, PARADA, R, RUTA, conWaze, hora, horaDelEstado, navegar, rutaCompleta, type Hoja, type RutaResumen } from "@/modulos/del/tipos";
 
 /** DEL-04 App: mis rutas del día, avance y paradas pendientes. Funciona sin conexión (las acciones se guardan y se envían luego). */
 export default function MisRutas() {
@@ -123,7 +123,14 @@ function Ruta({ id }: { id: string }) {
                   <span className="block truncate text-[12.5px] text-muted">{p.direccion}{p.distrito ? `, ${p.distrito}` : ""}</span>
                   <span className="block text-[12px] text-muted">~{hora(p.eta)} · {p.bolsas.length} bolsa(s){p.pendiente > 0 ? ` · cobrar ${soles(p.pendiente)}` : ""}</span>
                 </span>
-                <span className="flex shrink-0 items-center gap-1"><StatusBadge status={p.status} labels={PARADA} /><ChevronRight size={16} className="text-muted" /></span>
+                <span className="flex shrink-0 items-center gap-1">
+                  <span className="flex flex-col items-end gap-0.5">
+                    <StatusBadge status={p.status} labels={PARADA} />
+                    {horaDelEstado(p) && <span className="text-[11.5px] text-muted tabular-nums">{hora(horaDelEstado(p))}</span>}
+                    {h.eventos.some((e) => e.stop_id === p.id && e.event_type === "INCIDENT") && <span className="text-[11.5px] font-semibold text-warn">Con incidencia</span>}
+                  </span>
+                  <ChevronRight size={16} className="text-muted" />
+                </span>
               </button>
             </li>
           ))}

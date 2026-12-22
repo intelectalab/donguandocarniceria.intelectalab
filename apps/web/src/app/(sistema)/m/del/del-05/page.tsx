@@ -11,7 +11,7 @@ import { Firma, Foto } from "@/modulos/del/Captura";
 import { enviar, nuevoId } from "@/modulos/del/cola";
 import { Avance, Seccion, Vacio, hoyLima, useDatosOffline, useOpciones } from "@/modulos/del/comunes";
 import { MapaRuta } from "@/modulos/del/MapaRuta";
-import { PARADA, R, conWaze, hora, lista, navegar, type Hoja, type Opciones, type Parada, type RutaResumen } from "@/modulos/del/tipos";
+import { EVENTOS_RUTA, PARADA, R, conWaze, hora, horaDelEstado, lista, navegar, type Hoja, type Opciones, type Parada, type RutaResumen } from "@/modulos/del/tipos";
 import { RechazoParcial } from "@/modulos/del/RechazoParcial";
 
 /** DEL-05 App: parada. Navegar, «Llegué», llamar o escribir, cobro contra entrega, entrega con foto y código o firma, entrega con rechazo parcial, no entregado e incidencias. */
@@ -147,7 +147,10 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
             <p className="text-[13px] font-medium text-muted">{p.status === "PENDING" ? "Vas a" : `Parada ${p.seq} de ${h.paradas.length}`} · {p.pedido}</p>
             <p className="text-[20px] font-bold text-ink">{p.cliente}</p>
           </div>
-          <StatusBadge status={p.status} labels={PARADA} />
+          <span className="flex shrink-0 flex-col items-end gap-0.5">
+            <StatusBadge status={p.status} labels={PARADA} />
+            {horaDelEstado(p) && <span className="text-[12px] text-muted tabular-nums">{hora(horaDelEstado(p))}</span>}
+          </span>
         </div>
         <p className="mt-2 flex items-start gap-1.5 text-[16px] font-medium text-ink"><MapPin size={18} className="mt-0.5 shrink-0 text-primary" />{p.direccion}{p.distrito ? `, ${p.distrito}` : ""}</p>
         {p.referencia && <p className="pl-6 text-[14px] text-muted">{p.referencia}</p>}
@@ -259,7 +262,7 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
         <button type="button" onClick={() => setOtrasAbiertas((v) => !v)}
           className="flex min-h-[52px] w-full cursor-pointer items-center justify-between px-4 text-[15px] font-semibold text-muted hover:text-ink">
           <span className="flex items-center gap-2">{otrasAbiertas ? <ChevronDown size={18} /> : <ChevronRight size={18} />} Otras opciones</span>
-          <span className="text-[12.5px]">Ticket, rechazo, incidencia</span>
+          <span className="text-right text-[12.5px]">Rechazo parcial, incidencia, derivar a externo</span>
         </button>
         {otrasAbiertas && (
           <div className="grid gap-2 border-t border-line p-3">
@@ -275,6 +278,8 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
         )}
       </div>
 
+      <HistorialParada eventos={h.eventos.filter((e) => e.stop_id === p.id && e.event_type !== "POSITION")} />
+
       {modo === "cobro" && <Cobro p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => { setCobradoLocal((c) => ({ ...c, [p.id]: true })); hecho(p.status, s, "Cobro registrado."); setPasoEntrega("foto"); }} />}
       {modo === "entrega" && <Entrega p={p} onClose={() => setModo(null)} onListo={(s) => hecho("DELIVERED", s, "Entrega registrada.", true)} />}
       {modo === "rechazo" && <RechazoParcial p={p} op={op.datos} onClose={() => setModo(null)} onListo={() => { setModo(null); recargar(); }} />}
@@ -283,6 +288,28 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
       {modo === "derivar" && <Derivar p={p} op={op.datos} onClose={() => setModo(null)} onListo={() => hecho("HANDED_OFF", false, "Pedido derivado al motorizado externo.", true)} />}
       <BarraApp activa="parada" rutaId={ruta} />
     </div>
+  );
+}
+
+/** Lo que quedó registrado en la parada (incidencias, llegada, cobro, cierre), con su hora: lo ve el repartidor y control en DEL-07. */
+function HistorialParada({ eventos }: { eventos: Hoja["eventos"] }) {
+  if (!eventos.length) return null;
+  const incidencias = eventos.filter((e) => e.event_type === "INCIDENT").length;
+  return (
+    <Seccion titulo={incidencias ? `Historial de la parada · ${incidencias} incidencia${incidencias > 1 ? "s" : ""}` : "Historial de la parada"}>
+      <ol className="divide-y divide-line">
+        {eventos.map((e) => (
+          <li key={e.id} className="flex gap-3 py-2.5">
+            <span className="w-11 shrink-0 text-[13px] font-semibold text-ink tabular-nums">{hora(e.occurred_at)}</span>
+            <span className="min-w-0 flex-1">
+              <span className={`block text-[13.5px] font-semibold ${e.event_type === "INCIDENT" ? "text-warn" : "text-ink"}`}>{EVENTOS_RUTA[e.event_type] ?? e.event_type}</span>
+              {e.notes && <span className="block text-[12.5px] break-words text-muted">{e.notes}</span>}
+              {e.usuario && <span className="block text-[11.5px] text-muted">{e.usuario}</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </Seccion>
   );
 }
 
@@ -441,7 +468,9 @@ function Derivar({ p, op, onClose, onListo }: { p: Parada; op: Opciones; onClose
   const [d, setD] = useState({ courier_name: "", courier_phone: "", plate: "", shipping_cost: "", paid_with: "ROUTE_CASH", note: "" });
   const [fotos, setFotos] = useState<{ courier: string | null; plate: string | null; product: string | null }>({ courier: null, plate: null, product: null });
   const [ocupado, setOcupado] = useState(false);
-  const listo = d.courier_name.trim() && d.plate.trim() && d.shipping_cost !== "" && fotos.courier && fotos.plate && fotos.product;
+  const falta = [!d.courier_name.trim() && "el nombre", !d.plate.trim() && "la placa", d.shipping_cost === "" && "el costo", !fotos.courier && "la foto del motorizado",
+    !fotos.plate && "la foto de la placa", !fotos.product && "la foto del producto"].filter(Boolean) as string[];
+  const listo = !falta.length;
   return (
     <Modal open onClose={onClose} title="Derivar a motorizado externo" description="Con el nombre, la placa y tres fotos. El costo del envío entra como gasto de la ruta." footer={
       <>
@@ -458,6 +487,7 @@ function Derivar({ p, op, onClose, onListo }: { p: Parada; op: Opciones; onClose
     }>
       <div className="space-y-3">
         {p.pendiente > 0 && <Badge tone="warn">Cobro pendiente {soles(p.pendiente)}: lo confirma control al cerrar la derivación.</Badge>}
+        {falta.length > 0 && <p className="text-[12.5px] text-muted">Para derivar falta: {falta.join(", ")}.</p>}
         <Field label="Nombre del motorizado" required><Input value={d.courier_name} onChange={(e) => setD({ ...d, courier_name: e.target.value })} /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Placa" required><Input value={d.plate} onChange={(e) => setD({ ...d, plate: e.target.value.toUpperCase() })} placeholder="1234-AB" /></Field>
