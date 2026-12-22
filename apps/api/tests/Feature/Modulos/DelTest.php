@@ -360,6 +360,11 @@ class DelTest extends TestCase
         $mal = $s['codigo'][0].$s['codigo'][1].$s['codigo'][3].$s['codigo'][2];
         $mal = $mal === $s['codigo'] ? str_pad((string) (((int) $s['codigo'] + 1) % 10000), 4, '0', STR_PAD_LEFT) : $mal;
         $this->repartidor()->post("/api/v1/del/app/paradas/{$s['id']}/entregar", ['photo' => $this->foto(), 'code' => $mal])->assertUnprocessable()->assertJsonPath('code', 'RN-DEL-06');
+        // GC-10 #64: con la empresa exigiendo código o firma, la foto sola ya no basta.
+        $this->contexto();
+        DB::table('parameters')->insert(['key' => 'del_pod_requires_code_or_signature', 'scope' => 'TENANT', 'value' => 'true', 'reason' => 'Prueba', 'description' => 'Prueba']);
+        $this->repartidor()->post("/api/v1/del/app/paradas/{$s['id']}/entregar", ['photo' => $this->foto()])->assertUnprocessable()->assertJsonPath('code', 'RN-DEL-06');
+        $this->repartidor()->getJson('/api/v1/del/opciones')->assertOk()->assertJsonPath('parametros.exige_prueba', true);
         // 0,001° de latitud ≈ 111 m del pin.
         $r = $this->repartidor()->post("/api/v1/del/app/paradas/{$s['id']}/entregar", ['photo' => $this->foto(), 'code' => $s['codigo'], 'lat' => $s['lat'] + 0.001, 'lng' => $s['lng']])
             ->assertOk()->assertJsonPath('status', 'DELIVERED')->assertJsonPath('outside_radius', false);

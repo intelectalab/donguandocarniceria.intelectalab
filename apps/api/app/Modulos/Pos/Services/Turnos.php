@@ -229,6 +229,16 @@ final class Turnos
                 'authorized_by' => $autoriza?->id, 'authorized_by_name' => $autoriza ? mb_substr($autoriza->name, 0, 120) : null, 'created_at' => now(),
             ], 'id');
             Events::emit('pos.cash.moved', 'pos_cash_movements', $id, ['shift' => $t->number, 'type' => $tipo, 'amount' => $monto]);
+            // GC-10 #116: la cajera del turno con pos.cash.withdraw autoriza su propio retiro (local de una sola persona);
+            // se permite, pero gerencia recibe el aviso para revisarlo.
+            if ($autoriza && $autoriza->id === $t->cashier_user_id) {
+                DB::table('notifications')->insert([
+                    'role' => 'GERENTE', 'title' => mb_substr("Retiro autorizado por la propia cajera · {$t->number}", 0, 255),
+                    'body' => mb_substr("{$t->cashier_name} autorizó su propio movimiento de S/ ".number_format($monto, 2)." (sobre el límite de S/ ".number_format($limite, 2)."). Motivo: {$motivo}", 0, 1000),
+                    'ref' => json_encode(['screen' => 'POS-08', 'id' => $t->id]),
+                    'tone' => 'warn', 'module' => 'POS', 'at' => now(), 'type' => 'ALERTS', 'in_app' => true,
+                ]);
+            }
 
             return DB::table('pos_cash_movements')->where('id', $id)->first();
         });

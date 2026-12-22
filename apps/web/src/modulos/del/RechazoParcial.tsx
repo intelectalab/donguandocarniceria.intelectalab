@@ -48,7 +48,9 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
     !rechazos.length && "escribir en «Cuánto devuelve» la cantidad de al menos un producto (arriba, en la lista del pedido)",
     rechazos.some(([, m]) => !m.reason) && "el motivo de cada producto rechazado",
     !foto && "la foto del pedido entregado",
-    prueba === "codigo" && codigo !== "" && !/^\d{4}$/.test(codigo) && "el código completo (4 dígitos) o borrarlo",
+    prueba === "codigo" && codigo !== "" && !/^\d{4}$/.test(codigo) && (op?.parametros.exige_prueba ? "el código completo (4 dígitos)" : "el código completo (4 dígitos) o borrarlo"),
+    // GC-10 #64: si la empresa lo exige, el código o la firma del cliente.
+    !!op?.parametros.exige_prueba && (prueba === "codigo" ? codigo === "" : !firma) && "el código de entrega del cliente o su firma",
     queda > 0 && pideRef && !ref.trim() && "el n.º de operación",
     queda > 0 && medio === "CARD" && !/^\d{4}$/.test(tarjeta) && "los 4 últimos dígitos de la tarjeta",
   ].filter(Boolean) as string[];
@@ -121,7 +123,7 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
         <p className="text-[13px] font-semibold text-muted">Código o firma del cliente (opcional)</p>
         <Tabs value={prueba} onChange={setPrueba} tabs={[{ key: "codigo", label: "Código" }, { key: "firma", label: "Firma" }]} />
         {prueba === "codigo" ? (
-          <Field label="Código de entrega del cliente (opcional)" hint="4 dígitos del mensaje «va en camino».">
+          <Field label={op?.parametros.exige_prueba ? "Código de entrega del cliente" : "Código de entrega del cliente (opcional)"} hint="4 dígitos del mensaje «va en camino».">
             <Input inputMode="numeric" maxLength={4} autoComplete="off" value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))} className="text-center font-mono text-[20px] tracking-[0.4em]" />
           </Field>
         ) : <Firma onChange={setFirma} />}

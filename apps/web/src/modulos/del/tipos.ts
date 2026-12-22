@@ -124,7 +124,7 @@ export type Opciones = {
   modos: Record<string, string>; motivos: Record<string, string>; incidencias: Record<string, string>; medios: Record<string, string>; costos: Record<string, string>;
   tipos_vehiculo: Record<string, string>; combustibles: Record<string, string>; gastos: Record<string, string>; pagado_con: Record<string, string>;
   destinos: Record<string, string>; embalajes: Record<string, string>; bases_tarifa: Record<string, string>;
-  parametros: { radio_m: number; intervalo_s: number; dias_aviso: number; tolerancia: number };
+  parametros: { radio_m: number; intervalo_s: number; dias_aviso: number; tolerancia: number; exige_prueba?: boolean };
   puede: { planificar: boolean; manejar: boolean; seguir: boolean; empresas: boolean; conciliar: boolean; provincia: boolean; vehiculos: boolean; costos: boolean;
     ver_costos: boolean; liquidar: boolean; solo_sus_rutas: boolean };
 };

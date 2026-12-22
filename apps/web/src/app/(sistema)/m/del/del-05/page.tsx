@@ -281,7 +281,7 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
       <HistorialParada eventos={h.eventos.filter((e) => e.stop_id === p.id && e.event_type !== "POSITION")} />
 
       {modo === "cobro" && <Cobro p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => { setCobradoLocal((c) => ({ ...c, [p.id]: true })); hecho(p.status, s, "Cobro registrado."); setPasoEntrega("foto"); }} />}
-      {modo === "entrega" && <Entrega p={p} onClose={() => setModo(null)} onListo={(s) => hecho("DELIVERED", s, "Entrega registrada.", true)} />}
+      {modo === "entrega" && <Entrega p={p} exige={!!op.datos?.parametros.exige_prueba} onClose={() => setModo(null)} onListo={(s) => hecho("DELIVERED", s, "Entrega registrada.", true)} />}
       {modo === "rechazo" && <RechazoParcial p={p} op={op.datos} onClose={() => setModo(null)} onListo={() => { setModo(null); recargar(); }} />}
       {modo === "falla" && <Falla p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => hecho("FAILED", s, "No entregado registrado.", true)} />}
       {modo === "incidencia" && <Incidencia p={p} op={op.datos} onClose={() => setModo(null)} onListo={(s) => hecho(p.status, s, "Incidencia enviada a control.")} />}
@@ -344,18 +344,21 @@ function Cobro({ p, op, onClose, onListo }: { p: Parada; op: Opciones; onClose: 
   );
 }
 
-function Entrega({ p, onClose, onListo }: { p: Parada; onClose: () => void; onListo: (sinSenal: boolean) => void }) {
+function Entrega({ p, exige, onClose, onListo }: { p: Parada; exige: boolean; onClose: () => void; onListo: (sinSenal: boolean) => void }) {
   const [foto, setFoto] = useState<string | null>(null);
-  const [mostrarExtra, setMostrarExtra] = useState(false);
+  const [abierto, setMostrarExtra] = useState(false);
+  // GC-10 #64: si la empresa lo exige, el código o la firma se piden siempre.
+  const mostrarExtra = exige || abierto;
   const [prueba, setPrueba] = useState<"codigo" | "firma">("codigo");
   const [codigo, setCodigo] = useState("");
   const [firma, setFirma] = useState<string | null>(null);
   const [recibe, setRecibe] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const codigoValido = !codigo || /^\d{4}$/.test(codigo);
-  const listo = !!foto && (!mostrarExtra || prueba !== "codigo" || codigoValido);
+  const pruebaLista = prueba === "codigo" ? /^\d{4}$/.test(codigo) : !!firma;
+  const listo = !!foto && (exige ? pruebaLista : (!mostrarExtra || prueba !== "codigo" || codigoValido));
   return (
-    <Modal open onClose={onClose} title="Entregar pedido" description="Toma la foto del pedido entregado para cerrar la parada. Código y firma son opcionales." footer={
+    <Modal open onClose={onClose} title="Entregar pedido" description={exige ? "Toma la foto del pedido entregado y escribe el código del cliente o pide su firma." : "Toma la foto del pedido entregado para cerrar la parada. Código y firma son opcionales."} footer={
       <>
         <Button variant="ghost" onClick={onClose}>Cancelar</Button>
         <Button variant="primary" loading={ocupado} disabled={!listo} onClick={async () => {
@@ -374,15 +377,16 @@ function Entrega({ p, onClose, onListo }: { p: Parada; onClose: () => void; onLi
         <Field label="Foto del pedido entregado" required><Foto valor={foto} onChange={setFoto} /></Field>
         <Field label="Quién recibe (opcional)"><Input value={recibe} onChange={(e) => setRecibe(e.target.value)} /></Field>
         <div className="rounded-xl border border-line bg-bg/50">
+          {exige ? <p className="px-3.5 pt-3 text-[13.5px] font-semibold text-ink">Código o firma del cliente (obligatorio)</p> : (
           <button type="button" onClick={() => setMostrarExtra((v) => !v)}
             className="flex min-h-[44px] w-full cursor-pointer items-center justify-between px-3.5 text-[13.5px] font-semibold text-muted hover:text-ink">
             <span className="flex items-center gap-1.5">{mostrarExtra ? <ChevronDown size={16} /> : <ChevronRight size={16} />} Agregar código o firma (opcional)</span>
-          </button>
+          </button>)}
           {mostrarExtra && (
             <div className="space-y-3 border-t border-line p-3">
               <Tabs value={prueba} onChange={setPrueba} tabs={[{ key: "codigo", label: "Código" }, { key: "firma", label: "Firma" }]} />
               {prueba === "codigo" ? (
-                <Field label="Código de entrega (opcional)" hint="4 dígitos del mensaje «va en camino».">
+                <Field label={exige ? "Código de entrega" : "Código de entrega (opcional)"} hint="4 dígitos del mensaje «va en camino».">
                   <Input inputMode="numeric" maxLength={4} autoComplete="off" value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))} className="text-center font-mono text-[20px] tracking-[0.4em]" />
                 </Field>
               ) : <Firma onChange={setFirma} />}

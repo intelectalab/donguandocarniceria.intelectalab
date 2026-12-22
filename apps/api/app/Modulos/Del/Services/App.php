@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modulos\Ped\Services\Estados;
 use App\Modulos\Pre\Services\Reparto;
 use App\Support\Events;
+use App\Support\Params;
 use App\Support\RuleError;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -186,6 +187,12 @@ final class App
         });
     }
 
+    /** GC-10 #64: ¿la empresa exige código o firma además de la foto? */
+    public static function exigePrueba(): bool
+    {
+        return filter_var(Params::get('del_pod_requires_code_or_signature') ?? false, FILTER_VALIDATE_BOOLEAN);
+    }
+
     /** RN-DEL-06: entrega con foto y el código de 4 dígitos del cliente, o su firma; distancia al pin. */
     public static function entregar(string $stopId, array $d, UploadedFile|string|null $foto, UploadedFile|string|null $firma, User $u): array
     {
@@ -198,9 +205,16 @@ final class App
                 RuleError::fail('RN-DEL-06', 'La entrega exige foto: toma la foto del pedido entregado.');
             }
             $codigo = trim((string) ($d['code'] ?? ''));
-            // Código de 4 dígitos y firma son opcionales: si el repartidor ingresa un código, se valida contra la parada.
+            // Código de 4 dígitos y firma: opcionales salvo que la empresa encienda del_pod_requires_code_or_signature
+            // (GC-10 #64). Si el repartidor ingresa un código, se valida contra la parada.
+            $exige = self::exigePrueba();
             if (! $firma && $codigo !== '' && $s->delivery_code !== null && $codigo !== (string) $s->delivery_code) {
-                RuleError::fail('RN-DEL-06', "El código {$codigo} no coincide con el código de entrega del pedido {$o->number}. Corrígelo o déjalo vacío.");
+                RuleError::fail('RN-DEL-06', "El código {$codigo} no coincide con el código de entrega del pedido {$o->number}.".($exige ? ' Corrígelo o pide la firma del cliente.' : ' Corrígelo o déjalo vacío.'));
+            }
+            if ($exige && ! $firma && ($codigo === '' || $s->delivery_code === null)) {
+                RuleError::fail('RN-DEL-06', $codigo !== ''
+                    ? "El pedido {$o->number} no tiene código de entrega: pide la firma del cliente."
+                    : 'Además de la foto, escribe el código de entrega del cliente (4 dígitos) o pide su firma.');
             }
             if (self::pendiente($s) > Base::EPS) {
                 RuleError::fail('RN-DEL-09', 'Cobra '.Base::soles(self::pendiente($s)).' antes de entregar, o marca «no entregado» con el motivo «sin pago».');

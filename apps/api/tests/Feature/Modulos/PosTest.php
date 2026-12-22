@@ -243,6 +243,9 @@ class PosTest extends TestCase
         ]);
         $this->como(self::GERENTE)->postJson("/api/v1/pos/turnos/{$t['id']}/movimientos", ['movement_type' => 'CASH_OUT', 'amount' => 1000, 'reason' => 'Retiro a caja fuerte'])
             ->assertCreated()->assertJsonPath('turno.esperado.efectivo', 550);
+        // GC-10 #116: quien atiende el turno se autorizó su propio retiro sobre el límite: se permite y gerencia recibe el aviso.
+        $this->usuario();
+        $this->assertSame(1, DB::table('notifications')->where('role', 'GERENTE')->where('title', 'like', 'Retiro autorizado por la propia cajera%')->where('ref->id', $t['id'])->count());
 
         $cerrar = fn (array $extra = []) => $this->como(self::GERENTE)->postJson("/api/v1/pos/turnos/{$t['id']}/cerrar", [
             'cash_denoms' => ['200' => 2, '100' => 1, '20' => 2, '5' => 1], 'counts' => ['CARD' => 0, 'YAPE' => 0, 'PLIN' => 0],
@@ -399,6 +402,9 @@ class PosTest extends TestCase
         $this->falla($this->como(self::CAJERO)->postJson("/api/v1/pos/turnos/{$t->id}/movimientos", $mov + ['authorizer_email' => self::CAJERO, 'authorizer_password' => self::CLAVE]), 'RN-POS-09');
         $m = $this->como(self::CAJERO)->postJson("/api/v1/pos/turnos/{$t->id}/movimientos", $mov + ['authorizer_email' => self::SUPERVISORA, 'authorizer_password' => self::CLAVE])->assertCreated();
         $this->assertSame('Patricia León Vera', $m->json('movimiento.authorized_by_name'));
+        // Autorizó otra persona: sin aviso de autorización propia (GC-10 #116).
+        $this->usuario();
+        $this->assertSame(0, DB::table('notifications')->where('title', 'like', 'Retiro autorizado por la propia cajera%')->where('ref->id', $t->id)->count());
         // Debajo del límite no pide autorización; nunca se saca más de lo que hay.
         $this->como(self::CAJERO)->postJson("/api/v1/pos/turnos/{$t->id}/movimientos", ['movement_type' => 'PETTY_EXPENSE', 'amount' => 20, 'reason' => 'Bolsas'])->assertCreated();
         $this->falla($this->como(self::CAJERO)->postJson("/api/v1/pos/turnos/{$t->id}/movimientos", ['movement_type' => 'DEPOSIT', 'amount' => 99999, 'reason' => 'Depósito'] + ['authorizer_email' => self::SUPERVISORA, 'authorizer_password' => self::CLAVE]), 'RN-POS-09');

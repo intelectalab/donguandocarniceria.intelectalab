@@ -42,7 +42,8 @@ final class Consultas
             'gastos' => array_map(fn ($g) => $g[0], Extras::GASTOS), 'pagado_con' => Extras::PAGADO_CON, 'destinos' => Extras::DESTINOS,
             'embalajes' => Provincia::EMBALAJES, 'bases_tarifa' => Terceros::BASES,
             'parametros' => ['radio_m' => Base::num('del_pod_max_distance_m', 300), 'intervalo_s' => (int) Base::num('del_position_interval_s', 120),
-                'dias_aviso' => (int) Base::num('del_doc_alert_days', 15), 'tolerancia' => Base::num('del_carrier_tolerance_pen', 2)],
+                'dias_aviso' => (int) Base::num('del_doc_alert_days', 15), 'tolerancia' => Base::num('del_carrier_tolerance_pen', 2),
+                'exige_prueba' => App::exigePrueba()],
             'puede' => [
                 'planificar' => Access::can($u, 'del.route.plan'), 'manejar' => Access::can($u, 'del.route.drive'), 'seguir' => Access::can($u, 'del.tracking.view'),
                 'empresas' => Access::can($u, 'del.carrier.manage'), 'conciliar' => Access::can($u, 'del.carrier_invoice.reconcile'),
