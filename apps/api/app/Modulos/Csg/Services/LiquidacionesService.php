@@ -25,6 +25,26 @@ final class LiquidacionesService
             ->orderBy('c.sale_date')->get(['c.*', 'v.planned_date'])->all();
     }
 
+    /**
+     * ¿Toca liquidar el punto en esa fecha? Cada contrato dice cada cuántos días (settlement_frequency_days): se cuenta
+     * desde el cierre de la última liquidación no anulada o, si nunca se liquidó, desde la primera entrega.
+     *
+     * @return array{due: bool, next: ?string, every: int}
+     */
+    public static function toca(string $pointId, string $fecha): array
+    {
+        $c = Base::contratoDeFecha($pointId, $fecha);
+        $cada = max(1, (int) ($c->settlement_frequency_days ?? 7));
+        $desde = DB::table('consignment_settlements')->where('point_id', $pointId)->where('status', '<>', 'VOIDED')->max('period_to')
+            ?? DB::table('consignment_register')->where('point_id', $pointId)->where('entry_type', 'DELIVERY')->min('entry_date');
+        if (! $desde) {
+            return ['due' => false, 'next' => null, 'every' => $cada];
+        }
+        $proxima = S::masDias($desde, $cada);
+
+        return ['due' => $fecha >= $proxima, 'next' => $proxima, 'every' => $cada];
+    }
+
     /** Venta ya liquidada del mes de la fecha (sin anuladas), para el tramo de la escala. */
     private static function ventaDelMes(string $pointId, string $fecha, ?string $excepto = null): float
     {

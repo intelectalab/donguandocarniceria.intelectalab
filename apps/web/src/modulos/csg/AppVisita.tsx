@@ -28,6 +28,8 @@ export type VisitaApp = {
   lines: Linea[]; counts: Contado[]; proposals: Propuesta[]; suggestions: Sugerencia[]; photos: Foto[]; equipment: Equipo[];
   deliveries: { id: string; number: string; status: string; gre_series: string | null; gre_number: number | null }[];
   unsettled_amount?: Num;
+  settle?: { due: boolean; next: string | null; every: number };
+  settlement?: { id: string; number: string; status: string; gross_amount: Num; commission_amount: Num; net_amount: Num; due_date: string } | null;
 };
 export type Paso = "conteo" | "retiros" | "fotos" | "reposicion";
 
@@ -236,6 +238,9 @@ function Resultado({ v }: { v: VisitaApp }) {
           <td className="text-right">{numero(Number(c.returned_qty) + Number(c.expired_qty))}</td><td className="text-right font-semibold">{numero(c.sold_qty)}{Number(c.surplus_qty) > 0 && <Sub>sobrante {numero(c.surplus_qty)}</Sub>}</td></tr>)}</tbody>
       </table>
       <p className="mt-3 text-right text-[13.5px]">Venta informada: <strong>{soles(vendido)}</strong></p>
+      {v.settlement ? <div className="mt-3"><Alert tone="ok" title={`Liquidación ${v.settlement.number} en borrador`}>
+        Venta {soles(n(v.settlement.gross_amount))} − comisión {soles(n(v.settlement.commission_amount))} = <strong>{soles(n(v.settlement.net_amount))}</strong> que paga el punto hasta el {fecha(v.settlement.due_date)}. Gerencia la aprueba y factura.
+      </Alert></div> : vendido > 0 && v.settle?.next && <p className="mt-2 text-right text-[12.5px] text-muted">Queda por liquidar: la liquidación toca el {fecha(v.settle.next)} (cada {v.settle.every} días).</p>}
     </Panel>
   );
 }
@@ -304,14 +309,17 @@ function Galeria({ v, fotos }: { v: VisitaApp; fotos: Foto[] }) {
 
 function Cerrar({ v, onHecho }: { v: VisitaApp; onHecho: () => void }) {
   const [enviando, setEnviando] = useState(false);
+  const liquida = !!v.settle?.due;
+  const etiqueta = liquida ? "Cerrar visita y liquidar" : "Cerrar visita";
   async function cerrar() {
-    const ok = await confirmAction({ title: "¿Cerrar la visita?", message: "Se registran la venta, las devoluciones y los retiros con lo contado. Después no se edita.", confirmLabel: "Cerrar visita" });
+    const ok = await confirmAction({ title: liquida ? "¿Cerrar la visita y liquidar?" : "¿Cerrar la visita?", confirmLabel: etiqueta,
+      message: `Se registran la venta, las devoluciones y los retiros con lo contado. Después no se edita.${liquida ? " Toca liquidar: se arma la liquidación en borrador con lo vendido y lo pendiente; gerencia la aprueba y factura." : ""}` });
     if (!ok) return;
     setEnviando(true);
-    try { await api(`/v1/csg/visitas/${v.id}/cerrar`, { method: "POST", body: {} }); toast.ok("Visita cerrada. Revisa la reposición sugerida."); onHecho(); }
+    try { await api(`/v1/csg/visitas/${v.id}/cerrar`, { method: "POST", body: {} }); toast.ok(liquida ? "Visita cerrada y liquidación en borrador. Revisa la reposición sugerida." : "Visita cerrada. Revisa la reposición sugerida."); onHecho(); }
     catch (e) { toast.error(mensajeDe(e)); } finally { setEnviando(false); }
   }
-  return <div className="sticky bottom-3 flex justify-end"><Button variant="primary" icon={CheckCircle2} loading={enviando} onClick={cerrar}>Cerrar visita</Button></div>;
+  return <div className="sticky bottom-3 flex justify-end"><Button variant="primary" icon={CheckCircle2} loading={enviando} onClick={cerrar}>{etiqueta}</Button></div>;
 }
 
 function Reposicion({ v, puede, onCambio }: { v: VisitaApp; puede: boolean; onCambio: () => void }) {

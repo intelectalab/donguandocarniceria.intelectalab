@@ -190,6 +190,60 @@ class CsgTest extends TestCase
         $this->assertSame('ACTIVE', Base::punto(self::LOS_ALAMOS)->status);
     }
 
+    /** Visita en curso lista para cerrar: fotos puestas y todo contado en 0 (se vendió lo que había). */
+    private function visitaListaParaCerrar(object $p, bool $mitad = false, ?string $fecha = null): string
+    {
+        $id = DB::table('consignment_visits')->insertGetId(['point_id' => $p->id, 'visitor_user_id' => $p->visitor_user_id, 'planned_date' => $fecha ?? \App\Modulos\Canales\Soporte::fecha(),
+            'status' => 'IN_PROGRESS', 'started_at' => now()], 'id');
+        DB::table('consignment_visit_photos')->insert(['visit_id' => $id, 'kind' => 'EXHIBITION', 'photo_url' => 'prueba/vitrina.jpg']);
+        foreach (DB::table('consignment_equipment_loans')->where('point_id', $p->id)->where('status', 'LOANED')->pluck('id') as $e) {
+            DB::table('consignment_visit_photos')->insert(['visit_id' => $id, 'kind' => 'EQUIPMENT', 'photo_url' => 'prueba/equipo.jpg', 'equipment_loan_id' => $e, 'temp_c' => -18]);
+        }
+        $v = VisitasService::visita($id);
+        $cuentas = [];
+        foreach (VisitasService::lineas($v) as $l) {
+            $cuentas[$l->key] = ['counted' => $mitad ? floor($l->theo / 2) : 0];
+        }
+        DB::table('consignment_visits')->where('id', $id)->update(['draft' => json_encode(['counts' => $cuentas])]);
+
+        return $id;
+    }
+
+    public function test_cerrar_visita_liquida_en_borrador_solo_cuando_toca_segun_el_contrato(): void
+    {
+        $u = $this->usuario();
+        $p = Base::punto(self::LOS_ALAMOS);
+        $hoy = \App\Modulos\Canales\Soporte::fecha();
+        $c = Base::contratoDeFecha($p->id, $hoy);
+        $antes = DB::table('consignment_settlements')->where('point_id', $p->id)->count();
+
+        // No toca todavía (se liquida cada 365 días): cierra y la venta queda por liquidar.
+        DB::table('consignment_contracts')->where('id', $c->id)->update(['settlement_frequency_days' => 365]);
+        DB::table('consignment_settlements')->where('point_id', $p->id)->where('status', '<>', 'VOIDED')->update(['period_to' => $hoy]);
+        $this->assertFalse(\App\Modulos\Csg\Services\LiquidacionesService::toca($p->id, $hoy)['due']);
+        $v1 = VisitasService::cerrar($this->visitaListaParaCerrar($p, true), [], $u);
+        $this->assertSame('DONE', $v1->status);
+        $this->assertNull($v1->settlement);
+        $this->assertSame($antes, DB::table('consignment_settlements')->where('point_id', $p->id)->count());
+        $pendiente = \App\Modulos\Csg\Services\LiquidacionesService::porLiquidar($p->id);
+
+        // Ya toca (cada día y la última liquidación fue ayer): cierra y arma la liquidación en borrador con lo pendiente.
+        DB::table('consignment_contracts')->where('id', $c->id)->update(['settlement_frequency_days' => 1]);
+        DB::table('consignment_settlements')->where('point_id', $p->id)->where('status', '<>', 'VOIDED')->update(['period_to' => \App\Modulos\Canales\Soporte::masDias($hoy, -1)]);
+        $this->assertNotEmpty($pendiente, 'La primera visita debe dejar venta por liquidar.');
+        $manana = \App\Modulos\Canales\Soporte::masDias($hoy, 1);
+        $this->assertTrue(\App\Modulos\Csg\Services\LiquidacionesService::toca($p->id, $manana)['due']);
+        $v2 = VisitasService::cerrar($this->visitaListaParaCerrar($p, false, $manana), [], $u);
+        $this->assertNotNull($v2->settlement, 'Al cerrar cuando toca se arma la liquidación.');
+        $this->assertSame('DRAFT', $v2->settlement->status);
+        $lq = DB::table('consignment_settlement_lines')->where('settlement_id', $v2->settlement->id)->pluck('visit_count_id')->all();
+        foreach ($pendiente as $x) {
+            $this->assertContains($x->id, $lq, 'La venta pendiente de la visita anterior entra en la liquidación.');
+        }
+        $this->assertSame([], \App\Modulos\Csg\Services\LiquidacionesService::porLiquidar($p->id));
+        $this->assertEquals(0, (float) VisitasService::app($v2->id, $u)->unsettled_amount);
+    }
+
     public function test_ca_csg_10_un_sobrante_nunca_da_venta_negativa(): void
     {
         $c = Base::calcularConteo(35, 0, 40);

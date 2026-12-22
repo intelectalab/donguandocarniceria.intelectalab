@@ -281,6 +281,10 @@ final class VisitasService
         // «Por liquidar»: venta de visitas ya cerradas que aún no entra en una liquidación (la de esta visita la suma la app al contar).
         $v->unsettled_amount = S::r(array_sum(array_map(fn ($c) => (float) $c->sold_qty * (float) $c->unit_price,
             array_filter(LiquidacionesService::porLiquidar($p->id), fn ($c) => $c->visit_id !== $v->id))));
+        $v->settle = LiquidacionesService::toca($p->id, $v->planned_date);
+        $v->settlement = DB::table('consignment_settlements as s')->join('consignment_settlement_lines as l', 'l.settlement_id', '=', 's.id')
+            ->join('consignment_visit_counts as c', 'c.id', '=', 'l.visit_count_id')->where('c.visit_id', $id)->where('s.status', '<>', 'VOIDED')
+            ->first(['s.id', 's.number', 's.status', 's.gross_amount', 's.commission_amount', 's.net_amount', 's.due_date']);
 
         return $v;
     }
@@ -421,6 +425,11 @@ final class VisitasService
             }
             DB::table('consignment_visits')->where('id', $id)->update(['status' => 'DONE', 'finished_at' => now(), 'visit_cost' => Base::costoVisita($p), 'sale_date' => $venta, 'updated_at' => now()]);
             Events::emit('consignment.visit_closed', 'consignment_visits', $id, ['point_id' => $p->id, 'sold' => S::t(array_sum(array_map(fn ($x) => $x[2]['sold'], $calc)), 3)]);
+            // «Cerrar visita y liquidar»: si ya toca según el contrato, arma la liquidación en borrador con lo vendido
+            // y lo pendiente de visitas anteriores. Gerencia la aprueba y factura como siempre.
+            if (LiquidacionesService::toca($p->id, $v->planned_date)['due'] && LiquidacionesService::porLiquidar($p->id)) {
+                LiquidacionesService::crear($p->id, $quien);
+            }
 
             return self::app($id, $quien);
         }));

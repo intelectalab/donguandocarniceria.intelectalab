@@ -57,7 +57,8 @@ final class InventarioService
             if ($q < S::EPS) {
                 RuleError::fail('RN-ALM-01', 'La cantidad debe ser mayor que cero.');
             }
-            if ($tipo === 'SALE' && ! $w->allows_sale) {
+            // El almacén de un punto en consignación no se ofrece para vender (POS, pedidos), pero su venta la registra el conteo de la visita (CSG).
+            if ($tipo === 'SALE' && ! $w->allows_sale && ! ($w->wh_type === 'CONSIGNMENT' && ($m['source_type'] ?? null) === 'CONSIGNMENT_VISIT')) {
                 RuleError::fail('RN-ALM-02', "{$w->name} no permite vender: la venta sale de un almacén de venta.");
             }
 
