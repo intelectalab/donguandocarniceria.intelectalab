@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
@@ -98,8 +98,8 @@ export default function NuevaCampana() {
             <div className="space-y-2 rounded-xl border border-line bg-surface p-3 text-[13px] shadow-card">
               <p><span className="text-muted">Asunto:</span> <strong>{plantillaCorreo.subject}</strong></p>
               {plantillaCorreo.preheader && <p className="text-muted">{plantillaCorreo.preheader}</p>}
-              <p className="line-clamp-6 whitespace-pre-line border-t border-line pt-2">{plantillaCorreo.text_body}</p>
-              <p className="text-[12px] text-muted">Al pie va siempre el enlace para darse de baja con un clic.</p>
+              <VistaCorreo id={plantillaCorreo.id} />
+              <p className="text-[12px] text-muted">Con datos de ejemplo. Al pie va siempre el enlace para darse de baja con un clic.</p>
             </div>) : <p className="text-[13px] text-muted">Elige una plantilla de correo para ver el mensaje.</p>)
           : plantilla ? <div className="rounded-xl bg-[#e7f7e1] p-3 text-[13.5px] text-[#14290f] shadow-card dark:bg-[#1d3a1a] dark:text-[#e2f5dc]">{plantilla.body}</div>
             : <p className="text-[13px] text-muted">Elige una plantilla para ver el mensaje.</p>}
@@ -110,4 +110,21 @@ export default function NuevaCampana() {
       </div>
     </div>
   );
+}
+
+/** El correo como lo verá el cliente: la plantilla guardada, armada por el servidor con datos de ejemplo (la misma vista previa de CMP-15). */
+function VistaCorreo({ id }: { id: string }) {
+  const [vista, setVista] = useState<{ id: string; html?: string; error?: string } | null>(null);
+  useEffect(() => {
+    let vigente = true;
+    api<{ brand_id: string; subject: string; preheader: string | null; blocks: unknown }>(`/v1/cmp/plantillas-correo/${id}`)
+      .then((t) => api<{ html: string }>("/v1/cmp/plantillas-correo/previa", { method: "POST", body: { brand_id: t.brand_id, subject: t.subject, preheader: t.preheader, blocks: t.blocks } }))
+      .then((x) => vigente && setVista({ id, html: x.html }))
+      .catch((e) => vigente && setVista({ id, error: mensajeDe(e, "No se pudo armar la vista previa.") }));
+    return () => { vigente = false; };
+  }, [id]);
+  const v = vista?.id === id ? vista : null;
+  if (!v) return <div className="h-[420px] animate-pulse rounded-lg bg-surface-2" />;
+  if (v.error) return <Alert tone="warn">{v.error}</Alert>;
+  return <iframe title="Vista previa del correo" sandbox="" srcDoc={v.html} className="h-[520px] w-full rounded-lg border border-line bg-white" />;
 }

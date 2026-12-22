@@ -141,6 +141,15 @@ class CmpPlantillasTest extends TestCase
         $this->assertNotEmpty($api->getJson('/api/v1/cmp/opciones')->json('email_templates'));
         // Sin conector de correo, la prueba no sale.
         $this->assertStringContainsString('conector de correo', $api->postJson("/api/v1/cmp/plantillas-correo/{$id}/prueba")->assertStatus(422)->json('message'));
+
+        // Con conector, la prueba sale a tu correo y su «Darte de baja» abre la vista de ejemplo (/baja/prueba), no el ingreso.
+        $conector = \App\Modulos\Int\Services\Conectores::crear(['provider' => 'ELASTIC_EMAIL', 'environment' => 'SANDBOX', 'name' => 'Correo de prueba', 'brand_id' => $marca], 'Prueba')['id'];
+        DB::table('integration_connectors')->where('id', $conector)->update(['status' => 'ACTIVE']);
+        $ref = $api->postJson("/api/v1/cmp/plantillas-correo/{$id}/prueba")->assertOk()->json('outbox_id');
+        $carga = (string) DB::table('outbox_messages')->where('connector_id', $conector)->where('event', 'campaign.email_test')->value('payload');
+        $this->assertNotEmpty($ref);
+        $this->assertStringContainsString('/baja/prueba?marca=', $carga);
+        $this->assertStringNotContainsString('/inicio', $carga);
     }
 
     public function test_rn_cmp_25_imagenes_de_la_marca_comprobadas_y_publicas_por_token(): void

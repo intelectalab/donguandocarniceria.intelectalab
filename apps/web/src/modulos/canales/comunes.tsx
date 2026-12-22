@@ -16,13 +16,20 @@ export const n = (v: Num | undefined) => Number(v ?? 0);
 
 const cache = new Map<string, Promise<unknown>>();
 
-/** Opciones de formularios de un módulo (/v1/csg/opciones…), una vez por carga de página. */
+/**
+ * Opciones de formularios de un módulo (/v1/csg/opciones…). Al abrir la pantalla se ve al instante lo ya traído y se
+ * vuelven a pedir: lo creado o activado en otra pantalla (una plantilla, un segmento, un conector) aparece sin recargar.
+ */
 export function useOpcionesDe<T>(url: string): T | null {
   const [op, setOp] = useState<T | null>(null);
   useEffect(() => {
     let vigente = true;
-    if (!cache.has(url)) cache.set(url, api<T>(url));
-    (cache.get(url) as Promise<T>).then((o) => vigente && setOp(o)).catch((e) => { cache.delete(url); toast.error(mensajeDe(e)); });
+    let fresca = false;
+    const previa = cache.get(url) as Promise<T> | undefined;
+    const nueva = api<T>(url);
+    cache.set(url, nueva);
+    previa?.then((o) => vigente && !fresca && setOp(o)).catch(() => undefined);
+    nueva.then((o) => { fresca = true; if (vigente) setOp(o); }).catch((e) => { if (cache.get(url) === nueva) cache.delete(url); if (vigente) toast.error(mensajeDe(e)); });
     return () => { vigente = false; };
   }, [url]);
   return op;

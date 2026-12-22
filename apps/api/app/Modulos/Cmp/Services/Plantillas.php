@@ -345,7 +345,9 @@ final class Plantillas
         $conector = Correo::conector($t->brand_id) ?? RuleError::fail('RN-CMP-20',
             'La marca no tiene un conector de correo activo: créalo en Integraciones › Conectores (Correo de campañas, Elastic Email).');
         $marca = DB::table('brands')->where('id', $t->brand_id)->first();
-        $cuerpo = Correo::armar($t, $marca, strtok((string) $quien->name, ' ') ?: null, 'PRUEBA10', Dominios::base().'/inicio');
+        // La prueba no tiene destinatario real: su «Darte de baja» abre la vista de ejemplo, que no da de baja a nadie.
+        $cuerpo = Correo::armar($t, $marca, strtok((string) $quien->name, ' ') ?: null, 'PRUEBA10',
+            Dominios::base().'/baja/prueba?marca='.rawurlencode(mb_substr((string) $marca->name, 0, 80)));
         $cuerpo['subject'] = mb_substr('[Prueba] '.$cuerpo['subject'], 0, 150);
         $ref = DB::transaction(fn () => Salientes::encolar($conector->id, 'CMP', 'MESSAGE', 'campaign.email_test', $cuerpo + ['to' => $correo, 'campaign' => $t->code],
             $t->code, 'cmp-prueba-'.Str::uuid()));

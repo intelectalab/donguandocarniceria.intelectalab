@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { CheckCircle2, MailX } from "lucide-react";
 import { Alert, Button } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
@@ -13,22 +14,27 @@ type Datos = { marca: string | null; correo: string; dado_de_baja: boolean };
  */
 export default function DarseDeBaja({ params }: PageProps<"/baja/[token]">) {
   const { token } = use(params);
+  // «/baja/prueba» es el enlace del correo de prueba (CMP-15 «Enviarme una prueba»): muestra lo que verá el cliente sin dar de baja a nadie.
+  const esPrueba = token === "prueba";
+  const marcaPrueba = (useSearchParams().get("marca") ?? "").slice(0, 80) || "tu marca";
   const [datos, setDatos] = useState<{ token: string; d?: Datos; error?: string } | null>(null);
   const [listo, setListo] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (esPrueba) return;
     let vigente = true;
     api<Datos>(`/v1/publico/correo/baja/${encodeURIComponent(token)}`)
       .then((d) => vigente && setDatos({ token, d }))
       .catch((e) => vigente && setDatos({ token, error: mensajeDe(e, "Este enlace no es válido.") }));
     return () => { vigente = false; };
-  }, [token]);
+  }, [token, esPrueba]);
 
-  const r = datos?.token === token ? datos : null;
+  const r = esPrueba ? { token, d: { marca: marcaPrueba, correo: "tu correo", dado_de_baja: false } } : datos?.token === token ? datos : null;
 
   async function confirmar() {
+    if (esPrueba) { setListo(true); return; }
     setEnviando(true); setError("");
     try {
       await api(`/v1/publico/correo/baja/${encodeURIComponent(token)}`, { method: "POST" });
@@ -46,6 +52,11 @@ export default function DarseDeBaja({ params }: PageProps<"/baja/[token]">) {
             {r?.d?.marca && <p className="text-[12.5px] text-muted">{r.d.marca}</p>}
           </div>
         </header>
+        {esPrueba && (
+          <Alert tone="info" title="Esto es una prueba">
+            Así verá la baja tu cliente al pulsar «Darte de baja» en un correo de campaña. En esta prueba nadie queda dado de baja.
+          </Alert>
+        )}
         {!r ? <p className="text-[13px] text-muted">Abriendo…</p>
           : r.error ? <Alert tone="bad" title="No se puede usar este enlace">{r.error}</Alert>
           : r.d && (listo || r.d.dado_de_baja) ? (
