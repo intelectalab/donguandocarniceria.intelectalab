@@ -60,7 +60,7 @@ export default function Calendario() {
       </>}>
         {r.error && <Alert tone="bad">{r.error}</Alert>}
         <div className="hidden sm:block">
-          <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-border bg-border text-[12.5px]">
+          <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-line bg-line text-[12.5px]">
             {DIAS.map((x) => <div key={x} className="bg-surface-2 px-2 py-1.5 font-medium text-muted">{x}</div>)}
             {celdas.map((dia, i) => {
               const ch = dia ? choques.get(semana(dia)) : undefined;
@@ -70,7 +70,7 @@ export default function Calendario() {
                   <div className="space-y-1">
                     {(dia ? porDia.get(dia) ?? [] : []).map((e) => (
                       <Link key={e.id} href={`/m/cmp/${e.status === "SENT" ? "cmp-06" : "cmp-05"}?id=${e.id}`} title={`${e.code} · ${e.name}`}
-                        className="block rounded-md border border-border bg-surface-2 px-1.5 py-1 leading-tight hover:border-primary">
+                        className="block rounded-md border border-line bg-surface-2 px-1.5 py-1 leading-tight hover:border-primary">
                         <span className="block truncate font-medium">{e.name}</span>
                         <span className="block truncate text-[11px] text-muted">{e.brand_name}{e.effective_count != null ? ` · ${numero(e.effective_count)}` : ""}</span>
                       </Link>
@@ -87,7 +87,7 @@ export default function Calendario() {
             <div key={dia}>
               <p className="mb-1 text-[12.5px] font-medium text-muted">{fecha(dia)}{choques.has(semana(dia)) ? " · semana con clientes repetidos" : ""}</p>
               {es.map((e) => (
-                <Link key={e.id} href={`/m/cmp/${e.status === "SENT" ? "cmp-06" : "cmp-05"}?id=${e.id}`} className="mb-1.5 flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
+                <Link key={e.id} href={`/m/cmp/${e.status === "SENT" ? "cmp-06" : "cmp-05"}?id=${e.id}`} className="mb-1.5 flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2">
                   <div className="min-w-0"><p className="truncate font-medium">{e.name}</p><Sub>{e.brand_name} · {e.segment_code}{e.effective_count != null ? ` · ${numero(e.effective_count)} destinatarios` : ""}</Sub></div>
                   <StatusBadge status={e.status} labels={ESTADO_CAMPANA} />
                 </Link>

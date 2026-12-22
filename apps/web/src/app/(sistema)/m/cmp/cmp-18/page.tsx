@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { Button, DataTable, Input, Modal, PageHeader, StatusBadge, type Column } from "@/components/ui";
+import { Cifra, Button, DataTable, Input, Modal, PageHeader, StatusBadge, type Column } from "@/components/ui";
 import { fechaHora, numero, soles } from "@/lib/formato";
 import { FiltroSelect, Sub, opcionesDe, qs, useAlAbrir, useDatos, useOpcionesDe } from "@/modulos/canales/comunes";
 import {
@@ -58,9 +58,8 @@ export default function SeguimientoFlujo() {
       {a && <div className="grid gap-3 sm:grid-cols-3">
         {(Object.entries(ESTADO_EN_FLUJO)).map(([k, [nombre]]) => (
           <button key={k} type="button" onClick={() => { setEstado(estado === k ? "" : k); setPagina(1); }}
-            className={`rounded-xl border bg-surface p-4 text-left transition hover:-translate-y-px ${estado === k ? "border-primary" : "border-border"}`}>
-            <p className="text-[13px] text-muted">{nombre}</p>
-            <p className="mt-1 text-[22px] font-semibold tabular-nums">{numero(a.runs[k] ?? 0)}</p>
+            className={`rounded-xl text-left transition hover:-translate-y-px ${estado === k ? "ring-2 ring-primary" : ""}`}>
+            <Cifra titulo={nombre} valor={numero(a.runs[k] ?? 0)} />
           </button>
         ))}
       </div>}

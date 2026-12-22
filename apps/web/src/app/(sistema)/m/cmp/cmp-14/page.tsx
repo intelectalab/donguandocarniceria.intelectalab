@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
-import { Button, DataTable, Input, PageHeader, StatusBadge, type Column } from "@/components/ui";
+import { Cifra, Button, DataTable, Input, PageHeader, StatusBadge, type Column } from "@/components/ui";
 import { fechaHora, numero } from "@/lib/formato";
 import { FiltroSelect, Sub, opcionesDe, qs, useDatos, useOpcionesDe } from "@/modulos/canales/comunes";
 import { ESTADO_PLANTILLA_CORREO, type OpcionesConstructor, type PlantillaCorreo } from "@/modulos/cmp/tipos";
@@ -34,9 +34,8 @@ export default function PlantillasCorreo() {
       <div className="grid gap-3 sm:grid-cols-3">
         {Object.entries(ESTADO_PLANTILLA_CORREO).map(([k, [nombre]]) => (
           <button key={k} type="button" onClick={() => setEstado(estado === k ? "" : k)}
-            className={`rounded-xl border bg-surface p-4 text-left transition hover:-translate-y-px ${estado === k ? "border-primary" : "border-border"}`}>
-            <p className="text-[13px] text-muted">{nombre}</p>
-            <p className="mt-1 text-[22px] font-semibold tabular-nums">{numero(r.datos?.summary[k] ?? 0)}</p>
+            className={`rounded-xl text-left transition hover:-translate-y-px ${estado === k ? "ring-2 ring-primary" : ""}`}>
+            <Cifra titulo={nombre} valor={numero(r.datos?.summary[k] ?? 0)} />
           </button>
         ))}
       </div>

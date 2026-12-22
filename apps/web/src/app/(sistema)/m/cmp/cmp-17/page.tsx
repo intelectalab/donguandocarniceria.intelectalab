@@ -30,6 +30,51 @@ function renumerar(xs: PasoFlujo[], nuevoNumero: (n: number) => number | null): 
   return xs.map((p) => (p.tipo === "condicion" && p.si_no === "saltar" && p.ir_al_paso ? { ...p, ir_al_paso: nuevoNumero(p.ir_al_paso) } : p));
 }
 
+/**
+ * Plantillas para no empezar de cero: llenan el formulario y quedan en borrador hasta que alguien las revise y active.
+ * El mensaje sale por WhatsApp con texto (conversación abierta); para fuera de ella se elige luego una plantilla aprobada.
+ */
+const TAREA = (nota: string, vence_horas = 24): PasoFlujo => ({ tipo: "tarea", nota, vence_horas, asignar: "responsable", usuario_id: null });
+const MENSAJE = (texto: string): PasoFlujo => ({ tipo: "enviar", canal: "WHATSAPP", texto, plantilla_whatsapp_id: null, plantilla_correo_id: null });
+const SIN_PEDIDO: PasoFlujo = { tipo: "condicion", regla: "sin_pedido", segmento_id: null, si_no: "salir", ir_al_paso: null };
+// Las 10 del paquete de gerencia (01 · Automatizaciones, cambio 4.1), una por disparador.
+const PLANTILLAS: { clave: string; nombre: string; detalle: string; disparador: string; reingreso: number; pasos: PasoFlujo[] }[] = [
+  { clave: "seguimiento", nombre: "Seguimiento a las 12 y 24 horas", detalle: "Tras cerrar el chat: si no compró, le escribe a las 12 h y a las 24 h deja una tarea a la vendedora.",
+    disparador: "conversation.closed", reingreso: 7, pasos: [
+      { tipo: "esperar", horas: 12 }, { ...SIN_PEDIDO }, MENSAJE("Hola {{cliente}}, ¿pudiste ver lo que conversamos? Si quieres, te ayudo a dejar tu pedido listo."),
+      { tipo: "esperar", horas: 12 }, { ...SIN_PEDIDO }, TAREA("Llamar al cliente para cerrar la venta")] },
+  { clave: "encuesta24", nombre: "Encuesta de satisfacción a las 24 horas", detalle: "Un día después de la entrega le pregunta cómo le fue.",
+    disparador: "order.delivered_pod", reingreso: 7, pasos: [
+      { tipo: "esperar", horas: 24 }, MENSAJE("Hola {{cliente}}, gracias por tu compra. ¿Cómo te fue con tu pedido? Del 1 al 5, ¿qué nota le pones?")] },
+  { clave: "confirmado", nombre: "Confirmación y fecha estimada", detalle: "Al confirmar el pedido le avisa que ya está en camino a preparación.",
+    disparador: "order.confirmed", reingreso: 0, pasos: [
+      MENSAJE("Hola {{cliente}}, tu pedido está confirmado. Te avisamos cuando salga a reparto.")] },
+  { clave: "no_entregado", nombre: "Aviso al cliente y reprogramación", detalle: "Si no se pudo entregar, le avisa y deja la tarea de reprogramar.",
+    disparador: "order.not_delivered", reingreso: 0, pasos: [
+      MENSAJE("Hola {{cliente}}, hoy no pudimos entregar tu pedido. Te escribimos para coordinar otra hora."), TAREA("Reprogramar la entrega con el cliente", 12)] },
+  { clave: "cancelado", nombre: "Recuperación a los 3 días", detalle: "Si canceló y no volvió a pedir en 3 días, le escribe y deja una tarea.",
+    disparador: "order.cancelled", reingreso: 30, pasos: [
+      { tipo: "esperar", horas: 72 }, { ...SIN_PEDIDO },
+      MENSAJE("Hola {{cliente}}, vimos que tu pedido se canceló. ¿Te ayudamos a armarlo de nuevo?"), TAREA("Contactar al cliente por el pedido cancelado", 48)] },
+  { clave: "bienvenida", nombre: "Bienvenida y alta de consentimiento", detalle: "Le da la bienvenida, le pide permiso para escribirle y lo etiqueta como nuevo.",
+    disparador: "customer.created", reingreso: 365, pasos: [
+      MENSAJE("Hola {{cliente}}, ¡bienvenido! ¿Te podemos escribir por aquí con ofertas y novedades? Responde SÍ y te tenemos al tanto."),
+      { tipo: "etiqueta", etiqueta: "cliente nuevo" }] },
+  { clave: "cupon", nombre: "Agradecimiento y siguiente cupón", detalle: "Cuando usa un cupón, le agradece y deja la tarea de ofrecerle el siguiente.",
+    disparador: "coupon.redeemed", reingreso: 30, pasos: [
+      MENSAJE("Hola {{cliente}}, ¡gracias por usar tu cupón! Pronto te enviamos uno nuevo."), TAREA("Enviarle al cliente su siguiente cupón", 72)] },
+  { clave: "consignacion", nombre: "Aviso de liquidación pendiente", detalle: "A los 7 días de dejar mercadería en consignación, deja la tarea de liquidar.",
+    disparador: "consignment.delivered", reingreso: 0, pasos: [
+      { tipo: "esperar", horas: 168 }, TAREA("Coordinar la liquidación de la consignación", 48)] },
+  { clave: "encuesta", nombre: "Derivar a supervisión si la nota es baja", detalle: "Si calificó la entrega con 3 o menos, deja una tarea y lo etiqueta.",
+    disparador: "survey.answered", reingreso: 0, pasos: [
+      { tipo: "condicion", regla: "encuesta_baja", segmento_id: null, si_no: "salir", ir_al_paso: null },
+      TAREA("Llamar al cliente: calificó mal la entrega", 12), { tipo: "etiqueta", etiqueta: "reclamo" }] },
+  { clave: "web", nombre: "Confirmación de pedido de tienda", detalle: "Cuando entra un pedido de la tienda web, le confirma que lo recibimos.",
+    disparador: "web_order.received", reingreso: 0, pasos: [
+      MENSAJE("Hola {{cliente}}, recibimos tu pedido de la tienda en línea. En breve te confirmamos la entrega.")] },
+];
+
 const horasTexto = (h: number) => (h % 24 === 0 ? `${h / 24} ${h === 24 ? "día" : "días"}` : `${h} ${h === 1 ? "hora" : "horas"}`);
 
 /**
@@ -131,6 +176,21 @@ export default function ConstructorFlujo() {
       {error && <Alert tone="bad">{error}</Alert>}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-5">
+          {!a && puede && (
+            <Panel titulo="Empezar con una plantilla">
+              <p className="mb-3 text-[12.5px] text-muted">Elige una y se llena el formulario. Queda en borrador: revísala, guárdala y actívala cuando esté lista.</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {PLANTILLAS.filter((x) => op.triggers.some((t) => t.value === x.disparador)).map((x) => (
+                  <button key={x.clave} type="button"
+                    onClick={() => { setF({ ...f, name: x.nombre, trigger_event: x.disparador, reentry_days: x.reingreso }); setPasos(x.pasos.map((p) => ({ ...p }))); setCambios(true); setErrores({}); }}
+                    className={`cursor-pointer rounded-xl border p-3 text-left hover:border-primary ${f.name === x.nombre && f.trigger_event === x.disparador ? "border-primary bg-primary/5" : "border-line bg-surface"}`}>
+                    <span className="block text-[13.5px] font-semibold text-ink">{x.nombre}</span>
+                    <span className="block text-[12px] text-muted">{x.detalle}</span>
+                  </button>
+                ))}
+              </div>
+            </Panel>
+          )}
           <Panel titulo="Datos del flujo">
             <fieldset disabled={!puede} className="grid gap-3 sm:grid-cols-2">
               <Field label="Nombre" required error={errores.name}><Input value={f.name} maxLength={120} onChange={(e) => poner("name", e.target.value)} placeholder="Seguimiento a las 12 horas" /></Field>

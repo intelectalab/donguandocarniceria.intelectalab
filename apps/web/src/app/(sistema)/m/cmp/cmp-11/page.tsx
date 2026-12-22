@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { MailX, MessageSquareOff, RotateCcw, ShieldCheck } from "lucide-react";
-import { Alert, Badge, Button, DataTable, Field, Input, PageHeader, Select, StatusBadge, Tabs, Textarea, toast, type Column } from "@/components/ui";
+import { Cifra, Alert, Badge, Button, DataTable, Field, Input, PageHeader, Select, StatusBadge, Tabs, Textarea, toast, type Column } from "@/components/ui";
 import { api } from "@/lib/api";
 import { fechaHora, numero } from "@/lib/formato";
 import { FiltroSelect, Panel, Sub, accion, opciones, qs, useDatos, useOpcionesDe } from "@/modulos/canales/comunes";
@@ -62,10 +62,8 @@ function Registros() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {(r.datos?.summary ?? []).map((s) => (
           <button key={s.brand_id} type="button" onClick={() => setMarca(marca === s.brand_id ? "" : s.brand_id)}
-            className={`rounded-xl border bg-surface p-4 text-left transition hover:-translate-y-px ${marca === s.brand_id ? "border-primary" : "border-border"}`}>
-            <p className="font-semibold">{s.brand}</p>
-            <p className="mt-1 text-[22px] font-semibold tabular-nums">{numero(s.granted)} <span className="text-[13px] font-normal text-muted">aceptan</span></p>
-            <Sub>{numero(s.revoked)} no aceptan · {numero(s.keyword)} bajas por palabra</Sub>
+            className={`rounded-xl text-left transition hover:-translate-y-px ${marca === s.brand_id ? "ring-2 ring-primary" : ""}`}>
+            <Cifra titulo={s.brand} valor={`${numero(s.granted)} aceptan`} detalle={`${numero(s.revoked)} no aceptan · ${numero(s.keyword)} bajas por palabra`} />
           </button>
         ))}
       </div>
@@ -171,9 +169,8 @@ function Supresiones() {
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {Object.entries(MOTIVO_SUPRESION).map(([k, [nombre]]) => (
           <button key={k} type="button" onClick={() => setMotivo(motivo === k ? "" : k)}
-            className={`rounded-xl border bg-surface p-4 text-left transition hover:-translate-y-px ${motivo === k ? "border-primary" : "border-border"}`}>
-            <p className="text-[13px] text-muted">{nombre}</p>
-            <p className="mt-1 text-[22px] font-semibold tabular-nums">{numero(r.datos?.summary[k] ?? 0)}</p>
+            className={`rounded-xl text-left transition hover:-translate-y-px ${motivo === k ? "ring-2 ring-primary" : ""}`}>
+            <Cifra titulo={nombre} valor={numero(r.datos?.summary[k] ?? 0)} />
           </button>
         ))}
       </div>
