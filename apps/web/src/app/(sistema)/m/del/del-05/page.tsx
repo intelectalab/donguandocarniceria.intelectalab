@@ -30,15 +30,19 @@ function Pantalla() {
 /** Si se entra directo a «App: parada», abre automáticamente la siguiente parada pendiente de la ruta activa. */
 function AutoParada({ rutaParam }: { rutaParam: string | null }) {
   const { datos, error, cargando } = useDatosOffline<{ data: RutaResumen[] }>(rutaParam ? null : `/v1/del/app/rutas?fecha=${hoyLima()}`);
-  const rutaId = rutaParam ?? datos?.data.find((r) => r.status === "IN_ROUTE")?.id ?? datos?.data[0]?.id ?? null;
+  // Rutas asignadas que aún no salen: se avisan arriba con su botón para cargar las bolsas.
+  const porCargar = rutaParam ? [] : (datos?.data ?? []).filter((r) => ["PLANNED", "LOADING"].includes(r.status));
+  const rutaId = rutaParam ?? datos?.data.find((r) => r.status === "IN_ROUTE")?.id ?? null;
   const hoja = useDatosOffline<Hoja>(rutaId ? `/v1/del/app/rutas/${rutaId}` : null);
+  const avisos = porCargar.length ? <div className="mx-auto max-w-[640px] space-y-3 pb-3">{porCargar.map((r) => <PorCargar key={r.id} r={r} />)}</div> : null;
 
   if (cargando || hoja.cargando) return <div className="mx-auto max-w-[640px] pb-20"><Vacio>Buscando tu siguiente parada…</Vacio><BarraApp activa="parada" rutaId={rutaId} /></div>;
   if (error || hoja.error) return <div className="mx-auto max-w-[640px] pb-20"><Alert tone="bad">{error || hoja.error}</Alert><BarraApp activa="parada" rutaId={rutaId} /></div>;
   if (!rutaId || !hoja.datos) {
     return (
       <div className="mx-auto max-w-[640px] space-y-4 pb-20">
-        <Alert tone="info">No tienes una ruta activa hoy. Revisa tus rutas para elegir una parada.</Alert>
+        {avisos}
+        {!porCargar.length && <Alert tone="info">No tienes una ruta en camino. Cuando te asignen una, aparece aquí para cargar sus bolsas.</Alert>}
         <BarraApp activa="parada" />
       </div>
     );
@@ -52,7 +56,26 @@ function AutoParada({ rutaParam }: { rutaParam: string | null }) {
       </div>
     );
   }
-  return <Detalle id={parada.id} ruta={rutaId} />;
+  return <>{avisos}<Detalle id={parada.id} ruta={rutaId} /></>;
+}
+
+/** Aviso de una ruta asignada que aún no sale: cuántas bolsas lleva cargadas y el botón para cargar el resto. */
+function PorCargar({ r }: { r: RutaResumen }) {
+  const router = useRouter();
+  return (
+    <section aria-label={`Ruta ${r.code} por cargar`} className="rounded-2xl border border-warn/40 bg-warn-soft p-4">
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-surface text-warn"><Truck size={18} aria-hidden="true" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold text-ink">Tienes una ruta por cargar</p>
+          <p className="text-[13px] text-muted">
+            {r.code}{r.franja ? ` · ${r.franja}` : ""} · {r.paradas} parada{r.paradas === 1 ? "" : "s"} · {r.cargadas} de {r.bolsas} bolsa{r.bolsas === 1 ? "" : "s"} cargada{r.bolsas === 1 ? "" : "s"}
+          </p>
+        </div>
+      </div>
+      <Button className="mt-3 w-full" variant="primary" icon={Truck} onClick={() => router.push(`${R.hoja}?id=${r.id}`)}>Cargar bolsas y salir</Button>
+    </section>
+  );
 }
 
 type Modo = null | "cobro" | "entrega" | "rechazo" | "falla" | "incidencia" | "derivar";
