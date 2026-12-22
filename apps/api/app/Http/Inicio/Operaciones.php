@@ -19,9 +19,14 @@ final class Operaciones
         $vencidos = $lotes->where('days_left', '<', 0)->count();
         $manana = $lotes->where('days_left', '>=', 0)->where('days_left', '<=', 1)->count();
 
-        $bajoMinimo = (int) Ayuda::seguro(fn () => DB::table('stock_balances')
-            ->where('qty', '<=', 5)
-            ->count());
+        // Mínimo fijado por local o, sin él, el de la venta de 28 días (MinimosService), en los locales y marcas
+        // de la persona. Si el local no lleva inventario todavía, la cifra no dice nada y se avisa así.
+        $locales = $access['establishments'] ?? null;
+        $llevaStock = (bool) Ayuda::seguro(fn () => \App\Modulos\Alm\Services\MinimosService::llevaInventario($locales ?: null), false);
+        $bajos = $llevaStock ? (array) Ayuda::seguro(fn () => \App\Modulos\Alm\Services\MinimosService::filas([
+            'establishments' => $locales ?: null, 'brands' => ($access['brands'] ?? null) ?: null, 'solo_bajos' => true]), []) : [];
+        $bajoMinimo = count($bajos);
+        $nombres = array_slice(array_unique(array_map(fn ($b) => mb_strtolower($b['variant_name']), $bajos)), 0, 3);
 
         $recepcionesHoy = (int) Ayuda::seguro(fn () => DB::table('stock_receipts')
             ->whereDate('received_at', $hoy)
@@ -37,7 +42,10 @@ final class Operaciones
             Ayuda::tarjeta('lotes_por_vencer', 'Lotes por vencer', $porVencer, 'numero',
                 $manana ? "{$manana} vence(n) hoy o mañana" : ($vencidos ? "{$vencidos} ya vencido(s) con stock" : 'en los próximos 7 días'),
                 '/m/alm/alm-11', ($manana || $vencidos) ? 'bad' : ($porVencer > 0 ? 'warn' : null)),
-            Ayuda::tarjeta('stock_bajo_minimo', 'Stock bajo mínimo', $bajoMinimo, 'numero', 'saldos críticos por reponer', '/m/alm/alm-02', $bajoMinimo > 0 ? 'warn' : null),
+            $llevaStock
+                ? Ayuda::tarjeta('stock_bajo_minimo', 'Stock bajo mínimo', $bajoMinimo, 'numero',
+                    $bajoMinimo ? implode(', ', $nombres).($bajoMinimo > count($nombres) ? '…' : '') : 'todo sobre su mínimo', '/m/alm/alm-11?tab=minimos', $bajoMinimo > 0 ? 'warn' : null)
+                : Ayuda::tarjeta('stock_bajo_minimo', 'Stock bajo mínimo', 'Sin inventario', 'texto', 'aún no se registra stock en tus locales', '/m/alm/alm-11?tab=minimos'),
             Ayuda::tarjeta('recepciones_hoy', 'Recepciones de hoy', $recepcionesHoy, 'numero', 'ingresos registrados hoy', '/m/alm/alm-04'),
             Ayuda::tarjeta('traslados_recibir', 'Traslados por recibir', $traslados, 'numero', 'en tránsito hacia tu local', '/m/alm/alm-12', $traslados > 0 ? 'warn' : null),
         ];

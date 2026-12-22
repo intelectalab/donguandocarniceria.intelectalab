@@ -729,6 +729,7 @@
 "PUT /v1/ads/anuncios/{id}/rastreo":["ADS","L",["ads.account.manage"]],
 "PUT /v1/alm/almacenes/{id}":["ALM","E",["alm.warehouse.manage"]],
 "PUT /v1/alm/conteos/lineas/{lineId}":["ALM","E",[]],
+"PUT /v1/alm/minimos":["ALM","E",["alm.min.manage"]],
 "PUT /v1/alm/motivos/{id}":["ALM","E",["alm.waste.approve"]],
 "PUT /v1/alm/recepciones/{id}":["ALM","E",["alm.receipt.create"]],
 "PUT /v1/api/claves/{id}":["API","L",["api.key.manage"]],

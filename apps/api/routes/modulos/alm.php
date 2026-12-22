@@ -5,6 +5,7 @@ use App\Modulos\Alm\Http\Controllers\AlmacenController;
 use App\Modulos\Alm\Http\Controllers\ConteoController;
 use App\Modulos\Alm\Http\Controllers\LoteController;
 use App\Modulos\Alm\Http\Controllers\MermaController;
+use App\Modulos\Alm\Http\Controllers\MinimoController;
 use App\Modulos\Alm\Http\Controllers\PantallaController;
 use App\Modulos\Alm\Http\Controllers\RecepcionController;
 use App\Modulos\Alm\Http\Controllers\ReservaController;
@@ -35,6 +36,10 @@ Route::prefix('alm')->group(function () {
     Route::get('/kardex', [StockController::class, 'kardex'])->middleware('modulo:ALM');
     Route::get('/kardex/{id}', [PantallaController::class, 'movimiento'])->middleware('modulo:ALM')->whereUuid('id');
     Route::post('/kardex/{id}/reversar', [StockController::class, 'reversar'])->middleware(['modulo:ALM,E', 'permiso:alm.count.approve'])->whereUuid('id');
+
+    // ALM-11 Stock bajo mínimo: mínimo fijado por local o, si no hay, por la venta de 28 días
+    Route::get('/minimos', [MinimoController::class, 'index'])->middleware('modulo:ALM');
+    Route::put('/minimos', [MinimoController::class, 'guardar'])->middleware(['modulo:ALM,E', 'permiso:alm.min.manage', 'throttle:60,1,almput-minimos']);
 
     // ALM-04 Recepción
     Route::get('/recepciones', [RecepcionController::class, 'index'])->middleware('modulo:ALM');

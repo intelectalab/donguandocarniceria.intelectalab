@@ -9,6 +9,7 @@ import { fecha, fechaHora, numero, porcentaje, soles } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
 import { Cant, Dias, FiltroSelect, Temperatura, accion, qs, useAlAbrir, useDatos, useOpciones } from "@/modulos/alm/comunes";
 import { LoteFicha } from "@/modulos/alm/LoteFicha";
+import { Minimos } from "@/modulos/alm/Minimos";
 import { LOTE, TRAMO, type Num } from "@/modulos/alm/tipos";
 
 type Alerta = { lot_id: string; lot_code: string; expiry_date: string; qc_status: string; variant_id: string; sku: string; variant_name: string; sale_mode: string; line: string | null;
@@ -17,7 +18,7 @@ type Alerta = { lot_id: string; lot_code: string; expiry_date: string; qc_status
 type Lectura = { temp_c: number; read_at: string; out_of_range: boolean };
 type Temps = { warehouses: { id: string; code: string; name: string; wh_type: string; min_temp_c: Num; max_temp_c: Num; last: Lectura | null; out_24h: number }[];
   out_of_range: { id: string; read_at: string; value_c: Num; source: string; warehouse_code: string; warehouse_name: string; min_c: Num; max_c: Num }[] };
-type Vista = "alertas" | "temperatura" | "kpi";
+type Vista = "alertas" | "minimos" | "temperatura" | "kpi";
 type Respuesta = { data: Alerta[]; summary: Record<"EXPIRED" | "D3" | "D7", { lots: number; value: number }> };
 type Parte = { label: string | null; value: Num };
 type Kpi = { name: string; value: Num; numerator?: Num; denominator?: Num; by_reason?: Parte[]; by_line?: Parte[]; by_warehouse?: Parte[]; by_brand?: Parte[];
@@ -34,7 +35,7 @@ export default function Alertas() {
   const [vista, setVista] = useState<Vista>("alertas");
   const [marcaF, setMarcaF] = useState("");
   const [lote, setLote] = useState<string | null>(null);
-  useAlAbrir((p) => { const t = p.get("tab"); if (t === "temperatura" || t === "indicadores") setVista(t === "indicadores" ? "kpi" : "temperatura"); });
+  useAlAbrir((p) => { const t = p.get("tab"); if (t === "temperatura" || t === "indicadores" || t === "minimos") setVista(t === "indicadores" ? "kpi" : t); });
   const temps = useDatos<Temps>(vista === "temperatura" ? `/v1/alm/temperaturas${qs({ site: local })}` : null);
   const [generando, setGenerando] = useState(false);
   const { datos, error, cargando } = useDatos<Respuesta>(`/v1/alm/alertas${qs({ site: local, brand: marca })}`);
@@ -79,7 +80,7 @@ export default function Alertas() {
     <div className="space-y-5">
       <PageHeader description="Lotes con stock que vencen pronto o ya vencieron. Cada mañana a las 6:00 el sistema avisa al almacén y a ventas; un lote se avisa una sola vez por día."
         actions={puede("ALM", "E") && <Button icon={BellRing} loading={generando} onClick={generar}>Avisar ahora</Button>} />
-      <Tabs<Vista> value={vista} onChange={setVista} tabs={[{ key: "alertas", label: "Vencimiento", count: datos?.data.length }, { key: "temperatura", label: "Temperatura de cámaras" }, { key: "kpi", label: "Indicadores" }]} />
+      <Tabs<Vista> value={vista} onChange={setVista} tabs={[{ key: "alertas", label: "Vencimiento", count: datos?.data.length }, { key: "minimos", label: "Bajo mínimo" }, { key: "temperatura", label: "Temperatura de cámaras" }, { key: "kpi", label: "Indicadores" }]} />
       {vista === "alertas" && <>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {(["EXPIRED", "D3", "D7"] as const).map((b) => (
@@ -95,6 +96,7 @@ export default function Alertas() {
           toolbar={<FiltroSelect label="Marca" value={marcaF} onChange={setMarcaF} options={(op?.brands ?? []).map((b) => ({ value: b.id, label: b.name }))} />}
           empty={tramo === "ALL" ? "Ningún lote con stock vence en los próximos días." : "Ningún lote en este tramo."} />
       </>}
+      {vista === "minimos" && <Minimos />}
       {vista === "temperatura" && <Temperaturas t={temps.datos} cargando={temps.cargando} error={temps.error} />}
       {vista === "kpi" && <Indicadores k={kpi.datos} cargando={kpi.cargando} error={kpi.error} costos={costos} />}
       {lote && (
