@@ -24,4 +24,14 @@ return [
     'pg_dump' => env('RSP_PG_DUMP', 'pg_dump'),
     'pg_restore' => env('RSP_PG_RESTORE', 'pg_restore'),
     'rsp_base_prueba' => env('RSP_BASE_PRUEBA'),
+
+    /*
+    | Interruptores de lo que sale solo hacia afuera (encendidos por omisión). Sirven para encender las tareas programadas
+    | en un servidor sin que todavía escriban a nadie: con false no se manda nada y, al volver a true, tampoco sale lo
+    | atrasado (los avisos solo se mandan por correo en su primera hora y las encuestas, a pedidos de las últimas 48 h).
+    |  encuestas_posentrega: la encuesta por WhatsApp a los clientes después de la entrega (RN-CRM-20).
+    |  avisos_por_correo: los avisos de la campana también por correo al personal (INT-10). La campana y el push siguen.
+    */
+    'encuestas_posentrega' => (bool) env('AYCHA_ENCUESTAS_POSENTREGA', true),
+    'avisos_por_correo' => (bool) env('AYCHA_AVISOS_POR_CORREO', true),
 ];

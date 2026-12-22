@@ -27,6 +27,9 @@ final class CorreoAvisos
     /** El barrido (dentro de la empresa ya fijada): manda los avisos recientes que faltan. Devuelve cuántos correos salieron. */
     public static function barrer(): int
     {
+        if (! config('aycha.avisos_por_correo')) {
+            return 0;   // apagados en este servidor (config/aycha.php): no se marcan, y al encender no sale lo atrasado
+        }
         $avisos = DB::table('notifications')->whereNull('email_sent_at')->where('at', '>=', now()->subMinutes(self::VENTANA_MINUTOS))->where('at', '<=', now())
             ->orderBy('at')->limit(200)->get(['id', 'user_id', 'role', 'title', 'body', 'type', 'severity', 'tone', 'ref']);
         $enviados = 0;

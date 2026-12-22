@@ -158,6 +158,11 @@ class CrmPosventaTest extends TestCase
                 'direction' => 'OUT', 'origin' => 'SYSTEM', 'msg_type' => 'TEMPLATE', 'body' => "Plantilla {$i}", 'category' => 'UTILITY', 'order_id' => $o3,
                 'sent_at' => now(), 'cost' => 0, 'external_id' => "crm-prueba-{$i}"]));
         }
+        // Con el interruptor apagado no sale ninguna.
+        config(['aycha.encuestas_posentrega' => false]);
+        Artisan::call('crm:posventa', ['que' => 'encuestas']);
+        $this->assertSame(0, $this->enEmpresa(fn () => DB::table('delivery_surveys')->whereIn('order_id', [$o1, $o2, $o3])->count()));
+        config(['aycha.encuestas_posentrega' => true]);
         Artisan::call('crm:posventa', ['que' => 'encuestas']);
         Artisan::call('crm:posventa', ['que' => 'encuestas']);
         $s = fn ($o) => $this->enEmpresa(fn () => DB::table('delivery_surveys')->where('order_id', $o)->get());

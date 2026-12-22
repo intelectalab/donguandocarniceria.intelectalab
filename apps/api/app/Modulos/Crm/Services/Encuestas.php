@@ -29,6 +29,9 @@ class Encuestas
     /** Programa y envía las encuestas que tocan (dentro de la empresa ya fijada). Solo pedidos entregados en las últimas 48 h. */
     public static function enviarPendientes(?Carbon $ahora = null): array
     {
+        if (! config('aycha.encuestas_posentrega')) {
+            return ['SESSION' => 0, 'TEMPLATE' => 0, 'NOT_SENT' => 0];   // apagadas en este servidor (config/aycha.php)
+        }
         $ahora ??= now();
         $retraso = (int) (Params::get('crm_survey_delay_hours') ?? 2);
         $pedidos = DB::table('sales_orders as o')->join('customers as c', 'c.id', '=', 'o.customer_id')->whereIn('o.status', ['DELIVERED', 'CLOSED'])

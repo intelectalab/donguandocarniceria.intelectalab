@@ -665,6 +665,12 @@ class IntTest extends TestCase
                 $aviso($b->id, 'zzcorreo crítico para B', 'SECURITY', 'CRITICAL', 'bad'),
             ]);
             $transporte->flush();
+            // Con el interruptor apagado no sale ninguno ni se marcan.
+            config(['aycha.avisos_por_correo' => false]);
+            $this->assertSame(0, CorreoAvisos::barrer());
+            $this->assertSame(0, $transporte->messages()->count());
+            $this->assertSame(3, DB::table('notifications')->where('title', 'like', 'zzcorreo%')->whereNull('email_sent_at')->count());
+            config(['aycha.avisos_por_correo' => true]);
             CorreoAvisos::barrer();
             $this->assertSame(0, DB::table('notifications')->where('title', 'like', 'zzcorreo%')->whereNull('email_sent_at')->count(), 'Quedan marcados');
             $antes = $transporte->messages()->count();
