@@ -57,6 +57,8 @@ async function puedeUsarla(req: NextRequest): Promise<boolean> {
 }
 
 export async function POST(req: NextRequest) {
+  // Cerrada para todos (ver page.tsx): solo responde con DEMO_META=1 en el servidor.
+  if (process.env.DEMO_META !== "1") return NextResponse.json({ message: "No encontrado." }, { status: 404 });
   if (!(await puedeUsarla(req))) {
     return NextResponse.json({ ok: false, error: "Esta herramienta es solo para quien conecta el WhatsApp de la empresa: inicia sesión con esa cuenta." }, { status: 403 });
   }
