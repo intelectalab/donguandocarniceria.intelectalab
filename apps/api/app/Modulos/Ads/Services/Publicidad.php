@@ -119,6 +119,18 @@ final class Publicidad
         return Access::for($u)['brands'] ?: [];
     }
 
+    /** Las acciones sobre una cuenta, anuncio, pedido o factura respetan el alcance de marcas, como las listas (análisis #9). */
+    private static function exigirMarca(?User $u, ?string $brandId): void
+    {
+        if (! $u || ! $brandId) {
+            return;
+        }
+        $alcance = self::marcasAlcance($u);
+        if ($alcance && ! in_array($brandId, $alcance, true)) {
+            abort(404);
+        }
+    }
+
     private static function marcasMapa(): array
     {
         return DB::table('brands')->orderBy('name')->get(['id', 'code', 'name'])->keyBy('id')->all();
@@ -327,6 +339,7 @@ final class Publicidad
             ->leftJoin('suppliers as s', 's.id', '=', 'a.supplier_id')
             ->where('a.id', $id)
             ->first(['a.*', 'b.name as brand_name', 'b.code as brand_code', 's.trade_name as supplier_trade', 's.legal_name as supplier_legal']) ?? abort(404);
+        self::exigirMarca($u, $a->brand_id);
 
         $campanas = DB::table('ad_campaigns as c')
             ->where('c.account_id', $a->id)
@@ -368,6 +381,10 @@ final class Publicidad
         if (! Access::can($u, 'ads.account.manage')) {
             RuleError::fail('RN-SEG-12', 'Conectar cuentas publicitarias exige el permiso ads.account.manage.');
         }
+        self::exigirMarca($u, $d['brand_id'] ?? null);
+        if (! DB::table('brands')->where('id', $d['brand_id'] ?? null)->exists()) {
+            RuleError::fail('RN-ADS-01', 'Elige una marca válida.');
+        }
         $ext = trim((string) $d['external_id']);
         if (DB::table('ad_accounts')->where('platform', $d['platform'])->where('external_id', $ext)->exists()) {
             $plat = self::PLATAFORMAS[$d['platform']] ?? $d['platform'];
@@ -399,6 +416,7 @@ final class Publicidad
             RuleError::fail('RN-SEG-12', 'Cambiar el estado de una cuenta publicitaria exige el permiso ads.account.manage.');
         }
         $a = DB::table('ad_accounts')->where('id', $id)->first() ?? abort(404);
+        self::exigirMarca($u, $a->brand_id);
         DB::table('ad_accounts')->where('id', $id)->update(['status' => $estado, 'updated_at' => now()]);
         Events::emit('ads.account_status', 'ad_accounts', $id, ['from' => $a->status, 'to' => $estado]);
 
@@ -543,6 +561,7 @@ final class Publicidad
             RuleError::fail('RN-SEG-12', 'Editar el rastreo de anuncios exige el permiso ads.account.manage.');
         }
         $ad = DB::table('ad_ads')->where('id', $adId)->first() ?? abort(404);
+        self::exigirMarca($u, $ad->brand_id);
         $destino = $d['destination'] ?? $ad->destination;
         $estado = $d['status'] ?? $ad->status;
         $esCtwa = ! empty($d['is_ctwa']);
@@ -770,6 +789,7 @@ final class Publicidad
             RuleError::fail('RN-SEG-12', 'Reimportar gastos exige el permiso ads.account.manage.');
         }
         $acc = DB::table('ad_accounts')->where('id', $accountId)->first() ?? RuleError::fail('RN-ADS-01', 'Cuenta publicitaria no encontrada.');
+        self::exigirMarca($u, $acc->brand_id);
         if ($hasta < $desde) {
             RuleError::fail('RN-ADS-02', 'La fecha final no puede ser anterior a la inicial.');
         }
@@ -1122,6 +1142,7 @@ final class Publicidad
             RuleError::fail('RN-ADS-06', 'La corrección manual exige un motivo de al menos 5 caracteres.');
         }
         $o = DB::table('sales_orders')->where('id', $orderId)->first() ?? RuleError::fail('RN-ADS-06', 'El pedido no existe.');
+        self::exigirMarca($u, $o->brand_id);
         $ad = $adId ? DB::table('ad_ads')->where('id', $adId)->first() : null;
         if ($adId && ! $ad) {
             RuleError::fail('RN-ADS-06', 'El anuncio seleccionado no existe.');
@@ -1677,6 +1698,7 @@ final class Publicidad
             RuleError::fail('RN-ADS-08', 'Conciliar facturas de plataformas exige el permiso ads.invoice.reconcile.');
         }
         $acc = DB::table('ad_accounts')->where('id', $d['account_id'])->first() ?? RuleError::fail('RN-ADS-08', 'Elige una cuenta publicitaria válida.');
+        self::exigirMarca($u, $acc->brand_id);
         $numero = trim((string) $d['invoice_number']);
         if ($numero === '') {
             RuleError::fail('RN-ADS-08', 'Indica el número de la factura o recibo.');
@@ -1732,6 +1754,7 @@ final class Publicidad
             RuleError::fail('RN-ADS-08', 'Conciliar facturas de plataformas exige el permiso ads.invoice.reconcile.');
         }
         $inv = DB::table('ad_platform_invoices')->where('id', $id)->first() ?? abort(404);
+        self::exigirMarca($u, $inv->brand_id);
         $importado = self::gastoImportadoCuenta($inv->account_id, $inv->period_from, $inv->period_to);
         $tolerancia = self::toleranciaConciliacion($importado);
         $diferencia = round((float) $inv->amount_pen - $importado, 2);
@@ -1778,6 +1801,7 @@ final class Publicidad
             RuleError::fail('RN-ADS-08', 'Enviar facturas conciliadas a Gastos exige el permiso ads.invoice.reconcile.');
         }
         $inv = DB::table('ad_platform_invoices')->where('id', $id)->first() ?? abort(404);
+        self::exigirMarca($u, $inv->brand_id);
         if ($inv->status !== 'RECONCILED') {
             RuleError::fail('RN-ADS-08', 'Solo una factura conciliada puede enviarse a Gastos.');
         }
@@ -1967,6 +1991,7 @@ final class Publicidad
             RuleError::fail('RN-ADS-10', 'El gasto de un creador de contenido exige la campaña publicitaria.');
         }
         $camp = DB::table('ad_campaigns')->where('id', $d['ad_campaign_id'])->first() ?? RuleError::fail('RN-ADS-10', 'La campaña seleccionada no existe.');
+        self::exigirMarca($u, $camp->brand_id);
         $sup = DB::table('suppliers')->where('id', $d['supplier_id'] ?? '')->first();
         if (! $sup || $sup->supplier_type !== 'CONTENT_CREATOR') {
             RuleError::fail('RN-ADS-10', 'El proveedor debe ser un creador de contenido activo.');

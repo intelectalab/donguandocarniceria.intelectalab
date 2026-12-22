@@ -190,8 +190,14 @@ final class Separacion
 
     private static function asegurarItemsSembrados(): void
     {
+        // Los proyectos de ejemplo solo en pruebas y demostración: en producción la empresa real (con el RUC de Don Guando)
+        // no debe recibir una empresa ficticia ni separaciones inventadas al abrir la pantalla (análisis #136).
         if (! DB::table('brand_separations')->exists()) {
-            self::sembrarDemoSiFalta();
+            if (! app()->environment('production')) {
+                self::sembrarDemoSiFalta();
+            } else {
+                self::sembrarVigenciasIniciales();
+            }
         } elseif (! DB::table('brand_company_history')->exists()) {
             self::sembrarVigenciasIniciales();
         }
@@ -2719,6 +2725,14 @@ final class Separacion
 
                     return null;
                 }
+                // Solo crea cuentas allá quien también administra usuarios allá (análisis #133): con su propia cuenta
+                // del destino, activa y con seg.user.manage. Así no basta con escribir el id y el RUC de otra empresa.
+                $quienAlla = User::whereRaw('lower(email) = ?', [mb_strtolower($quien->email)])->where('status', 'ACTIVE')->first();
+                if (! $quienAlla || ! Access::can($quienAlla, 'seg.user.manage')) {
+                    $motivo = "quien ejecuta no administra usuarios en {$nombre}: que lo invite alguien de allá";
+
+                    return null;
+                }
                 if (User::whereRaw('lower(email) = ?', [mb_strtolower($usuario->email)])->exists()) {
                     return "Ya tenía una cuenta con su correo en {$nombre}: no se creó otra";
                 }
@@ -2728,7 +2742,7 @@ final class Separacion
 
                     return null;
                 }
-                Usuarios::crear(['name' => $usuario->name, 'email' => $usuario->email, 'role_id' => $rol->id], $quien, enviarInvitacion: false);
+                Usuarios::crear(['name' => $usuario->name, 'email' => $usuario->email, 'role_id' => $rol->id], $quienAlla, enviarInvitacion: false);
 
                 return "Su cuenta se creó en {$nombre} como invitada, sin enviar el correo: la invitación se manda desde Seguridad con «Reenviar invitación»";
             });

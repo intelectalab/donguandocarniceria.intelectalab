@@ -76,6 +76,10 @@ class Plantillas
     public static function guardar(?string $id, array $d, User $u): array
     {
         $antes = $id ? (DB::table('message_templates')->where('id', $id)->first() ?? abort(404)) : null;
+        $marcas = Access::for($u)['brands'];
+        if ($antes && $marcas && ! in_array($antes->brand_id, $marcas, true)) {
+            abort(404);   // la plantilla actual también debe ser de su alcance, no solo la marca nueva (análisis #59)
+        }
         if ($antes && ! in_array($antes->provider_status, ['DRAFT', 'REJECTED'], true)) {
             RuleError::fail('RN-CRM-07', 'Solo se editan borradores y rechazadas: una plantilla aprobada o en revisión no cambia. Crea otra.');
         }

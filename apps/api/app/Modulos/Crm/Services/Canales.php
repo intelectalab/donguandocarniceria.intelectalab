@@ -109,7 +109,8 @@ class Canales
     public static function guardar(?string $id, array $d, User $u): array
     {
         self::enlazarConectores();
-        $antes = $id ? (DB::table('messaging_channels')->where('id', $id)->first() ?? abort(404)) : null;
+        // Solo números de las marcas de su alcance, y a otra marca de su alcance (análisis #55).
+        $antes = $id ? (self::visibles($u)->where('c.id', $id)->select('c.*')->first() ?? abort(404)) : null;
         $red = $antes->kind ?? $d['kind'];
         $numero = $antes->number ?? trim((string) $d['number']);
         if (! isset(self::REDES[$red])) {
@@ -128,7 +129,8 @@ class Canales
                 ? 'Un número de WhatsApp solo se conecta por la API oficial (con o sin coexistencia) o queda «solo app». No hay conexión por QR.'
                 : 'Ese modo de conexión no corresponde a '.self::REDES[$red].'.');
         }
-        if (! DB::table('brands')->where('id', $d['brand_id'])->exists()) {
+        $marcasAlcance = Access::for($u)['brands'];
+        if (! DB::table('brands')->where('id', $d['brand_id'])->exists() || ($marcasAlcance && ! in_array($d['brand_id'], $marcasAlcance, true))) {
             RuleError::fail('RN-CRM-01', 'Elige la marca del número.');
         }
         $conector = $d['connector_id'] ?? ($antes->connector_id ?? null);
@@ -209,7 +211,7 @@ class Canales
     /** «Probar conexión»: con la API oficial prueba su conector de INT; «solo app» y «no disponible» lo explican. */
     public static function probar(string $id, User $u): array
     {
-        $c = DB::table('messaging_channels')->where('id', $id)->first() ?? abort(404);
+        $c = self::visibles($u)->where('c.id', $id)->select('c.*')->first() ?? abort(404);
         if ($c->connection_mode === 'NOT_AVAILABLE') {
             return ['ok' => false, 'mensaje' => 'La mensajería directa de TikTok no está disponible para esta cuenta en Perú. Los anuncios de TikTok llevan a WhatsApp con un código.'];
         }

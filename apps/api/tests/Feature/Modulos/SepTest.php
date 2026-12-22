@@ -889,6 +889,18 @@ class SepTest extends TestCase
         $this->assertStringContainsString('RUC', $motivo);
         $this->assertSame($dg['id'], TenantContext::id(), 'Vuelve a la empresa de origen');
 
+        // Quien ejecuta no tiene cuenta que administre usuarios allá: no se crea nada (no basta con el id y el RUC).
+        [$texto, $motivo] = $crear($destino);
+        $this->assertNull($texto);
+        $this->assertStringContainsString('no administra usuarios', $motivo);
+        $this->assertSame($dg['id'], TenantContext::id());
+        // Con su propia cuenta de gerencia en la otra empresa (el mismo correo), sí.
+        TenantContext::set($cs);
+        $gerenteCs = User::where('role', 'GERENTE')->where('status', 'ACTIVE')->first();
+        $this->assertNotNull($gerenteCs);
+        DB::table('users')->where('id', $gerenteCs->id)->update(['email' => $quien->email]);
+        TenantContext::set($dg);
+
         // A la empresa de la plataforma: cuenta invitada con el mismo nombre, correo y rol, sin código de invitación (no se envió correo).
         [$texto] = $crear($destino);
         $this->assertStringContainsString('como invitada, sin enviar el correo', $texto);

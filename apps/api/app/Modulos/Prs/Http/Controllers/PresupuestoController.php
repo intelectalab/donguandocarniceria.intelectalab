@@ -54,7 +54,7 @@ class PresupuestoController extends Controller
         $d = $request->validate(['anio' => ['required', 'integer', 'between:2020,2100'], 'nombre' => ['nullable', 'string', 'max:120'], 'empresa' => ['nullable', 'uuid'],
             'inicio' => ['nullable', 'in:VACIO,REAL,VERSION'], 'pct' => ['nullable', 'numeric', 'between:-90,300']]);
 
-        return response()->json(Versiones::crearPresupuesto((int) $d['anio'], $d['empresa'] ?? Base::empresaPorDefecto(), $request->user(), $d['nombre'] ?? null,
+        return response()->json(Versiones::crearPresupuesto((int) $d['anio'], Base::empresaDe($request->user(), $d['empresa'] ?? null), $request->user(), $d['nombre'] ?? null,
             $d['inicio'] ?? 'VACIO', (float) ($d['pct'] ?? 0)), 201);
     }
 
@@ -275,7 +275,7 @@ class PresupuestoController extends Controller
     {
         $d = $request->validate(['mes' => ['required', 'date_format:Y-m'], 'motivo' => ['nullable', 'string', 'max:500'], 'empresa' => ['nullable', 'uuid']]);
 
-        return response()->json(Real::recalcular($d['mes'].'-01', $d['empresa'] ?? Base::empresaPorDefecto(), $request->user(), $d['motivo'] ?? null), 201);
+        return response()->json(Real::recalcular($d['mes'].'-01', Base::empresaDe($request->user(), $d['empresa'] ?? null), $request->user(), $d['motivo'] ?? null), 201);
     }
 
     // PRS-08 Proyección de cierre

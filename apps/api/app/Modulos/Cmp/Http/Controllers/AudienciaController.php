@@ -101,11 +101,13 @@ class AudienciaController extends Controller
 
     public function actualizarSegmento(Request $r, string $id)
     {
+        Alcance::exigirFila($r->user(), 'customer_segments', $id);
         return response()->json(Audiencia::guardarSegmento($this->datosSegmento($r), $id, $r->user()));
     }
 
     public function refrescar(Request $r, string $id)
     {
+        Alcance::exigirFila($r->user(), 'customer_segments', $id);
         $ids = Audiencia::refrescar($id);
 
         return response()->json(['size' => count($ids), 'segment' => DB::table('customer_segments')->where('id', $id)->first()]);

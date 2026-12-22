@@ -12,11 +12,12 @@ final class Pantallas
 {
     public static function opciones(User $u): array
     {
-        $empresa = Base::empresaPorDefecto();
+        $empresa = Base::empresaDe($u, null);
+        $visibles = Base::empresasVisibles($u);
 
         return [
             'empresa_id' => $empresa,
-            'empresas' => DB::table('companies')->orderBy('legal_name')->get(['id', 'legal_name as nombre'])->all(),
+            'empresas' => DB::table('companies')->when($visibles !== null, fn ($q) => $q->whereIn('id', $visibles))->orderBy('legal_name')->get(['id', 'legal_name as nombre'])->all(),
             'anios' => DB::table('budgets')->where('company_id', $empresa)->orderByDesc('year')->pluck('year')->map(fn ($x) => (int) $x)->all(),
             'versiones' => DB::table('budget_versions as v')->join('budgets as b', 'b.id', '=', 'v.budget_id')->where('b.company_id', $empresa)
                 ->orderByDesc('b.year')->orderByDesc('v.version_no')->get(['v.id', 'v.version_no', 'v.status', 'v.name', 'b.year', 'b.id as budget_id'])
@@ -40,7 +41,7 @@ final class Pantallas
     /** PRS-01: presupuestos de la empresa con sus versiones y totales. */
     public static function presupuestos(User $u, ?string $empresa = null): array
     {
-        $empresa ??= Base::empresaPorDefecto();
+        $empresa = Base::empresaDe($u, $empresa);
         $alcance = Base::alcance($u);
         $out = [];
         foreach (DB::table('budgets')->where('company_id', $empresa)->orderByDesc('year')->get() as $b) {
@@ -179,7 +180,7 @@ final class Pantallas
     /** PRS-06: presupuesto, real, diferencia, % y semáforo por concepto y dimensión. */
     public static function ejecucion(array $f, User $u): array
     {
-        $empresa = $f['empresa'] ?? Base::empresaPorDefecto();
+        $empresa = Base::empresaDe($u, $f['empresa'] ?? null);
         $mes = Base::mes($f['mes'] ?? Base::hoy());
         $al = $f['al'] ?? Base::hoy();
         $anio = (int) substr($mes, 0, 4);
@@ -232,7 +233,7 @@ final class Pantallas
     /** PRS-07: las filas del real (documentos, gastos, planillas o snapshot) de un concepto, con el enlace de flota de cada gasto. */
     public static function detalle(array $f, User $u): array
     {
-        $empresa = $f['empresa'] ?? Base::empresaPorDefecto();
+        $empresa = Base::empresaDe($u, $f['empresa'] ?? null);
         $mes = Base::mes($f['mes'] ?? Base::hoy());
         $al = $f['al'] ?? Base::hoy();
         $anio = (int) substr($mes, 0, 4);
@@ -342,7 +343,7 @@ final class Pantallas
     /** PRS-08: proyección de cierre del mes por concepto y línea. */
     public static function proyeccion(array $f, User $u): array
     {
-        $empresa = $f['empresa'] ?? Base::empresaPorDefecto();
+        $empresa = Base::empresaDe($u, $f['empresa'] ?? null);
         $mes = Base::mes($f['mes'] ?? Base::hoy());
         $al = $f['al'] ?? Base::hoy();
         $anio = (int) substr($mes, 0, 4);
@@ -415,7 +416,7 @@ final class Pantallas
     /** Semáforo del mes por centro de costo (ámbar y rojo), para PRS-10. */
     public static function semaforoPorCentro(array $f, User $u): array
     {
-        $empresa = $f['empresa'] ?? Base::empresaPorDefecto();
+        $empresa = Base::empresaDe($u, $f['empresa'] ?? null);
         $mes = Base::mes($f['mes'] ?? Base::hoy());
         $al = $f['al'] ?? Base::hoy();
         $anio = (int) substr($mes, 0, 4);

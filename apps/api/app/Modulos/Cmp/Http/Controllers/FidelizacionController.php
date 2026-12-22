@@ -50,6 +50,7 @@ class FidelizacionController extends Controller
 
     public function actualizarCupon(Request $r, string $id)
     {
+        Alcance::exigirFila($r->user(), 'coupons', $id);
         return response()->json(Cupones::guardar($this->datosCupon($r), $id, $r->user()));
     }
 

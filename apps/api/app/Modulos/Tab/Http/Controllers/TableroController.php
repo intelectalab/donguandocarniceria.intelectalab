@@ -252,7 +252,7 @@ HTML;
     {
         $d = $request->validate(['fecha' => ['nullable', 'date_format:Y-m-d']]);
 
-        return response()->json(Metas::cerrar($id, $d['fecha'] ?? null));
+        return response()->json(Metas::cerrar($id, $d['fecha'] ?? null, $request->user()));
     }
 
     public function propuestas(Request $request)

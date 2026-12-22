@@ -165,19 +165,28 @@ final class SegundoFactor
     public static function verificarDesafio(string $valor, string $codigo, callable $fallo): array
     {
         [$u, $d] = self::abrir($valor, 'VERIFY');
+        // Cada intento se cuenta antes de comprobar y con un incremento atómico (análisis #131): muchas peticiones a la
+        // vez con el mismo desafío no pueden probar más de INTENTOS códigos.
+        $contador = self::clave($valor).':intentos';
+        Cache::add($contador, 0, now()->addMinutes(self::MINUTOS_DESAFIO));
+        $intento = (int) Cache::increment($contador);
+        if ($intento > self::INTENTOS) {
+            Cache::forget(self::clave($valor));
+            throw ValidationException::withMessages(['codigo' => ['Demasiados códigos incorrectos. Vuelve a escribir tu correo y contraseña.']]);
+        }
         try {
             $como = self::comprobar($u, $codigo);
         } catch (ValidationException $e) {
-            $d['intentos']++;
-            if ($d['intentos'] >= self::INTENTOS) {
+            if ($intento >= self::INTENTOS) {
                 Cache::forget(self::clave($valor));
+                Cache::forget($contador);
                 $fallo($u);
                 throw ValidationException::withMessages(['codigo' => ['Demasiados códigos incorrectos. Vuelve a escribir tu correo y contraseña.']]);
             }
-            Cache::put(self::clave($valor), $d, now()->addMinutes(self::MINUTOS_DESAFIO));
             throw $e;
         }
         Cache::forget(self::clave($valor));
+        Cache::forget($contador);
 
         return [$u, $d, $como];
     }

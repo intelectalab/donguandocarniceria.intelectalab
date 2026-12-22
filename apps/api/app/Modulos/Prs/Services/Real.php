@@ -104,7 +104,7 @@ final class Real
         }
 
         // Personal (PER): planilla, comisiones y bonos.
-        foreach (self::personal($m, $hasta, $al) as $p) {
+        foreach (self::deLaEmpresa(self::personal($m, $hasta, $al), $empresa) as $p) {
             $out[] = ['concept_id' => $idx['PAYROLL'][$p['kind']] ?? '__UNMAPPED', 'brand_id' => $p['brand_id'] ?? null, 'establishment_id' => $p['establishment_id'] ?? null,
                 'cost_center_id' => $p['cost_center_id'] ?? null, 'amount' => Base::r($p['amount']), 'source' => $p['est'] ? 'PER_EST' : 'PER',
                 'ref_type' => $p['ref_type'] ?? 'employees', 'ref_id' => $p['ref_id'] ?? $p['employee_id'] ?? null,
@@ -112,6 +112,23 @@ final class Real
         }
 
         return array_values(array_filter($out, fn ($r) => abs($r['amount']) > Base::EPS));
+    }
+
+    /**
+     * Solo las filas de personal de la empresa (análisis #126): la del centro de costo o, si no tiene, la del local.
+     * Sin centro ni local, la fila solo cuenta cuando el negocio tiene una sola empresa.
+     */
+    private static function deLaEmpresa(array $filas, string $empresa): array
+    {
+        $centros = DB::table('cost_centers')->pluck('company_id', 'id')->all();
+        $locales = DB::table('establishments')->pluck('company_id', 'id')->all();
+        $unaSola = DB::table('companies')->count() === 1;
+
+        return array_values(array_filter($filas, function ($p) use ($centros, $locales, $empresa, $unaSola) {
+            $suya = $centros[$p['cost_center_id'] ?? ''] ?? $locales[$p['establishment_id'] ?? ''] ?? null;
+
+            return $suya === null ? $unaSola : $suya === $empresa;
+        }));
     }
 
     /** Centro de costo de ventas de cada marca (VEN-<código de marca>), para ubicar los comprobantes. */

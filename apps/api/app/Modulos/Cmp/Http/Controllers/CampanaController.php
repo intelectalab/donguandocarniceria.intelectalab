@@ -77,6 +77,7 @@ class CampanaController extends Controller
 
     public function update(Request $r, string $id)
     {
+        Alcance::exigirFila($r->user(), 'campaigns', $id);
         return response()->json(Campanas::guardar($this->datos($r), $id, $r->user()));
     }
 
@@ -84,6 +85,7 @@ class CampanaController extends Controller
     public function estimar(Request $r, string $id)
     {
         $c = DB::table('campaigns')->where('id', $id)->first() ?? abort(404);
+        Alcance::exigir($r->user(), $c->brand_id);
         in_array($c->status, ['DRAFT', 'PENDING_APPROVAL', 'APPROVED'], true) || abort(409, 'La campaña ya se envió o se canceló.');
 
         return response()->json(Campanas::aplicarEstimacion($c));
@@ -91,16 +93,19 @@ class CampanaController extends Controller
 
     public function enviarAAprobacion(Request $r, string $id)
     {
+        Alcance::exigirFila($r->user(), 'campaigns', $id);
         return response()->json(Campanas::enviarAAprobacion($id, $r->user()));
     }
 
     public function aprobar(Request $r, string $id)
     {
+        Alcance::exigirFila($r->user(), 'campaigns', $id);
         return response()->json(Campanas::aprobar($id, $r->user()));
     }
 
     public function cancelar(Request $r, string $id)
     {
+        Alcance::exigirFila($r->user(), 'campaigns', $id);
         $d = $r->validate(['reason' => 'nullable|string|max:255']);
 
         return response()->json(Campanas::cancelar($id, $d['reason'] ?? null, $r->user()));
@@ -108,6 +113,7 @@ class CampanaController extends Controller
 
     public function enviar(Request $r, string $id)
     {
+        Alcance::exigirFila($r->user(), 'campaigns', $id);
         return response()->json(Campanas::enviar($id, $r->user()));
     }
 

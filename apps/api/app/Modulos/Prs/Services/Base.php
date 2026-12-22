@@ -5,6 +5,7 @@ namespace App\Modulos\Prs\Services;
 use App\Models\User;
 use App\Support\Access;
 use App\Support\Params;
+use App\Support\RuleError;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -243,6 +244,30 @@ final class Base
     }
 
     /** Empresa del presupuesto por defecto: la que ya tiene presupuestos o centros de costo; si no, la primera. */
+    /** Empresas que la persona puede ver: todas, o las dueñas de sus marcas si tiene alcance por marca (análisis #123). */
+    public static function empresasVisibles(User $u): ?array
+    {
+        $marcas = Access::for($u)['brands'];
+
+        return $marcas ? DB::table('brands')->whereIn('id', $marcas)->whereNotNull('company_id')->distinct()->pluck('company_id')->all() : null;
+    }
+
+    /** La empresa pedida, si existe y entra en el alcance; si no se pide, la por defecto dentro del alcance. */
+    public static function empresaDe(User $u, ?string $empresa): ?string
+    {
+        $visibles = self::empresasVisibles($u);
+        if ($empresa === null || $empresa === '') {
+            $porDefecto = self::empresaPorDefecto();
+
+            return $visibles === null || in_array($porDefecto, $visibles, true) ? $porDefecto : ($visibles[0] ?? null);
+        }
+        if (! DB::table('companies')->where('id', $empresa)->exists() || ($visibles !== null && ! in_array($empresa, $visibles, true))) {
+            RuleError::fail('RN-PRS-01', 'Esa empresa no está en tu alcance.');
+        }
+
+        return $empresa;
+    }
+
     public static function empresaPorDefecto(): ?string
     {
         return DB::table('budgets')->orderByDesc('year')->value('company_id')

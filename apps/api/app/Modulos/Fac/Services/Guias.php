@@ -39,6 +39,25 @@ final class Guias
             if (! empty($d['transfer_id']) && ! $transfer) {
                 RuleError::fail('RN-FAC-11', 'La transferencia no existe.');
             }
+            // Lo enlazado debe ser del local de partida y del alcance de quien emite (análisis #78).
+            if ($transfer && $transfer->from_site !== $local->id) {
+                RuleError::fail('RN-FAC-11', 'La transferencia sale de otro local: la guía parte del local de origen de la transferencia.');
+            }
+            if (! empty($d['order_id'])) {
+                $ped = DB::table('sales_orders')->where('id', $d['order_id'])->first(['brand_id', 'establishment_id']) ?? RuleError::fail('RN-FAC-11', 'El pedido no existe.');
+                Emision::alcance($u, $ped->brand_id, $ped->establishment_id ?? $local->id);
+                $empPed = $ped->establishment_id ? DB::table('establishments')->where('id', $ped->establishment_id)->value('company_id') : $local->company_id;
+                if ($empPed !== $local->company_id) {
+                    RuleError::fail('RN-FAC-11', 'El pedido es de otra empresa.');
+                }
+            }
+            if (! empty($d['sales_document_id'])) {
+                $doc = DB::table('sales_documents')->where('id', $d['sales_document_id'])->first(['company_id', 'brand_id', 'establishment_id']) ?? RuleError::fail('RN-FAC-11', 'El comprobante no existe.');
+                Emision::alcance($u, $doc->brand_id, $doc->establishment_id ?? $local->id);
+                if ($doc->company_id !== $local->company_id) {
+                    RuleError::fail('RN-FAC-11', 'El comprobante es de otra empresa.');
+                }
+            }
             $destLocal = ! empty($d['dest_establishment_id']) ? DB::table('establishments')->where('id', $d['dest_establishment_id'])->first() : null;
             if ($transfer && ! $destLocal) {
                 $destLocal = DB::table('establishments')->where('id', $transfer->to_site)->first();

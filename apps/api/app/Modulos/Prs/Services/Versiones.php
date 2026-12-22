@@ -18,6 +18,11 @@ final class Versiones
         if (! $v) {
             RuleError::fail('RN-PRS-01', 'La versión no existe.');
         }
+        // Con una persona en la petición, la versión debe ser de una empresa de su alcance (análisis #124).
+        $u = auth()->user();
+        if ($u instanceof User && ($visibles = Base::empresasVisibles($u)) !== null && ! in_array($v->company_id, $visibles, true)) {
+            RuleError::fail('RN-PRS-01', 'La versión no existe.');
+        }
 
         return $v;
     }
@@ -100,6 +105,9 @@ final class Versiones
         if ($origen && $origen->budget_id !== $budgetId && $origen->year === $b->year) {
             RuleError::fail('RN-PRS-01', 'La versión de origen es de otro presupuesto.');
         }
+        if ($origen && $origen->company_id !== $b->company_id) {
+            RuleError::fail('RN-PRS-01', 'La versión de origen es de otra empresa.');
+        }
 
         return DB::transaction(function () use ($b, $u, $origen, $pct, $nombre) {
             DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', ["prs:version:{$b->id}"]);
@@ -160,6 +168,9 @@ final class Versiones
         $desde = self::version($desdeId);
         if ($desde->id === $hacia->id) {
             RuleError::fail('RN-PRS-04', 'Elige otra versión como origen.');
+        }
+        if ($desde->company_id !== $hacia->company_id) {
+            RuleError::fail('RN-PRS-04', 'La versión de origen es de otra empresa.');
         }
 
         return DB::transaction(function () use ($desde, $hacia, $pct, $u) {

@@ -3,6 +3,7 @@
 namespace App\Modulos\Tab\Services;
 
 use App\Models\User;
+use App\Support\Access;
 use App\Support\RuleError;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +71,20 @@ final class Metas
     }
 
     /** TAB-08: metas con su valor del mes y semáforo. */
+    /**
+     * Alcance de una meta (análisis #145): quien tiene marcas o locales asignados solo ve y trabaja metas de esas marcas
+     * y locales; una meta de «todas» abarca lo que no es suyo, así que tampoco.
+     */
+    private static function enAlcance(User $u, ?string $marca, ?string $local): bool
+    {
+        $a = Access::for($u);
+        if ($a['brands'] && (! $marca || ! in_array($marca, $a['brands'], true))) {
+            return false;
+        }
+
+        return ! $a['establishments'] || ($local && in_array($local, $a['establishments'], true));
+    }
+
     public static function lista(User $u, ?string $marca): array
     {
         $hoy = Base::hoy();
@@ -79,7 +94,7 @@ final class Metas
         foreach (DB::table('kpi_targets')->when($marca && $marca !== 'ALL', fn ($q) => $q->where(fn ($w) => $w->whereNull('brand_id')->orWhere('brand_id', $marca)))
             ->orderBy('kpi_code')->orderByDesc('valid_from')->get() as $t) {
             $d = Catalogo::def($t->kpi_code);
-            if (! $d) {
+            if (! $d || ! self::enAlcance($u, $t->brand_id, $t->establishment_id)) {
                 continue;
             }
             $vigente = $t->valid_from <= $hoy && (! $t->valid_to || $t->valid_to >= $hoy);
@@ -123,6 +138,10 @@ final class Metas
         }
         $marca = ($d['brand_id'] ?? null) ?: null;
         $local = ($d['establishment_id'] ?? null) ?: null;
+        if (($marca && ! DB::table('brands')->where('id', $marca)->exists()) || ($local && ! DB::table('establishments')->where('id', $local)->exists())
+            || ! self::enAlcance($u, $marca, $local)) {
+            RuleError::fail('RN-TAB-05', 'Elige una marca y un local de tu alcance.');
+        }
         $choque = DB::table('kpi_targets')->where('kpi_code', $def->code)
             ->where(fn ($q) => $marca ? $q->where('brand_id', $marca) : $q->whereNull('brand_id'))
             ->where(fn ($q) => $local ? $q->where('establishment_id', $local) : $q->whereNull('establishment_id'))
@@ -155,9 +174,12 @@ final class Metas
     }
 
     /** Cierra la vigencia de una meta en una fecha (hoy por defecto). */
-    public static function cerrar(string $id, ?string $fecha): object
+    public static function cerrar(string $id, ?string $fecha, User $u): object
     {
         $t = DB::table('kpi_targets')->where('id', $id)->first() ?? RuleError::fail('RN-TAB-05', 'Meta no encontrada.');
+        if (! self::enAlcance($u, $t->brand_id, $t->establishment_id)) {
+            RuleError::fail('RN-TAB-05', 'Meta no encontrada.');
+        }
         $fecha = $fecha ?: Base::hoy();
         if ($t->valid_to && $t->valid_to < $fecha) {
             RuleError::fail('RN-TAB-05', 'Esa meta ya no está vigente.');
