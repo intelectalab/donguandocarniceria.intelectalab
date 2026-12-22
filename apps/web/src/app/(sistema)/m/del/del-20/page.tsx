@@ -230,10 +230,10 @@ function Cerrar({ h, op, onClose, onListo }: { h: Derivacion; op: Opciones; onCl
     <Modal open onClose={onClose} title={`Cerrar derivación ${h.pedido}`} size="sm" footer={
       <>
         <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-        <Button variant="primary" loading={ocupado} disabled={(!entrego && !d.note.trim()) || (cobra && !d.method) || (cobra && d.method === "CARD" && !/^\d{4}$/.test(d.card_last4))} onClick={async () => {
+        <Button variant="primary" loading={ocupado} disabled={(!entrego && !d.note.trim()) || (cobra && !d.method) || (cobra && ["YAPE", "PLIN", "CARD"].includes(d.method) && !d.reference.trim()) || (cobra && d.method === "CARD" && d.card_last4 !== "" && !/^\d{4}$/.test(d.card_last4))} onClick={async () => {
           setOcupado(true);
           try {
-            await api(`/v1/del/derivaciones/${h.id}/cerrar`, { method: "POST", body: { delivered: entrego, note: d.note || null, method: cobra ? d.method : null, reference: cobra ? d.reference || null : null, card_last4: cobra && d.method === "CARD" ? d.card_last4 : null } });
+            await api(`/v1/del/derivaciones/${h.id}/cerrar`, { method: "POST", body: { delivered: entrego, note: d.note || null, method: cobra ? d.method : null, reference: cobra ? d.reference || null : null, card_last4: cobra && d.method === "CARD" && d.card_last4 ? d.card_last4 : null } });
             toast.ok("Derivación cerrada."); onListo();
           } catch (x) { toast.error(mensajeDe(x)); } finally { setOcupado(false); }
         }}>Cerrar</Button>
@@ -244,8 +244,8 @@ function Cerrar({ h, op, onClose, onListo }: { h: Derivacion; op: Opciones; onCl
         {cobra && (
           <>
             <Field label={`Cómo pagó el cliente (${soles(h.cod_pending)})`} required><Select value={d.method} onChange={(e) => setD({ ...d, method: e.target.value })} placeholder="Elige" options={lista(op.medios)} /></Field>
-            <Field label="Referencia"><Input value={d.reference} onChange={(e) => setD({ ...d, reference: e.target.value })} /></Field>
-            {d.method === "CARD" && <Field label="Últimos 4 dígitos de la tarjeta" required><Input inputMode="numeric" maxLength={4} value={d.card_last4} onChange={(e) => setD({ ...d, card_last4: e.target.value.replace(/\D/g, "") })} /></Field>}
+            <Field label={d.method === "CARD" ? "N.º de operación del voucher" : "N.º de operación"} required={["YAPE", "PLIN", "CARD"].includes(d.method)}><Input value={d.reference} onChange={(e) => setD({ ...d, reference: e.target.value })} /></Field>
+            {d.method === "CARD" && <Field label="Últimos 4 dígitos de la tarjeta (opcional)"><Input inputMode="numeric" maxLength={4} value={d.card_last4} onChange={(e) => setD({ ...d, card_last4: e.target.value.replace(/\D/g, "") })} /></Field>}
           </>
         )}
         <Field label={entrego ? "Nota" : "Por qué no se entregó"} required={!entrego}><Textarea rows={2} value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} /></Field>

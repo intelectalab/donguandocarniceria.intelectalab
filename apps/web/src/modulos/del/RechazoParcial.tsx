@@ -41,7 +41,7 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
   const marcar = (id: string, k: keyof Marca, v: string) => setMarcas((m) => ({ ...m, [id]: { ...(m[id] ?? { qty: "", reason: "", note: "" }), [k]: v } }));
   const devuelto = useMemo(() => (datos?.lineas ?? []).reduce((t, l) => t + Math.min(l.base, Number(marcas[l.id]?.qty || 0)) * l.unit_price, 0), [datos, marcas]);
   const queda = datos ? Math.max(0, Math.round((Math.max(datos.cobrado, datos.cobrar - devuelto) - datos.cobrado) * 100) / 100) : 0;
-  const pideRef = medio === "YAPE" || medio === "PLIN";
+  const pideRef = medio === "YAPE" || medio === "PLIN" || medio === "CARD";
   const rechazos = Object.entries(marcas).filter(([, m]) => Number(m.qty) > 0);
   // Como en la entrega normal, el código y la firma son opcionales (el servidor tampoco los exige); lo obligatorio es qué se rechaza, el motivo y la foto.
   const falta = [
@@ -52,7 +52,7 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
     // GC-10 #64: si la empresa lo exige, el código o la firma del cliente.
     !!op?.parametros.exige_prueba && (prueba === "codigo" ? codigo === "" : !firma) && "el código de entrega del cliente o su firma",
     queda > 0 && pideRef && !ref.trim() && "el n.º de operación",
-    queda > 0 && medio === "CARD" && !/^\d{4}$/.test(tarjeta) && "los 4 últimos dígitos de la tarjeta",
+    queda > 0 && medio === "CARD" && tarjeta !== "" && !/^\d{4}$/.test(tarjeta) && "los 4 últimos dígitos de la tarjeta completos (o borrarlos)",
   ].filter(Boolean) as string[];
   const listo = !falta.length;
 
@@ -65,7 +65,7 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
         comment: comentario.trim() || null,
         ...(prueba === "codigo" && !codigo ? { code: null } : {}),
         rejects: rechazos.map(([line_id, m]) => ({ line_id, qty: Number(m.qty), reason: m.reason, note: m.note.trim() || null })),
-        ...(queda > 0 ? { method: medio, reference: ref.trim() || null, card_last4: medio === "CARD" ? tarjeta : null } : {}),
+        ...(queda > 0 ? { method: medio, reference: ref.trim() || null, card_last4: medio === "CARD" && tarjeta ? tarjeta : null } : {}),
       } });
       toast.ok(`Entregado con rechazo de ${soles(r.amount)}. La devolución vuelve al local.`);
       onListo();
@@ -114,8 +114,8 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
         {queda > 0 && (
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Medio de cobro"><Select value={medio} onChange={(e) => setMedio(e.target.value)} options={Object.entries(op.medios).map(([value, label]) => ({ value, label }))} /></Field>
-            {pideRef && <Field label="N.º de operación" required><Input inputMode="numeric" value={ref} onChange={(e) => setRef(e.target.value)} /></Field>}
-            {medio === "CARD" && <Field label="4 últimos dígitos" required><Input inputMode="numeric" maxLength={4} value={tarjeta} onChange={(e) => setTarjeta(e.target.value.replace(/\D/g, ""))} /></Field>}
+            {pideRef && <Field label={medio === "CARD" ? "N.º de operación del voucher" : "N.º de operación"} required><Input inputMode="numeric" value={ref} onChange={(e) => setRef(e.target.value)} /></Field>}
+            {medio === "CARD" && <Field label="4 últimos dígitos (opcional)"><Input inputMode="numeric" maxLength={4} value={tarjeta} onChange={(e) => setTarjeta(e.target.value.replace(/\D/g, ""))} /></Field>}
           </div>
         )}
         <Field label="Comentario (opcional)"><Input value={comentario} maxLength={500} onChange={(e) => setComentario(e.target.value)} placeholder="Lo que dijo el cliente o lo que viste" /></Field>

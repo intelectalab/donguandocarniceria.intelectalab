@@ -124,11 +124,13 @@ final class App
             RuleError::fail('RN-DEL-09', 'Ese medio de pago no está configurado.');
         }
         $ref = trim((string) $ref) ?: null;
-        if (in_array($medio, ['YAPE', 'PLIN'], true) && ! $ref) {
-            RuleError::fail('RN-CAJ-02', "{$m->name} exige el número de operación.");
+        // Como en caja: Yape, Plin y POS exigen el número de operación; con POS los 4 últimos dígitos son opcionales.
+        if (in_array($medio, ['YAPE', 'PLIN', 'CARD'], true) && ! $ref) {
+            RuleError::fail('RN-CAJ-02', $medio === 'CARD' ? 'El cobro con POS exige el número de operación del voucher.' : "{$m->name} exige el número de operación.");
         }
-        if ($medio === 'CARD' && ! preg_match('/^\d{4}$/', (string) $tarjeta)) {
-            RuleError::fail('RN-CAJ-02', 'El cobro con POS exige los 4 últimos dígitos de la tarjeta del voucher.');
+        $tarjeta = trim((string) $tarjeta) ?: null;
+        if ($medio === 'CARD' && $tarjeta !== null && ! preg_match('/^\d{4}$/', $tarjeta)) {
+            RuleError::fail('RN-CAJ-03', 'Los últimos dígitos de la tarjeta son 4 (o déjalos en blanco).');
         }
         if ($ref && DB::table('payments')->where('payment_method_id', $m->id)->where('status', 'CONFIRMED')->whereRaw('upper(reference) = ?', [mb_strtoupper($ref)])->exists()) {
             RuleError::fail('RN-CAJ-04', "La operación {$ref} de {$m->name} ya está registrada en otro cobro.");
@@ -143,7 +145,7 @@ final class App
             'amount' => round($monto, 2), 'paid_at' => now(), 'reference' => $ref ? mb_substr($ref, 0, 40) : null, 'status' => 'CONFIRMED',
             'brand_id' => $o->brand_id, 'establishment_id' => $o->establishment_id, 'fee_amount' => 0,
             'reconciliation_status' => $medio === 'CASH' ? 'NOT_APPLICABLE' : 'PENDING', 'received_by' => $u->id,
-            'collected_by_user_id' => $cobradoPor ?? $r->driver_user_id ?? $u->id, 'card_brand' => $medio === 'CARD' ? 'VISA' : null,
+            'collected_by_user_id' => $cobradoPor ?? $r->driver_user_id ?? $u->id, 'card_brand' => null,
             'card_last4' => $medio === 'CARD' ? $tarjeta : null, 'source' => 'DEL', 'created_at' => now(),
         ], 'id');
         // El cobro se aplica al pedido y, si ya tiene su boleta o factura emitida, también a ella (CAJ recalcula su saldo).

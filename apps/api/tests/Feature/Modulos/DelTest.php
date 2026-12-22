@@ -352,6 +352,11 @@ class DelTest extends TestCase
         // RN-DEL-09: el monto es el de la parada.
         $this->repartidor()->postJson("/api/v1/del/app/paradas/{$s['id']}/cobrar", ['method' => 'CASH', 'amount' => $s['pendiente'] + 1])
             ->assertUnprocessable()->assertJsonPath('code', 'RN-DEL-09');
+        // Con POS: el número de operación del voucher es obligatorio; los 4 dígitos, opcionales pero completos si se escriben.
+        $this->repartidor()->postJson("/api/v1/del/app/paradas/{$s['id']}/cobrar", ['method' => 'CARD', 'amount' => $s['pendiente'], 'card_last4' => '4821'])
+            ->assertUnprocessable()->assertJsonPath('code', 'RN-CAJ-02');
+        $this->repartidor()->postJson("/api/v1/del/app/paradas/{$s['id']}/cobrar", ['method' => 'CARD', 'amount' => $s['pendiente'], 'reference' => 'V-7781', 'card_last4' => '48'])
+            ->assertUnprocessable()->assertJsonValidationErrors('card_last4');
         // Sin cobrar no se entrega.
         $this->repartidor()->post("/api/v1/del/app/paradas/{$s['id']}/entregar", ['photo' => $this->foto(), 'code' => $s['codigo']])
             ->assertUnprocessable()->assertJsonPath('code', 'RN-DEL-09');
