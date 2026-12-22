@@ -124,9 +124,10 @@ final class App
             RuleError::fail('RN-DEL-09', 'Ese medio de pago no está configurado.');
         }
         $ref = trim((string) $ref) ?: null;
-        // Como en caja: Yape, Plin y POS exigen el número de operación; con POS los 4 últimos dígitos son opcionales.
-        if (in_array($medio, ['YAPE', 'PLIN', 'CARD'], true) && ! $ref) {
-            RuleError::fail('RN-CAJ-02', $medio === 'CARD' ? 'El cobro con POS exige el número de operación del voucher.' : "{$m->name} exige el número de operación.");
+        // Yape y Plin exigen el número de operación. Con POS, en la calle, la operación y los 4 dígitos son opcionales
+        // (decisión de gerencia, 23/12/2026): si se escriben, se validan; si no, ese cobro se cuadra a mano con el banco.
+        if (in_array($medio, ['YAPE', 'PLIN'], true) && ! $ref) {
+            RuleError::fail('RN-CAJ-02', "{$m->name} exige el número de operación.");
         }
         $tarjeta = trim((string) $tarjeta) ?: null;
         if ($medio === 'CARD' && $tarjeta !== null && ! preg_match('/^\d{4}$/', $tarjeta)) {

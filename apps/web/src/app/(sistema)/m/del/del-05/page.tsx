@@ -318,7 +318,7 @@ function Cobro({ p, op, onClose, onListo }: { p: Parada; op: Opciones; onClose: 
   const [ref, setRef] = useState("");
   const [tarjeta, setTarjeta] = useState("");
   const [ocupado, setOcupado] = useState(false);
-  const pideRef = medio === "YAPE" || medio === "PLIN" || medio === "CARD";
+  const pideRef = medio === "YAPE" || medio === "PLIN";
   return (
     <Modal open onClose={onClose} title={`Cobrar ${soles(p.pendiente)}`} description="Solo con los medios de la empresa. El monto es el de la parada." footer={
       <>
@@ -336,7 +336,8 @@ function Cobro({ p, op, onClose, onListo }: { p: Parada; op: Opciones; onClose: 
     }>
       <div className="space-y-3">
         <Field label="Medio"><Select value={medio} onChange={(e) => setMedio(e.target.value)} options={lista(op.medios)} /></Field>
-        {pideRef && <Field label={medio === "CARD" ? "N.º de operación del voucher" : "N.º de operación"} required><Input inputMode="numeric" value={ref} onChange={(e) => setRef(e.target.value)} /></Field>}
+        {pideRef && <Field label="N.º de operación" required><Input inputMode="numeric" value={ref} onChange={(e) => setRef(e.target.value)} /></Field>}
+        {medio === "CARD" && <Field label="N.º de operación del voucher (opcional)"><Input inputMode="numeric" value={ref} onChange={(e) => setRef(e.target.value)} /></Field>}
         {medio === "CARD" && <Field label="4 últimos dígitos de la tarjeta (opcional)"><Input inputMode="numeric" maxLength={4} value={tarjeta} onChange={(e) => setTarjeta(e.target.value.replace(/\D/g, ""))} /></Field>}
         {medio === "CASH" && <p className="text-[12.5px] text-muted">El efectivo queda en tu caja de repartidor y se liquida al volver.</p>}
       </div>

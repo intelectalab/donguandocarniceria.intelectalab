@@ -41,7 +41,7 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
   const marcar = (id: string, k: keyof Marca, v: string) => setMarcas((m) => ({ ...m, [id]: { ...(m[id] ?? { qty: "", reason: "", note: "" }), [k]: v } }));
   const devuelto = useMemo(() => (datos?.lineas ?? []).reduce((t, l) => t + Math.min(l.base, Number(marcas[l.id]?.qty || 0)) * l.unit_price, 0), [datos, marcas]);
   const queda = datos ? Math.max(0, Math.round((Math.max(datos.cobrado, datos.cobrar - devuelto) - datos.cobrado) * 100) / 100) : 0;
-  const pideRef = medio === "YAPE" || medio === "PLIN" || medio === "CARD";
+  const pideRef = medio === "YAPE" || medio === "PLIN";
   const rechazos = Object.entries(marcas).filter(([, m]) => Number(m.qty) > 0);
   // Como en la entrega normal, el código y la firma son opcionales (el servidor tampoco los exige); lo obligatorio es qué se rechaza, el motivo y la foto.
   const falta = [
@@ -114,7 +114,8 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
         {queda > 0 && (
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Medio de cobro"><Select value={medio} onChange={(e) => setMedio(e.target.value)} options={Object.entries(op.medios).map(([value, label]) => ({ value, label }))} /></Field>
-            {pideRef && <Field label={medio === "CARD" ? "N.º de operación del voucher" : "N.º de operación"} required><Input inputMode="numeric" value={ref} onChange={(e) => setRef(e.target.value)} /></Field>}
+            {medio === "CARD" && <Field label="N.º de operación del voucher (opcional)"><Input inputMode="numeric" value={ref} onChange={(e) => setRef(e.target.value)} /></Field>}
+            {pideRef && <Field label="N.º de operación" required><Input inputMode="numeric" value={ref} onChange={(e) => setRef(e.target.value)} /></Field>}
             {medio === "CARD" && <Field label="4 últimos dígitos (opcional)"><Input inputMode="numeric" maxLength={4} value={tarjeta} onChange={(e) => setTarjeta(e.target.value.replace(/\D/g, ""))} /></Field>}
           </div>
         )}
