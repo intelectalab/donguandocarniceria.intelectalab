@@ -56,6 +56,8 @@ Schedule::command('canales:diario cmp')->dailyAt('06:40')->timezone('America/Lim
 Schedule::command('canales:diario corrida')->dailyAt('18:00')->timezone('America/Lima')->withoutOverlapping();
 // CRM · RN-CRM-02 y RN-CRM-14: tarea y aviso por chat sin responder (15 min en horario) y aviso por chat en cola (5 min).
 Schedule::command('crm:barrido')->everyMinute()->withoutOverlapping();
+// CMP · motor de automatizaciones (RN-CMP-25 a 29): entradas por evento y pasos pendientes, cada minuto.
+Schedule::command('cmp:automatizaciones')->everyMinute()->withoutOverlapping();
 // CRM · RN-CRM-20: encuestas de los pedidos entregados hace más de 2 h; RN-CRM-19: recompra recalculada cada mañana.
 Schedule::command('crm:posventa encuestas')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('crm:posventa recompra')->dailyAt('06:00')->timezone('America/Lima')->withoutOverlapping();

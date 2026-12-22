@@ -174,7 +174,7 @@ final class Audiencia
         return self::consentimientos($brandId, [$customerId], $canal)[$customerId] ?? false;
     }
 
-    /** Mensajes de marketing (WhatsApp y correos de campaña) que recibió cada cliente en los 7 días que terminan en la fecha (todas las marcas). */
+    /** Mensajes de marketing (WhatsApp, correos de campaña y automatizaciones) que recibió cada cliente en los 7 días que terminan en la fecha (todas las marcas). */
     public static function enLaSemana(?string $fecha = null, array $clientes = []): array
     {
         $f = S::fecha($fecha);
@@ -185,8 +185,14 @@ final class Audiencia
         $wa = DB::table('messages')->where('kind', 'MARKETING')->where('direction', '<>', 'IN')->where('status', '<>', 'FAILED')
             ->whereRaw("(coalesce(sent_at, created_at) AT TIME ZONE 'America/Lima')::date BETWEEN ?::date - 6 AND ?::date", [$f, $f])
             ->when($clientes, fn ($q) => $q->whereIn('customer_id', $clientes))->groupBy('customer_id')->selectRaw('customer_id, count(*) AS n')->pluck('n', 'customer_id')->map(fn ($n) => (int) $n)->all();
-        foreach ($correos as $id => $n) {
-            $wa[$id] = ($wa[$id] ?? 0) + (int) $n;
+        // Los mensajes de las automatizaciones (correo y WhatsApp) también cuentan: no se saltan el tope por ser automáticos.
+        $auto = DB::table('automation_actions')->whereNotNull('channel')->whereIn('status', ['SENT', 'DELIVERED', 'READ'])->whereNotNull('sent_at')
+            ->whereRaw("(sent_at AT TIME ZONE 'America/Lima')::date BETWEEN ?::date - 6 AND ?::date", [$f, $f])
+            ->when($clientes, fn ($q) => $q->whereIn('customer_id', $clientes))->groupBy('customer_id')->selectRaw('customer_id, count(*) AS n')->pluck('n', 'customer_id');
+        foreach ([$correos, $auto] as $lista) {
+            foreach ($lista as $id => $n) {
+                $wa[$id] = ($wa[$id] ?? 0) + (int) $n;
+            }
         }
 
         return $wa;

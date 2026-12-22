@@ -1,6 +1,7 @@
 <?php
 
 use App\Modulos\Cmp\Http\Controllers\AudienciaController;
+use App\Modulos\Cmp\Http\Controllers\AutomatizacionController;
 use App\Modulos\Cmp\Http\Controllers\CampanaController;
 use App\Modulos\Cmp\Http\Controllers\CorreoController;
 use App\Modulos\Cmp\Http\Controllers\PlantillaCorreoController;
@@ -76,6 +77,19 @@ Route::prefix('cmp')->middleware('portal.fuera')->group(function () {
     Route::post('/plantillas-correo/{id}/archivar', [PlantillaCorreoController::class, 'archivar'])->middleware(['modulo:CMP,E', 'permiso:cmp.campaign.manage'])->whereUuid('id');
     Route::post('/plantillas-correo/{id}/duplicar', [PlantillaCorreoController::class, 'duplicar'])->middleware(['modulo:CMP,C', 'permiso:cmp.campaign.manage'])->whereUuid('id');
     Route::post('/plantillas-correo/{id}/prueba', [PlantillaCorreoController::class, 'prueba'])->middleware(['permiso:cmp.campaign.manage', 'throttle:5,1,cmp-plantillas-prueba'])->whereUuid('id');
+
+    // Automatizaciones (RN-CMP-25 a 29). Activar o reanudar un flujo, que manda solo, es de quien aprueba campañas.
+    $flujos = 'permiso:cmp.campaign.manage|cmp.campaign.approve';
+    Route::get('/automatizaciones', [AutomatizacionController::class, 'index'])->middleware($flujos);
+    Route::get('/automatizaciones/opciones', [AutomatizacionController::class, 'opciones'])->middleware($flujos);
+    Route::get('/automatizaciones/{id}', [AutomatizacionController::class, 'show'])->middleware($flujos)->whereUuid('id');
+    Route::get('/automatizaciones/{id}/clientes', [AutomatizacionController::class, 'clientes'])->middleware($flujos)->whereUuid('id');
+    Route::post('/automatizaciones', [AutomatizacionController::class, 'store'])->middleware(['modulo:CMP,C', 'permiso:cmp.campaign.manage']);
+    Route::put('/automatizaciones/{id}', [AutomatizacionController::class, 'update'])->middleware(['modulo:CMP,E', 'permiso:cmp.campaign.manage'])->whereUuid('id');
+    Route::post('/automatizaciones/{id}/activar', [AutomatizacionController::class, 'activar'])->middleware(['modulo:CMP,E', 'permiso:cmp.campaign.approve'])->whereUuid('id');
+    Route::post('/automatizaciones/{id}/pausar', [AutomatizacionController::class, 'pausar'])->middleware(['modulo:CMP,E', 'permiso:cmp.campaign.manage|cmp.campaign.approve'])->whereUuid('id');
+    Route::post('/automatizaciones/{id}/archivar', [AutomatizacionController::class, 'archivar'])->middleware(['modulo:CMP,E', 'permiso:cmp.campaign.manage'])->whereUuid('id');
+    Route::post('/automatizaciones/{id}/duplicar', [AutomatizacionController::class, 'duplicar'])->middleware(['modulo:CMP,C', 'permiso:cmp.campaign.manage'])->whereUuid('id');
 
     // CMP-11 lista de supresión del correo (RN-CMP-21): rebotes, quejas y bajas por marca.
     Route::get('/supresiones', [CorreoController::class, 'supresiones'])->middleware('modulo:CMP');

@@ -125,8 +125,9 @@ final class Correo
     {
         $p = json_decode((string) $m->payload, true) ?: [];
         if (! empty($p['recipient_id']) && Str::isUuid($p['recipient_id'])) {
-            DB::table('campaign_recipients')->where('id', $p['recipient_id'])->update(['provider_message_id' => $m->provider_ref ? mb_substr($m->provider_ref, 0, 255) : null,
-                'sent_at' => now(), 'updated_at' => now()]);
+            $cambio = ['provider_message_id' => $m->provider_ref ? mb_substr($m->provider_ref, 0, 255) : null, 'sent_at' => now(), 'updated_at' => now()];
+            DB::table('campaign_recipients')->where('id', $p['recipient_id'])->update($cambio)
+                || DB::table('automation_actions')->where('id', $p['recipient_id'])->where('channel', 'EMAIL')->update($cambio);
         }
     }
 
@@ -175,11 +176,12 @@ final class Correo
     /** Registra que el cliente no acepta más correos de la marca (solo el canal de correo). */
     private static function revocar(object $r, object $c, string $origen, string $evidencia): void
     {
+        $tabla = $r->_tabla ?? 'campaign_recipients';
         if (! $r->opted_out) {
             DB::table('contact_consents')->insert(['customer_id' => $r->customer_id, 'purpose' => 'MARKETING', 'granted' => false, 'channel' => 'EMAIL',
                 'brand_id' => $c->brand_id, 'evidence_text' => mb_substr($evidencia, 0, 500), 'recorded_at' => now(), 'source' => $origen, 'created_at' => now(), 'updated_at' => now()]);
-            DB::table('campaign_recipients')->where('id', $r->id)->update(['opted_out' => true, 'updated_at' => now()]);
-            Events::emit('consent.opted_out', 'campaign_recipients', $r->id, ['customer_id' => $r->customer_id, 'brand_id' => $c->brand_id, 'source' => 'CMP', 'channel' => 'EMAIL']);
+            DB::table($tabla)->where('id', $r->id)->update(['opted_out' => true, 'updated_at' => now()]);
+            Events::emit('consent.opted_out', $tabla, $r->id, ['customer_id' => $r->customer_id, 'brand_id' => $c->brand_id, 'source' => 'CMP', 'channel' => 'EMAIL']);
             Audiencia::olvidar();
         }
     }
@@ -192,10 +194,28 @@ final class Correo
         preg_match('/^[A-Za-z0-9]{40}$/', $token) || abort(404);
         $t = DB::selectOne('SELECT cmp_baja_tenant(?) AS t', [$token])?->t ?? abort(404);
         TenantContext::set(TenantContext::find($t));
-        $r = DB::table('campaign_recipients')->where('unsubscribe_token', $token)->first() ?? abort(404);
+        $r = DB::table('campaign_recipients')->where('unsubscribe_token', $token)->first();
+        if (! $r) {
+            return self::deAutomatizacion(DB::table('automation_actions')->where('unsubscribe_token', $token)->first()) ?? abort(404);
+        }
         $c = DB::table('campaigns')->where('id', $r->campaign_id)->first() ?? abort(404);
 
         return [$r, $c];
+    }
+
+    /**
+     * Un correo de una automatización, con la forma de un destinatario de campaña: el «código» es el del flujo y no hay
+     * campaña (la supresión queda sin campaign_id).
+     */
+    private static function deAutomatizacion(?object $x): ?array
+    {
+        if (! $x) {
+            return null;
+        }
+        $a = DB::table('automations')->where('id', $x->automation_id)->first(['code', 'brand_id']);
+        $x->_tabla = 'automation_actions';
+
+        return $a ? [$x, (object) ['id' => null, 'code' => $a->code, 'brand_id' => $a->brand_id]] : null;
     }
 
     public static function datosBaja(string $token): array
@@ -213,11 +233,13 @@ final class Correo
     {
         return DB::transaction(function () use ($token) {
             [$r, $c] = self::porToken($token);
-            $r = DB::table('campaign_recipients')->where('id', $r->id)->lockForUpdate()->first();
+            $tabla = $r->_tabla ?? 'campaign_recipients';
+            $r = DB::table($tabla)->where('id', $r->id)->lockForUpdate()->first();
+            $r->_tabla = $tabla;
             $marca = DB::table('brands')->where('id', $c->brand_id)->value('name');
-            self::revocar($r, $c, 'MESSAGE', 'Baja con un clic desde el correo de la campaña '.$c->code.' ('.now('America/Lima')->format('d/m/Y H:i').').');
+            self::revocar($r, $c, 'MESSAGE', 'Baja con un clic desde el correo '.$c->code.' ('.now('America/Lima')->format('d/m/Y H:i').').');
             if ($r->email) {
-                self::suprimir($c->brand_id, $r->email, 'UNSUBSCRIBE', "Baja desde la campaña {$c->code}", $r->customer_id, $c->id);
+                self::suprimir($c->brand_id, $r->email, 'UNSUBSCRIBE', "Baja desde {$c->code}", $r->customer_id, $c->id);
             }
 
             return ['marca' => $marca, 'dado_de_baja' => true];
@@ -239,17 +261,25 @@ final class Correo
         $r = Str::isUuid($post) ? DB::table('campaign_recipients')->where('id', $post)->first() : null;
         $r ??= $msg !== '' ? DB::table('campaign_recipients')->where('provider_message_id', $msg)->first() : null;
         $r ??= $tx !== '' ? DB::table('campaign_recipients')->where('provider_message_id', $tx)->first() : null;
-        if (! $r) {
-            return "Aviso {$estado}: no corresponde a ningún correo de campaña.";
+        if ($r) {
+            $c = DB::table('campaigns')->where('id', $r->campaign_id)->first();
+        } else {
+            $q = DB::table('automation_actions')->where('channel', 'EMAIL');
+            $x = (Str::isUuid($post) ? (clone $q)->where('id', $post)->first() : null)
+                ?? ($msg !== '' ? (clone $q)->where('provider_message_id', $msg)->first() : null) ?? ($tx !== '' ? (clone $q)->where('provider_message_id', $tx)->first() : null);
+            [$r, $c] = self::deAutomatizacion($x) ?? [null, null];
         }
-        $c = DB::table('campaigns')->where('id', $r->campaign_id)->first();
+        if (! $r) {
+            return "Aviso {$estado}: no corresponde a ningún correo de campaña ni de automatización.";
+        }
+        $tabla = $r->_tabla ?? 'campaign_recipients';
         $correo = self::normalizar($b['to'] ?? null) ?? $r->email;
         $categoria = (string) ($b['category'] ?? $b['Category'] ?? '');
         $orden = ['QUEUED' => 0, 'SENT' => 1, 'FAILED' => 1, 'DELIVERED' => 2, 'READ' => 3, 'REPLIED' => 4];
-        $subir = fn (string $a, array $extra = []) => DB::table('campaign_recipients')->where('id', $r->id)
+        $subir = fn (string $a, array $extra = []) => DB::table($tabla)->where('id', $r->id)
             ->update(($orden[$a] > ($orden[$r->status] ?? 0) ? ['status' => $a] : []) + $extra + ['updated_at' => now()]);
 
-        return DB::transaction(function () use ($estado, $r, $c, $correo, $categoria, $subir, $b) {
+        return DB::transaction(function () use ($estado, $r, $c, $correo, $categoria, $subir, $tabla) {
             switch ($estado) {
                 case 'Sent':
                     $subir('DELIVERED', ['delivered_at' => $r->delivered_at ?? now()]);
@@ -265,28 +295,28 @@ final class Correo
                     return "Clic de {$correo} ({$c->code}).";
                 case 'Unsubscribed':
                     self::revocar($r, $c, 'MESSAGE', "Baja desde el enlace del proveedor de correo, campaña {$c->code}.");
-                    $correo && self::suprimir($c->brand_id, $correo, 'UNSUBSCRIBE', "Baja desde la campaña {$c->code}", $r->customer_id, $c->id);
+                    $correo && self::suprimir($c->brand_id, $correo, 'UNSUBSCRIBE', "Baja desde {$c->code}", $r->customer_id, $c->id);
 
                     return "Baja de {$correo} ({$c->code}).";
                 case 'AbuseReport':
-                    self::revocar($r, $c, 'MESSAGE', "Marcó como correo no deseado la campaña {$c->code}.");
-                    $correo && self::suprimir($c->brand_id, $correo, 'COMPLAINT', "Queja en la campaña {$c->code}", $r->customer_id, $c->id);
+                    self::revocar($r, $c, 'MESSAGE', "Marcó como correo no deseado {$c->code}.");
+                    $correo && self::suprimir($c->brand_id, $correo, 'COMPLAINT', "Queja en {$c->code}", $r->customer_id, $c->id);
 
                     return "Queja de {$correo} ({$c->code}): suprimido.";
                 case 'Error':
                     $motivo = mb_substr($categoria !== '' ? $categoria : 'Unknown', 0, 60);
                     if ($r->status !== 'DELIVERED' && $r->status !== 'READ') {
-                        DB::table('campaign_recipients')->where('id', $r->id)->update(['status' => 'FAILED', 'failure_reason' => $motivo, 'updated_at' => now()]);
+                        DB::table($tabla)->where('id', $r->id)->update(['status' => 'FAILED', 'failure_reason' => $motivo, 'updated_at' => now()]);
                     }
                     if (! $correo || in_array($categoria, self::NO_CUENTAN, true)) {
                         return "Falla {$motivo} de {$correo} ({$c->code}): no es del destinatario, no cuenta como rebote.";
                     }
                     if (in_array($categoria, self::DUROS, true)) {
-                        self::suprimir($c->brand_id, $correo, 'HARD_BOUNCE', "Rebote duro ({$motivo}) en la campaña {$c->code}", $r->customer_id, $c->id);
+                        self::suprimir($c->brand_id, $correo, 'HARD_BOUNCE', "Rebote duro ({$motivo}) en {$c->code}", $r->customer_id, $c->id);
 
                         return "Rebote duro de {$correo} ({$motivo}): suprimido.";
                     }
-                    $s = self::reboteBlando($c->brand_id, $correo, "{$motivo} en la campaña {$c->code}", $r->customer_id, $c->id);
+                    $s = self::reboteBlando($c->brand_id, $correo, "{$motivo} en {$c->code}", $r->customer_id, $c->id);
 
                     return "Rebote blando de {$correo} ({$motivo}): {$s->soft_bounces} de ".self::limiteBlandos().($s->active ? ', suprimido.' : '.');
                 default:
