@@ -111,10 +111,11 @@ export function Cambio({ x }: { x: Indicador }) {
 const BORDE: Record<string, string> = { GREEN: "border-l-ok", AMBER: "border-l-warn", RED: "border-l-bad" };
 
 /** Tarjeta de un indicador: valor, semáforo, meta y mes anterior; la fórmula sale al pasar el cursor y lleva al detalle. */
-export function Tarjeta({ x, mes }: { x: Indicador; mes: string }) {
+export function Tarjeta({ x, mes, sinDetalle = false }: { x: Indicador; mes: string; sinDetalle?: boolean }) {
   const sinValor = x.value === null;
+  const Caja = sinDetalle ? "div" : Link;
   return (
-    <Link href={rutaDetalle(x.code, mes)} title={x.formula}
+    <Caja href={rutaDetalle(x.code, mes)} title={x.formula}
       className={`group flex h-full min-w-0 flex-col justify-between rounded-xl border border-line bg-surface px-4 py-3 shadow-card transition-colors hover:border-primary break-inside-avoid ${x.semaforo ? `border-l-[3px] ${BORDE[x.semaforo]}` : ""}`}>
       <div>
         <div className="flex items-start justify-between gap-2">
@@ -125,12 +126,12 @@ export function Tarjeta({ x, mes }: { x: Indicador; mes: string }) {
           {sinValor ? (x.nocalc ? "Sin cálculo" : "—") : valorDe(x.value, x.unit, x.decimals)}
         </p>
         <p className="mt-1 flex flex-wrap gap-x-3 text-[12px] text-muted">
-          <span>Meta {x.meta !== null ? valorDe(x.meta, x.unit, x.decimals) : "—"}</span>
+          {!sinDetalle && <span>Meta {x.meta !== null ? valorDe(x.meta, x.unit, x.decimals) : "—"}</span>}
           <span>vs. mes anterior <Cambio x={x} /></span>
         </p>
       </div>
-      <p className="mt-2 text-[11.5px] font-medium text-muted group-hover:text-primary">Ver detalle →</p>
-    </Link>
+      {!sinDetalle && <p className="mt-2 text-[11.5px] font-medium text-muted group-hover:text-primary">Ver detalle →</p>}
+    </Caja>
   );
 }
 

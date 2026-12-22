@@ -82,7 +82,7 @@ export default function Inicio() {
     return () => { vivo = false; };
   }, [tieneOnb, cacheKey]);
 
-  // «Ver mi tablero» solo si la persona puede abrir esa pantalla (el tablero de los roles de campo sigue cerrado).
+  // «Ver mi tablero» solo si la persona puede abrir esa pantalla (los roles de campo ven el suyo, con sus propias cifras).
   const tableroVisible = !!inicio?.tablero && menu.some((g) => g.modulos.some((m) => m.enabled && m.visibles.some((v) => v.code === inicio.tablero.codigo)));
   const enAppCampo = useEnAppCampo();
 

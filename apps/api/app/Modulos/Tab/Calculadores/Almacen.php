@@ -90,7 +90,8 @@ final class Almacen
 
     public static function tareas(Periodo $p)
     {
-        return $p->filtrar(DB::table('picking_tasks as t'), 't.brand_id', 't.establishment_id');
+        return $p->filtrar(DB::table('picking_tasks as t'), 't.brand_id', 't.establishment_id')
+            ->when($p->de('PREPARADOR'), fn ($q, $u) => $q->where('t.preparer_user_id', $u));
     }
 
     /** Tareas verificadas o cargadas que terminaron en el rango. */

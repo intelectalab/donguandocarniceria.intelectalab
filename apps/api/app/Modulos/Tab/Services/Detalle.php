@@ -25,6 +25,7 @@ final class Detalle
 
     public static function datos(string $codigo, ?string $mes, User $u, ?string $marca, ?string $local): array
     {
+        Base::soloSuTablero($u);
         $d = Catalogo::def($codigo) ?? RuleError::fail('RN-TAB-02', 'Ese indicador no está en el catálogo.');
         if (! Catalogo::visible($d, $u)) {
             RuleError::fail($d->status === 'ACTIVE' && ! Catalogo::moduloEncendido($d) ? 'RN-TAB-07' : 'RN-TAB-06',

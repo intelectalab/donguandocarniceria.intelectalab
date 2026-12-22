@@ -57,14 +57,14 @@ final class Motor
     }
 
     /** Calcula sin caché con el calculador registrado. Nunca lanza: si falla, el valor queda vacío con el error. */
-    public static function calcular(string $codigo, string $desde, string $hasta, ?string $marca, ?string $local): array
+    public static function calcular(string $codigo, string $desde, string $hasta, ?string $marca, ?string $local, ?array $persona = null): array
     {
         $f = Registro::de($codigo);
         if (! $f) {
             return ['value' => null, 'numerator' => null, 'denominator' => null, 'nocalc' => true];
         }
         try {
-            return $f(new Periodo($desde, $hasta, $marca, $local)) + ['numerator' => null, 'denominator' => null];
+            return $f(new Periodo($desde, $hasta, $marca, $local, $persona)) + ['numerator' => null, 'denominator' => null];
         } catch (\Throwable $e) {
             Log::warning("TAB: {$codigo} no se pudo calcular", ['error' => $e->getMessage()]);
 
@@ -77,14 +77,15 @@ final class Motor
      *
      * @return array{value: ?float, numerator: ?float, denominator: ?float, source: string, run_no: ?int, hidden?: bool, nocalc?: bool, error?: string}
      */
-    public static function valor(string $codigo, string $mes, ?string $marca = null, ?string $local = null, bool $vivo = false): array
+    public static function valor(string $codigo, string $mes, ?string $marca = null, ?string $local = null, bool $vivo = false, ?array $persona = null): array
     {
         $mes = Base::mes($mes);
         $d = Catalogo::def($codigo);
         if ($d && ! Catalogo::moduloEncendido($d)) {
             return ['value' => null, 'numerator' => null, 'denominator' => null, 'source' => 'HIDDEN', 'run_no' => null, 'hidden' => true];   // RN-TAB-07
         }
-        $run = $vivo ? null : self::corridaVigente($mes);
+        // Lo congelado es del local o la marca: el tablero de una persona siempre se calcula.
+        $run = $vivo || $persona ? null : self::corridaVigente($mes);
         if ($run) {
             $s = self::foto($run)[$codigo.'|'.Base::dimension($marca, $local)] ?? null;
             if ($s) {
@@ -101,13 +102,13 @@ final class Motor
         }
         $t = TenantContext::id() ?? '';
         $ver = (int) Cache::get("tab:{$t}:version", 0);
-        $clave = "tab:{$t}:{$ver}:{$codigo}:{$desde}:{$hasta}:".Base::dimension($marca, $local);
+        $clave = "tab:{$t}:{$ver}:{$codigo}:{$desde}:{$hasta}:".Base::dimension($marca, $local).($persona ? ':P:'.$persona[1].':'.$persona[0] : '');
         $min = max(1, (int) Base::param('tab_cache_minutes', 15));
         $enCache = Cache::get($clave);
         if (is_array($enCache)) {
             return $enCache + ['source' => 'CACHE', 'run_no' => null];
         }
-        $v = self::calcular($codigo, $desde, $hasta, $marca, $local);
+        $v = self::calcular($codigo, $desde, $hasta, $marca, $local, $persona);
         if (! isset($v['error'])) {
             Cache::put($clave, $v, now()->addMinutes($min));
         }
@@ -116,15 +117,15 @@ final class Motor
     }
 
     /** Valor con su meta, semáforo y el mes anterior, listo para una tarjeta o una fila de tablero. */
-    public static function tarjeta(object $d, string $mes, ?string $marca, ?string $local): array
+    public static function tarjeta(object $d, string $mes, ?string $marca, ?string $local, ?array $persona = null): array
     {
-        $v = self::valor($d->code, $mes, $marca, $local);
-        $antes = self::valor($d->code, Base::sumarMeses($mes, -1), $marca, $local);
+        $v = self::valor($d->code, $mes, $marca, $local, false, $persona);
+        $antes = self::valor($d->code, Base::sumarMeses($mes, -1), $marca, $local, false, $persona);
         $al = min(Base::finDeMes($mes), Base::hoy());
 
         return Catalogo::presentar($d) + [
             'value' => $v['value'], 'numerator' => $v['numerator'], 'denominator' => $v['denominator'], 'source' => $v['source'], 'run_no' => $v['run_no'],
             'nocalc' => (bool) ($v['nocalc'] ?? false), 'error' => $v['error'] ?? null, 'anterior' => $antes['value'],
-        ] + Metas::estado($d, $v['value'], $marca, $local, $al);
+        ] + ($persona ? ['meta' => null, 'tolerancia' => null, 'meta_id' => null, 'semaforo' => null] : Metas::estado($d, $v['value'], $marca, $local, $al));
     }
 }

@@ -17,7 +17,15 @@ final class Periodo
         public readonly string $hasta,
         public readonly ?string $marca = null,
         public readonly ?string $local = null,
+        /** Tablero por persona (tanda 3): [id del usuario, VENDEDORA|CAJERO|PREPARADOR|REPARTIDOR]. Null = sin filtro. */
+        public readonly ?array $persona = null,
     ) {}
+
+    /** El usuario si el período es de esa clase de persona. */
+    public function de(string $tipo): ?string
+    {
+        return $this->persona && $this->persona[1] === $tipo ? $this->persona[0] : null;
+    }
 
     /** Inicio del rango como momento (para columnas con hora). */
     public function ini(): string
@@ -71,7 +79,9 @@ final class Periodo
     /** Pedidos (sales_orders as o) con la marca y el local elegidos. */
     public function pedidos(): Builder
     {
-        return $this->filtrar(DB::table('sales_orders as o'), 'o.brand_id', 'o.establishment_id');
+        return $this->filtrar(DB::table('sales_orders as o'), 'o.brand_id', 'o.establishment_id')
+            ->when($this->de('VENDEDORA'), fn ($q, $u) => $q->where('o.seller_id', $u))
+            ->when($this->de('CAJERO'), fn ($q, $u) => $q->whereIn('o.pos_shift_id', DB::table('pos_shifts')->where('cashier_user_id', $u)->select('id')));
     }
 
     /** Valor de un indicador: valor, numerador y denominador. */

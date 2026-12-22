@@ -16,6 +16,14 @@ use Illuminate\Support\Facades\DB;
  */
 final class Tableros
 {
+    /** Cómo se cuentan las cifras de una persona (se muestra debajo del título). */
+    private const COMO = [
+        'VENDEDORA' => 'Tus pedidos: los que llevan tu nombre como vendedora.',
+        'CAJERO' => 'Tus turnos de caja y las ventas de mostrador cobradas en ellos.',
+        'PREPARADOR' => 'Los pedidos que preparaste tú.',
+        'REPARTIDOR' => 'Tus rutas, tus entregas y tus liquidaciones de caja contra entrega.',
+    ];
+
     public static function puedeVer(object $tablero, User $u): bool
     {
         return Base::veTodo($u) || (bool) array_intersect(Base::roles($u), json_decode($tablero->role_codes ?? '[]', true) ?: []);
@@ -36,7 +44,13 @@ final class Tableros
         }
         $mes = Base::mes($mes ?: Base::mesActual());
         $sc = Base::alcance($u, $marca, $local);
+        // Tanda 3: el rol de campo ve sus propias cifras, solo con los indicadores que tienen sentido para una persona.
+        $persona = Base::persona($u, $t->code);
         $widgets = DB::table('dashboard_widgets')->where('dashboard_id', $t->id)->orderBy('position')->get();
+        if ($persona) {
+            $orden = array_flip(Base::PERSONAL[$persona[1]]);
+            $widgets = $widgets->filter(fn ($w) => isset($orden[$w->kpi_code]))->sortBy(fn ($w) => $orden[$w->kpi_code])->values();
+        }
         $tarjetas = [];
         $tabla = [];
         $ocultos = [];
@@ -45,21 +59,21 @@ final class Tableros
             if (! $d) {
                 continue;
             }
-            if (! Catalogo::visible($d, $u)) {
+            if ($persona ? ! Catalogo::calculable($d) : ! Catalogo::visible($d, $u)) {
                 if ($d->status === 'ACTIVE' && ! Catalogo::moduloEncendido($d)) {
                     $ocultos[$d->requires_module ?: $d->module_code] = true;
                 }
                 continue;
             }
-            $x = Motor::tarjeta($d, $mes, $sc['marca'], $sc['local']);
+            $x = Motor::tarjeta($d, $mes, $sc['marca'], $sc['local'], $persona);
             $tabla[] = $x;
-            if ($w->viz === 'TILE') {
+            if ($w->viz === 'TILE' || $persona) {
                 $tarjetas[] = $x;
             }
         }
         [$desde, $hasta] = Base::rango($mes);
-        $p = new Periodo($desde, max($desde, $hasta), $sc['marca'], $sc['local']);
-        $run = Motor::corridaVigente($mes);
+        $p = new Periodo($desde, max($desde, $hasta), $sc['marca'], $sc['local'], $persona);
+        $run = $persona ? null : Motor::corridaVigente($mes);   // el de una persona siempre va en vivo
         $conDatos = array_filter($tabla, fn ($x) => $x['value'] !== null && (float) $x['value'] !== 0.0);
 
         return [
@@ -70,10 +84,12 @@ final class Tableros
             'marca' => $sc['marca'], 'local' => $sc['local'], 'nombre_marca' => Base::nombreMarca($sc['marca']), 'nombre_local' => Base::nombreLocal($sc['local']),
             'notas' => $sc['notas'], 'modulos_apagados' => array_keys($ocultos),
             'tarjetas' => $tarjetas, 'tabla' => $tabla, 'sin_datos' => ! $conDatos,
+            'persona' => $persona ? ['nombre' => $u->name, 'rol' => $persona[1], 'como' => self::COMO[$persona[1]]] : null,
             'ultimo_congelado' => DB::table('kpi_snapshot_runs')->where('status', 'OK')->max('period'),
             'meses' => self::meses(),
-            'extras' => $desde > Base::hoy() ? [] : self::extras($t->code, $p, $mes),
-            'puede' => ['exportar' => \App\Support\Access::can($u, 'tab.export.run'), 'congelar' => \App\Support\Access::can($u, 'tab.snapshot.run')],
+            'extras' => $desde > Base::hoy() ? [] : ($persona ? self::extrasPersona($persona[1], $p) : self::extras($t->code, $p, $mes)),
+            'puede' => ['exportar' => ! $persona && \App\Support\Access::can($u, 'tab.export.run'), 'congelar' => ! $persona && \App\Support\Access::can($u, 'tab.snapshot.run'),
+                'detalle' => ! $persona],
         ];
     }
 
@@ -122,6 +138,38 @@ final class Tableros
             'DELIVERY' => self::extrasDelivery($p),
             'ALMACEN' => self::extrasAlmacen($p, $mes),
             'MARKETING' => self::extrasMarketing($p),
+            default => [],
+        };
+    }
+
+    /** Gráficos del tablero de una persona: solo con sus propias filas (nunca los de todos, ni nombres de otros). */
+    private static function extrasPersona(string $rol, Periodo $p): array
+    {
+        $canales = ['WHATSAPP' => 'WhatsApp', 'WEB' => 'Web', 'FACEBOOK' => 'Facebook', 'INSTAGRAM' => 'Instagram', 'TIKTOK' => 'TikTok', 'PHONE' => 'Teléfono',
+            'COUNTER' => 'Mostrador', 'B2B' => 'Empresas (B2B)'];
+
+        return match ($rol) {
+            'VENDEDORA', 'CAJERO' => [
+                ['tipo' => 'cifras', 'titulo' => 'Tu mes', 'filas' => [
+                    ['label' => 'Pedidos', 'value' => Ventas::porEntrega($p)->whereNotIn('o.status', ['DRAFT', 'CANCELLED'])->count(), 'formato' => 'numero'],
+                    ['label' => 'Entregados', 'value' => Ventas::entregados($p)->count(), 'formato' => 'numero'],
+                    ['label' => 'Clientes que compraron', 'value' => Ventas::entregados($p)->whereNotNull('o.customer_id')->distinct()->count('o.customer_id'), 'formato' => 'numero'],
+                ]],
+                ['tipo' => 'barras', 'titulo' => 'Tus pedidos por canal', 'formato' => 'numero',
+                    'filas' => self::barras(Ventas::porEntrega($p)->whereNotIn('o.status', ['DRAFT', 'CANCELLED'])->groupBy('o.channel')->selectRaw('o.channel AS clave, count(*) AS total')->get(), $canales)],
+            ],
+            'REPARTIDOR' => [
+                ['tipo' => 'barras', 'titulo' => 'Tus entregas por zona', 'formato' => 'numero',
+                    'filas' => self::barras(Reparto::paradas($p)->where('s.status', 'DELIVERED')->groupBy('s.zone_id')->selectRaw('s.zone_id AS clave, count(*) AS total')->get(),
+                        DB::table('delivery_zones')->pluck('name', 'id')->all())],
+            ],
+            'PREPARADOR' => [
+                ['tipo' => 'cifras', 'titulo' => 'Tu mes', 'filas' => [
+                    ['label' => 'Pedidos preparados', 'value' => $p->enRango(\App\Modulos\Tab\Calculadores\Almacen::tareas($p)->whereIn('t.status', ['VERIFIED', 'LOADED']), 't.finished_at')->count(), 'formato' => 'numero'],
+                    ['label' => 'Escaneos con error', 'value' => $p->enRango(\App\Modulos\Tab\Calculadores\Almacen::tareas($p)->join('picking_scans as s', 's.task_id', '=', 't.id'), 's.scanned_at')
+                        ->where('s.scan_type', 'PICK')->where('s.result', '<>', 'OK')->count(), 'formato' => 'numero'],
+                ]],
+            ],
             default => [],
         };
     }

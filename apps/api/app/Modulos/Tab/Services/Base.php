@@ -112,6 +112,72 @@ final class Base
         return Access::for($u)['roles'];
     }
 
+    /**
+     * Tablero por persona (tanda 3, 21/12/2026): quien abre el tablero de su área solo por un rol de campo ve su propio
+     * trabajo, con estos indicadores (los demás no tienen sentido para una persona). El almacenero ve su local, sin filtro
+     * de persona; el visitador tiene su tablero de consignación (CSG-13), ya acotado a sus puntos.
+     */
+    public const PERSONAL = [
+        'VENDEDORA' => ['KPI-PED-01', 'KPI-PED-02', 'KPI-PED-08', 'KPI-PED-05', 'KPI-PED-03'],
+        'CAJERO' => ['KPI-POS-01', 'KPI-POS-02', 'KPI-POS-05', 'KPI-POS-03', 'KPI-POS-04'],
+        'PREPARADOR' => ['KPI-PRE-01', 'KPI-PRE-02', 'KPI-PRE-07', 'KPI-PRE-05', 'KPI-PRE-06', 'KPI-PRE-04'],
+        'REPARTIDOR' => ['KPI-DEL-01', 'KPI-DEL-02', 'KPI-DEL-03', 'KPI-DEL-13'],
+    ];
+
+    /** Qué rol de campo hace personal cada tablero. */
+    private const PERSONAL_DE = ['VENTAS' => ['VENDEDORA', 'CAJERO'], 'ALMACEN' => ['PREPARADOR'], 'DELIVERY' => ['REPARTIDOR']];
+
+    /**
+     * [id, rol de campo] si el usuario ve ese tablero solo como persona; null si lo ve por un rol de área (supervisión,
+     * coordinación, almacenero, administración…) o lo ve todo. Sin tablero, el primero que le toque.
+     */
+    public static function persona(User $u, ?string $tablero = null): ?array
+    {
+        if (self::veTodo($u) || Access::for($u)['all_permissions']) {
+            return null;
+        }
+        $roles = self::roles($u);
+        $campo = array_merge(...array_values(self::PERSONAL_DE));
+        foreach (DB::table('dashboards')->when($tablero, fn ($q, $c) => $q->where('code', $c))->get(['code', 'role_codes']) as $d) {
+            $delTablero = json_decode($d->role_codes ?? '[]', true) ?: [];
+            // Si entra por un rol que no es de campo, ve el tablero de área completo.
+            if (array_diff(array_intersect($roles, $delTablero), $campo)) {
+                if ($tablero) {
+                    return null;
+                }
+                continue;
+            }
+            foreach (self::PERSONAL_DE[$d->code] ?? [] as $r) {
+                if (in_array($r, $roles, true) && in_array($r, $delTablero, true)) {
+                    return [$u->id, $r];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** RN-TAB-06: quien solo ve su tablero personal no abre las pantallas de supervisión (cifras y filas de todos). */
+    public static function soloSuTablero(User $u): void
+    {
+        if (self::soloPersona($u)) {
+            RuleError::fail('RN-TAB-06', 'Tu tablero muestra tus propias cifras. El catálogo, las metas, el cierre y el detalle con las filas de todos son de supervisión.');
+        }
+    }
+
+    /** Quien solo ve tableros como persona (sin ningún tablero de área). */
+    public static function soloPersona(User $u): bool
+    {
+        if (self::veTodo($u) || Access::for($u)['all_permissions']) {
+            return false;
+        }
+        $campo = array_merge(...array_values(self::PERSONAL_DE));
+        $roles = self::roles($u);
+
+        return (bool) array_intersect($roles, $campo) && ! DB::table('dashboards')->get(['role_codes'])
+            ->contains(fn ($d) => (bool) array_diff(array_intersect($roles, json_decode($d->role_codes ?? '[]', true) ?: []), $campo));
+    }
+
     public static function veTodo(User $u): bool
     {
         return (bool) array_intersect(self::roles($u), self::VEN_TODO);

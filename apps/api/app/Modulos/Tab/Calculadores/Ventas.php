@@ -189,7 +189,8 @@ final class Ventas
     private static function turnos(Periodo $p)
     {
         return $p->enRango($p->filtrar(DB::table('pos_shifts as s'), null, 's.establishment_id'), 's.opened_at')
-            ->when($p->marca, fn ($q) => $q->whereRaw('false'));
+            ->when($p->marca, fn ($q) => $q->whereRaw('false'))
+            ->when($p->de('CAJERO'), fn ($q, $u) => $q->where('s.cashier_user_id', $u));
     }
 
     private static function tiendas(Periodo $p)

@@ -19,7 +19,9 @@ type Datos = {
   corrida: { run_no: number; finished_at: string; reason: string } | null;
   marca: string | null; local: string | null; nombre_marca: string; nombre_local: string; notas: string[]; modulos_apagados: string[];
   tarjetas: Indicador[]; tabla: Indicador[]; sin_datos: boolean; ultimo_congelado: string | null;
-  meses: { value: string; label: string }[]; extras: Extra[]; puede: { exportar: boolean; congelar: boolean };
+  meses: { value: string; label: string }[]; extras: Extra[]; puede: { exportar: boolean; congelar: boolean; detalle?: boolean };
+  /** Tablero por persona (rol de campo): sus propias cifras, sin detalle de los demás. */
+  persona: { nombre: string; rol: string; como: string } | null;
 };
 
 const NOMBRES_MODULO: Record<string, string> = { TEL: "Telefonía", ADS: "Publicidad", CRM: "Conversaciones", CTL: "Control fino", CNT: "Contabilidad" };
@@ -93,7 +95,7 @@ function Pantalla({ codigo, descripcion, quienes }: { codigo: string; descripcio
 
   return (
     <div className="space-y-4">
-      <PageHeader description={descripcion}
+      <PageHeader description={t?.persona ? `Tu tablero, ${t.persona.nombre.split(" ")[0]}: ${t.persona.como.charAt(0).toLowerCase()}${t.persona.como.slice(1)} Solo ves tus propias cifras.` : descripcion}
         actions={<div className="flex flex-wrap gap-2 print:hidden">
           {t && !t.terminado && <Button icon={RefreshCw} loading={actualizando} onClick={actualizar}>Actualizar</Button>}
           {t?.puede.exportar && <Button icon={Download} loading={bajando} onClick={exportar}>Excel</Button>}
@@ -119,11 +121,12 @@ function Pantalla({ codigo, descripcion, quienes }: { codigo: string; descripcio
 
       {cargando && !t && <p className="text-[13px] text-muted">Calculando el tablero…</p>}
       {t && t.tarjetas.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
-          {t.tarjetas.map((x) => <Tarjeta key={x.code} x={x} mes={t.mes.slice(0, 7)} />)}
-        </div>)}
+        // Columnas según el ancho del tablero (no de la ventana): la app del repartidor va angosta también en la computadora.
+        <div className="@container"><div className="grid grid-cols-1 gap-3 @min-[400px]:grid-cols-2 @min-[56rem]:grid-cols-4">
+          {t.tarjetas.map((x) => <Tarjeta key={x.code} x={x} mes={t.mes.slice(0, 7)} sinDetalle={!!t.persona} />)}
+        </div></div>)}
       {t && <Extras extras={t.extras} />}
-      {t && (
+      {t && !t.persona && (
         <div className="space-y-2">
           <h2 className="text-[14.5px] font-semibold text-ink">Todos los indicadores del tablero</h2>
           <DataTable rows={t.tabla} columns={columnas} rowKey={(x) => x.code} loading={cargando}

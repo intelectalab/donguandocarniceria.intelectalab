@@ -164,7 +164,8 @@ final class Reparto
     {
         return $p->enFechas($p->filtrar(DB::table('delivery_routes as r'), null, 'r.establishment_id')->where('r.status', '<>', 'CANCELLED'), 'r.route_date')
             ->when($modos, fn ($q, $v) => $q->whereIn('r.mode', $v))
-            ->when($p->marca, fn ($q) => $q->whereRaw('true'));
+            ->when($p->marca, fn ($q) => $q->whereRaw('true'))
+            ->when($p->de('REPARTIDOR'), fn ($q, $u) => $q->where('r.driver_user_id', $u));
     }
 
     /** Paradas de las rutas del rango, con su pedido (la marca es la del pedido). */
@@ -221,7 +222,8 @@ final class Reparto
     public static function liquidaciones(Periodo $p)
     {
         return $p->enFechas(DB::table('driver_settlements as l')->leftJoin('delivery_routes as r', 'r.id', '=', 'l.route_ref'), 'l.settlement_date')
-            ->when($p->local, fn ($q, $v) => $q->where('r.establishment_id', $v))->when($p->marca, fn ($q) => $q->whereRaw('false'));
+            ->when($p->local, fn ($q, $v) => $q->where('r.establishment_id', $v))->when($p->marca, fn ($q) => $q->whereRaw('false'))
+            ->when($p->de('REPARTIDOR'), fn ($q, $u) => $q->where('l.driver_user_id', $u));
     }
 
     public static function cobrosDigitales(Periodo $p)

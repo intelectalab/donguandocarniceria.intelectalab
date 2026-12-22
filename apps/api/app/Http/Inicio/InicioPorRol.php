@@ -45,7 +45,7 @@ final class InicioPorRol
         'VENDEDORA' => ['TAB-02', '/m/tab/tab-02'],
         'CAJERO' => ['TAB-02', '/m/tab/tab-02'],
         'MARKETING' => ['TAB-06', '/m/tab/tab-06'],
-        'VISITADOR_CONSIGNACION' => ['CSG-13', '/m/csg/csg-13'],
+        'VISITADOR_CONSIGNACION' => ['CSG-16', '/m/csg/csg-16'],   // rentabilidad de sus puntos: su tablero
         'ALMACENERO' => ['TAB-05', '/m/tab/tab-05'],
         'PREPARADOR' => ['TAB-05', '/m/tab/tab-05'],
         'COORDINADOR_DELIVERY' => ['TAB-04', '/m/tab/tab-04'],

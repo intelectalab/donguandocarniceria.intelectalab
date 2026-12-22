@@ -1119,7 +1119,8 @@
     "desc": "Entregas, a tiempo, no entregados, costo por entrega, por kg y por zona y modalidad, subsidio, descuadres de caja, vehículos y documentos por vencer",
     "roles": [
      "COORDINADOR_DELIVERY",
-     "ADMINISTRACION"
+     "ADMINISTRACION",
+     "REPARTIDOR"
     ]
    },
    {

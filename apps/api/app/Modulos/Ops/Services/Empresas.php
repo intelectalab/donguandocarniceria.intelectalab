@@ -416,6 +416,7 @@ final class Empresas
                 }
             }
         }
+        \App\Modulos\Tab\Permisos::aplicar($db, $tenant); // tablero por persona de los roles de campo
 
         return $porCodigo;
     }

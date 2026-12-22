@@ -198,6 +198,7 @@ HTML;
     // TAB-07 Catálogo de indicadores
     public function catalogo()
     {
+        // Solo las definiciones (cómo se calcula cada indicador), sin cifras: lo abre también la vendedora.
         return response()->json(Catalogo::lista());
     }
 
@@ -232,6 +233,7 @@ HTML;
     // TAB-08 Metas
     public function metas(Request $request)
     {
+        Base::soloSuTablero($request->user());
         $f = $request->validate(['marca' => ['nullable', 'uuid']]);
 
         return response()->json(Metas::lista($request->user(), $f['marca'] ?? null));
@@ -270,8 +272,10 @@ HTML;
     }
 
     // TAB-09 Cierre mensual
-    public function cierre()
+    public function cierre(Request $request)
     {
+        Base::soloSuTablero($request->user());
+
         return response()->json(Cierre::meses(12));
     }
 
@@ -473,13 +477,24 @@ HTML;
         ]);
     }
 
+    /** TAB-11 filtra a la vendedora a sus propias ventas; los demás roles de campo no lo abren (verían las de todos). */
+    private function analisisPropio(Request $request): void
+    {
+        if (! in_array('VENDEDORA', Base::roles($request->user()), true)) {
+            Base::soloSuTablero($request->user());
+        }
+    }
+
     public function analisis(Request $request)
     {
+        $this->analisisPropio($request);
+
         return response()->json(Analisis::datos($this->filtrosAnalisis($request), $request->user()));
     }
 
     public function exportarAnalisis(Request $request)
     {
+        $this->analisisPropio($request);
         $x = Analisis::datos($this->filtrosAnalisis($request), $request->user());
         $dim = Analisis::DIMENSIONES[$x['filtros']['dim']];
         $fecha = fn (string $d) => \Carbon\Carbon::parse($d)->format('d/m/Y');

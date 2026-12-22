@@ -133,7 +133,8 @@
    ],
    "TAB": [
     "TAB-02",
-    "TAB-07"
+    "TAB-07",
+    "TAB-11"
    ]
   },
   "REPARTIDOR": {
@@ -148,6 +149,24 @@
    ],
    "FLO": [
     "FLO-15"
+   ],
+   "TAB": [
+    "TAB-04"
+   ]
+  },
+  "CAJERO": {
+   "TAB": [
+    "TAB-02"
+   ]
+  },
+  "PREPARADOR": {
+   "TAB": [
+    "TAB-05"
+   ]
+  },
+  "ALMACENERO": {
+   "TAB": [
+    "TAB-05"
    ]
   }
  }

@@ -172,6 +172,7 @@ const EXTRAS_POR_ROL: Record<RolCampo, ExtraDef[]> = {
     { label: "Gastos de la ruta", href: "/m/del/del-17", code: "DEL-17", icon: Fuel },
     { label: "Escribir a control", href: "/m/del/del-21", code: "DEL-21", icon: MessageSquare },
     { label: "Entregar el dinero", href: "/m/del/del-06", code: "DEL-06", icon: Banknote },
+    { label: "Mi tablero", href: "/m/tab/tab-04", code: "TAB-04", icon: BarChart3 },
   ],
   VENDEDORA: [
     { label: "Pedidos", href: "/m/ped/ped-01", code: "PED-01", icon: ClipboardList },
@@ -183,12 +184,14 @@ const EXTRAS_POR_ROL: Record<RolCampo, ExtraDef[]> = {
     { label: "Cerrar turno", href: "/m/pos/pos-07", code: "POS-07", icon: Banknote },
     { label: "Pedidos por recoger", href: "/m/pos/pos-12", code: "POS-12", icon: Package },
     { label: "Clientes", href: "/m/cli/cli-01", code: "CLI-01", icon: User },
+    { label: "Mi tablero", href: "/m/tab/tab-02", code: "TAB-02", icon: BarChart3 },
   ],
   PREPARADOR: [
     { label: "Tablero de preparación", href: "/m/pre/pre-11", code: "PRE-11", icon: ClipboardList },
     { label: "Lista por pedido", href: "/m/pre/pre-03", code: "PRE-03", icon: ClipboardList },
     { label: "Pesado", href: "/m/pre/pre-05", code: "PRE-05", icon: Scale },
     { label: "Verificación", href: "/m/pre/pre-07", code: "PRE-07", icon: ClipboardCheck },
+    { label: "Mi tablero", href: "/m/tab/tab-05", code: "TAB-05", icon: BarChart3 },
   ],
   ALMACENERO: [
     { label: "Stock", href: "/m/alm/alm-02", code: "ALM-02", icon: Boxes },
@@ -196,6 +199,7 @@ const EXTRAS_POR_ROL: Record<RolCampo, ExtraDef[]> = {
     { label: "Transferencias", href: "/m/alm/alm-07", code: "ALM-07", icon: ArrowLeftRight },
     { label: "Conteos", href: "/m/alm/alm-08", code: "ALM-08", icon: ClipboardCheck },
     { label: "Preparación", href: "/m/pre/pre-11", code: "PRE-11", icon: Package },
+    { label: "Tablero de mi local", href: "/m/tab/tab-05", code: "TAB-05", icon: BarChart3 },
   ],
   VISITADOR_CONSIGNACION: [
     { label: "Plan de visitas", href: "/m/csg/csg-08", code: "CSG-08", icon: MapPin },
@@ -203,6 +207,7 @@ const EXTRAS_POR_ROL: Record<RolCampo, ExtraDef[]> = {
     { label: "Retiros y devoluciones", href: "/m/csg/csg-10", code: "CSG-10", icon: RotateCcw },
     { label: "Fotos y equipo", href: "/m/csg/csg-11", code: "CSG-11", icon: Camera },
     { label: "Reposición sugerida", href: "/m/csg/csg-12", code: "CSG-12", icon: Package },
+    { label: "Mi tablero", href: "/m/csg/csg-16", code: "CSG-16", icon: BarChart3 },
   ],
 };
 
