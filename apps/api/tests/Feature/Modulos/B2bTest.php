@@ -266,6 +266,34 @@ class B2bTest extends TestCase
         $this->assertGreaterThan(0, DB::table('customer_credit_profiles')->count());
     }
 
+    public function test_el_cliente_ve_en_su_inicio_solo_lo_de_su_empresa_y_sin_cuenta_un_aviso(): void
+    {
+        $r = $this->como(self::PORTAL_CUY)->getJson('/api/v1/me/inicio')->assertOk();
+        $this->assertSame('CLIENTE_B2B', $r->json('rol_principal'));
+        $this->assertNull($r->json('tablero'));
+        $claves = collect($r->json('tarjetas'))->pluck('clave')->all();
+        $this->assertSame(['b2b_pedidos', 'b2b_saldo', 'b2b_vencido', 'b2b_reclamos'], $claves);
+        // Nada de las cifras de la empresa (ventas del mes, cobros de todos los clientes).
+        $this->assertStringNotContainsString('ventas_mes', $r->getContent());
+        $this->assertStringNotContainsString('cobros_vencidos', $r->getContent());
+        $abiertos = DB::table('sales_orders')->where('customer_id', self::CUY)->whereNotIn('status', ['DELIVERED', 'CANCELLED', 'CLOSED'])->count();
+        $this->assertSame($abiertos, $r->json('tarjetas.0.valor'));
+
+        // Sin cuenta del portal: no ve cifras y el aviso le dice qué pedir; el portal le explica lo mismo.
+        $this->usuario();
+        $uid = DB::table('users')->where('email', self::PORTAL_CUY)->value('id');
+        DB::table('b2b_portal_accounts')->where('user_id', $uid)->update(['status' => 'DISABLED']);
+        $api = $this->como(self::PORTAL_CUY);
+        $r = $api->getJson('/api/v1/me/inicio')->assertOk();
+        $this->assertSame([], $r->json('tarjetas'));
+        $this->assertSame('Tu usuario aún no tiene acceso al portal', $r->json('primer_paso.titulo'));
+        $this->assertStringContainsString('Pide a tu vendedor', $api->getJson('/api/v1/b2b/portal/resumen')->assertStatus(403)->json('message'));
+
+        // El gerente que abre una pantalla del portal recibe la explicación, no un «sin acceso» seco.
+        $m = $this->como(self::GERENTE)->getJson('/api/v1/b2b/portal/pedidos')->assertStatus(403)->json('message');
+        $this->assertStringContainsString('Accesos al portal', $m);
+    }
+
     public function test_las_pantallas_responden_con_datos_de_demo(): void
     {
         $api = $this->como(self::GERENTE);

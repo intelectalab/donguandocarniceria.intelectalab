@@ -18,8 +18,14 @@ class SoloPortal
     {
         $u = $request->user();
         $cuenta = $u ? Portal::cuentaDe($u) : null;
-        if (! $u || ! Access::can($u, 'b2b.portal.access') || ! $cuenta) {
+        if (! $u || ! Access::can($u, 'b2b.portal.access')) {
             return response()->json(['message' => 'No tienes acceso al portal de clientes.', 'code' => 'PERMISSION_DENIED'], 403);
+        }
+        if (! $cuenta) {
+            return response()->json(['message' => Portal::esUsuarioDelPortal($u)
+                ? 'Tu usuario aún no está vinculado a tu empresa en el portal. Pide a tu vendedor que te dé acceso.'
+                : 'Estas pantallas son las que ve el cliente en su portal. Para revisarlas, entra con un usuario del cliente o usa «Accesos al portal».',
+                'code' => 'PERMISSION_DENIED'], 403);
         }
         $request->attributes->set('portal_account', $cuenta);
 

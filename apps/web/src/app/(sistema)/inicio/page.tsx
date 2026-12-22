@@ -23,7 +23,7 @@ type AltaInicio = {
 
 type RespuestaInicio = {
   rol_principal: string;
-  tablero: { codigo: string; url: string };
+  tablero: { codigo: string; url: string } | null;
   tarjetas: TarjetaInicio[];
   lista?: ListaInicio;
   primer_paso?: PrimerPasoInicio;
@@ -83,7 +83,7 @@ export default function Inicio() {
   }, [tieneOnb, cacheKey]);
 
   // «Ver mi tablero» solo si la persona puede abrir esa pantalla (los roles de campo ven el suyo, con sus propias cifras).
-  const tableroVisible = !!inicio?.tablero && menu.some((g) => g.modulos.some((m) => m.enabled && m.visibles.some((v) => v.code === inicio.tablero.codigo)));
+  const tableroVisible = !!inicio?.tablero && menu.some((g) => g.modulos.some((m) => m.enabled && m.visibles.some((v) => v.code === inicio.tablero?.codigo)));
   const enAppCampo = useEnAppCampo();
 
   if (enAppCampo) {
@@ -111,7 +111,7 @@ export default function Inicio() {
         </div>
         {inicio && tableroVisible && (
           <Link
-            href={inicio.tablero.url}
+            href={inicio.tablero?.url ?? "/inicio"}
             className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] font-medium text-ink shadow-xs hover:border-primary hover:text-primary"
           >
             <BarChart3 size={15} aria-hidden="true" />

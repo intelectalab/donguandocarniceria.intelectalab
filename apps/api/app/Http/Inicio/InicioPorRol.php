@@ -99,9 +99,45 @@ final class InicioPorRol
         ];
     }
 
+    /**
+     * Inicio del cliente empresarial: solo lo de SU empresa, tomado de su cuenta del portal.
+     * Sin cuenta del portal no ve cifras: un aviso le dice qué pedir.
+     */
+    private static function clienteB2b(User $user): array
+    {
+        $base = ['rol_principal' => 'CLIENTE_B2B', 'tablero' => null, 'tarjetas' => [], 'primer_paso' => null, 'lista' => null];
+        $cuenta = \App\Modulos\B2b\Services\Portal::cuentaDe($user);
+        if (! $cuenta) {
+            $base['primer_paso'] = [
+                'titulo' => 'Tu usuario aún no tiene acceso al portal',
+                'detalle' => 'Para ver el catálogo, hacer pedidos y revisar tu estado de cuenta, tu usuario tiene que estar vinculado a tu empresa. Pide a tu vendedor que te dé acceso al portal.',
+                'acciones' => [],
+            ];
+
+            return $base;
+        }
+        $r = \App\Modulos\B2b\Services\Portal::resumen($cuenta);
+        $tarjetas = [
+            Ayuda::tarjeta('b2b_pedidos', 'Mis pedidos en curso', (int) $r['open_orders'], 'numero', 'aún no entregados', '/m/b2b/b2b-14'),
+        ];
+        if ($r['credit']) {
+            $c = $r['credit'];
+            $tarjetas[] = Ayuda::tarjeta('b2b_saldo', 'Saldo por pagar', (float) $c['balance'], 'soles', 'facturas de tu empresa', '/m/b2b/b2b-15');
+            $tarjetas[] = Ayuda::tarjeta('b2b_vencido', 'Vencido', (float) $c['overdue'], 'soles',
+                $c['overdue'] > 0 ? 'por pagar fuera de plazo' : 'estás al día', '/m/b2b/b2b-15', $c['overdue'] > 0 ? 'bad' : null);
+        }
+        $tarjetas[] = Ayuda::tarjeta('b2b_reclamos', 'Reclamos abiertos', (int) $r['open_claims'], 'numero', 'en revisión', '/m/b2b/b2b-16');
+        $base['tarjetas'] = $tarjetas;
+
+        return $base;
+    }
+
     public static function para(User $user, array $access): array
     {
         $rol = self::rolPrincipal($access['roles'] ?? []);
+        if ($rol === 'CLIENTE_B2B') {
+            return self::clienteB2b($user);
+        }
         [$tabCodigo, $tabUrl] = self::TABLERO[$rol] ?? ['TAB-01', '/m/tab/tab-01'];
 
         $tarjetas = match ($rol) {
@@ -125,7 +161,8 @@ final class InicioPorRol
             'CONTADORA' => SoporteInterno::contadora($user, $access),
             'PRACTICANTE_CONTABLE' => SoporteInterno::practicanteContable($user, $access),
             'RRHH' => SoporteInterno::rrhh($user, $access),
-            default => Direccion::gerente($user, $access),
+            // Un rol sin inicio propio no ve las cifras de la empresa (antes caía en las del gerente).
+            default => [],
         };
 
         return [
