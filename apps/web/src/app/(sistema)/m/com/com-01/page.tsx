@@ -16,7 +16,7 @@ type Fila = {
   sunat_status: string; rating: number | null; bank_change_pending: boolean; catalog_items: number; balance_pen: Num; last_order_date: string | null;
 };
 type Proveedor = Fila & {
-  trade_name: string | null; email: string | null; bank_name: string | null; bank_account: string | null; pending_bank_change: { account: string; bank?: string | null; requested_by_name?: string } | null; sunat_checked_at: string | null;
+  trade_name: string | null; email: string | null; bank_name: string | null; bank_account: string | null; detraction_account: string | null; pending_bank_change: { kind?: "BANK" | "DETRACTION"; account: string; bank?: string | null; requested_by_name?: string } | null; sunat_checked_at: string | null;
   sunat_msg: string | null; notes: string | null; related_company_id: string | null; default_cost_center_id: string | null; cost_center_name: string | null; bank_changed_at: string | null;
   bank_changed_by_name: string | null;
   orders: { id: string; number: string; order_date: string; total: Num; status: string }[];
@@ -75,6 +75,7 @@ function FichaProveedor({ id, op, onClose, onCambio }: { id: string; op: Opcione
   const { datos: p, error, recargar } = useDatos<Proveedor>(`/v1/com/proveedores/${id}`);
   const [editar, setEditar] = useState(false);
   const [cuenta, setCuenta] = useState(false);
+  const [detraccion, setDetraccion] = useState(false);
   const { permite } = useSesion();
   const listo = () => { recargar(); onCambio(); };
   return (
@@ -83,12 +84,13 @@ function FichaProveedor({ id, op, onClose, onCambio }: { id: string; op: Opcione
         {permite("POST", `/v1/com/proveedores/${p.id}/sunat`) && <Button onClick={() => accion({ title: "Consultar SUNAT", message: "Se consulta el estado del contribuyente y su condición de domicilio.", confirmLabel: "Consultar" },
           () => api(`/v1/com/proveedores/${p.id}/sunat`, { method: "POST" }), "Estado SUNAT actualizado", listo)}>Consultar SUNAT</Button>}
         {op?.can.bank_change && permite("POST", `/v1/com/proveedores/${p.id}/cuenta`) && <Button onClick={() => setCuenta(true)}>Cambiar cuenta bancaria</Button>}
+        {op?.can.bank_change && permite("POST", `/v1/com/proveedores/${p.id}/cuenta-detracciones`) && <Button onClick={() => setDetraccion(true)}>Cuenta de detracciones</Button>}
         {op?.can.order_create && permite("PUT", `/v1/com/proveedores/${p.id}`) && <Button variant="primary" onClick={() => setEditar(true)}>Editar</Button>}
       </>}>
       {error && <Alert tone="bad">{error}</Alert>}
       {p && <div className="space-y-5">
-        {p.pending_bank_change && <Alert tone="warn" title="Cambio de cuenta bancaria por aprobar">
-          <p>Nueva cuenta: {p.pending_bank_change.account}{p.pending_bank_change.bank ? ` en ${p.pending_bank_change.bank}` : ""}{p.pending_bank_change.requested_by_name ? ` (la pidió ${p.pending_bank_change.requested_by_name})` : ""}. Hasta que otra persona lo apruebe, los pagos van a la cuenta anterior.</p>
+        {p.pending_bank_change && <Alert tone="warn" title={p.pending_bank_change.kind === "DETRACTION" ? "Cuenta de detracciones por aprobar" : "Cambio de cuenta bancaria por aprobar"}>
+          <p>{p.pending_bank_change.kind === "DETRACTION" ? "Cuenta del Banco de la Nación" : "Nueva cuenta"}: {p.pending_bank_change.account}{p.pending_bank_change.bank ? ` en ${p.pending_bank_change.bank}` : ""}{p.pending_bank_change.requested_by_name ? ` (la pidió ${p.pending_bank_change.requested_by_name})` : ""}. Hasta que otra persona lo apruebe, los pagos van a la cuenta anterior.</p>
           {op?.can.bank_change && <div className="mt-2 flex flex-wrap gap-2">
             <Button size="sm" variant="primary" onClick={() => accion({ title: "¿Aprobar la nueva cuenta?", confirmLabel: "Aprobar" }, () => api(`/v1/com/proveedores/${p.id}/cuenta/aprobar`, { method: "POST" }), "Cuenta aprobada", listo)}>Aprobar</Button>
             <Button size="sm" onClick={() => accion({ title: "¿Rechazar el cambio?", reason: { min: 5 }, confirmLabel: "Rechazar", danger: true }, (m) => api(`/v1/com/proveedores/${p.id}/cuenta/rechazar`, { method: "POST", body: { reason: m } }), "Cambio rechazado", listo)}>Rechazar</Button>
@@ -97,7 +99,8 @@ function FichaProveedor({ id, op, onClose, onCambio }: { id: string; op: Opcione
         <DetailList items={[
           { label: "Tipo", value: TIPO_PROVEEDOR[p.supplier_type] ?? p.supplier_type }, { label: "SUNAT", value: <span className="flex flex-wrap items-center gap-2"><StatusBadge status={p.sunat_status} labels={SUNAT} />{p.sunat_checked_at && <span className="text-[12px] text-muted">consultado {fecha(p.sunat_checked_at)}</span>}</span> },
           { label: "Condición de pago", value: p.payment_terms_days ? `${p.payment_terms_days} días` : "Contado" }, { label: "Centro de costo por defecto", value: p.cost_center_name ?? "—" },
-          { label: "Cuenta bancaria", value: p.bank_account ? `${p.bank_name ?? ""} ${p.bank_account}` : "—" }, { label: "Teléfono y correo", value: [p.phone, p.email].filter(Boolean).join(" · ") || "—" },
+          { label: "Cuenta bancaria", value: p.bank_account ? `${p.bank_name ?? ""} ${p.bank_account}` : "—" },
+          { label: "Cuenta de detracciones", value: p.detraction_account ? `Banco de la Nación ${p.detraction_account}` : "Sin registrar" }, { label: "Teléfono y correo", value: [p.phone, p.email].filter(Boolean).join(" · ") || "—" },
           { label: "Calificación", value: p.rating ? "★".repeat(p.rating) : "Sin evaluar" }, { label: "Por pagar", value: soles(p.balance_pen ?? 0) },
         ]} />
         {p.notes && <p className="text-[13px] text-muted">{p.notes}</p>}
@@ -127,6 +130,16 @@ function FichaProveedor({ id, op, onClose, onCambio }: { id: string; op: Opcione
           <Field label="Banco" error={e.bank_name}><Input name="bank_name" defaultValue={p.bank_name ?? ""} maxLength={80} /></Field>
           <Field label="Número de cuenta o CCI" required error={e.bank_account}><Input name="bank_account" maxLength={40} /></Field>
           <Field label="Motivo" error={e.reason} className="sm:col-span-2"><Textarea name="reason" maxLength={200} /></Field>
+        </>}
+      </Dialogo>}
+      {detraccion && p && <Dialogo titulo="Cuenta de detracciones" boton="Guardar" onClose={() => setDetraccion(false)}
+        aviso="Cuenta del proveedor en el Banco de la Nación para depositar las detracciones (11 dígitos, empieza en 00). Si no tienes el permiso de cambiar cuentas, la aprueba otra persona."
+        enviar={async () => { const f = new FormData(document.getElementById("f-dialogo") as HTMLFormElement);
+          const r = await api<{ applied: boolean }>(`/v1/com/proveedores/${p.id}/cuenta-detracciones`, { method: "POST", body: { detraction_account: f.get("detraction_account"), reason: f.get("reason") } });
+          toast.ok(r.applied ? "Cuenta de detracciones guardada" : "Cuenta enviada a aprobación"); setDetraccion(false); listo(); }}>
+        {(e) => <>
+          <Field label="Cuenta del Banco de la Nación" required error={e.detraction_account}><Input name="detraction_account" inputMode="numeric" maxLength={20} defaultValue={p.detraction_account ?? ""} placeholder="00-123-456789" /></Field>
+          <Field label="Motivo" error={e.reason}><Textarea name="reason" maxLength={200} /></Field>
         </>}
       </Dialogo>}
     </Modal>

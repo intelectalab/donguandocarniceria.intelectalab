@@ -103,13 +103,16 @@ final class PagosService
             $digitos = fn ($x) => preg_replace('/\D/', '', (string) $x);
             $destinoFinal = $metodo === 'TRANSFER' ? $s->bank_account : null;
             if ($detraccion) {
-                // RN-COM-13 (análisis GC-10, 48): la detracción solo se deposita en la cuenta de detracciones del
-                // proveedor en el Banco de la Nación (11 dígitos, empieza en 00), por transferencia o depósito.
+                // RN-COM-13 (análisis GC-10, 48): la detracción solo se deposita, por transferencia, en la cuenta de
+                // detracciones del Banco de la Nación registrada y aprobada en la ficha del proveedor.
                 $metodo === 'TRANSFER' || RuleError::fail('RN-COM-13', 'La detracción se deposita por transferencia en la cuenta de detracciones del Banco de la Nación.');
-                $bn = $digitos($d['paid_to_account'] ?? '');
-                (strlen($bn) === 11 && str_starts_with($bn, '00')) || RuleError::fail('RN-COM-13',
-                    'Escribe la cuenta de detracciones del proveedor en el Banco de la Nación (11 dígitos, empieza en 00).');
-                $bn !== $digitos($s->bank_account) || RuleError::fail('RN-COM-13', 'La detracción no va a la cuenta corriente del proveedor: va a su cuenta del Banco de la Nación.');
+                $bn = (string) $s->detraction_account;
+                $bn !== '' || RuleError::fail('RN-COM-13', C::nombreProveedor($s).' no tiene cuenta de detracciones registrada: regístrala en su ficha (la aprueba el gerente) antes de depositar.');
+                (($pend = json_decode($s->pending_bank_change ?? 'null', true)) && ($pend['kind'] ?? 'BANK') === 'DETRACTION') && RuleError::fail('RN-COM-13',
+                    C::nombreProveedor($s).' tiene un cambio de la cuenta de detracciones pendiente: el gerente debe aprobarlo o rechazarlo antes de depositar.');
+                $otra = $digitos($d['paid_to_account'] ?? '');
+                ($otra === '' || $otra === $bn) || RuleError::fail('RN-COM-13',
+                    "La cuenta {$d['paid_to_account']} no es la de detracciones registrada de ".C::nombreProveedor($s).". Solo se deposita en la registrada.");
                 $destinoFinal = 'Banco de la Nación · '.substr($bn, 0, 2).'-'.substr($bn, 2, 3).'-'.substr($bn, 5);
             } elseif (in_array($metodo, ['YAPE', 'PLIN'], true)) {
                 // Yape o Plin: solo al celular registrado del proveedor.
@@ -124,7 +127,7 @@ final class PagosService
                 if (! $s->bank_account) {
                     RuleError::fail('RN-COM-13', C::nombreProveedor($s).' no tiene cuenta bancaria registrada: regístrala (la aprueba el gerente) antes de transferir.');
                 }
-                if ($s->pending_bank_change) {
+                if ($s->pending_bank_change && (json_decode($s->pending_bank_change, true)['kind'] ?? 'BANK') === 'BANK') {
                     RuleError::fail('RN-COM-13', C::nombreProveedor($s).' tiene un cambio de cuenta pendiente: el gerente debe aprobarlo o rechazarlo antes de pagar.');
                 }
                 $destino = preg_replace('/\s/', '', (string) ($d['paid_to_account'] ?? $s->bank_account));

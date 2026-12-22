@@ -24,6 +24,7 @@ Route::prefix('com')->group(function () {
     Route::post('/proveedores/{id}/sunat', [ProveedorController::class, 'sunat'])->middleware(['modulo:COM,E', 'throttle:20,1,com-proveedores-id-sunat-post'])->whereUuid('id');
     Route::post('/proveedores/{id}/estado-sunat', [ProveedorController::class, 'estadoSunat'])->middleware('modulo:COM,E')->whereUuid('id');
     Route::post('/proveedores/{id}/cuenta', [ProveedorController::class, 'cuenta'])->middleware('modulo:COM,E')->whereUuid('id');
+    Route::post('/proveedores/{id}/cuenta-detracciones', [ProveedorController::class, 'cuentaDetracciones'])->middleware('modulo:COM,E')->whereUuid('id');
     Route::post('/proveedores/{id}/cuenta/aprobar', [ProveedorController::class, 'aprobarCuenta'])->middleware(['modulo:COM', 'permiso:com.supplier.bank_change'])->whereUuid('id');
     Route::post('/proveedores/{id}/cuenta/rechazar', [ProveedorController::class, 'rechazarCuenta'])->middleware(['modulo:COM', 'permiso:com.supplier.bank_change'])->whereUuid('id');
 

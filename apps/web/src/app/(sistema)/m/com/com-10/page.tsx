@@ -93,7 +93,7 @@ function NuevoPago({ op, onClose, onGuardado }: { op: Opciones; onClose: () => v
   async function guardar() {
     setGuardando(true); setError(""); setErrores({});
     try {
-      const r = await api<{ id: string; number: string }>("/v1/com/pagos", { method: "POST", body: { ...f, reference: f.reference || null, paid_to_account: f.paid_to_account || prov?.bank_account || null,
+      const r = await api<{ id: string; number: string }>("/v1/com/pagos", { method: "POST", body: { ...f, reference: f.reference || null, paid_to_account: f.paid_to_account || (f.is_detraction ? prov?.detraction_account : prov?.bank_account) || null,
         allocations: Object.entries(montos).filter(([, m]) => Number(m.replace(",", ".")) > 0).map(([document_id, m]) => ({ document_id, amount: Number(m.replace(",", ".")) })) } });
       toast.ok(`Pago ${r.number} registrado`); onGuardado(r.id);
     } catch (e) { const c = erroresDe(e); setErrores(c); if (!Object.keys(c).length) setError(mensajeDe(e)); } finally { setGuardando(false); }
@@ -110,8 +110,10 @@ function NuevoPago({ op, onClose, onGuardado }: { op: Opciones; onClose: () => v
           <Field label="Desde la cuenta" required error={errores.cash_account_id}><Select value={f.cash_account_id} placeholder="Elegir" onChange={(x) => setF({ ...f, cash_account_id: x.target.value })} options={op.cash_accounts.map((c) => ({ value: c.id, label: `${c.code} · ${c.name}` }))} /></Field>
           <Field label="Medio" error={errores.method}><Select value={f.method} onChange={(x) => setF({ ...f, method: x.target.value })} options={op.methods.map((m) => ({ value: m, label: METODO[m] ?? m }))} /></Field>
           <Field label="Número de operación" error={errores.reference}><Input value={f.reference} maxLength={60} onChange={(x) => setF({ ...f, reference: x.target.value })} /></Field>
-          <Field label="A la cuenta del proveedor" error={errores.paid_to_account} hint={prov?.bank_account ? `Registrada: ${prov.bank_account}` : "Sin cuenta registrada"}><Input value={f.paid_to_account} placeholder={prov?.bank_account ?? ""} maxLength={60} onChange={(x) => setF({ ...f, paid_to_account: x.target.value })} /></Field>
-          <div className="self-end"><Checkbox checked={f.is_detraction} onChange={(v) => setF({ ...f, is_detraction: v })} label="Es depósito de detracción" /></div>
+          {f.is_detraction
+            ? <Field label="A la cuenta de detracciones" error={errores.paid_to_account} hint={prov?.detraction_account ? "Se deposita en la registrada en la ficha del proveedor." : "Sin cuenta de detracciones: regístrala en la ficha del proveedor."}><Input value={prov?.detraction_account ? `Banco de la Nación ${prov.detraction_account}` : "—"} disabled /></Field>
+            : <Field label="A la cuenta del proveedor" error={errores.paid_to_account} hint={prov?.bank_account ? `Registrada: ${prov.bank_account}` : "Sin cuenta registrada"}><Input value={f.paid_to_account} placeholder={prov?.bank_account ?? ""} maxLength={60} onChange={(x) => setF({ ...f, paid_to_account: x.target.value })} /></Field>}
+          <div className="self-end"><Checkbox checked={f.is_detraction} onChange={(v) => setF({ ...f, is_detraction: v, paid_to_account: "" })} label="Es depósito de detracción" /></div>
         </div>
         {f.supplier_id && <DataTable rows={docs.datos?.data ?? []} rowKey={(d) => d.id} loading={docs.cargando} empty="Este proveedor no tiene comprobantes por pagar." columns={[
           { key: "label", header: "Comprobante", cardTitle: true, render: (d) => <span>{d.label}{d.match_status === "OBSERVED" && <Badge tone="bad">Observado</Badge>}</span> },

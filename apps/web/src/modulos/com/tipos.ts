@@ -33,7 +33,7 @@ export const DECISION: Record<string, string> = { ACCEPT: "Aceptar", REJECT: "Re
 
 export type Opciones = {
   suppliers: { id: string; doc_type: string; doc_number: string; legal_name: string; trade_name: string | null; supplier_type: string; status: string; sunat_status: string;
-    payment_terms_days: number; bank_account: string | null; default_cost_center_id: string | null; name: string; can_order: boolean; no_igv: boolean }[];
+    payment_terms_days: number; bank_account: string | null; detraction_account: string | null; default_cost_center_id: string | null; name: string; can_order: boolean; no_igv: boolean }[];
   warehouses: { id: string; code: string; name: string; wh_type: string; establishment_id: string; max_temp_c: Num }[];
   establishments: { id: string; name: string; short: string; company_id: string }[];
   brands: { id: string; name: string }[];

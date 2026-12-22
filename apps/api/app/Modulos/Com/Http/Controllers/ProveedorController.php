@@ -84,6 +84,13 @@ class ProveedorController extends Controller
         return response()->json(P::pedirCambioCuenta($id, $d['bank_account'], $d['reason'] ?? null, $r->user(), ! empty($d['bank_name']) ? $d['bank_name'] : null));
     }
 
+    public function cuentaDetracciones(Request $r, string $id)
+    {
+        $d = $r->validate(['detraction_account' => 'required|string|max:20', 'reason' => 'nullable|string|max:200']);
+
+        return response()->json(P::pedirCuentaDetracciones($id, $d['detraction_account'], $d['reason'] ?? null, $r->user()));
+    }
+
     public function aprobarCuenta(Request $r, string $id)
     {
         return response()->json(P::aprobarCambioCuenta($id, $r->user()));

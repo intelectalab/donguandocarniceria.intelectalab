@@ -22,7 +22,7 @@ class PantallaController extends Controller
 
         return response()->json([
             'suppliers' => DB::table('suppliers')->orderByRaw("coalesce(nullif(trade_name, ''), legal_name)")
-                ->get(['id', 'doc_type', 'doc_number', 'legal_name', 'trade_name', 'supplier_type', 'status', 'sunat_status', 'payment_terms_days', 'bank_account', 'default_cost_center_id'])
+                ->get(['id', 'doc_type', 'doc_number', 'legal_name', 'trade_name', 'supplier_type', 'status', 'sunat_status', 'payment_terms_days', 'bank_account', 'detraction_account', 'default_cost_center_id'])
                 ->map(function ($s) {
                     $s->name = $s->trade_name ?: $s->legal_name;
                     $s->can_order = $s->status === 'ACTIVE' && ! in_array($s->sunat_status, C::SUNAT_BLOQUEA, true);

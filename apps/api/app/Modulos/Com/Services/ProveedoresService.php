@@ -5,6 +5,7 @@ namespace App\Modulos\Com\Services;
 use App\Models\User;
 use App\Modulos\Com\Services\Soporte as C;
 use App\Support\Access;
+use App\Support\Events;
 use App\Support\RuleError;
 use Illuminate\Support\Facades\DB;
 
@@ -104,6 +105,7 @@ final class ProveedoresService
         if ($cuenta === '') {
             RuleError::fail('RN-COM-13', 'Indica el número de cuenta bancaria.');
         }
+        self::sinOtroPendiente($s, 'BANK');
         if (Access::can($quien, 'com.supplier.bank_change')) {
             DB::table('suppliers')->where('id', $id)->update(['bank_account' => $cuenta, 'bank_name' => $banco, 'pending_bank_change' => null, 'bank_changed_at' => now(), 'bank_changed_by' => $quien->id, 'updated_at' => now()]);
 
@@ -117,6 +119,46 @@ final class ProveedoresService
         return ['applied' => false];
     }
 
+    /**
+     * GC-10 #48: cuenta de detracciones del proveedor en el Banco de la Nación (11 dígitos, empieza en 00). Igual que la
+     * cuenta bancaria (RN-COM-13): con com.supplier.bank_change se aplica; sin él queda pendiente para otra persona.
+     */
+    public static function pedirCuentaDetracciones(string $id, string $cuenta, ?string $motivo, User $quien): array
+    {
+        $s = C::proveedor($id);
+        $bn = preg_replace('/\D/', '', $cuenta);
+        if (strlen($bn) !== 11 || ! str_starts_with($bn, '00')) {
+            RuleError::fail('RN-COM-13', 'La cuenta de detracciones del Banco de la Nación tiene 11 dígitos y empieza en 00.');
+        }
+        if ($s->bank_account && $bn === preg_replace('/\D/', '', (string) $s->bank_account)) {
+            RuleError::fail('RN-COM-13', 'La cuenta de detracciones no puede ser la misma cuenta corriente del proveedor.');
+        }
+        self::sinOtroPendiente($s, 'DETRACTION');
+        if (Access::can($quien, 'com.supplier.bank_change')) {
+            DB::table('suppliers')->where('id', $id)->update(['detraction_account' => $bn, 'pending_bank_change' => null, 'bank_changed_at' => now(), 'bank_changed_by' => $quien->id, 'updated_at' => now()]);
+            Events::emit('supplier.detraction_account_changed', 'suppliers', $id, ['by' => $quien->id]);
+
+            return ['applied' => true];
+        }
+        DB::table('suppliers')->where('id', $id)->update(['pending_bank_change' => json_encode([
+            'kind' => 'DETRACTION', 'account' => $bn, 'reason' => $motivo, 'requested_by' => $quien->id, 'requested_by_name' => $quien->name,
+            'requested_at' => C::ahora()->format('Y-m-d\TH:i'),
+        ], JSON_UNESCAPED_UNICODE), 'updated_at' => now()]);
+        C::avisar(['GERENTE'], 'Cuenta de detracciones por aprobar', C::nombreProveedor($s).": {$bn}", 'COM', 'COM-01', $id);
+
+        return ['applied' => false];
+    }
+
+    /** Un solo cambio pendiente a la vez: si hay otro de distinto tipo, primero se aprueba o rechaza. */
+    private static function sinOtroPendiente(object $s, string $tipo): void
+    {
+        $p = json_decode($s->pending_bank_change ?? 'null', true);
+        if ($p && ($p['kind'] ?? 'BANK') !== $tipo) {
+            RuleError::fail('RN-COM-13', ($tipo === 'BANK' ? 'Hay un cambio de la cuenta de detracciones' : 'Hay un cambio de la cuenta bancaria')
+                .' pendiente: apruébalo o recházalo antes de pedir otro.');
+        }
+    }
+
     public static function aprobarCambioCuenta(string $id, User $quien): object
     {
         return DB::transaction(function () use ($id, $quien) {
@@ -124,6 +166,12 @@ final class ProveedoresService
             $p = json_decode($s->pending_bank_change ?? 'null', true) ?: RuleError::fail('RN-COM-13', 'No hay un cambio de cuenta pendiente.');
             if (($p['requested_by'] ?? null) === $quien->id) {
                 RuleError::fail('RN-COM-13', 'Quien pide el cambio de cuenta no lo aprueba.');
+            }
+            if (($p['kind'] ?? 'BANK') === 'DETRACTION') {
+                DB::table('suppliers')->where('id', $id)->update(['detraction_account' => $p['account'], 'pending_bank_change' => null, 'bank_changed_at' => now(), 'bank_changed_by' => $quien->id, 'updated_at' => now()]);
+                Events::emit('supplier.detraction_account_changed', 'suppliers', $id, ['by' => $quien->id, 'requested_by' => $p['requested_by'] ?? null]);
+
+                return self::ver($id);
             }
             DB::table('suppliers')->where('id', $id)->update(['bank_account' => $p['account'], 'bank_name' => array_key_exists('bank', $p) ? $p['bank'] : $s->bank_name, 'pending_bank_change' => null, 'bank_changed_at' => now(), 'bank_changed_by' => $quien->id, 'updated_at' => now()]);
 

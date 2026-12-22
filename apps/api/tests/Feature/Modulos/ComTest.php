@@ -272,12 +272,20 @@ class ComTest extends TestCase
         $doc = $this->factura($oc, '7005', 95, [], $rc)->assertCreated()->json();
         $base = ['supplier_id' => $oc['supplier_id'], 'cash_account_id' => $this->id('cash_accounts', 'code', 'BCP-CTE'), 'allocations' => [['document_id' => $doc['id'], 'amount' => 10]]];
         $det = $base + ['method' => 'TRANSFER', 'is_detraction' => true];
-        // Detracción a una cuenta cualquiera, o sin cuenta: rechazada.
-        $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $det + ['paid_to_account' => '0011-9999-0000000001'])->assertStatus(422)->assertJsonPath('code', 'RN-COM-13');
+        $prov = $oc['supplier_id'];
+        // Sin cuenta de detracciones registrada en la ficha: no se deposita, aunque se escriba una del BN.
+        $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $det + ['paid_to_account' => '00-123-456789'])->assertStatus(422)->assertJsonPath('code', 'RN-COM-13');
+        $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $base + ['method' => 'YAPE', 'is_detraction' => true])->assertStatus(422)->assertJsonPath('code', 'RN-COM-13');
+        // La cuenta se registra con la misma aprobación que la bancaria (#48): COMPRAS la pide, el gerente la aprueba.
+        $this->como(self::COMPRAS)->postJson("/api/v1/com/proveedores/{$prov}/cuenta-detracciones", ['detraction_account' => '0011-999-99'])->assertStatus(422)->assertJsonPath('code', 'RN-COM-13');
+        $this->como(self::COMPRAS)->postJson("/api/v1/com/proveedores/{$prov}/cuenta-detracciones", ['detraction_account' => '00-123-456789', 'reason' => 'Constancia del BN'])
+            ->assertOk()->assertJsonPath('applied', false);
         $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $det)->assertStatus(422)->assertJsonPath('code', 'RN-COM-13');
-        $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $base + ['method' => 'YAPE', 'is_detraction' => true, 'paid_to_account' => '00-123-456789'])
-            ->assertStatus(422)->assertJsonPath('code', 'RN-COM-13');
-        $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $det + ['paid_to_account' => '00-123-456789'])->assertCreated()
+        $this->como(self::COMPRAS)->postJson("/api/v1/com/proveedores/{$prov}/cuenta/aprobar")->assertForbidden();
+        $this->como(self::GERENTE)->postJson("/api/v1/com/proveedores/{$prov}/cuenta/aprobar")->assertOk()->assertJsonPath('detraction_account', '00123456789');
+        // Solo a la registrada.
+        $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $det + ['paid_to_account' => '00-999-999999'])->assertStatus(422)->assertJsonPath('code', 'RN-COM-13');
+        $this->como(self::ADMIN)->postJson('/api/v1/com/pagos', $det)->assertCreated()
             ->assertJsonPath('paid_to_account', 'Banco de la Nación · 00-123-456789');
 
         // Yape: solo al celular registrado del proveedor.

@@ -246,6 +246,7 @@
 "POST /v1/com/por-pagar/{id}/programar":["COM","L",["com.payment.record"]],
 "POST /v1/com/proveedores":["COM","C",[]],
 "POST /v1/com/proveedores/{id}/cuenta":["COM","E",[]],
+"POST /v1/com/proveedores/{id}/cuenta-detracciones":["COM","E",[]],
 "POST /v1/com/proveedores/{id}/cuenta/aprobar":["COM","L",["com.supplier.bank_change"]],
 "POST /v1/com/proveedores/{id}/cuenta/rechazar":["COM","L",["com.supplier.bank_change"]],
 "POST /v1/com/proveedores/{id}/estado-sunat":["COM","E",[]],
