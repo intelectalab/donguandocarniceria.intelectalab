@@ -134,7 +134,9 @@ export default function Mantenimiento() {
           <h2 className="text-[15px] font-semibold text-ink">Trabajos fallidos</h2>
           {e?.puede && e.fallidos > 0 && <Button size="sm" icon={ListRestart} onClick={reintentarTodos}>Reintentar todos</Button>}
         </div>
-        <Fallidos recarga={recarga} puede={Boolean(e?.puede)} onAbrir={setAbierto} onCambio={cargar} />
+        {e && !e.puede
+          ? <Alert tone="info">El detalle de los trabajos fallidos lleva datos de las empresas: lo ve solo quien maneja la cola (Ingeniería o Administración de plataforma).</Alert>
+          : <Fallidos recarga={recarga} puede={Boolean(e?.puede)} onAbrir={setAbierto} onCambio={cargar} />}
       </section>
 
       <section className="grid gap-2">

@@ -3,6 +3,7 @@
 namespace App\Modulos\Ops\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modulos\Ops\Services\Consola;
 use App\Modulos\Ops\Services\Tickets;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,12 +21,16 @@ class BandejaController extends Controller
             'assigned' => ['nullable', 'string', 'max:36', 'regex:/^(NONE|[0-9a-f-]{36})$/'],
             'search' => ['nullable', 'string', 'max:80'],
         ]);
+        // Los tickets de las empresas (y sus adjuntos confidenciales) solo los ve el personal de soporte (análisis #106).
+        Consola::exigir($this->quien($request), 'ticket.manage');
 
         return response()->json(Tickets::bandeja($f) + ['categorias' => Tickets::CATEGORIAS, 'prioridades' => Tickets::PRIORIDADES, 'estados' => Tickets::ESTADOS]);
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
+        Consola::exigir($this->quien($request), 'ticket.manage');
+
         return response()->json(Tickets::verConsola($id));
     }
 
@@ -53,6 +58,8 @@ class BandejaController extends Controller
 
     public function adjunto(Request $request, string $id, string $archivo)
     {
+        Consola::exigir($this->quien($request), 'ticket.manage');
+
         return Tickets::descargarConsola($id, $archivo, $this->quien($request));
     }
 }

@@ -194,7 +194,7 @@ class PuntoController extends Controller
 
     public function quitarTramo(string $id)
     {
-        Puntos::quitarTramo($id);
+        Puntos::quitarTramo($id, request()->user());
 
         return response()->json(['ok' => true]);
     }
@@ -203,7 +203,7 @@ class PuntoController extends Controller
     {
         $d = $r->validate(['point_id' => 'required|uuid', 'period' => 'required|string|max:10', 'target_amount' => 'required|numeric|min:0']);
 
-        return response()->json(Puntos::guardarMeta($d['point_id'], $d['period'], (float) $d['target_amount']));
+        return response()->json(Puntos::guardarMeta($d['point_id'], $d['period'], (float) $d['target_amount'], $r->user()));
     }
 
     public function incentivos(Request $r)

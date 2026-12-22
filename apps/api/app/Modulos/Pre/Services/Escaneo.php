@@ -274,6 +274,10 @@ final class Escaneo
     {
         return DB::transaction(function () use ($scanId, $motivo, $u) {
             $s = self::lecturaFefo($scanId, $u);
+            // Como en los faltantes: quien escaneó el lote no autoriza su propia lectura bloqueada (análisis #118).
+            if ($s->user_id === $u->id) {
+                RuleError::fail('RN-PRE-05', 'Tú escaneaste este lote: la excepción FEFO la autoriza otra persona.');
+            }
 
             return self::escanear($s->task_id, ['code' => $s->barcode, 'lot_code' => $s->lot_id, 'weight_kg' => $s->weight_kg, 'device' => 'WEB'], $u,
                 ['by' => $u->id, 'of' => $s->id, 'reason' => trim((string) $motivo) ?: 'Autorizado por la supervisora']);

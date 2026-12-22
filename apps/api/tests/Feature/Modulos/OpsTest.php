@@ -759,11 +759,13 @@ class OpsTest extends TestCase
         TenantContext::set(null);
         $this->desde(self::DG, $contadora)->getJson("/api/v1/soporte/tickets/{$deGerente}")->assertStatus(404);
 
-        // La consola ve los de todas las empresas; solo un rol de soporte responde.
+        // Soporte ve los de todas las empresas; los demás roles de la consola no (análisis GC-10 #106).
         [$admin] = $this->admin();
         [, $soporte] = $this->cuenta($admin, 'luis.soporte@intelectalab.com', 'SUPPORT_L1');
         [, $lectura] = $this->cuenta($admin, 'eva.lectura@intelectalab.com', 'READ_ONLY');
-        $b = $this->consola($lectura)->getJson('/api/v1/consola/tickets')->assertOk();
+        $this->consola($lectura)->getJson('/api/v1/consola/tickets')->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');
+        $this->consola($lectura)->getJson("/api/v1/consola/tickets/{$t['id']}")->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');
+        $b = $this->consola($soporte)->getJson('/api/v1/consola/tickets')->assertOk();
         $this->assertSame(2, $b->json('cifras.abiertos'));
         $this->assertSame(2, $b->json('cifras.sin_asignar'));
         $this->assertNotEmpty($b->json('data.0.tenant_short'));
@@ -771,7 +773,7 @@ class OpsTest extends TestCase
         $this->assertNull($b->json('cifras.mediana_primera_respuesta'));
         $this->assertSame([1, 7], [$b->json('plazos.primera_respuesta_horas.URGENT'), $b->json('plazos.cierre_automatico_dias')]);
         // Paginada: una por página, pero las cifras son de todo lo filtrado.
-        $p = $this->consola($lectura)->getJson('/api/v1/consola/tickets?per_page=1&page=2')->assertOk();
+        $p = $this->consola($soporte)->getJson('/api/v1/consola/tickets?per_page=1&page=2')->assertOk();
         $this->assertSame([1, 2, 2, 2, 2], [count($p->json('data')), $p->json('total'), $p->json('last_page'), $p->json('current_page'), $p->json('cifras.abiertos')]);
         $this->consola($lectura)->postJson("/api/v1/consola/tickets/{$t['id']}/responder", ['body' => 'Hola', 'status' => 'RESOLVED'])
             ->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');

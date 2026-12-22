@@ -99,8 +99,10 @@ final class Adelantos
         if (! $aprobar) {
             Base::obligatorio($nota, 'RN-PER-09', 'Indica por qué se rechaza.', 5);
         }
-        DB::table('salary_advances')->where('id', $id)->update(['status' => $aprobar ? 'APPROVED' : 'REJECTED', 'approved_by' => $u->id, 'approved_at' => now(),
-            'decision_note' => trim((string) $nota) ?: null, 'updated_at' => now()]);
+        // Cada cambio exige el estado anterior: dos clics o dos personas a la vez ya no lo resuelven dos veces.
+        $hecho = DB::table('salary_advances')->where('id', $id)->where('status', 'REQUESTED')->update(['status' => $aprobar ? 'APPROVED' : 'REJECTED', 'approved_by' => $u->id,
+            'approved_at' => now(), 'decision_note' => trim((string) $nota) ?: null, 'updated_at' => now()]);
+        $hecho || RuleError::fail('RN-PER-09', 'El adelanto ya fue resuelto.');
         Events::emit($aprobar ? 'advance.approved' : 'advance.rejected', 'salary_advances', $id, ['employee_id' => $a->employee_id, 'amount' => (float) $a->amount]);
 
         return ['id' => $id, 'status' => $aprobar ? 'APPROVED' : 'REJECTED'];
@@ -119,7 +121,9 @@ final class Adelantos
             RuleError::fail('RN-PER-14', 'Elige la cuenta de la que sale el pago.');
         }
         $ref = Base::obligatorio($d['reference'] ?? '', 'RN-CAJ-02', 'Indica el número de operación de la transferencia.', 3, 60);
-        DB::table('salary_advances')->where('id', $id)->update(['status' => 'PAID', 'cash_account_id' => $d['cash_account_id'], 'paid_at' => now(), 'payment_reference' => $ref, 'updated_at' => now()]);
+        $hecho = DB::table('salary_advances')->where('id', $id)->where('status', 'APPROVED')
+            ->update(['status' => 'PAID', 'cash_account_id' => $d['cash_account_id'], 'paid_at' => now(), 'payment_reference' => $ref, 'updated_at' => now()]);
+        $hecho || RuleError::fail('RN-PER-09', 'Solo se paga un adelanto aprobado: este ya se pagó o cambió de estado.');
         Events::emit('advance.paid', 'salary_advances', $id, ['employee_id' => $a->employee_id, 'amount' => (float) $a->amount, 'cash_account_id' => $d['cash_account_id']]);
 
         return ['id' => $id, 'status' => 'PAID'];
@@ -134,7 +138,8 @@ final class Adelantos
         if ($a->requested_by !== $u->id && ! Access::can($u, 'per.advance.approve')) {
             RuleError::fail('RN-PER-09', 'Lo anula quien lo pidió o quien aprueba adelantos.');
         }
-        DB::table('salary_advances')->where('id', $id)->update(['status' => 'CANCELLED', 'updated_at' => now()]);
+        $hecho = DB::table('salary_advances')->where('id', $id)->where('status', 'REQUESTED')->update(['status' => 'CANCELLED', 'updated_at' => now()]);
+        $hecho || RuleError::fail('RN-PER-09', 'Solo se anula un adelanto que aún no se aprueba.');
 
         return ['id' => $id, 'status' => 'CANCELLED'];
     }

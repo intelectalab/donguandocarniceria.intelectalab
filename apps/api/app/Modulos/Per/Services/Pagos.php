@@ -215,7 +215,10 @@ final class Pagos
         if ($g = Supervision::gravesAbiertas($p->employee_id)) {
             RuleError::fail('RN-PER-20', Base::nombre($p->employee_id)." aún tiene {$g} alerta(s) grave(s) abierta(s): registra la acción en PER-13 antes de liberar el pago.");
         }
-        DB::table('staff_payouts')->where('id', $id)->update(['status' => 'DRAFT', 'held_reason' => mb_substr($p->held_reason.' · Liberado: '.(trim((string) $nota) ?: 'alertas revisadas'), 0, 500), 'updated_at' => now()]);
+        // Cada cambio exige el estado anterior: dos clics o dos personas a la vez ya no lo hacen dos veces.
+        $hecho = DB::table('staff_payouts')->where('id', $id)->where('status', 'HELD')
+            ->update(['status' => 'DRAFT', 'held_reason' => mb_substr($p->held_reason.' · Liberado: '.(trim((string) $nota) ?: 'alertas revisadas'), 0, 500), 'updated_at' => now()]);
+        $hecho || RuleError::fail('RN-PER-20', 'El pago no está retenido.');
 
         return ['id' => $id, 'status' => 'DRAFT'];
     }
@@ -235,7 +238,8 @@ final class Pagos
         if ($p->employee_id === Base::yo($u)) {
             RuleError::fail('RN-PER-14', 'Nadie aprueba su propio pago.');
         }
-        DB::table('staff_payouts')->where('id', $id)->update(['status' => 'APPROVED', 'approved_by' => $u->id, 'approved_at' => now(), 'updated_at' => now()]);
+        $hecho = DB::table('staff_payouts')->where('id', $id)->where('status', 'DRAFT')->update(['status' => 'APPROVED', 'approved_by' => $u->id, 'approved_at' => now(), 'updated_at' => now()]);
+        $hecho || RuleError::fail('RN-PER-14', 'Solo se aprueba un pago en borrador.');
         Events::emit('payout.approved', 'staff_payouts', $id, ['employee_id' => $p->employee_id, 'period' => $p->period, 'net_amount' => (float) $p->net_amount]);
 
         return ['id' => $id, 'status' => 'APPROVED'];
@@ -256,7 +260,9 @@ final class Pagos
         $ref = Base::obligatorio($d['reference'] ?? '', 'RN-CAJ-02', 'Indica el número de operación de la transferencia.', 3, 60);
 
         return DB::transaction(function () use ($p, $d, $ref) {
-            DB::table('staff_payouts')->where('id', $p->id)->update(['status' => 'PAID', 'cash_account_id' => $d['cash_account_id'], 'paid_at' => now(), 'payment_reference' => $ref, 'updated_at' => now()]);
+            $hecho = DB::table('staff_payouts')->where('id', $p->id)->where('status', 'APPROVED')
+                ->update(['status' => 'PAID', 'cash_account_id' => $d['cash_account_id'], 'paid_at' => now(), 'payment_reference' => $ref, 'updated_at' => now()]);
+            $hecho || RuleError::fail('RN-PER-14', 'No se paga sin aprobación: este pago ya se pagó o cambió de estado.');
             foreach (DB::table('staff_payout_lines')->where('payout_id', $p->id)->whereNotNull('ref_id')->get() as $l) {
                 if ($l->ref_type === 'salary_advance') {
                     DB::table('salary_advances')->where('id', $l->ref_id)->update(['status' => 'DEDUCTED', 'deducted_payout_id' => $p->id, 'updated_at' => now()]);
@@ -280,7 +286,8 @@ final class Pagos
             RuleError::fail('RN-PER-14', 'Anular un pago requiere per.payout.approve.');
         }
         $motivo = Base::obligatorio($motivo, 'RN-PER-14', 'Indica el motivo (al menos 10 letras).', 10);
-        DB::table('staff_payouts')->where('id', $id)->update(['status' => 'VOIDED', 'void_reason' => $motivo, 'updated_at' => now()]);
+        $hecho = DB::table('staff_payouts')->where('id', $id)->whereIn('status', ['DRAFT', 'HELD', 'APPROVED'])->update(['status' => 'VOIDED', 'void_reason' => $motivo, 'updated_at' => now()]);
+        $hecho || RuleError::fail('RN-PER-14', 'Un pago pagado no se anula.');
 
         return ['id' => $id, 'status' => 'VOIDED'];
     }

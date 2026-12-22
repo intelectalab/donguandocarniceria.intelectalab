@@ -255,6 +255,9 @@ final class Credito
     public static function confirmar(string $orderId, User $quien, ?string $motivo = null): object
     {
         return DB::transaction(function () use ($orderId, $quien, $motivo) {
+            // Un candado por cliente: dos pedidos del mismo cliente confirmados a la vez ya no pasan juntos el límite de crédito.
+            $cliente = DB::table('sales_orders')->where('id', $orderId)->value('customer_id') ?? abort(404);
+            DB::statement('SELECT pg_advisory_xact_lock(hashtext(?))', ['b2b:credito:'.$cliente]);
             $o = DB::table('sales_orders')->where('id', $orderId)->lockForUpdate()->first() ?? abort(404);
             in_array($o->status, ['DRAFT'], true) || RuleError::fail('RN-B2B-02', 'El pedido ya no está en borrador.');
             $r = self::revisar($o);

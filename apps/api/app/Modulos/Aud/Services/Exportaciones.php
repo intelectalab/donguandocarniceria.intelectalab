@@ -98,8 +98,15 @@ final class Exportaciones
     {
         $x = self::fila($id);
         self::resolver($x, $quien);
-        DB::table('data_exports')->where('id', $id)->update(['approved_by' => mb_substr($quien->name, 0, 120), 'approved_by_id' => $quien->id, 'approved_at' => now(), 'updated_at' => now()]);
-        self::dejarLista($id);
+        DB::transaction(function () use ($id, $quien) {
+            // Solo una aprobación gana: dos aprobadores (o aprobar y rechazar) a la vez ya no generan el archivo dos veces.
+            $tomada = DB::table('data_exports')->where('id', $id)->where('status', 'PENDING_APPROVAL')->whereNull('approved_by_id')
+                ->update(['approved_by' => mb_substr($quien->name, 0, 120), 'approved_by_id' => $quien->id, 'approved_at' => now(), 'updated_at' => now()]);
+            if (! $tomada) {
+                RuleError::fail('RN-AUD-06', 'La exportación no está pendiente de aprobación.');
+            }
+            self::dejarLista($id);
+        });
         Events::emit('export.approved', 'data_exports', $id, ['by' => $quien->id, 'number' => $x->number]);
         if ($x->source_module === CopiaCompleta::ORIGEN) {
             // La copia completa se arma en la cola: avisa a quien la pidió cuando queda lista.
@@ -119,8 +126,12 @@ final class Exportaciones
         if (mb_strlen(trim($motivo)) < 10) {
             RuleError::fail('RN-AUD-06', 'Indica el motivo del rechazo (al menos 10 caracteres).');
         }
-        DB::table('data_exports')->where('id', $id)->update(['status' => 'REJECTED', 'rejected_by' => mb_substr($quien->name, 0, 120), 'rejected_at' => now(),
-            'reject_reason' => mb_substr(trim($motivo), 0, 300), 'updated_at' => now()]);
+        $tomada = DB::table('data_exports')->where('id', $id)->where('status', 'PENDING_APPROVAL')->whereNull('approved_by_id')
+            ->update(['status' => 'REJECTED', 'rejected_by' => mb_substr($quien->name, 0, 120), 'rejected_at' => now(),
+                'reject_reason' => mb_substr(trim($motivo), 0, 300), 'updated_at' => now()]);
+        if (! $tomada) {
+            RuleError::fail('RN-AUD-06', 'La exportación no está pendiente de aprobación.');
+        }
         Events::emit('export.rejected', 'data_exports', $id, ['by' => $quien->id, 'number' => $x->number, 'reason' => trim($motivo)]);
         DB::table('notifications')->insert(['user_id' => $x->requested_by_id, 'module' => 'AUD', 'tone' => 'warn', 'severity' => 'WARNING', 'type' => 'EXPORTS', 'at' => now(),
             'title' => "Exportación {$x->number} rechazada", 'body' => trim($motivo), 'ref' => json_encode(['href' => '/m/aud/aud-05'])]);

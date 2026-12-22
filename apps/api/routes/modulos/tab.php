@@ -15,7 +15,7 @@ Route::prefix('tab')->group(function () {
     // TAB-01 a TAB-06 Tableros por rol
     Route::get('/tableros/{codigo}', [T::class, 'tablero'])->middleware($leer)->where('codigo', '[A-Za-z_]+');
     Route::get('/tableros/{codigo}/exportar', [T::class, 'exportarTablero'])->middleware($exportar)->where('codigo', '[A-Za-z_]+');
-    Route::get('/tableros/{codigo}/pdf', [T::class, 'exportarTableroPdf'])->middleware([...$leer, 'throttle:15,1,tab-tableros-codigo-pdf-get'])->where('codigo', '[A-Za-z_]+');
+    Route::get('/tableros/{codigo}/pdf', [T::class, 'exportarTableroPdf'])->middleware([...$leer, 'permiso:tab.export.run', 'throttle:15,1,tab-tableros-codigo-pdf-get'])->where('codigo', '[A-Za-z_]+');
 
     // TAB-07 Catálogo de indicadores
     Route::get('/indicadores', [T::class, 'catalogo'])->middleware($leer);
@@ -36,9 +36,9 @@ Route::prefix('tab')->group(function () {
     // TAB-10 Detalle de un indicador
     Route::get('/indicadores/{codigo}/detalle', [T::class, 'detalle'])->middleware($leer)->where('codigo', '[A-Za-z0-9-]+');
     Route::get('/indicadores/{codigo}/exportar', [T::class, 'exportarDetalle'])->middleware($exportar)->where('codigo', '[A-Za-z0-9-]+');
-    Route::get('/indicadores/{codigo}/pdf', [T::class, 'exportarDetallePdf'])->middleware([...$leer, 'throttle:15,1,tab-indicadores-codigo-pdf-get'])->where('codigo', '[A-Za-z0-9-]+');
+    Route::get('/indicadores/{codigo}/pdf', [T::class, 'exportarDetallePdf'])->middleware([...$leer, 'permiso:tab.export.run', 'throttle:15,1,tab-indicadores-codigo-pdf-get'])->where('codigo', '[A-Za-z0-9-]+');
 
     // TAB-11 Análisis de ventas: todos los que ven su tablero; cada uno dentro de su alcance (la vendedora, solo lo suyo).
     Route::get('/analisis', [T::class, 'analisis'])->middleware([...$leer, 'throttle:60,1,tabget-analisis']);
-    Route::get('/analisis/exportar', [T::class, 'exportarAnalisis'])->middleware(['modulo:TAB', 'permiso:tab.dashboard.view', 'throttle:10,1,tabget-analisis-exportar']);
+    Route::get('/analisis/exportar', [T::class, 'exportarAnalisis'])->middleware(['modulo:TAB', 'permiso:tab.dashboard.view', 'permiso:tab.export.run', 'throttle:10,1,tabget-analisis-exportar']);
 });

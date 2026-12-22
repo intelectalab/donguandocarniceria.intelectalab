@@ -213,10 +213,13 @@ class RspPlataformaTest extends TestCase
         $this->assertContains('rsp:respaldar', array_column($m->json('tareas'), 'comando'));
         $this->assertNotNull(collect($m->json('tareas'))->firstWhere('comando', 'rsp:respaldar')['proxima']);
 
-        $l = $this->consola($t['READ_ONLY'])->getJson('/api/v1/consola/mantenimiento/fallidos?search=proveedor')->assertOk();
+        // El detalle lleva datos de las empresas y trazas: solo quien maneja la cola (análisis GC-10 #128).
+        $this->consola($t['READ_ONLY'])->getJson('/api/v1/consola/mantenimiento/fallidos')->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');
+        $this->consola($t['READ_ONLY'])->getJson("/api/v1/consola/mantenimiento/fallidos/{$uuid}")->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');
+        $l = $this->consola($t['ENGINEER'])->getJson('/api/v1/consola/mantenimiento/fallidos?search=proveedor')->assertOk();
         $this->assertSame(['EnviarMensaje', 'RuntimeException: El proveedor no respondió'], [$l->json('data.0.trabajo'), $l->json('data.0.error')]);
-        $this->assertSame(0, $this->consola($t['READ_ONLY'])->getJson('/api/v1/consola/mantenimiento/fallidos?search=zzqqxx')->json('total'));
-        $this->assertStringContainsString('#0 trazas', $this->consola($t['READ_ONLY'])->getJson("/api/v1/consola/mantenimiento/fallidos/{$uuid}")->json('error'));
+        $this->assertSame(0, $this->consola($t['ENGINEER'])->getJson('/api/v1/consola/mantenimiento/fallidos?search=zzqqxx')->json('total'));
+        $this->assertStringContainsString('#0 trazas', $this->consola($t['ENGINEER'])->getJson("/api/v1/consola/mantenimiento/fallidos/{$uuid}")->json('error'));
 
         // Solo ingeniería y administración: reintentar, descartar y limpiar la caché, con motivo y en la bitácora.
         $this->consola($t['READ_ONLY'])->postJson('/api/v1/consola/mantenimiento/reintentar', ['uuid' => $uuid])->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');

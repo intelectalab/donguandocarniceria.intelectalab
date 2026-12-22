@@ -31,11 +31,29 @@ class DespieceController extends Controller
             ordenar: ['code', 'name', 'species', 'version', 'status', 'activated_at', 'orders'], porDefecto: 'species'));
     }
 
-    public function show(string $id)
+    public function show(Request $r, string $id)
     {
         DB::table('cutting_templates')->where('id', $id)->exists() || abort(404);
+        $p = Des::plantilla($id);
+        if (! $this->puede($r, 'pro.cost.view')) {
+            $p->lines = $p->lines->map(fn ($l) => self::sinCostos($l));
+        }
 
-        return response()->json(Des::plantilla($id));
+        return response()->json($p);
+    }
+
+    /** Campos de costo y precio que solo ve quien tiene pro.cost.view (análisis #72). */
+    private const CAMPOS_COSTO = ['nrv_cost_per_kg', 'reference_price', 'allocated_cost', 'unit_cost', 'total_cost', 'price_per_kg', 'web_price_per_kg', 'joint_cost'];
+
+    private static function sinCostos(object $x): object
+    {
+        foreach (self::CAMPOS_COSTO as $c) {
+            if (property_exists($x, $c)) {
+                $x->{$c} = null;
+            }
+        }
+
+        return $x;
     }
 
     public function store(Request $r)
@@ -93,10 +111,19 @@ class DespieceController extends Controller
 
             return $c;
         })->values();
+        if (! $this->puede($r, 'pro.cost.view')) {
+            // Sin pro.cost.view se ven los cortes y si tienen precio, pero no los importes.
+            $filas = $filas->map(function ($c) {
+                $c->has_price = $c->price_per_kg !== null;
+                $c->history = collect($c->history)->map(fn ($h) => self::sinCostos($h))->values();
+
+                return self::sinCostos($c);
+            });
+        }
         $q = mb_strtolower(trim((string) $r->query('q')));
 
         return response()->json(['date' => $hoy, 'data' => $q === '' ? $filas : $filas->filter(fn ($c) => str_contains(mb_strtolower($c->sku.' '.$c->name.' '.$c->species), $q))->values(),
-            'missing' => $filas->whereNull('price_per_kg')->count()]);
+            'missing' => $filas->filter(fn ($c) => $c->price_per_kg === null && ! ($c->has_price ?? false))->count()]);
     }
 
     public function guardarPrecio(Request $r)
@@ -135,9 +162,14 @@ class DespieceController extends Controller
         $resumen = Pro::resumen($id);
         $costos = $this->puede($r, 'pro.cost.view');
         $salidas = Pro::salidas($id);
+        if (! $costos) {
+            $salidas = $salidas->map(fn ($x) => self::sinCostos($x));
+            $o = self::sinCostos($o);
+        }
         $lineas = DB::table('cutting_template_lines as l')->leftJoin('product_variants as v', 'v.id', '=', 'l.output_variant_id')->where('l.template_id', $o->cutting_template_id)
             ->orderBy('l.seq')->get(['l.*', 'v.sku', 'v.name as variant_name'])
-            ->map(function ($l) use ($id, $salidas) {
+            ->map(function ($l) use ($id, $salidas, $costos) {
+                $costos || self::sinCostos($l);
                 $l->weighed = $salidas->where('template_line_id', $l->id)->values();
                 $l->progress = Des::alertaCorte($id, $l->id);
 

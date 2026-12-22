@@ -434,7 +434,10 @@ final class Bandeja
         if (mb_strlen($motivo) < 10) {
             RuleError::fail('RN-WEB-04', 'Ignorar un pedido web exige un motivo de al menos 10 caracteres.');
         }
-        DB::table('web_order_inbox')->where('id', $ib->id)->update(['status' => 'IGNORED', 'ignore_reason' => mb_substr($motivo, 0, 255), 'updated_at' => now()]);
+        // Solo si sigue recibido o con error: si alguien lo procesó en el mismo momento, el pedido ya creado no queda marcado como ignorado.
+        $hecho = DB::table('web_order_inbox')->where('id', $ib->id)->whereIn('status', ['ERROR', 'RECEIVED'])
+            ->update(['status' => 'IGNORED', 'ignore_reason' => mb_substr($motivo, 0, 255), 'updated_at' => now()]);
+        $hecho || RuleError::fail('RN-WEB-04', 'El pedido web ya se procesó mientras tanto: actualiza la página.');
         Base::anotar('web_order_inbox', $ib->id, ['action' => 'IGNORED', 'user' => $u->name, 'detail' => mb_substr($motivo, 0, 255)]);
         Events::emit('web_order.ignored', 'web_order_inbox', $ib->id, ['by' => $u->id]);
 

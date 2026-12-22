@@ -144,7 +144,7 @@ export default function AnalisisDeVentas() {
   return (
     <div className="space-y-5">
       <PageHeader description="Ventas sin IGV de boletas y facturas (menos notas de crédito), con costo y margen. Compara un período con el anterior o con el mismo del año pasado y ábrelo por categoría, marca, local, canal, vendedora, cliente, producto, zona, día u hora."
-        actions={can("tab.dashboard.view") && <Button icon={Download} loading={exportando} disabled={!datos || !!sinVentas} onClick={exportar}>Exportar a Excel</Button>} />
+        actions={can("tab.export.run") && <Button icon={Download} loading={exportando} disabled={!datos || !!sinVentas} onClick={exportar}>Exportar a Excel</Button>} />
 
       <div className="grid gap-3 rounded-xl border border-line bg-surface p-3 shadow-card">
         <div className="flex flex-wrap items-center gap-2">

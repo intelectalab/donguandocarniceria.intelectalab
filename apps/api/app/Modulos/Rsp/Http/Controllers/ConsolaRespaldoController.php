@@ -3,6 +3,7 @@
 namespace App\Modulos\Rsp\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modulos\Ops\Services\Consola;
 use App\Modulos\Rsp\Services\Mantenimiento;
 use App\Modulos\Rsp\Services\RespaldosPlataforma;
 use Illuminate\Http\Request;
@@ -79,12 +80,16 @@ class ConsolaRespaldoController extends Controller
             'search' => ['nullable', 'string', 'max:100'], 'sort' => ['nullable', 'string', 'max:40'],
             'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
+        // Los trabajos fallidos llevan datos de las empresas y trazas: solo quien maneja la cola (análisis #128).
+        Consola::exigir($this->quien($request), 'maintenance.manage');
 
         return response()->json(Mantenimiento::fallidos($f));
     }
 
-    public function fallido(string $uuid)
+    public function fallido(Request $request, string $uuid)
     {
+        Consola::exigir($this->quien($request), 'maintenance.manage');
+
         return response()->json(Mantenimiento::fallido($uuid));
     }
 

@@ -91,7 +91,7 @@ function Pantalla() {
         actions={<div className="flex flex-wrap gap-2 print:hidden">
           <Button icon={ArrowLeft} onClick={() => router.back()}>Volver</Button>
           {d?.puede.exportar && <Button icon={Download} loading={bajando} onClick={exportar}>Excel</Button>}
-          {d && <Button icon={Printer} loading={abriendoPdf} onClick={verPdf}>Imprimir / PDF</Button>}
+          {d?.puede.exportar && <Button icon={Printer} loading={abriendoPdf} onClick={verPdf}>Imprimir / PDF</Button>}
         </div>} />
       <div className="flex flex-wrap gap-2 print:hidden">
         <FiltroSelect etiqueta="Indicador" value={kpi} onChange={(k) => k && cambiar(k, mes)} options={opciones} vacio="Elige un indicador" ancho={320} />

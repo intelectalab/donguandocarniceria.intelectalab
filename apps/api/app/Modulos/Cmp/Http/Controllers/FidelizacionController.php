@@ -63,10 +63,16 @@ class FidelizacionController extends Controller
             $d['order_id'] = DB::table('sales_orders')->whereRaw('upper(number) = ?', [strtoupper(trim($d['order_number']))])->value('id')
                 ?? \App\Support\RuleError::fail('RN-CMP-10', 'No hay un pedido con el número '.strtoupper(trim($d['order_number'])).'.');
         }
+        $o = DB::table('sales_orders')->where('id', $d['order_id'])->first() ?? abort(404);
+        // El pedido tiene que ser de una marca de la persona, también para solo probar el cupón.
+        Alcance::exigir($r->user(), $o->brand_id);
         if (! empty($d['apply'])) {
+            // Aplicar cambia el pedido (descuento y canje): pide el permiso de gestionar cupones.
+            \App\Support\Access::can($r->user(), 'cmp.coupon.manage')
+                || \App\Support\RuleError::fail('RN-CMP-10', 'Aplicar un cupón a un pedido pide el permiso de gestionar cupones.');
+
             return response()->json(Cupones::aplicar($d['order_id'], $d['code'], $r->user()));
         }
-        $o = DB::table('sales_orders')->where('id', $d['order_id'])->first() ?? abort(404);
         $res = Cupones::revisar($o, $d['code']);
 
         return response()->json(['code' => $res['coupon']->code, 'base' => $res['base'], 'discount' => $res['discount'], 'order_id' => $o->id, 'order_number' => $o->number, 'order_status' => $o->status]);

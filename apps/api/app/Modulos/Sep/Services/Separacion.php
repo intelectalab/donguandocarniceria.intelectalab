@@ -1250,13 +1250,15 @@ final class Separacion
             'note' => $motivo,
         ];
 
-        DB::table('brand_separations')->where('id', $id)->update([
+        // Cada paso exige el estado que se leyó: dos personas a la vez ya no pisan el cambio de la otra.
+        $hecho = DB::table('brand_separations')->where('id', $id)->where('status', $s->status)->update([
             'status' => 'CANCELLED',
             'cancelled_at' => now(),
             'cancel_reason' => $motivo,
             'history' => json_encode($hist, JSON_UNESCAPED_UNICODE),
             'updated_at' => now(),
         ]);
+        $hecho || RuleError::fail('RN-SEP-11', "La separación {$s->number} cambió de estado mientras tanto: actualiza la página.");
 
         return self::obtener($id);
     }
@@ -2099,13 +2101,14 @@ final class Separacion
             'note' => $nota ?: 'Validaciones previas conformes',
         ];
 
-        DB::table('brand_separations')->where('id', $id)->update([
+        $hecho = DB::table('brand_separations')->where('id', $id)->where('status', $s->status)->update([
             'status' => 'VALIDATED',
             'validated_at' => now(),
             'warn_note' => $nota ?: null,
             'history' => json_encode($hist, JSON_UNESCAPED_UNICODE),
             'updated_at' => now(),
         ]);
+        $hecho || RuleError::fail('RN-SEP-11', "La separación {$s->number} cambió de estado mientras tanto: actualiza la página.");
 
         return self::obtener($id);
     }
@@ -2147,7 +2150,7 @@ final class Separacion
             'note' => $nota,
         ];
 
-        DB::table('brand_separations')->where('id', $id)->update([
+        $hecho = DB::table('brand_separations')->where('id', $id)->where('status', 'VALIDATED')->update([
             'status' => 'APPROVED',
             'approved_by' => $u->id,
             'approved_by_name' => mb_substr($u->name, 0, 120),
@@ -2156,6 +2159,7 @@ final class Separacion
             'history' => json_encode($hist, JSON_UNESCAPED_UNICODE),
             'updated_at' => now(),
         ]);
+        $hecho || RuleError::fail('RN-SEP-11', "La separación {$s->number} cambió de estado mientras tanto: actualiza la página.");
 
         Events::emit('brand.separation.approved', 'brand_separations', $id, [
             'number' => $s->number,
@@ -2377,6 +2381,11 @@ final class Separacion
         $transferDocs = json_decode((string) ($s->transfer_docs ?? '[]'), true) ?: [];
 
         DB::transaction(function () use ($s, $brand, $destCo, $transferDocs, $u) {
+            // Releída con candado: dos «completar» a la vez ya no duplican el historial de vigencias de la marca.
+            $s = DB::table('brand_separations')->where('id', $s->id)->lockForUpdate()->first();
+            if (! in_array($s->status, ['EXECUTING', 'FAILED'], true)) {
+                RuleError::fail('RN-SEP-11', "La separación {$s->number} ya no está en ejecución: actualiza la página.");
+            }
             if (! $s->simulation) {
                 if ($s->dest_type === 'OTHER_RUC' && $destCo) {
                     $seriesDestino = DB::table('brand_separation_items')

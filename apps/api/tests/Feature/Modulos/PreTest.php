@@ -179,6 +179,19 @@ class PreTest extends TestCase
         $this->escanear($t, ['code' => 'XYZ-NO-EXISTE'])->assertOk()->assertJsonPath('result', 'UNKNOWN')->assertJsonPath('code', 'RN-PRE-06');
     }
 
+    /** Análisis GC-10 #118: quien escaneó el lote no autoriza su propia excepción FEFO, aunque tenga el permiso. */
+    public function test_quien_escaneo_no_autoriza_su_propia_excepcion_fefo(): void
+    {
+        $p = $this->pedido(['DG-CUY-ENT' => 2]);
+        [, $ts] = $this->ola($p);
+        $t = $ts[$p['pedido']['id']]['id'];
+        $r = $this->escanear($t, ['code' => 'L261009-002', 'weight_kg' => 0.9], fn () => $this->almacenera())->assertOk();
+        $this->assertSame('NOT_FEFO', $r->json('result'));
+        $scan = $r->json('scan_id');
+        $this->almacenera()->postJson("/api/v1/pre/fefo/{$scan}/autorizar", ['reason' => 'Lo tomo yo'])->assertUnprocessable()->assertJsonPath('code', 'RN-PRE-05');
+        $this->gerente()->postJson("/api/v1/pre/fefo/{$scan}/autorizar", ['reason' => 'Se termina el lote abierto'])->assertOk()->assertJsonPath('result', 'OK');
+    }
+
     public function test_ca_pre_04_lote_que_vence_despues_se_bloquea_por_fefo_y_pasa_con_autorizacion(): void
     {
         $p = $this->pedido(['DG-CUY-ENT' => 2]);

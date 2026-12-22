@@ -38,31 +38,48 @@ final class Facturacion
         if ($inicio->greaterThan(now()->startOfMonth()->addMonth())) {
             RuleError::fail('RN-SUS-10', 'Solo se factura el mes en curso o uno anterior (o el siguiente, por adelantado).');
         }
-        $runNo = (int) DB::table('saas_billing_runs')->where('period', $periodo)->max('run_no') + 1;
-        $run = DB::table('saas_billing_runs')->insertGetId(['period' => $periodo, 'run_no' => $runNo, 'created_by' => $quien['id'],
-            'created_by_name' => $quien['full_name'], 'created_at' => now()], 'id');
-        [$porFacturar, $notas] = self::porFacturar($periodo, $inicio, $fin);
-        $creados = [];
-        foreach ($porFacturar as [$s, $lineas]) {
-            $creados[] = self::borrador($s, $periodo, $inicio, $fin, $run, $lineas, $quien['id']);
+        // Una sola corrida por período a la vez (consola y tarea programada): la segunda espera su turno en vez de chocar a medias.
+        $llave = 'sus:corrida:'.$periodo;
+        if (! DB::selectOne('SELECT pg_try_advisory_lock(hashtext(?)) AS ok', [$llave])->ok) {
+            RuleError::fail('RN-SUS-10', "Ya hay una corrida de {$periodo} en curso: espera a que termine.");
         }
-
+        $run = null;
+        $creados = [];
         $emitidos = 0;
         $cobrados = 0;
-        if ($creados && ! self::emisor()) {
-            $notas[] = 'Falta el RUC emisor de Intelectalab (parámetro sus_issuer_ruc): los comprobantes quedan en borrador y no se cobran.';
-        } elseif ($creados) {
-            foreach ($creados as $id) {
-                self::emitir($id, $quien, sinPermiso: true);
-                $emitidos++;
-                if (Pagos::cobrarSiCorresponde($id, 'AUTO')) {
-                    $cobrados++;
+        $notas = [];
+        try {
+            $runNo = (int) DB::table('saas_billing_runs')->where('period', $periodo)->max('run_no') + 1;
+            $run = DB::table('saas_billing_runs')->insertGetId(['period' => $periodo, 'run_no' => $runNo, 'created_by' => $quien['id'],
+                'created_by_name' => $quien['full_name'], 'created_at' => now()], 'id');
+            [$porFacturar, $notas] = self::porFacturar($periodo, $inicio, $fin);
+            foreach ($porFacturar as [$s, $lineas]) {
+                $creados[] = self::borrador($s, $periodo, $inicio, $fin, $run, $lineas, $quien['id']);
+            }
+            if ($creados && ! self::emisor()) {
+                $notas[] = 'Falta el RUC emisor de Intelectalab (parámetro sus_issuer_ruc): los comprobantes quedan en borrador y no se cobran.';
+            } elseif ($creados) {
+                foreach ($creados as $id) {
+                    self::emitir($id, $quien, sinPermiso: true);
+                    $emitidos++;
+                    if (Pagos::cobrarSiCorresponde($id, 'AUTO')) {
+                        $cobrados++;
+                    }
                 }
             }
+        } catch (\Throwable $e) {
+            // La corrida queda cerrada con lo que alcanzó a hacer y el motivo, no a medias sin totales.
+            $notas[] = 'La corrida se detuvo: '.mb_substr($e->getMessage(), 0, 300);
+            throw $e;
+        } finally {
+            if ($run) {
+                $total = (float) DB::table('saas_invoices')->whereIn('id', $creados ?: ['00000000-0000-0000-0000-000000000000'])->sum('total');
+                DB::table('saas_billing_runs')->where('id', $run)->update(['drafts' => count($creados) - $emitidos, 'issued' => $emitidos, 'charged' => $cobrados,
+                    'total' => $total, 'notes' => json_encode($notas, JSON_UNESCAPED_UNICODE)]);
+            }
+            DB::selectOne('SELECT pg_advisory_unlock(hashtext(?)) AS ok', [$llave]);
         }
-        $total = (float) DB::table('saas_invoices')->whereIn('id', $creados ?: ['00000000-0000-0000-0000-000000000000'])->sum('total');
-        DB::table('saas_billing_runs')->where('id', $run)->update(['drafts' => count($creados) - $emitidos, 'issued' => $emitidos, 'charged' => $cobrados,
-            'total' => $total, 'notes' => json_encode($notas, JSON_UNESCAPED_UNICODE)]);
+        $total = (float) DB::table('saas_billing_runs')->where('id', $run)->value('total');
         Consola::bitacora('BILLING_RUN', $sistema ? null : $quien, ['actor' => 'Sistema', 'entity' => 'saas_billing_runs', 'entity_id' => $run, 'reason' => "Corrida {$runNo} de {$periodo}",
             'detail' => ['comprobantes' => count($creados), 'emitidos' => $emitidos, 'total' => $total]]);
 

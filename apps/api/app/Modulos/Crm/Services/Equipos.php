@@ -95,7 +95,8 @@ class Equipos
     /** RN-CRM-03: solo vendedoras (de la marca del número) y supervisoras son miembros; una vez por número. */
     public static function agregarMiembro(string $canal, string $usuario, ?int $tope, User $quien): array
     {
-        $c = DB::table('messaging_channels')->where('id', $canal)->first() ?? abort(404);
+        // Solo números de las marcas de quien administra (análisis #56).
+        $c = Canales::visibles($quien)->where('c.id', $canal)->select('c.*')->first() ?? abort(404);
         $x = User::where('id', $usuario)->where('status', '<>', 'INACTIVE')->first() ?? RuleError::fail('RN-CRM-03', 'Esa persona no está activa.');
         $rol = self::rolDe($x);
         if (! $rol) {
@@ -120,7 +121,7 @@ class Equipos
     /** Cambiar el tope o quitar/volver a activar. Quitar no borra: el miembro queda inactivo (su historial de chats sigue). */
     public static function cambiarMiembro(string $id, array $d, User $quien): array
     {
-        $m = DB::table('channel_members')->where('id', $id)->first() ?? abort(404);
+        $m = self::miembroVisible($id, $quien);
         $cambio = ['updated_at' => now()];
         if (array_key_exists('max_open_conversations', $d)) {
             $cambio['max_open_conversations'] = self::validarTope((int) $d['max_open_conversations']);
@@ -150,7 +151,7 @@ class Equipos
      */
     public static function turnos(string $id, array $turnos, User $quien): array
     {
-        DB::table('channel_members')->where('id', $id)->first() ?? abort(404);
+        self::miembroVisible($id, $quien);
         $vistos = [];
         foreach ($turnos as $t) {
             $dia = (int) $t['weekday'];
@@ -178,10 +179,20 @@ class Equipos
         if (! isset(Canales::ASIGNACION[$modo])) {
             RuleError::fail('RN-CRM-02', 'La asignación es turno rotativo, menos chats abiertos o manual.');
         }
+        Canales::visibles($quien)->where('c.id', $canal)->exists() || abort(404);
         DB::table('messaging_channels')->where('id', $canal)->update(['assignment_mode' => $modo, 'updated_at' => now()]) || abort(404);
         Events::emit('channel.assignment_mode', 'messaging_channels', $canal, ['mode' => $modo, 'by' => $quien->id]);
 
         return ['id' => $canal, 'assignment_mode' => $modo];
+    }
+
+    /** El miembro de un número que quien administra puede ver (si no, 404). */
+    private static function miembroVisible(string $id, User $quien): object
+    {
+        $m = DB::table('channel_members')->where('id', $id)->first() ?? abort(404);
+        Canales::visibles($quien)->where('c.id', $m->channel_id)->exists() || abort(404);
+
+        return $m;
     }
 
     /** Cada vendedora o supervisora marca su propio estado (en línea, ausente, desconectada). Solo se agrega al historial. */

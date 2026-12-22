@@ -975,6 +975,26 @@ final class Webhooks
         if (! in_array($d->status, ['PENDING', 'RETRYING'], true)) {
             return $d;
         }
+        // Una sola persona o proceso envía cada entrega a la vez (barrido, cola, reenvío manual): sin esto el receptor la recibía dos veces.
+        $llave = 'api:webhook:'.$d->id;
+        if (! DB::selectOne('SELECT pg_try_advisory_lock(hashtext(?)) AS ok', [$llave])->ok) {
+            return $d;
+        }
+        try {
+            // Releída con el candado: otro proceso pudo entregarla mientras tanto.
+            $d = DB::table('api_webhook_deliveries')->where('id', $deliveryId)->first();
+            if (! $d || ! in_array($d->status, ['PENDING', 'RETRYING'], true)) {
+                return $d ?? abort(404);
+            }
+
+            return self::intentarConCandado($d, $cuando, $silencioso);
+        } finally {
+            DB::selectOne('SELECT pg_advisory_unlock(hashtext(?)) AS ok', [$llave]);
+        }
+    }
+
+    private static function intentarConCandado(object $d, ?Carbon $cuando, bool $silencioso): object
+    {
         $ep = DB::table('api_webhook_endpoints')->where('id', $d->endpoint_id)->first();
         if (! $ep || $ep->status !== 'ACTIVE') {
             return $d;
@@ -1033,7 +1053,8 @@ final class Webhooks
                 'updated_at' => $cuando,
             ]);
         } else {
-            $racha = ((int) $ep->failure_streak) + 1;
+            // Suma atómica: dos fallos a la vez ya no se pisan y el destino se desactiva a tiempo.
+            $racha = (int) DB::selectOne('UPDATE api_webhook_endpoints SET failure_streak = failure_streak + 1 WHERE id = ? RETURNING failure_streak', [$ep->id])->failure_streak;
             $limite = self::limiteFallos();
             if ($n >= $max) {
                 DB::table('api_webhook_deliveries')->where('id', $d->id)->update([
@@ -1061,7 +1082,6 @@ final class Webhooks
                 ]);
             }
             $cambiosEp = [
-                'failure_streak' => $racha,
                 'last_delivery_at' => $cuando,
                 'last_delivery_status' => 'FAILED',
                 'updated_at' => $cuando,

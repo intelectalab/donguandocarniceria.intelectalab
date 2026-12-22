@@ -99,7 +99,7 @@ function Pantalla({ codigo, descripcion, quienes }: { codigo: string; descripcio
         actions={<div className="flex flex-wrap gap-2 print:hidden">
           {t && !t.terminado && <Button icon={RefreshCw} loading={actualizando} onClick={actualizar}>Actualizar</Button>}
           {t?.puede.exportar && <Button icon={Download} loading={bajando} onClick={exportar}>Excel</Button>}
-          <Button icon={Printer} loading={abriendoPdf} onClick={verPdf}>Imprimir / PDF</Button>
+          {t?.puede.exportar && <Button icon={Printer} loading={abriendoPdf} onClick={verPdf}>Imprimir / PDF</Button>}
         </div>} />
       <div className="flex flex-wrap items-end gap-2 print:hidden">
         <FiltroMes meses={t?.meses ?? []} value={mes} onChange={cambiarMes} />

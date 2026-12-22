@@ -233,29 +233,38 @@ final class PuntosService
 
     public static function guardarTramo(string $contractId, float $desde, float $pct, User $quien): object
     {
-        return S::base(function () use ($contractId, $desde, $pct) {
-            DB::table('consignment_contracts')->where('id', $contractId)->exists() || abort(404);
+        return S::base(function () use ($contractId, $desde, $pct, $quien) {
+            $c = DB::table('consignment_contracts')->where('id', $contractId)->first() ?? abort(404);
+            Base::punto($c->point_id, $quien);
             $desde >= 0 || RuleError::fail('RN-CSG-21', 'El monto inicial del tramo no puede ser negativo.');
             $pct >= 0 && $pct <= 100 || RuleError::fail('RN-CSG-21', 'El porcentaje debe estar entre 0 y 100.');
             DB::table('consignment_margin_tiers')->where('contract_id', $contractId)->where('from_amount', $desde)->exists()
                 && RuleError::fail('RN-CSG-21', 'El contrato ya tiene un tramo que empieza en '.S::soles($desde).': los tramos no repiten su monto inicial.');
             $id = DB::table('consignment_margin_tiers')->insertGetId(['contract_id' => $contractId, 'from_amount' => $desde, 'pct' => $pct], 'id');
+            // Los tramos cambian la comisión: queda constancia de quién y cuándo (análisis #61).
+            Events::emit('consignment.tier_added', 'consignment_contracts', $contractId, ['by' => $quien->id, 'from_amount' => $desde, 'pct' => $pct, 'contract_status' => $c->status]);
 
             return DB::table('consignment_margin_tiers')->where('id', $id)->first();
         });
     }
 
-    public static function quitarTramo(string $id): void
+    public static function quitarTramo(string $id, User $quien): void
     {
+        $t = DB::table('consignment_margin_tiers')->where('id', $id)->first() ?? abort(404);
+        $c = DB::table('consignment_contracts')->where('id', $t->contract_id)->first() ?? abort(404);
+        Base::punto($c->point_id, $quien);
         DB::table('consignment_margin_tiers')->where('id', $id)->delete() || abort(404);
+        Events::emit('consignment.tier_removed', 'consignment_contracts', $c->id, ['by' => $quien->id, 'from_amount' => (float) $t->from_amount, 'pct' => (float) $t->pct,
+            'contract_status' => $c->status]);
     }
 
-    public static function guardarMeta(string $pointId, string $mes, float $monto): object
+    public static function guardarMeta(string $pointId, string $mes, float $monto, User $quien): object
     {
-        Base::punto($pointId);
+        Base::punto($pointId, $quien);
         $monto > 0 || RuleError::fail('RN-CSG-21', 'La meta debe ser mayor que cero.');
         $periodo = substr(S::fecha($mes.(strlen($mes) === 7 ? '-01' : '')), 0, 8).'01';
         DB::table('consignment_targets')->updateOrInsert(['point_id' => $pointId, 'period' => $periodo], ['target_amount' => $monto, 'updated_at' => now()]);
+        Events::emit('consignment.target_set', 'consignment_points', $pointId, ['by' => $quien->id, 'period' => $periodo, 'target_amount' => $monto]);
 
         return DB::table('consignment_targets')->where('point_id', $pointId)->where('period', $periodo)->first();
     }
