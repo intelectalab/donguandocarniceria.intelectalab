@@ -224,6 +224,10 @@ class CntTest extends TestCase
         $cargo = $this->como(self::PRACTICANTE)->postJson("/api/v1/cnt/bancos/lineas/{$b['lines'][0]['id']}/cargo", [])->assertCreated()->json();
         $this->assertNotEmpty($cargo);
         $this->como(self::CONTADORA)->getJson("/api/v1/cnt/bancos/{$b['id']}")->assertOk()->assertJsonPath('lines.0.booked_entry_status', 'PENDING_APPROVAL');
+        // GC-10 #40: con un cargo ya asentado, el extracto no se vuelve a importar (dejaría el asiento sin su línea).
+        $this->como(self::PRACTICANTE)->postJson('/api/v1/cnt/bancos', ['cash_account_id' => $ca, 'period' => '2026-10-01', 'file_name' => 'extracto2.csv',
+            'lines' => [['date' => '2026-10-05', 'description' => 'Comisión mantenimiento', 'amount' => -15]]])->assertStatus(422)->assertJsonPath('code', 'RN-CNT-15');
+        $this->assertSame(1, DB::table('bank_statement_lines')->where('reconciliation_id', $b['id'])->whereNotNull('booked_entry_id')->count());
 
         // CNT-09: el Libro Diario simplificado en PDF; en TXT pide el código PLE.
         $l = $this->como(self::CONTADORA)->postJson('/api/v1/cnt/libros', ['book_code' => 'LDS', 'period' => '2026-09-01', 'format' => 'PDF'])->assertCreated()->json();
@@ -254,6 +258,10 @@ class CntTest extends TestCase
         $e = DB::table('journal_entries')->where('status', 'APPROVED')->where('period', '2026-10-01')->where('source_type', 'SALE')->value('id');
         $rv = $this->como(self::PRACTICANTE)->postJson("/api/v1/cnt/asientos/{$e}/reversar", ['reason' => 'Prueba de reverso'])->assertCreated()->json();
         $this->assertSame($e, $rv['reversal_of']);
+        // GC-10 #44: el reverso que prepara la practicante espera la aprobación de la contadora, como cualquier asiento.
+        $this->assertSame('PENDING_APPROVAL', $rv['status']);
+        $this->como(self::PRACTICANTE)->postJson("/api/v1/cnt/asientos/{$e}/reversar", ['reason' => 'Otra vez'])->assertStatus(422)->assertJsonPath('code', 'RN-CNT-20');
+        $this->como(self::CONTADORA)->postJson("/api/v1/cnt/asientos/{$rv['id']}/aprobar")->assertOk()->assertJsonPath('status', 'APPROVED');
         $this->como(self::PRACTICANTE)->postJson('/api/v1/cnt/asientos/generar', ['period' => '2026-10-01'])->assertOk()->assertJsonStructure(['created', 'inbox', 'skipped', 'errors']);
         $this->como(self::CONTADORA)->getJson('/api/v1/cnt/tablero?month=2026-10')->assertOk()->assertJsonStructure(['kpis' => ['docs_without_entry', 'pending_approval', 'sire_diffs', 'close_days', 'invalid_receipts_pct', 'inbox_overdue']]);
     }

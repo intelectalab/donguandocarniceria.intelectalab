@@ -34,4 +34,10 @@ return [
     */
     'encuestas_posentrega' => (bool) env('AYCHA_ENCUESTAS_POSENTREGA', true),
     'avisos_por_correo' => (bool) env('AYCHA_AVISOS_POR_CORREO', true),
+
+    /*
+    | Proveedores de prueba (FAKE) del OSE, de la pasarela y del alta: dicen «aceptado» o «pagado» sin llamar a nadie.
+    | Apagados por omisión en producción; un servidor de demostración los enciende con AYCHA_PROVEEDORES_DE_PRUEBA=true.
+    */
+    'proveedores_de_prueba' => (bool) env('AYCHA_PROVEEDORES_DE_PRUEBA', env('APP_ENV', 'production') !== 'production'),
 ];

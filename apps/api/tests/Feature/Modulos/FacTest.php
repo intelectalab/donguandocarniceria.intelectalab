@@ -520,6 +520,68 @@ class FacTest extends TestCase
         $this->como(self::GERENTE)->postJson('/api/v1/fac/resumenes', ['date' => '2026-11-10'])->assertStatus(422)->assertJsonPath('code', 'RN-FAC-09');
     }
 
+    /** GC-10 #76: con boletas de dos razones sociales el mismo día, cada una va en su propio resumen. */
+    public function test_rn_fac_09_un_resumen_por_razon_social(): void
+    {
+        $this->usuario();
+        DB::table('parameters')->insert(['key' => 'fac_receipt_summary_mode', 'scope' => 'TENANT', 'value' => 'SUMMARY', 'reason' => 'Prueba', 'description' => 'Prueba']);
+        $a = $this->directa('RECEIPT', $this->varios(), 20)->assertCreated()->json('id');
+        $b = $this->directa('RECEIPT', $this->varios(), 30)->assertCreated()->json('id');
+        $this->usuario();
+        $empresa = $this->doc($a)->company_id;
+        $otra = DB::table('companies')->where('id', '<>', $empresa)->value('id') ?? DB::table('companies')->insertGetId([
+            'legal_name' => 'OTRA RAZON SOCIAL SAC', 'ruc' => '20600000001', 'trade_name' => 'Otra', 'tax_regime' => 'MYPE', 'fiscal_address' => 'Av. Prueba 123',
+            'status' => 'ACTIVE', 'default_currency' => 'PEN', 'timezone' => 'America/Lima', 'created_at' => now(), 'updated_at' => now()], 'id');
+        DB::table('sales_documents')->where('id', $b)->update(['company_id' => $otra]);
+        $r = $this->como(self::GERENTE)->postJson('/api/v1/fac/resumenes', ['date' => '2026-11-10'])->assertCreated()->json();
+        $this->assertCount(2, $r['lotes']);
+        $this->usuario();
+        foreach ([$a => $empresa, $b => $otra] as $doc => $co) {
+            $s = DB::table('sunat_daily_summary_lines as l')->join('sunat_daily_summaries as s', 's.id', '=', 'l.summary_id')->where('l.document_id', $doc)->first(['s.id', 's.company_id']);
+            $this->assertSame($co, $s->company_id);
+            $this->assertSame(1, DB::table('sunat_daily_summary_lines')->where('summary_id', $s->id)->count());
+        }
+    }
+
+    /** GC-10 #165 y #166: un comprobante enviado no vuelve a «sin enviar» y sus líneas no se pasan a otro comprobante. */
+    public function test_rn_fac_03_enviado_no_se_desenvia_ni_pierde_lineas(): void
+    {
+        $a = $this->directa('RECEIPT', $this->varios(), 40)->assertCreated()->assertJsonPath('sunat_status', 'ACCEPTED')->json('id');
+        config(['aycha.proveedores_de_prueba' => false]); // así el segundo queda sin enviar (0 intentos)
+        $b = $this->directa('RECEIPT', $this->varios(), 25)->assertCreated()->assertJsonPath('sunat_status', 'PENDING')->json('id');
+        config(['aycha.proveedores_de_prueba' => true]);
+        $this->usuario();
+        foreach ([['sunat_status' => 'PENDING'], ['send_attempts' => 0]] as $cambio) {
+            try {
+                DB::transaction(fn () => DB::table('sales_documents')->where('id', $a)->update($cambio));
+                $this->fail('Se pudo desenviar el comprobante con '.json_encode($cambio));
+            } catch (\Illuminate\Database\QueryException $e) {
+                $this->assertStringContainsString('RN-FAC-03', $e->getMessage());
+            }
+        }
+        try {
+            DB::transaction(fn () => DB::table('sales_document_lines')->where('sales_document_id', $a)->update(['sales_document_id' => $b]));
+            $this->fail('Se pudo mover una línea del comprobante enviado');
+        } catch (\Illuminate\Database\QueryException $e) {
+            $this->assertStringContainsString('RN-FAC-03', $e->getMessage());
+        }
+    }
+
+    /** GC-10 #77: donde no se permiten los proveedores de prueba (producción), el OSE simulado no da nada por aceptado. */
+    public function test_d_fac_01_sin_ose_real_en_produccion_queda_pendiente(): void
+    {
+        config(['aycha.proveedores_de_prueba' => false]);
+        $id = $this->directa('RECEIPT', $this->varios(), 15)->assertCreated()->assertJsonPath('sunat_status', 'PENDING')->json('id');
+        Envios::procesar();
+        $d = $this->doc($id);
+        $this->assertSame('PENDING', $d->sunat_status);
+        $this->assertEquals(0, (float) $d->send_attempts);
+        $this->como(self::GERENTE)->postJson("/api/v1/fac/comprobantes/{$id}/reenviar")->assertStatus(422)->assertJsonPath('code', 'D-FAC-01');
+        config(['aycha.proveedores_de_prueba' => true]);
+        Envios::procesar();
+        $this->assertSame('ACCEPTED', $this->doc($id)->sunat_status);
+    }
+
     /** Un comprobante rechazado por SUNAT se reemite con un número nuevo. */
     public function test_rechazado_se_reemite_con_numero_nuevo(): void
     {

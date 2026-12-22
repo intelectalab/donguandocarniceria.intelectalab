@@ -244,7 +244,18 @@ final class Pedidos
                 self::recalcular($oid);
             }
 
-            return self::pedido($oid);
+            // RN-PED-19 (GC-10 #108): lo pagado de más queda como saldo a favor al entregar (CA-PED-04), así que solo quien
+            // supervisa pagos (gerencia, administración, supervisión de ventas o caja) escribe un monto mayor al total.
+            // Así un monto inflado a mano por quien solo crea pedidos no termina como saldo a favor del cliente.
+            $o = self::pedido($oid);
+            $escrito = round((float) $datos['paid_amount'], 2);
+            if ($escrito > round((float) ($antes->paid_amount ?? 0), 2) + self::EPS && $escrito > (float) $o->estimated_total + self::EPS
+                && ! \App\Modulos\Del\Services\Pagos::supervisa($u)) {
+                RuleError::fail('RN-PED-19', 'Lo pagado (S/ '.number_format($escrito, 2).') es mayor que el total del pedido (S/ '
+                    .number_format((float) $o->estimated_total, 2).'): lo de más queda como saldo a favor, así que lo registra caja, administración o la supervisora.');
+            }
+
+            return $o;
         });
     }
 

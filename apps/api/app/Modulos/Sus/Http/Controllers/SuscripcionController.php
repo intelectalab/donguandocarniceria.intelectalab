@@ -52,6 +52,8 @@ class SuscripcionController extends Controller
      */
     public function guardarMedio(Request $request)
     {
+        // GC-10 #138: la tarjeta de prueba no se registra donde no se permiten los proveedores de prueba (producción).
+        \App\Support\Simulado::exigir('RN-SUS-20', 'El pago con tarjeta');
         $d = $request->validate([
             'gateway' => ['required', Rule::in(['FAKE'])],
             'token' => ['required', 'string', 'regex:/^fake_tok_(ok|declined|insufficient)_[a-z0-9]{16}$/'],

@@ -974,6 +974,10 @@ final class AsientosService
             RuleError::fail('RN-CNT-03', 'Un asiento aprobado no se anula: se corrige con un asiento de reverso.');
         }
         DB::table('journal_entries')->where('id', $id)->update(['status' => 'VOIDED', 'void_reason' => mb_substr($motivo, 0, 255), 'history' => self::historial($e, 'Anulado: '.$motivo, $quien), 'updated_at' => now()]);
+        if ($e->reversal_of) {
+            // Si se anula un reverso que esperaba aprobación, el asiento original se puede volver a reversar.
+            DB::table('journal_entries')->where('id', $e->reversal_of)->where('reversed_by_id', $id)->update(['reversed_by_id' => null, 'updated_at' => now()]);
+        }
 
         return self::ver($id);
     }
@@ -993,6 +997,9 @@ final class AsientosService
                 RuleError::fail('RN-CNT-03', 'Reversar asientos es de la contadora o la practicante.');
             }
             $fecha = Periodos::cerrado($e->entry_date, $e->company_id) ? self::hoy() : $e->entry_date;
+            if (Periodos::cerrado($fecha, $e->company_id)) {
+                RuleError::fail('RN-CNT-06', 'El período de '.Periodos::nombre($fecha).' está cerrado: no se puede registrar el reverso con esa fecha.');
+            }
             $filas = DB::table('journal_lines')->where('entry_id', $id)->orderBy('seq')->get()->map(fn ($l) => [
                 'account_code' => $l->account_code, 'description' => 'Reverso: '.$l->description, 'debit' => (float) $l->credit, 'credit' => (float) $l->debit,
                 'cost_center_id' => $l->cost_center_id, 'brand_id' => $l->brand_id, 'establishment_id' => $l->establishment_id, 'third_party_type' => $l->third_party_type,
@@ -1004,8 +1011,15 @@ final class AsientosService
                 'status' => 'PENDING_APPROVAL', 'reversal_of' => $e->id, 'reverse_reason' => mb_substr($motivo, 0, 255), 'prepared_by' => $sistema ? null : $quien?->id,
                 'brand_id' => $e->brand_id, 'establishment_id' => $e->establishment_id,
             ], $filas, $quien, "Reverso de {$e->number}");
-            $r = self::numerar($rid, $quien, true, "Reverso de {$e->number}");
-            DB::table('journal_entries')->where('id', $id)->update(['reversed_by_id' => $rid, 'history' => self::historial($e, "Reversado por {$r->number}: {$motivo}", $quien), 'updated_at' => now()]);
+            // RN-CNT-02: el reverso es espejo de un asiento aprobado. Lo genera el sistema o quien aprueba asientos y queda
+            // aprobado; si lo prepara la practicante, espera la aprobación de otra persona como cualquier asiento (GC-10 #44).
+            if ($sistema || Access::can($quien, 'cnt.entry.approve')) {
+                $r = self::numerar($rid, $quien, true, "Reverso de {$e->number}");
+                $texto = "Reversado por {$r->number}: {$motivo}";
+            } else {
+                $texto = "Reverso preparado, espera aprobación: {$motivo}";
+            }
+            DB::table('journal_entries')->where('id', $id)->update(['reversed_by_id' => $rid, 'history' => self::historial($e, $texto, $quien), 'updated_at' => now()]);
 
             return self::ver($rid);
         });

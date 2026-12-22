@@ -289,9 +289,23 @@ final class Estados
     private static function saldoAlEntregar(object $o, User $u): void
     {
         $s = self::saldo($o);
-        if ($s['tipo'] === 'A_FAVOR' && ! $o->balance_mode) {
+        if ($s['tipo'] === 'A_FAVOR' && ! $o->balance_mode && self::pagoRespaldado($o)) {
             self::anotarSaldo($o, 'CUSTOMER_CREDIT', $s['diferencia'], 'Pagó de más: queda como saldo a favor para su próxima compra', $u);
         }
+    }
+
+    /**
+     * RN-PED-19: un pago a la cuenta de la empresa (transferencia o depósito) solo deja saldo a favor si ya lo
+     * validaron (DEL-23). Si no, la diferencia queda para decidirla en PED-12.
+     */
+    private static function pagoRespaldado(object $o): bool
+    {
+        if (! $o->payment_method_id || ! \App\Modulos\Del\Services\Pagos::activa()) {
+            return true;
+        }
+        $medio = DB::table('payment_methods')->where('id', $o->payment_method_id)->value('code');
+
+        return ! in_array($medio, \App\Modulos\Del\Services\Pagos::MEDIOS, true) || $o->pay_check_status === 'VALIDATED';
     }
 
     /**

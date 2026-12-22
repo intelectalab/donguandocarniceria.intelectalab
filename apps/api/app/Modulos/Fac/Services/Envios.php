@@ -7,6 +7,7 @@ use App\Modulos\Plt\Services\Ruc;
 use App\Support\Events;
 use App\Support\Params;
 use App\Support\RuleError;
+use App\Support\Simulado;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -35,6 +36,22 @@ final class Envios
     private static function proveedor(): string
     {
         return strtoupper((string) (Params::get('fac_einvoice_provider') ?? 'FAKE'));
+    }
+
+    /**
+     * D-FAC-01: con el OSE simulado en un servidor que no lo permite (producción sin OSE real), no se intenta: el
+     * comprobante sigue pendiente en la cola, sin gastar reintentos ni darse por aceptado (GC-10 #77).
+     */
+    public static function conectado(bool $manual = false, string $que = 'El comprobante'): bool
+    {
+        if (self::proveedor() !== 'FAKE' || Simulado::permitido()) {
+            return true;
+        }
+        if ($manual) {
+            RuleError::fail('D-FAC-01', "{$que} queda pendiente: la facturación electrónica todavía no está conectada con un OSE.");
+        }
+
+        return false;
     }
 
     /** Respuesta del OSE para un comprobante, una guía o un resumen. */
@@ -102,6 +119,9 @@ final class Envios
             if ($d->summary_pending) {
                 RuleError::fail('RN-FAC-09', "{$d->full_number} se informa en el resumen diario de boletas (FAC-08), no por envío individual.");
             }
+            if (! self::conectado($manual, $d->full_number)) {
+                return $d;
+            }
             Emision::cuadra($d); // RN-FAC-01 antes de cada intento
             $n = (int) $d->send_attempts + 1;
             [$res, $code, $msg, $ms] = self::responder('DOC', $d);
@@ -148,6 +168,9 @@ final class Envios
             }
             if ($g->status === 'VOIDED') {
                 RuleError::fail('RN-FAC-10', "La guía {$g->full_number} está anulada.");
+            }
+            if (! self::conectado($manual, "La guía {$g->full_number}")) {
+                return $g;
             }
             $n = (int) $g->send_attempts + 1;
             [$res, $code, $msg, $ms] = self::responder('GUIDE', $g);

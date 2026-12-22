@@ -1265,6 +1265,10 @@ class OpsTest extends TestCase
         $this->consola($admin)->postJson("/api/v1/consola/facturacion/{$f['id']}/cobrar")->assertOk()->assertJsonPath('status', 'DECLINED');
         $this->assertSame('PAST_DUE', DB::table('subscriptions')->where('id', $sub)->value('status'));
         $this->medioDePago($norte, 'fake_tok_ok');
+        // GC-10 #138: donde no se permiten los proveedores de prueba (producción), la tarjeta de prueba no cobra nada.
+        config(['aycha.proveedores_de_prueba' => false]);
+        $this->consola($admin)->postJson("/api/v1/consola/facturacion/{$f['id']}/cobrar")->assertStatus(422)->assertJsonPath('code', 'RN-SUS-20');
+        config(['aycha.proveedores_de_prueba' => true]);
         $this->travel(1)->seconds();   // la hora se guarda al segundo: el segundo intento va después
         $this->consola($admin)->postJson("/api/v1/consola/facturacion/{$f['id']}/cobrar")->assertOk()->assertJsonPath('status', 'APPROVED');
         $v = $this->consola($admin)->getJson("/api/v1/consola/facturacion/{$f['id']}")->assertOk();

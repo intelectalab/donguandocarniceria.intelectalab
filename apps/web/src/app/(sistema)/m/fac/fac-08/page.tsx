@@ -72,8 +72,9 @@ function ListaResumenes() {
   const gestiona = can("fac.document.resend");
 
   const crear = (fechaRef: string) => correr("crear" + fechaRef, async () => {
-    const r = await api<Resumen>("/v1/fac/resumenes", { method: "POST", body: { date: fechaRef } });
-    return `Se armó ${r.identifier}. Envíalo a SUNAT.`;
+    const r = await api<Resumen & { lotes?: string[] }>("/v1/fac/resumenes", { method: "POST", body: { date: fechaRef } });
+    const lotes = r.lotes ?? [r.identifier];
+    return lotes.length > 1 ? `Se armaron ${lotes.join(" y ")}, uno por razón social. Envíalos a SUNAT.` : `Se armó ${r.identifier}. Envíalo a SUNAT.`;
   });
 
   const columnas: Column<Resumen>[] = [

@@ -81,7 +81,13 @@ final class CierreService
                     'opening_balance' => $apertura, 'statement_balance' => $apertura, 'status' => 'OPEN', 'file_name' => $d['file_name'] ?? null, 'imported_at' => now(), 'imported_by' => $quien->id], 'id');
             } else {
                 $id = $rec->id;
-                DB::table('bank_statement_lines')->where('reconciliation_id', $id)->whereNull('booked_entry_id')->delete();
+                // RN-CNT-15: si ya se asentó un cargo desde una línea del extracto, reimportarlo dejaría ese asiento sin su
+                // línea y el cargo se podría asentar dos veces (GC-10 #40).
+                $asentadas = DB::table('bank_statement_lines')->where('reconciliation_id', $id)->whereNotNull('booked_entry_id')->count();
+                if ($asentadas > 0) {
+                    RuleError::fail('RN-CNT-15', "El extracto de ese mes ya tiene {$asentadas} ".($asentadas === 1 ? 'cargo asentado' : 'cargos asentados')
+                        .': no se puede volver a importar. Registra lo que falte a mano en la conciliación.');
+                }
                 DB::table('bank_statement_lines')->where('reconciliation_id', $id)->delete();
                 DB::table('bank_reconciliations')->where('id', $id)->update(['file_name' => $d['file_name'] ?? $rec->file_name, 'imported_at' => now(), 'imported_by' => $quien->id, 'opening_balance' => $apertura]);
             }

@@ -191,6 +191,17 @@ class PedTest extends TestCase
         $this->gerente()->postJson("/api/v1/ped/pedidos/{$id}/cerrar")->assertOk()->assertJsonPath('pedido.status', 'CLOSED');
     }
 
+    /** GC-10 #108: un monto mayor al total (que al entregar queda como saldo a favor) solo lo escribe quien supervisa pagos. */
+    public function test_rn_ped_19_lo_pagado_escrito_no_pasa_del_total(): void
+    {
+        $o = $this->pedido(2, [], 'ana.torres@donguando.pe');
+        $id = $o['pedido']['id'];
+        $total = (float) $o['pedido']['estimated_total'];
+        $this->como('ana.torres@donguando.pe')->putJson("/api/v1/ped/pedidos/{$id}", ['paid_amount' => $total + 500])->assertUnprocessable()->assertJsonPath('code', 'RN-PED-19');
+        $this->como('ana.torres@donguando.pe')->putJson("/api/v1/ped/pedidos/{$id}", ['paid_amount' => $total])->assertOk();
+        $this->gerente()->putJson("/api/v1/ped/pedidos/{$id}", ['paid_amount' => $total + 5])->assertOk();
+    }
+
     public function test_ca_ped_05_descuento_sobre_el_limite_espera_a_la_supervisora(): void
     {
         $o = $this->pedido(2, ['discount' => ['pct' => 10, 'reason' => 'Cliente frecuente']], 'ana.torres@donguando.pe');

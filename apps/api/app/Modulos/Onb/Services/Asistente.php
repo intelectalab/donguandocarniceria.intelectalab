@@ -12,6 +12,7 @@ use App\Support\Access;
 use App\Support\Events;
 use App\Support\Params;
 use App\Support\RuleError;
+use App\Support\Simulado;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -915,6 +916,8 @@ final class Asistente
         }
         $ser = DB::table('document_series')->where('doc_type', 'RECEIPT')->orderBy('series')->first()
             ?? RuleError::fail('RN-ONB-06', 'Primero crea las series (B001).');
+        // GC-10 #97: esta prueba no llama a ningún OSE; solo corre donde se permiten los proveedores de prueba.
+        Simulado::exigir('RN-ONB-06', 'La prueba del comprobante electrónico');
 
         $ok = ! preg_match('/fail|error/i', $user);
         $at = now()->toIso8601String();
@@ -1812,6 +1815,30 @@ final class Asistente
     public static function emitirPrimerComprobante(array $d, User $u): object
     {
         $run = self::corridaActual();
+        $hoy = now('America/Lima')->toDateString();
+        $fecha = $d['date'] ?? $hoy;
+        if ($fecha > $hoy || $fecha < now('America/Lima')->subDays(2)->toDateString()) {
+            RuleError::fail('RN-ONB-06', 'El primer comprobante lleva la fecha de hoy (o de hasta dos días atrás).');
+        }
+
+        // GC-10 #98: dos clics seguidos no emiten dos boletas. Se toma la corrida con candado y, si ya hay un primer
+        // comprobante aceptado o uno pendiente de los últimos 30 minutos, se devuelve ese en vez de emitir otro.
+        return DB::transaction(function () use ($run, $d, $u, $fecha) {
+            $run = DB::table('onboarding_runs')->where('id', $run->id)->lockForUpdate()->first();
+            $previo = $run->first_document_id ? DB::table('sales_documents')->where('id', $run->first_document_id)->first() : null;
+            $previo ??= DB::table('sales_documents as s')->join('customers as c', 'c.id', '=', 's.customer_id')->where('c.customer_type', 'OTHER')
+                ->where('s.source', 'DIRECT')->where('s.status', 'ISSUED')->where('s.sunat_status', 'PENDING')
+                ->where('s.issued_at', '>=', now()->subMinutes(30))->orderByDesc('s.issued_at')->first(['s.*']);
+            if ($previo) {
+                return self::resultadoPrimer($run, $previo);
+            }
+
+            return self::emitirPrimero($run, $d, $u, $fecha);
+        });
+    }
+
+    private static function emitirPrimero(object $run, array $d, User $u, string $fecha): object
+    {
         $eStep = DB::table('onboarding_steps')->where('run_id', $run->id)->where('step_code', 'EINVOICE')->first();
         if ($eStep && $eStep->status !== 'DONE') {
             RuleError::fail('RN-ONB-06', 'Primero conecta el OSE y envía el comprobante de prueba.');
@@ -1855,7 +1882,7 @@ final class Asistente
             'establishment_id' => $estId,
             'series_id' => $ser->id,
             'payment_terms' => 'CASH',
-            'issue_date' => $d['date'] ?? now('America/Lima')->toDateString(),
+            'issue_date' => $fecha,
         ], $cust, [[
             'description' => $desc,
             'qty' => 1,
@@ -1866,6 +1893,11 @@ final class Asistente
             'cost' => 0,
         ]], $u, ['mostrador' => $ser->brand_id === null, 'source' => 'DIRECT']);
 
+        return self::resultadoPrimer($run, $doc);
+    }
+
+    private static function resultadoPrimer(object $run, object $doc): object
+    {
         // Solo cuenta como primer comprobante si SUNAT de verdad lo aceptó (o lo aceptó con observaciones).
         // Si quedó pendiente, sigue en la cola de reintentos de Facturación y no habilita la salida a producción.
         $aceptado = $doc->status === 'ISSUED' && in_array($doc->sunat_status, ['ACCEPTED', 'OBSERVED'], true);

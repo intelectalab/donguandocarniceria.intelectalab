@@ -83,7 +83,10 @@ final class Resumenes
         return DB::table('sunat_daily_summaries')->where('id', $id)->first();
     }
 
-    /** RC: resumen diario de las boletas de una fecha que esperan informarse (modo SUMMARY). */
+    /**
+     * RC: resumen diario de las boletas de una fecha que esperan informarse (modo SUMMARY). Cada razón social (RUC)
+     * tiene su propio resumen: si el día tiene boletas de dos razones sociales, se arman dos (GC-10 #76).
+     */
     public static function resumenDeBoletas(string $fecha, User $u): object
     {
         return DB::transaction(function () use ($fecha, $u) {
@@ -97,12 +100,18 @@ final class Resumenes
             if ($docs->isEmpty()) {
                 RuleError::fail('RN-FAC-09', 'Las boletas de esa fecha ya están en un resumen.');
             }
-            $s = self::crear('RC', $docs->first()->company_id, $fecha, $u);
-            foreach ($docs as $d) {
-                DB::table('sunat_daily_summary_lines')->insert(['summary_id' => $s->id, 'document_id' => $d->id, 'action' => 'ADD', 'created_at' => now()]);
+            $lotes = [];
+            foreach ($docs->groupBy('company_id') as $empresa => $deEmpresa) {
+                $s = self::crear('RC', (string) $empresa, $fecha, $u);
+                foreach ($deEmpresa as $d) {
+                    DB::table('sunat_daily_summary_lines')->insert(['summary_id' => $s->id, 'document_id' => $d->id, 'action' => 'ADD', 'created_at' => now()]);
+                }
+                $lotes[] = $s;
             }
+            $primero = $lotes[0];
+            $primero->lotes = array_map(fn ($s) => $s->identifier, $lotes);
 
-            return $s;
+            return $primero;
         });
     }
 
@@ -117,6 +126,7 @@ final class Resumenes
             if (! DB::table('sunat_daily_summary_lines')->where('summary_id', $id)->exists()) {
                 RuleError::fail('RN-FAC-09', "{$s->identifier} no tiene comprobantes.");
             }
+            Envios::conectado(true, $s->identifier);
             $n = DB::table('einvoice_submissions')->where('summary_id', $id)->count() + 1;
             $caido = Envios::$caido;
             $prov = strtoupper((string) (Params::get('fac_einvoice_provider') ?? 'FAKE'));

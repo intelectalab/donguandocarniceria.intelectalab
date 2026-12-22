@@ -29,7 +29,8 @@ final class Pagos
     public static function pasarela(?string $codigo = null): Pasarela
     {
         return match ($codigo ?? self::codigo()) {
-            'FAKE' => new PasarelaFake,
+            'FAKE' => \App\Support\Simulado::permitido() ? new PasarelaFake
+                : RuleError::fail('RN-SUS-20', 'La pasarela de pagos todavía no está conectada: en este servidor no se cobran tarjetas de prueba.'),
             default => RuleError::fail('RN-SUS-20', 'La pasarela configurada todavía no tiene adaptador.'),
         };
     }

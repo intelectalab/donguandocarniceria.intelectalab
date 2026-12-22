@@ -488,6 +488,16 @@ class OnbAsistenteTest extends TestCase
         $this->assertFalse($doc->json('first_accepted'));
         $this->assertTrue($doc->json('sunat_pending'));
         $this->assertStringContainsString('pendiente de SUNAT', $doc->json('result_message'));
+        // GC-10 #98: un segundo clic no emite otra boleta: devuelve la que sigue pendiente. Tampoco acepta fechas futuras.
+        $otra = $this->desde($host, $tok)->postJson('/api/v1/onb/salida/primer-comprobante', ['series' => 'B001', 'amount' => 50])->assertCreated();
+        $this->assertSame($doc->json('id'), $otra->json('id'));
+        $this->desde($host, $tok)->postJson('/api/v1/onb/salida/primer-comprobante', ['series' => 'B001', 'date' => now('America/Lima')->addDays(3)->toDateString()])
+            ->assertStatus(422)->assertJsonPath('code', 'RN-ONB-06');
+        // GC-10 #97: donde no se permiten los proveedores de prueba, la prueba del OSE no se da por buena.
+        config(['aycha.proveedores_de_prueba' => false]);
+        $this->desde($host, $tok)->postJson('/api/v1/onb/ose/probar', ['provider' => 'OSE_GENERICO', 'user' => 'usuario.ose', 'secret' => 'secreto-1234'])
+            ->assertStatus(422)->assertJsonPath('code', 'RN-ONB-06');
+        config(['aycha.proveedores_de_prueba' => true]);
         $this->assertNull($this->desde($host, $tok)->getJson('/api/v1/onb/pasos')->json('run.first_accepted_document_at'));
         $this->desde($host, $tok)->postJson('/api/v1/onb/salida', ['date' => '2026-10-10'])
             ->assertStatus(422)->assertJsonPath('code', 'RN-ONB-05');
