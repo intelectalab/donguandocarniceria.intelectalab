@@ -27,45 +27,45 @@ const PROBLEMAS: { icono: LucideIcon; titulo: string; texto: string; costo: stri
 
 const MODULOS: { icono: LucideIcon; antetitulo: string; titulo: string; texto: string; puntos: string[]; vista: ReactNode }[] = [
   {
-    icono: Inbox, antetitulo: "Pedidos y canales digitales", titulo: "Del chat de WhatsApp al pedido listo para preparar",
-    texto: "La vendedora arma el pedido desde la conversación con el catálogo por categorías y el precio por kilo o por pieza. El pedido pasa a preparación y reparto sin volver a escribirlo.",
-    puntos: ["Catálogo por categorías: res, cerdo, pollo, cuy, embutidos.", "Lista de preparación y etiqueta para cada bolsa.", "Pago por Yape o Plin validado contra la cuenta de la empresa.", "Enlace para que el cliente siga su pedido."],
+    icono: Inbox, antetitulo: "La vendedora", titulo: "Arma el pedido sin salir de la conversación",
+    texto: "Está en WhatsApp con el cliente y el catálogo al costado. Marca los cortes, el peso o las piezas, y el pedido queda listo para preparar. No lo vuelve a escribir en ningún lado.",
+    puntos: ["Sus ventas del mes y cuánto le falta para su meta.", "Sus pedidos de hoy y cuáles ya están en ruta.", "Los clientes nuevos que todavía no atiende.", "Sus borradores sin confirmar."],
     vista: <VistaBandeja />,
   },
   {
-    icono: Scale, antetitulo: "Punto de venta en local", titulo: "Cobra por el peso real: cada gramo cuenta",
-    texto: "Ingresas el peso y el sistema calcula el importe con la lista de precios del local y emite la boleta. Sin cálculos a mano ni cobros al ojo cuando hay cola.",
-    puntos: ["Precio por kilo o por pieza según la lista de cada local.", "Pantalla táctil pensada para tablet en el mostrador.", "Cobro con Yape, Plin, tarjeta o efectivo, con vuelto calculado.", "Turno con apertura, retiros y cierre aprobado."],
+    icono: Scale, antetitulo: "El cajero del mostrador", titulo: "Cobra por lo que marca la balanza",
+    texto: "Ingresa el peso y el sistema calcula el importe con la lista de precios del local y emite la boleta. Sin cuentas a mano cuando hay cola.",
+    puntos: ["Su turno abierto y desde qué hora.", "Cuánto lleva vendido en su turno.", "La diferencia de su último cierre de caja.", "Los fiados por cobrar."],
     vista: <VistaMostrador />,
   },
   {
-    icono: Truck, antetitulo: "Logística y despacho", titulo: "Rutas claras y repartidores que rinden cada sol al volver",
-    texto: "Arma las rutas por zona y franja. El repartidor ve sus entregas en el celular o la tablet, va con Google Maps o Waze, registra cómo le pagaron y tú ves el avance en el mapa.",
-    puntos: ["Liquidación del repartidor: efectivo, Yape y gastos de la ruta.", "Botones para ir con Google Maps o Waze, parada por parada.", "Rechazo parcial y devoluciones registradas en la entrega.", "Pagos a la cuenta de la empresa validados antes de salir."],
+    icono: Truck, antetitulo: "El repartidor", titulo: "Sale con la ruta en el celular y vuelve con las cuentas hechas",
+    texto: "Ve sus paradas del día, va con Google Maps o Waze y registra cómo le pagaron en cada entrega. Al volver, la liquidación ya está armada.",
+    puntos: ["Sus entregas de hoy, hechas y pendientes.", "El efectivo que tiene que rendir.", "Su próxima parada.", "Sus incidencias del día."],
     vista: <VistaRepartidor />,
   },
   {
-    icono: Snowflake, antetitulo: "Cámara de frío y rendimiento", titulo: "Control de despiece por canal y alertas automáticas de vencimiento",
-    texto: "Registras el despiece de una canal de res o cerdo y ves cuántos kilos de cada corte obtuviste y cuánto te costó cada uno. Te avisa antes de que un lote venza.",
-    puntos: ["Semáforo de vencimiento por lote y salida primero de lo que vence antes.", "Control de merma por oreo y desposte de res, cerdo y pollo.", "Lote en cada venta: si hay un retiro, sabes dónde está.", "Rendimiento por proveedor para saber qué ganado rinde más."],
+    icono: Snowflake, antetitulo: "El almacenero", titulo: "Sabe qué vence antes de que se venza",
+    texto: "Cada lote entra con su fecha. El sistema avisa cuál sale primero y qué está por vencer, para que no se descubra al fondo de la cámara.",
+    puntos: ["Los lotes por vencer.", "El stock bajo el mínimo.", "Las recepciones del día.", "Los traslados por recibir en su local."],
     vista: <VistaCamara />,
   },
   {
-    icono: Receipt, antetitulo: "Facturación electrónica", titulo: "Boletas y facturas electrónicas, y una caja que cuadra",
-    texto: "Emite boletas, facturas, notas de crédito y guías de remisión desde el pedido o el mostrador. Cada turno cierra su caja y las diferencias pasan a aprobación.",
-    puntos: ["Envío a SUNAT mediante un operador OSE autorizado.", "Boletas, facturas, notas de crédito y guías de remisión.", "Cierre de caja por turno con aprobación de diferencias.", "Control de cuentas por cobrar y fiados de clientes habituales."],
+    icono: Receipt, antetitulo: "La administradora", titulo: "Cierra el día sabiendo que la caja cuadra",
+    texto: "Boletas, facturas, notas de crédito y guías salen del mismo pedido. Cada turno cierra su caja y las diferencias pasan a aprobación.",
+    puntos: ["Los gastos esperando su aprobación.", "Los cobros vencidos.", "La caja chica por reponer.", "Las ventas entregadas del mes."],
     vista: <VistaBoleta />,
   },
   {
-    icono: BarChart3, antetitulo: "Reportes gerenciales", titulo: "Conoce qué corte te deja más ganancia y qué vendedora rinde más",
-    texto: "Ventas sin IGV con su margen, comparadas con el mes anterior o el año pasado, por categoría, producto, local, canal y vendedora.",
-    puntos: ["Margen por categoría, producto y local.", "Ventas por vendedora, día de la semana y hora.", "Productos ABC: los que hacen el 80 % de la venta.", "Exporta a Excel para tu contadora."],
+    icono: BarChart3, antetitulo: "El dueño", titulo: "Ve el margen, no solo la venta",
+    texto: "Qué corte deja más margen, qué vendedora rinde, qué local crece. Sin IGV y comparado con el mes pasado.",
+    puntos: ["Los pedidos del día: por preparar y en ruta.", "Las ventas entregadas del mes y el ticket promedio.", "Los cobros vencidos.", "Las alertas que piden su atención."],
     vista: <VistaRentabilidad />,
   },
   {
-    icono: Store, antetitulo: "Ventas B2B y multicanal", titulo: "Tu tienda online y tu consignación, con el mismo stock",
-    texto: "Si dejas embutidos o piezas en minimarkets, bodegas o restaurantes asociados, liquida cada semana los kilos vendidos sin perder la pista de lo que aún está en su vitrina.",
-    puntos: ["Stock, precios y pedidos sincronizados con tus tiendas WooCommerce.", "Módulo de consignación para bodegas y minimarkets aliados.", "Lista de precios diferenciada: mayorista, restaurante y público.", "Guías de remisión para cada entrega en consignación."],
+    icono: Store, antetitulo: "El visitador de consignación", titulo: "Liquida lo vendido sin perder de vista lo que quedó en vitrina",
+    texto: "Si dejas embutidos o piezas en bodegas, minimarkets o restaurantes asociados, cada visita registra lo vendido y lo que sigue en el punto.",
+    puntos: ["Sus visitas de hoy.", "Los puntos que no visitó esta semana.", "Las liquidaciones pendientes.", "Lo que está por vencer en los puntos."],
     vista: <VistaConsignacion />,
   },
 ];
@@ -168,7 +168,7 @@ function ContenidoLanding() {
 
       {/* Módulos */}
       <section id="funciones" className="mx-auto max-w-[1200px] scroll-mt-24 px-4 py-20 sm:px-6">
-        <Encabezado antetitulo="Módulos creados para la carne" titulo="Todo lo que pasa en tu camal, mostrador y ruta bajo control" texto="Hecho para el día a día de carnicerías, avícolas, granjas de cuy y distribuidoras de carne." />
+        <Encabezado antetitulo="Para cada puesto" titulo="Cada quien entra y ve lo suyo" texto="Siete puestos de una empresa cárnica, y lo que cada uno encuentra en su pantalla al empezar el día." />
         <div className="mt-16 space-y-20 lg:space-y-24">
           {MODULOS.map(({ icono: Icono, antetitulo, titulo, texto, puntos, vista }, i) => (
             <div key={titulo} id={FUNCIONES[i]?.id} className="grid scroll-mt-28 items-center gap-10 lg:grid-cols-12 lg:gap-12 [&>*]:min-w-0">
@@ -176,7 +176,8 @@ function ContenidoLanding() {
                 <Antetitulo><Icono size={13} /> {antetitulo}</Antetitulo>
                 <h3 className="mt-4 font-display text-[clamp(1.6rem,2.6vw,2.1rem)] leading-[1.15] font-bold tracking-[-0.015em]">{titulo}</h3>
                 <p className="mt-3 text-[16px] leading-relaxed text-muted">{texto}</p>
-                <ul className="mt-5 space-y-2.5">
+                <p className="mt-5 text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">Lo que ve al entrar</p>
+                <ul className="mt-2.5 space-y-2.5">
                   {puntos.map((p) => <li key={p} className="flex gap-2.5 text-[14.5px]"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-ok" />{p}</li>)}
                 </ul>
                 <button type="button" onClick={() => probar()} className="mt-6 inline-flex cursor-pointer items-center gap-1.5 text-[14.5px] font-semibold text-primary hover:underline">
