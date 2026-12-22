@@ -79,7 +79,7 @@ export default function TipoDeCambio() {
         </> : undefined} />
 
       <Alert tone="info">
-        Se usa la venta SUNAT del día o el último publicado dentro de {datos?.parametros.dias_respaldo ?? 7} días (valor a confirmar por la contadora).
+        Se usa la venta SUNAT del día o el último publicado dentro de {datos?.parametros.dias_respaldo ?? 7} días.
         {datos && datos.fuente === "Sin conector" && " Todavía no hay conector con SUNAT: por ahora se registra a mano."}
       </Alert>
       {error && <Alert tone="bad">{error}</Alert>}

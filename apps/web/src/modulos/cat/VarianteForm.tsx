@@ -91,7 +91,7 @@ export function VarianteForm({ variante, productoId, productos, tolerancia, onCl
         <div className="sm:col-span-2">
           <Alert tone="info">
             {v.sale_mode === "UNIT_VARIABLE_WEIGHT"
-              ? <>Se pide por unidad y se cobra por kg (RN-CAT-02). 2 u × {numero(nominal, 3)} kg = {numero(2 * nominal, 3)} kg estimados
+              ? <>Se pide por unidad y se cobra por kg. 2 u × {numero(nominal, 3)} kg = {numero(2 * nominal, 3)} kg estimados
                 {precio && precio.basis === "KG" ? <> × {soles(precio.price)}/kg = {soles(2 * nominal * precio.price)}</> : null}.</>
               : v.sale_mode === "KG" ? "Se pide y se cobra por kg." : "Precio fijo por unidad."}
             {!porUnidad && nominal > 0 && <> Tolerancia {numero(tol, 1)} %: de {numero(nominal * (1 - tol / 100), 3)} a {numero(nominal * (1 + tol / 100), 3)} kg por unidad sin avisar al cliente.</>}
@@ -134,13 +134,13 @@ export function VarianteForm({ variante, productoId, productos, tolerancia, onCl
         <Field label="Código de barras" error={errores.barcode}>
           <Input value={v.barcode} onChange={(e) => set("barcode")(e.target.value.replace(/\D/g, ""))} maxLength={14} inputMode="numeric" className="font-mono" />
         </Field>
-        <Field label="PLU de balanza" error={errores.scale_plu} hint="5 dígitos, único entre las activas (RN-CAT-04).">
+        <Field label="PLU de balanza" error={errores.scale_plu} hint="5 dígitos, único entre las activas.">
           <Input value={v.scale_plu} onChange={(e) => set("scale_plu")(e.target.value.replace(/\D/g, ""))} maxLength={5} inputMode="numeric" className="font-mono" />
         </Field>
         <Field label="Cantidad mínima de pedido" error={errores.min_order_qty}>
           <Input type="number" step="0.001" min={0} value={v.min_order_qty} onChange={(e) => set("min_order_qty")(e.target.value)} />
         </Field>
-        <Field label="Múltiplo de pedido" error={errores.qty_step} hint="Ej.: 0,25 kg para frutos secos a granel (RN-CAT-07).">
+        <Field label="Múltiplo de pedido" error={errores.qty_step} hint="Ej.: 0,25 kg para frutos secos a granel.">
           <Input type="number" step="0.001" min={0} value={v.qty_step} onChange={(e) => set("qty_step")(e.target.value)} />
         </Field>
         <Field label="Costo estándar (S/)" error={errores.std_cost}>
@@ -150,7 +150,7 @@ export function VarianteForm({ variante, productoId, productos, tolerancia, onCl
           <Select value={v.status} onChange={(e) => set("status")(e.target.value)} options={[{ value: "ACTIVE", label: "Activa" }, { value: "INACTIVE", label: "Inactiva" }]} />
         </Field>
         <div className="sm:col-span-2">
-          <Checkbox checked={v.web_publishable} onChange={set("web_publishable")} label="Publicar en la web" hint="No se publica si el registro sanitario del producto está vencido (RN-CAT-09)." />
+          <Checkbox checked={v.web_publishable} onChange={set("web_publishable")} label="Publicar en la web" hint="No se publica si el registro sanitario del producto está vencido." />
         </div>
       </form>
     </Modal>

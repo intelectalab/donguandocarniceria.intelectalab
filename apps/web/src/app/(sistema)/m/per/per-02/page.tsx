@@ -139,7 +139,7 @@ function Detalle({ id, volver }: { id: string; volver: () => void }) {
         </Seccion>
       </div>
       <Seccion titulo="Asignaciones vigentes (centros de costo)">
-        {f.asignaciones.length ? <ul className="text-[13.5px]">{f.asignaciones.map(asig)}</ul> : <Alert tone="bad">Sin asignación vigente: su costo no se reparte a ningún centro (RN-PER-01).</Alert>}
+        {f.asignaciones.length ? <ul className="text-[13.5px]">{f.asignaciones.map(asig)}</ul> : <Alert tone="bad">Sin asignación vigente: su costo no se reparte a ningún centro.</Alert>}
       </Seccion>
       {f.programadas.length > 0 && <Seccion titulo="Asignaciones programadas"><ul className="text-[13.5px]">{f.programadas.map(asig)}</ul></Seccion>}
       {f.historial.length > 0 && <Seccion titulo="Historial"><ul className="text-[13.5px]">{f.historial.map(asig)}</ul></Seccion>}
@@ -175,7 +175,7 @@ function Asignar({ op, f, onClose, onListo }: { op: Opciones; f: Ficha; onClose:
     }
   }
   return (
-    <Modal open onClose={onClose} size="xl" title={`Asignación de ${f.full_name}`} description="Los porcentajes deben sumar 100 % y solo una fila es la principal (RN-PER-01)." dismissable={!guardando}
+    <Modal open onClose={onClose} size="xl" title={`Asignación de ${f.full_name}`} description="Los porcentajes deben sumar 100 % y solo una fila es la principal." dismissable={!guardando}
       footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" type="submit" form="f-asig" loading={guardando}>Guardar</Button></>}>
       <form id="f-asig" className="space-y-3" onSubmit={guardar}>
         {error && <Alert tone="bad">{error}</Alert>}

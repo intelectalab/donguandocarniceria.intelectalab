@@ -117,7 +117,7 @@ export default function EquiposYTurnos() {
           <Cifra titulo="En cola" valor={numero(c.en_cola)} icono={Inbox} tono={c.en_cola ? "warn" : "ok"} detalle={c.en_cola ? "Sin vendedora asignada" : "Todos asignados"} />
         </div>
       )}
-      <Alert tone="info">Por confirmar con la gerencia: cuántas vendedoras atienden a la vez y de qué marcas. Mientras tanto, el tope es de {datos?.tope ?? 25} chats por vendedora y los turnos van de 08:00 a 20:00.</Alert>
+      <Alert tone="info">Cada vendedora atiende como máximo {datos?.tope ?? 25} chats a la vez y los turnos van de 08:00 a 20:00.</Alert>
       {error && <Alert tone="bad">{error}</Alert>}
 
       {canal && datos && (

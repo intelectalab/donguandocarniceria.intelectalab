@@ -53,7 +53,7 @@ export default function Jornadas() {
   ];
   return (
     <div className="space-y-4">
-      <PageHeader description={`Km reales = odómetro final − inicial. Si se alejan de los km del GPS más de ${datos?.tolerancia ?? 15} %, la jornada queda marcada y sale una alerta (RN-FLO-05).`} />
+      <PageHeader description={`Km reales = odómetro final − inicial. Si se alejan de los km del GPS más de ${datos?.tolerancia ?? 15} %, la jornada queda marcada y sale una alerta.`} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Km reales" valor={r ? numero(r.km, 1) : undefined} detalle={r ? `${r.jornadas} jornadas` : ""} destacada />
         <Cifra titulo="Entregas" valor={r ? numero(r.entregas, 0) : undefined} detalle={r?.km_por_entrega ? `${numero(r.km_por_entrega, 2)} km por entrega` : ""} />
@@ -103,7 +103,7 @@ function Cerrar({ j, onClose, onListo }: { j: Jornada; onClose: () => void; onLi
         {error && <Alert tone="bad">{error}</Alert>}
         <Alert tone="info">Ciérrala desde aquí solo si el conductor no pudo hacerlo en la app (sin batería, sin señal). Lo normal es que la cierre él con la foto del tablero.</Alert>
         <Field label="Odómetro final (km)" required hint={`Empezó en ${numero(j.odometer_start, 1)} km`}><Input type="number" step="0.1" inputMode="decimal" value={odo} onChange={(e) => setOdo(e.target.value)} required /></Field>
-        <Field label="Foto del tablero" required hint="Con el odómetro legible (RN-FLO-04)."><Foto valor={foto} onChange={setFoto} texto="Foto del tablero" /></Field>
+        <Field label="Foto del tablero" required hint="Con el odómetro legible."><Foto valor={foto} onChange={setFoto} texto="Foto del tablero" /></Field>
         {op?.checklist && Object.keys(op.checklist).length > 0 && (
           <Field label="Checklist de cierre" hint="Marca solo lo que se revisó; lo demás queda como no revisado.">
             <div className="space-y-1.5">

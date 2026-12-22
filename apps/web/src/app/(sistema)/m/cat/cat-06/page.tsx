@@ -153,7 +153,7 @@ function PrecioForm({ lista, item, onClose, onHecho }: { lista: ListaPrecio; ite
 
   return (
     <Dialogo titulo={item ? `Cambiar precio · ${item.name}` : `Agregar precio · ${lista.name}`} boton={item ? "Cambiar precio" : "Agregar precio"} onClose={onClose}
-      aviso={item ? `Precio actual ${soles(item.price)} desde el ${fecha(item.valid_from)}. El nuevo cierra esa vigencia el día anterior (RN-CAT-06).` : undefined}
+      aviso={item ? `Precio actual ${soles(item.price)} desde el ${fecha(item.valid_from)}. El nuevo cierra esa vigencia el día anterior.` : undefined}
       enviar={async () => {
         await api(`/v1/cat/listas/${lista.id}/precios`, { method: "POST", body: {
           ...v, price: Number(v.price), min_qty: Number(v.min_qty) || 0, basis: base || null, valid_to: v.valid_to || null, reason: v.reason || null,
@@ -187,7 +187,7 @@ function PrecioForm({ lista, item, onClose, onHecho }: { lista: ListaPrecio; ite
           <Input value={v.reason} maxLength={80} onChange={(e) => setV({ ...v, reason: e.target.value })} placeholder="Ej.: Alza del proveedor" />
         </Field>
         {!item && <div className="sm:col-span-2"><Checkbox checked={v.cerrar_anterior} onChange={(si) => setV({ ...v, cerrar_anterior: si })}
-          label="Si ya tiene un precio vigente, cerrarlo el día anterior" hint="Sin marcar, un precio que se superpone se rechaza (RN-CAT-06)." /></div>}
+          label="Si ya tiene un precio vigente, cerrarlo el día anterior" hint="Sin marcar, un precio que se superpone se rechaza." /></div>}
       </>}
     </Dialogo>
   );

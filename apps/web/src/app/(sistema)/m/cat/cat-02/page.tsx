@@ -69,7 +69,7 @@ function Pantalla() {
     if (!p) return;
     const ok = await confirmAction(status === "INACTIVE" ? {
       title: `Inactivar ${p.name}`,
-      message: "El producto y sus variantes dejan de venderse en pedidos, mostrador y la web (RN-CAT-11). No se borra: se puede volver a activar.",
+      message: "El producto y sus variantes dejan de venderse en pedidos, mostrador y la web. No se borra: se puede volver a activar.",
       confirmLabel: "Inactivar", danger: true,
     } : { title: `Activar ${p.name}`, message: "El producto vuelve a estar disponible. Sus variantes se activan desde CAT-03.", confirmLabel: "Activar" });
     if (!ok) return;
@@ -121,7 +121,7 @@ function Pantalla() {
 
         {p.status === "ACTIVE" && ["EXPIRED", "MISSING"].includes(p.sanitario.code) && (
           <Alert tone="bad" title={p.sanitario.code === "EXPIRED" ? "Registro sanitario vencido" : "Sin registro sanitario"}>
-            No se publica en la web y el pedido muestra la alerta (RN-CAT-09). Renuévalo en Registros sanitarios (CAT-10).
+            No se publica en la web y el pedido muestra la alerta. Renuévalo en Registros sanitarios (CAT-10).
           </Alert>
         )}
         {p.lotes.length > 0 && (
@@ -144,7 +144,7 @@ function Pantalla() {
               { label: "Control por lote", value: p.requires_lot ? "Sí" : "No" },
               { label: "Afectación del IGV", value: etiqueta(AFECTACION_IGV, p.igv_affectation) },
               { label: "Código SUNAT", value: p.sunat_product_code ? <span className="font-mono">{p.sunat_product_code}</span> : "—" },
-              { label: "Admite descuento", value: p.allow_discount === false ? <Badge tone="warn">No (RN-CAT-10)</Badge> : "Sí" },
+              { label: "Admite descuento", value: p.allow_discount === false ? <Badge tone="warn">No</Badge> : "Sí" },
               { label: "Con ventas", value: p.tiene_ventas ? "Sí" : "No" },
             ]} />
           </Tarjeta>

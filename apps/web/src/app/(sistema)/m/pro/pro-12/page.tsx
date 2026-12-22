@@ -42,11 +42,11 @@ export default function TableroProduccion() {
       {error && <Alert tone="bad">{error}</Alert>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <CifraLink destacada titulo="Producido" valor={k ? kg(k.produced_kg) : undefined} detalle={k ? `${k.orders} órdenes cerradas` : undefined} icono={Factory} href="/m/pro/pro-04" />
-        <CifraLink titulo="Rendimiento vs esperado" valor={k ? pp(k.yield_vs_expected_pp) : undefined} detalle="KPI-PRO-01" icono={Gauge} tono={k?.yield_vs_expected_pp != null ? (Math.abs(Number(k.yield_vs_expected_pp)) <= 3 ? "ok" : "warn") : undefined} />
-        <CifraLink titulo="Merma" valor={k ? porcentaje(k.waste_pct, 1) : undefined} detalle="KPI-PRO-02 · sobre lo que entró" icono={TrendingDown} />
-        <CifraLink titulo="Costo por kg" valor={k ? (ver ? soles(k.cost_per_kg) : "—") : undefined} detalle={ver && k ? `KPI-PRO-03 · total ${soles(k.total_cost)}` : "Sin permiso de costos"} icono={CircleDollarSign} />
-        <CifraLink titulo="Productividad" valor={k ? (k.productivity_kg_h !== null ? `${numero(k.productivity_kg_h, 2)} kg/h` : "—") : undefined} detalle={k ? `KPI-PRO-05 · ${numero(k.labor_hours, 1)} h de personal` : undefined} icono={Timer} />
-        <CifraLink titulo="Cumplimiento del plan" valor={k ? porcentaje(k.plan_compliance_pct, 1) : undefined} detalle={k ? `KPI-PRO-06 · ${k.on_time_orders} de ${k.planned_orders} a tiempo` : undefined} icono={CalendarCheck} />
+        <CifraLink titulo="Rendimiento vs esperado" valor={k ? pp(k.yield_vs_expected_pp) : undefined} icono={Gauge} tono={k?.yield_vs_expected_pp != null ? (Math.abs(Number(k.yield_vs_expected_pp)) <= 3 ? "ok" : "warn") : undefined} />
+        <CifraLink titulo="Merma" valor={k ? porcentaje(k.waste_pct, 1) : undefined} detalle="sobre lo que entró" icono={TrendingDown} />
+        <CifraLink titulo="Costo por kg" valor={k && op ? (ver ? soles(k.cost_per_kg) : "—") : undefined} detalle={!k || !op ? undefined : ver ? `total ${soles(k.total_cost)}` : "Tu rol no ve costos"} icono={CircleDollarSign} />
+        <CifraLink titulo="Productividad" valor={k ? (k.productivity_kg_h !== null ? `${numero(k.productivity_kg_h, 2)} kg/h` : "—") : undefined} detalle={k ? `${numero(k.labor_hours, 1)} h de personal` : undefined} icono={Timer} />
+        <CifraLink titulo="Cumplimiento del plan" valor={k ? porcentaje(k.plan_compliance_pct, 1) : undefined} detalle={k ? `${k.on_time_orders} de ${k.planned_orders} a tiempo` : undefined} icono={CalendarCheck} />
       </div>
       {t && <>
         <div className="grid gap-4 lg:grid-cols-2">

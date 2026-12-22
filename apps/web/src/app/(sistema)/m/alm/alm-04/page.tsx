@@ -55,7 +55,7 @@ export default function Recepciones() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <CifraLink titulo="Recepciones del mes" valor={c ? numero(c.month) : undefined} detalle="Confirmadas" icono={CalendarDays} />
         <CifraLink titulo="Por confirmar" valor={c ? numero(c.drafts) : undefined} detalle="Borradores" tono={c?.drafts ? "warn" : undefined} onClick={() => setEstado("DRAFT")} />
-        <CifraLink titulo="Líneas observadas o rechazadas" valor={c ? `${numero(c.observed_pct, 1)} %` : undefined} detalle={c ? `${c.observed} de ${c.lines} · KPI-ALM-06` : undefined}
+        <CifraLink titulo="Líneas observadas o rechazadas" valor={c ? `${numero(c.observed_pct, 1)} %` : undefined} detalle={c ? `${c.observed} de ${c.lines}` : undefined}
           icono={ClipboardCheck} href="/m/alm/alm-11?tab=indicadores" />
         <CifraLink titulo="Límites de temperatura" valor={c ? `${numero(c.max_chilled, 1)} / ${numero(c.max_frozen, 1)} °C` : undefined} detalle="Refrigerado / congelado" icono={Thermometer} />
       </div>
@@ -201,7 +201,7 @@ function Formulario({ recepcion, op, onClose, onGuardado }: { recepcion: Recepci
             <fieldset key={l.key} className="rounded-xl border border-line p-3">
               <div className="mb-3 flex items-center gap-2">
                 <p className="text-[13px] font-semibold">Línea {i + 1}</p>
-                {l.variante && (revisiones[i] ? <Badge tone="bad">{revisiones[i]![0]}</Badge> : <Badge tone="ok">OK</Badge>)}
+                {l.variante && (revisiones[i] ? <Badge tone="bad">{revisiones[i]![0] === "RN-ALM-06" ? "No pasa el control" : "Falta un dato"}</Badge> : <Badge tone="ok">OK</Badge>)}
                 <span className="flex-1" />
                 {lineas.length > 1 && <IconButton icon={Trash2} label="Quitar línea" onClick={() => setLineas((ls) => ls.filter((_, j) => j !== i))} />}
               </div>

@@ -27,7 +27,7 @@ export function useZonaDelPin(lat: number | null | undefined, lng: number | null
 /** «Zona Surco A · S/ 10 · gratis desde 3 unidades o 3 kg» o el aviso de fuera de cobertura. */
 export function AvisoZona({ z }: { z: ZonaDelPin | null }) {
   if (!z) return null;
-  if (!z.en_peru) return <Alert tone="bad" title="Pin fuera del Perú">Muévelo a la dirección real (RN-CLI-04).</Alert>;
+  if (!z.en_peru) return <Alert tone="bad" title="Pin fuera del Perú">Muévelo a la dirección real.</Alert>;
   if (!z.zona) return <Alert tone="warn" title="Fuera de cobertura">Ninguna zona cubre ese punto ni ese distrito. Se puede guardar, pero el pedido no tendrá tarifa de delivery hasta que se cree la zona.</Alert>;
   const gratis = [z.zona.free_from_units && `${z.zona.free_from_units} unidades`, z.zona.free_from_kg && `${numero(z.zona.free_from_kg)} kg`, z.zona.free_from_amount && soles(z.zona.free_from_amount)].filter(Boolean);
   return (

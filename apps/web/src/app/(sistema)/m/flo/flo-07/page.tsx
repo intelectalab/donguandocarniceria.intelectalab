@@ -58,7 +58,7 @@ function Pantalla() {
   ];
   return (
     <div className="space-y-4">
-      <PageHeader description={`Vence lo que ocurra primero: los km o los días. Se avisa ${op?.parametros.aviso_km ?? 500} km o ${op?.parametros.aviso_dias ?? 7} días antes; pasado por más de ${numero(op?.parametros.bloqueo_km ?? 1000, 0)} km, el vehículo no sale (RN-FLO-11).`}
+      <PageHeader description={`Vence lo que ocurra primero: los km o los días. Se avisa ${op?.parametros.aviso_km ?? 500} km o ${op?.parametros.aviso_dias ?? 7} días antes; pasado por más de ${numero(op?.parametros.bloqueo_km ?? 1000, 0)} km, el vehículo no sale.`}
         actions={gestiona && <Button variant="primary" icon={Plus} onClick={() => setEditar("nuevo")}>Plan</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Planes activos" valor={datos ? String(filas.filter((p) => p.status === "ACTIVE").length) : undefined} detalle="en la flota" destacada />
@@ -114,7 +114,7 @@ function Formulario({ op, p, vehiculo, onClose, onListo }: { op: Opciones; p: Pl
           <Field label="Último hecho a los (km)"><Input type="number" step="0.1" value={v.last_done_km} onChange={(e) => pon("last_done_km", e.target.value)} /></Field>
           <Field label="Último hecho el"><Input type="date" value={v.last_done_on} onChange={(e) => pon("last_done_on", e.target.value)} /></Field>
         </div>
-        {!v.interval_km && !v.interval_days && <Alert tone="info">Pon al menos un intervalo: por km, por días o ambos (RN-FLO-09).</Alert>}
+        {!v.interval_km && !v.interval_days && <Alert tone="info">Pon al menos un intervalo: por km, por días o ambos.</Alert>}
         {prox && <Alert tone="ok">Próximo: {prox} (lo que ocurra primero).</Alert>}
         {p && <Field label="Estado"><Select value={v.status} onChange={(e) => pon("status", e.target.value)} options={[{ value: "ACTIVE", label: "Activo" }, { value: "INACTIVE", label: "Inactivo" }]} /></Field>}
         <Field label="Notas"><Textarea value={v.notes} maxLength={1000} onChange={(e) => pon("notes", e.target.value)} /></Field>

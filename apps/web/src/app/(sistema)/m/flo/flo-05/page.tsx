@@ -74,7 +74,7 @@ function Pantalla() {
   ];
   return (
     <div className="space-y-4">
-      <PageHeader description="El rendimiento sale solo con tanque lleno: km desde la carga llena anterior entre los galones cargados desde entonces (RN-FLO-06). Una carga no pasa el tanque × 1,05 (RN-FLO-08) y el odómetro nunca baja (RN-FLO-04)."
+      <PageHeader description="El rendimiento sale solo con tanque lleno: km desde la carga llena anterior entre los galones cargados desde entonces. Una carga no pasa el tanque × 1,05 y el odómetro nunca baja."
         actions={(gestiona || op?.permisos.jornada) && <Button variant="primary" icon={Plus} onClick={() => setNueva(true)}>Registrar carga</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Importe" valor={r ? soles(r.importe) : undefined} detalle={r ? `${r.cargas} cargas` : ""} icono={Fuel} destacada />
@@ -154,7 +154,7 @@ function Nueva({ op, vehiculo, onClose, onListo }: { op: Opciones; vehiculo: str
         {v.full_tank && kmpg !== null && previa && (
           <Alert tone={kmpg < previa.minimo ? "bad" : "ok"} title={`Rendimiento: ${numero(kmpg, 1)} km/gal`}>
             {numero(previa.rendimiento!.km_since_full, 1)} km / {numero(previa.rendimiento!.gallons_since_full, 3)} gal desde la última carga llena. Esperado {numero(previa.esperado, 1)}, mínimo {numero(previa.minimo, 1)}.
-            {kmpg < previa.minimo && " Al guardar se genera una alerta de rendimiento (RN-FLO-07)."}
+            {kmpg < previa.minimo && " Al guardar se genera una alerta de rendimiento."}
           </Alert>
         )}
         <div className="grid grid-cols-2 gap-3">

@@ -84,7 +84,7 @@ export default function Reservas() {
         <CifraLink titulo="Líneas reservadas" valor={k ? numero(k.lines) : undefined} detalle={k && costos ? soles(k.value) : undefined} icono={Boxes} onClick={() => setVista("lineas")} />
         <CifraLink titulo="Pedidos con faltante" valor={k ? numero(k.short_orders) : undefined} detalle="Sin stock suficiente" icono={AlertTriangle}
           tono={k?.short_orders ? "bad" : "ok"} onClick={() => setVista("faltantes")} />
-        <CifraLink titulo="Quiebres de stock" valor={k ? `${numero(k.stockout_pct, 1)} %` : undefined} detalle={k ? `${k.stockout_orders} de ${k.confirmed_orders} del mes · KPI-ALM-07` : undefined}
+        <CifraLink titulo="Quiebres de stock" valor={k ? `${numero(k.stockout_pct, 1)} %` : undefined} detalle={k ? `${k.stockout_orders} de ${k.confirmed_orders} del mes` : undefined}
           icono={Percent} href="/m/alm/alm-11?tab=indicadores" />
       </div>
       <Tabs<Vista> value={vista} onChange={setVista} tabs={[

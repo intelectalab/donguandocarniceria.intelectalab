@@ -154,7 +154,7 @@ export default function Onb14UsuariosPage() {
             header: "Estado",
             render: (r) => (
               <Badge tone={r.status === "ACTIVE" ? "ok" : r.status === "INVITED" ? "warn" : "neutral"}>
-                {r.status === "ACTIVE" ? "Activo" : r.status === "INVITED" ? "Invitado" : r.status}
+                {r.status === "ACTIVE" ? "Activo" : r.status === "INVITED" ? "Invitado" : r.status === "INACTIVE" ? "Inactivo" : r.status === "BLOCKED" ? "Bloqueado" : r.status}
               </Badge>
             ),
           },

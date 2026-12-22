@@ -196,7 +196,7 @@ function AlmacenForm({ almacen, op, todos, onClose, onGuardado }:
         <div className="sm:col-span-2 space-y-1">
           <Checkbox checked={f.allows_sale && !NO_VENDEN.includes(f.wh_type)} disabled={NO_VENDEN.includes(f.wh_type)} onChange={(v) => set("allows_sale")(v)}
             label="Vende (se reserva y despacha desde aquí)" />
-          {NO_VENDEN.includes(f.wh_type) && <p className="text-[12px] text-muted">Un almacén de {etiqueta(TIPOS_ALMACEN, f.wh_type).toLowerCase()} no vende (RN-ALM-02).</p>}
+          {NO_VENDEN.includes(f.wh_type) && <p className="text-[12px] text-muted">Un almacén de {etiqueta(TIPOS_ALMACEN, f.wh_type).toLowerCase()} no vende.</p>}
           {e.allows_sale && <p className="text-[12px] text-bad">{e.allows_sale}</p>}
         </div>
       </>}

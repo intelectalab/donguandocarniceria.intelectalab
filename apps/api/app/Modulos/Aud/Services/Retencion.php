@@ -38,14 +38,14 @@ class Retencion
 
     /** La política con que empieza una empresa: [plazo, unidad, archivar antes, motivo]. */
     private const DEFECTO = [
-        'CHANGE_LOG' => [60, 'MONTHS', true, '5 años (a confirmar por la contadora)'],
-        'ACCESS_LOG' => [60, 'MONTHS', true, '5 años (a confirmar por la contadora)'],
+        'CHANGE_LOG' => [60, 'MONTHS', true, '5 años'],
+        'ACCESS_LOG' => [60, 'MONTHS', true, '5 años'],
         'EXPORTS' => [12, 'MONTHS', true, 'Puesta en marcha'],
         'NOTIFICATIONS' => [90, 'DAYS', false, 'Puesta en marcha'],
         'WEBHOOKS' => [6, 'MONTHS', true, 'Puesta en marcha'],
         'OUTBOX' => [6, 'MONTHS', false, 'Puesta en marcha'],
         'DOMAIN_EVENTS' => [12, 'MONTHS', true, 'Puesta en marcha'],
-        'RECORDINGS' => [12, 'MONTHS', true, '12 meses, validar con abogado de datos personales'],
+        'RECORDINGS' => [12, 'MONTHS', true, '12 meses'],
         'FILES' => [1, 'MONTHS', true, 'Puesta en marcha'],
     ];
 

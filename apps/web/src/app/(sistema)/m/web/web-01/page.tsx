@@ -158,7 +158,7 @@ function FichaTienda({ id, onClose, onCambio, onEditar }: { id: string; onClose:
           {s.last_test_at && (
             <Alert tone={s.last_test_ok ? "ok" : "bad"} title={`Prueba de conexión ${s.last_test_ok ? "correcta" : "fallida"} · ${cuando(s.last_test_at)}`}>{s.last_test_msg}</Alert>
           )}
-          {!s.last_test_ok && s.status !== "ACTIVE" && <Alert tone="info">Para activar la tienda primero prueba la conexión con resultado correcto (RN-WEB-10).</Alert>}
+          {!s.last_test_ok && s.status !== "ACTIVE" && <Alert tone="info">Para activar la tienda primero prueba la conexión con resultado correcto.</Alert>}
           <DetailList items={[
             { label: "Marca", value: s.marca ?? "—" },
             { label: "Listas de precios", value: s.listas.map((l) => `${l.marca}: ${l.lista}`).join(" · ") || "—" },
@@ -282,7 +282,7 @@ function FormTienda({ tienda, onClose, onGuardada }: { tienda: Detalle | null; o
             <div className="grid gap-2 sm:grid-cols-2">
               {op.marcas.filter((m) => m.id !== f.brand_id).map((m) => <Checkbox key={m.id} label={m.name} checked={f.brands.includes(m.id)} onChange={(v) => alternar("brands", m.id, v)} />)}
             </div>
-            <p className="text-[12px] text-muted">Un carrito con productos de varias marcas crea un pedido por marca con el mismo pago (D-WEB-01).</p>
+            <p className="text-[12px] text-muted">Un carrito con productos de varias marcas crea un pedido por marca con el mismo pago.</p>
           </fieldset>
           <fieldset className="space-y-2">
             <legend className="text-[12.5px] font-medium text-muted">Qué se sincroniza</legend>

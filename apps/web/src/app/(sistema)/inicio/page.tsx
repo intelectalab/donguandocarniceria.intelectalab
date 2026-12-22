@@ -106,7 +106,7 @@ export default function Inicio() {
         <div>
           <h2 className="text-2xl font-bold">Hola, {me.user.name.split(" ")[0]}</h2>
           <p className="text-sm text-muted">
-            {me.tenant.name} · {me.user.role} · {total} módulos disponibles
+            {me.tenant.name} · {me.user.role_name ?? me.user.role} · {total} {total === 1 ? "módulo disponible" : "módulos disponibles"}
           </p>
         </div>
         {inicio && tableroVisible && (

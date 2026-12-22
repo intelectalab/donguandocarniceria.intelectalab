@@ -204,7 +204,6 @@ export default function Planificador() {
                   etiqueta="Estado"
                   value={estadoFiltro}
                   onChange={setEstadoFiltro}
-                  todos="Todos"
                   options={[
                     { value: "LIBRES", label: "Sin ruta" },
                     { value: "EN_RUTA", label: "Ya en ruta" },

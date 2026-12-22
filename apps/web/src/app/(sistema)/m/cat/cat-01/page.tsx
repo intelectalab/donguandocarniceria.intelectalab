@@ -1,5 +1,6 @@
 "use client";
 
+import { todosPara } from "@/components/ui/Filtro";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Boxes, Calculator, MessageCircle, Plus, ShieldAlert } from "lucide-react";
@@ -104,7 +105,7 @@ export default function Productos() {
 
       {r && faltan > 0 && tipo !== "INPUT" && (
         <Alert tone="warn" title={`${faltan === 1 ? "1 variante activa" : `${faltan} variantes activas`} sin precio vigente en WhatsApp`}>
-          No se pueden vender en ese canal hasta que tengan precio (RN-CAT-05): {r.sin_precio.slice(0, 4).map((v) => v.name).join(", ")}
+          No se pueden vender en ese canal hasta que tengan precio: {r.sin_precio.slice(0, 4).map((v) => v.name).join(", ")}
           {faltan > 4 ? "…" : "."}
         </Alert>
       )}
@@ -144,7 +145,7 @@ function Filtro({ label, value, onChange, options }:
   { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
   return (
     <div className="w-full sm:w-[150px]">
-      <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={`${label}: todos`} options={options}
+      <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={`${label}: ${todosPara(label)}`} options={options}
         className="!min-h-9 h-9 py-1.5 text-[13px]" />
     </div>
   );

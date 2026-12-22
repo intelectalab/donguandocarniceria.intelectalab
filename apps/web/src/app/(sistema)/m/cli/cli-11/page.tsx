@@ -86,7 +86,7 @@ function Pantalla() {
         : !v.par ? <Alert tone="ok" title="No hay duplicados pendientes">Elige un par desde <Link href="/m/cli/cli-10" className="underline">Duplicados</Link>.</Alert>
         : s && m && (
           <section className="space-y-4">
-            {(s.merged_into_id || m.merged_into_id) && <Alert tone="warn">Uno de los dos ya fue fusionado: no se puede volver a fusionar (RN-CLI-08).</Alert>}
+            {(s.merged_into_id || m.merged_into_id) && <Alert tone="warn">Uno de los dos ya fue fusionado: no se puede volver a fusionar.</Alert>}
             <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
               <Lado c={s} titulo="Sobrevive" tono="ok" />
               <div className="flex items-center justify-center">

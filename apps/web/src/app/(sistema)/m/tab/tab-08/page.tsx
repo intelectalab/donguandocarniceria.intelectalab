@@ -83,7 +83,7 @@ export default function Metas() {
       {nueva && datos && <NuevaMeta datos={datos} inicial={nueva} onClose={() => setNueva(null)} onSaved={() => { setNueva(null); setPropuestas(null); recargar(); }} />}
       {propuestas && (
         <Modal open onClose={() => setPropuestas(null)} title="Metas propuestas desde el real" size="lg"
-          description={propuestas.mes ? `Con ${propuestas.nombre} congelado: indicadores de los tableros sin meta, con su valor real como punto de partida (D-TAB-01). Solo se guarda lo que elijas.` : "Aún no hay un mes congelado."}>
+          description={propuestas.mes ? `Con ${propuestas.nombre} congelado: indicadores de los tableros sin meta, con su valor real como punto de partida. Solo se guarda lo que elijas.` : "Aún no hay un mes congelado."}>
           {propuestas.filas.length === 0 ? <Alert tone="info">Todos los indicadores de los tableros ya tienen meta general.</Alert> : (
             <ul className="divide-y divide-line">
               {propuestas.filas.map((p) => (

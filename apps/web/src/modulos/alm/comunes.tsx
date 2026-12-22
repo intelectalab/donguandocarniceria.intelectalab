@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { Badge, Cifra, Input, Select, toast, confirmAction } from "@/components/ui";
+import { todosPara } from "@/components/ui/Filtro";
 import { api, mensajeDe } from "@/lib/api";
 import { numero } from "@/lib/formato";
 import { unidad, type Num, type Opciones, type Variante } from "./tipos";
@@ -28,7 +29,7 @@ export function FiltroSelect({ label, value, onChange, options, ancho = "sm:w-[1
   { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; ancho?: string }) {
   return (
     <div className={`w-full ${ancho}`}>
-      <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={`${label}: todos`} options={options}
+      <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={`${label}: ${todosPara(label)}`} options={options}
         className="!min-h-9 h-9 py-1.5 text-[13px]" />
     </div>
   );

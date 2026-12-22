@@ -51,7 +51,7 @@ export default function Programacion() {
   const hoy = hoyLima();
   return (
     <div className="space-y-4">
-      <PageHeader description="Toca un día para asignar turno, descanso o quitarlo. Si cambias el turno ya programado queda como cambio de turno. Las horas extra se autorizan aquí antes del día; las no autorizadas no se pagan (RN-PER-08)."
+      <PageHeader description="Toca un día para asignar turno, descanso o quitarlo. Si cambias el turno ya programado queda como cambio de turno. Las horas extra se autorizan aquí antes del día; las no autorizadas no se pagan."
         actions={edita && <Button icon={Copy} loading={copiando} onClick={copiar}>Copiar semana anterior</Button>} />
       <div className="flex flex-wrap items-center gap-2">
         <FiltroLocal op={op} value={loc} onChange={setLocal} todos={false} />

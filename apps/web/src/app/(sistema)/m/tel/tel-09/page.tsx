@@ -69,7 +69,7 @@ export default function Perdidas() {
         onRowClick={(t) => t.call_id && setVer(t.call_id)} empty={f.estado === "OPEN" ? "No hay llamadas por devolver." : "Ninguna con estos filtros."}
         search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar número, cliente o detalle…" }}
         toolbar={<>
-          <FiltroSelect etiqueta="Estado" todos="todas" ancho={160} value={f.estado} onChange={(v) => setF({ ...f, estado: v })} options={[{ value: "OPEN", label: "Abiertas" }, { value: "VENCIDA", label: "Vencidas" }, { value: "DONE", label: "Hechas" }]} />
+          <FiltroSelect etiqueta="Estado" todos="todos" ancho={160} value={f.estado} onChange={(v) => setF({ ...f, estado: v })} options={[{ value: "OPEN", label: "Abiertas" }, { value: "VENCIDA", label: "Vencidas" }, { value: "DONE", label: "Hechas" }]} />
           <FiltroSelect etiqueta="Marca" todos="todas" ancho={170} value={f.marca} onChange={(v) => setF({ ...f, marca: v })} options={lista?.opciones.marcas ?? []} />
           {(lista?.opciones.responsables.length ?? 0) > 0 && <FiltroSelect etiqueta="Responsable" ancho={190} value={f.responsable} onChange={(v) => setF({ ...f, responsable: v })} options={lista?.opciones.responsables ?? []} />}
         </>} />

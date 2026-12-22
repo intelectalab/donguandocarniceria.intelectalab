@@ -153,7 +153,7 @@ export default function ConexionTiendas() {
   const c = datos?.cifras;
   return (
     <div className="space-y-6">
-      <PageHeader description="Conecta cada tienda WooCommerce con su API REST. Los pedidos llegan al instante por webhook, y una revisión cada 10 minutos recoge los que se pierdan. Se envían a la tienda el stock, los precios y los productos nuevos, y se trae el catálogo para vincularlo por SKU." />
+      <PageHeader description="Conecta cada tienda WooCommerce con su API REST. Los pedidos llegan al instante por webhook, y una consulta de respaldo recoge los que se pierdan (cada cuánto corre se ve en Sincronización). Se envían a la tienda el stock, los precios y los productos nuevos, y se trae el catálogo para vincularlo por SKU." />
       {error && <Alert tone="bad">{error}</Alert>}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

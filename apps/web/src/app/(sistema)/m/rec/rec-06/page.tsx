@@ -58,7 +58,7 @@ function Lista({ v, costos }: { v: Version; costos: boolean }) {
         <Cifra destacada titulo="Puntos de control" valor={datos ? numero(puntos.length) : undefined} detalle={datos ? `${puntos.filter((c) => c.is_critical).length} críticos` : undefined} icono={ShieldCheck} />
         <Cifra titulo="Punto crítico de temperatura o tiempo" valor={!datos ? undefined : !datos.needs_critical ? "No aplica" : datos.has_critical ? "Cumple" : "Falta"}
           detalle={datos ? TIPO[datos.recipe_type] : undefined} tono={!datos ? undefined : falta ? "bad" : "ok"} icono={ShieldAlert} />
-        <Cifra titulo="Lecturas fuera de rango" valor="—" detalle="KPI-REC-03: llegan con las órdenes de producción" icono={Activity} />
+        <Cifra titulo="Lecturas fuera de rango" valor="—" detalle="Llegan con las órdenes de producción" icono={Activity} />
       </div>
       {falta && <Alert tone="bad" title="Falta un punto crítico">Esta receta no se aprueba sin un punto de control crítico de temperatura interna o de tiempo.</Alert>}
       <DataTable columns={columnas} rows={puntos} rowKey={(c) => c.id} loading={cargando} error={error} onRetry={recargar} onRowClick={edita ? setEditando : undefined}

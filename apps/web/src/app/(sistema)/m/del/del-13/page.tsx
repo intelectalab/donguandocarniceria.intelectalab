@@ -97,7 +97,7 @@ export default function Costos() {
         actions={gestiona && <Button variant="primary" icon={Plus} onClick={() => setNuevo(true)}>Costo</Button>} />
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Mes"><Input type="month" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} /></Field>
-        <FiltroSelect etiqueta="Tipo" value={tipo} onChange={setTipo} todos="Todos" options={lista(op.datos?.costos)} />
+        <FiltroSelect etiqueta="Tipo" value={tipo} onChange={setTipo} options={lista(op.datos?.costos)} />
       </div>
       {error && <Alert tone="bad">{error}</Alert>}
       {cargando ? <Vacio>Cargando…</Vacio> : datos && (
@@ -115,7 +115,7 @@ export default function Costos() {
             search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar tipo, ruta, placa, trabajador o nota..." }}
             toolbar={
               placas.length > 0 ? (
-                <FiltroSelect etiqueta="Vehículo" value={vehiculo} onChange={setVehiculo} todos="Todos" options={placas.map((p) => ({ value: p, label: p }))} />
+                <FiltroSelect etiqueta="Vehículo" value={vehiculo} onChange={setVehiculo} options={placas.map((p) => ({ value: p, label: p }))} />
               ) : undefined
             }
           />

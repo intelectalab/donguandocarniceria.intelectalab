@@ -88,8 +88,8 @@ export default function PublicacionWeb() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Productos publicados" icono={Globe} destacada valor={r ? numero(r.publicados) : undefined} detalle={r ? `De ${numero(r.de_venta)} de venta` : undefined} />
         <Cifra titulo="Pendientes de envío" icono={CloudUpload} valor={r ? numero(r.pendientes) : undefined} detalle="Cambios por enviar a la tienda" />
-        <Cifra titulo="Publicados sin stock" icono={PackageX} valor={r ? porcentaje(r.sin_stock_pct, 1) : undefined} detalle={r ? `${r.sin_stock} de ${r.variantes_web} variantes · KPI-CAT-02` : undefined} />
-        <Cifra titulo="Bloqueados por registro vencido" icono={ShieldAlert} valor={r ? numero(r.bloqueados) : undefined} detalle="RN-CAT-09" />
+        <Cifra titulo="Publicados sin stock" icono={PackageX} valor={r ? porcentaje(r.sin_stock_pct, 1) : undefined} detalle={r ? `${r.sin_stock} de ${r.variantes_web} variantes` : undefined} />
+        <Cifra titulo="Bloqueados por registro vencido" icono={ShieldAlert} valor={r ? numero(r.bloqueados) : undefined} />
       </div>
 
       <Alert tone="info">Los cambios pendientes se envían solos a las tiendas donde el producto está vinculado (Tienda web → Mapeo de productos). «Enviar» los manda ahora con el título y la descripción; la imagen se sube en la tienda.</Alert>
@@ -101,7 +101,7 @@ export default function PublicacionWeb() {
           {marca === "ALL" && me.brands.length > 1 && (
             <div className="w-44"><Select value={marcaFiltro} onChange={(e) => setMarcaFiltro(e.target.value)} placeholder="Tienda: todas" options={me.brands.map((b) => ({ value: b.id, label: b.name }))} /></div>
           )}
-          <div className="w-40"><Select value={web} onChange={(e) => setWeb(e.target.value)} placeholder="Web: todos" options={[{ value: "true", label: "Publicados" }, { value: "false", label: "No publicados" }]} /></div>
+          <div className="w-40"><Select value={web} onChange={(e) => setWeb(e.target.value)} placeholder="Web: todas" options={[{ value: "true", label: "Publicados" }, { value: "false", label: "No publicados" }]} /></div>
           <div className="w-44"><Select value={sync} onChange={(e) => setSync(e.target.value)} placeholder="Sincronización: todas" options={Object.entries(SINCRONIZACION).map(([value, label]) => ({ value, label }))} /></div>
         </>} />
 
@@ -124,7 +124,7 @@ function DatosWeb({ producto: p, puedeEditar, onClose, onHecho }: { producto: Pr
         onHecho();
       }}>
       {(errores) => <>
-        {vencido && <div className="sm:col-span-2"><Alert tone="bad">RN-CAT-09: el registro sanitario está vencido. No se puede publicar hasta renovarlo.</Alert></div>}
+        {vencido && <div className="sm:col-span-2"><Alert tone="bad">El registro sanitario está vencido. No se puede publicar hasta renovarlo.</Alert></div>}
         <Field label="Título en la tienda" error={errores.web_title} className="sm:col-span-2" hint={`Vacío: se usa «${p.name}».`}>
           <Input value={v.web_title} maxLength={255} disabled={!puedeEditar} onChange={(e) => setV({ ...v, web_title: e.target.value })} />
         </Field>

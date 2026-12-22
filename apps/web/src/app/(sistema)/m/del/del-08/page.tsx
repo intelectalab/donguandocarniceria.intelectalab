@@ -131,7 +131,6 @@ export default function Enlaces() {
             etiqueta="Estado"
             value={estado}
             onChange={setEstado}
-            todos="Todos"
             options={Object.entries(PEDIDO).map(([k, [label]]) => ({ value: k, label }))}
           />
         }

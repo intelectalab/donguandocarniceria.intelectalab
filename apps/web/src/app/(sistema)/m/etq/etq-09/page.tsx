@@ -27,9 +27,9 @@ export default function TableroEtq() {
       {error && <Alert tone="bad">{error}</Alert>}
       {t && t.brands_without_template.length > 0 && <Alert tone="warn" title="Marcas sin plantilla activa">{t.brands_without_template.join(", ")}: sus productos no se pueden etiquetar. <Link href="/m/etq/etq-01" className="underline">Ir a plantillas</Link></Alert>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <CifraLink destacada titulo="Minutos para listar clientes" valor={t ? numero(t.listing_minutes_avg) : undefined} detalle={t ? `KPI-ETQ-01 · promedio de ${t.recalls} retiro(s)` : undefined} icono={Clock} href="/m/etq/etq-05" />
-        <CifraLink titulo="Kg recuperados" valor={t ? porcentaje(t.recovery_pct, 1) : undefined} detalle={t ? `KPI-ETQ-02 · ${kg(t.recovered_kg)} de ${kg(t.sold_kg)}` : undefined} icono={PackageCheck} href="/m/etq/etq-05" />
-        <CifraLink titulo="Reimpresiones" valor={t ? porcentaje(t.reprint_pct, 1) : undefined} detalle={t ? `KPI-ETQ-03 · ${t.reprints} de ${numero(t.prints)} impresiones` : undefined} icono={Printer}
+        <CifraLink destacada titulo="Minutos para listar clientes" valor={t ? numero(t.listing_minutes_avg) : undefined} detalle={t ? `promedio de ${t.recalls} retiro(s)` : undefined} icono={Clock} href="/m/etq/etq-05" />
+        <CifraLink titulo="Kg recuperados" valor={t ? porcentaje(t.recovery_pct, 1) : undefined} detalle={t ? `${kg(t.recovered_kg)} de ${kg(t.sold_kg)}` : undefined} icono={PackageCheck} href="/m/etq/etq-05" />
+        <CifraLink titulo="Reimpresiones" valor={t ? porcentaje(t.reprint_pct, 1) : undefined} detalle={t ? `${t.reprints} de ${numero(t.prints)} impresiones` : undefined} icono={Printer}
           tono={t ? (Number(t.reprint_pct) > 5 ? "warn" : "ok") : undefined} href="/m/etq/etq-03?reprints=1" />
         <CifraLink titulo="Retiros en curso" valor={t ? String(t.open_recalls) : undefined} detalle={t ? `${numero(t.labels)} etiquetas impresas` : undefined} icono={Siren}
           tono={t ? (t.open_recalls ? "bad" : "ok") : undefined} href="/m/etq/etq-07" />

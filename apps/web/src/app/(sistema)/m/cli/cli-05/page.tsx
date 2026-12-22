@@ -67,7 +67,7 @@ function Pantalla() {
 
   return (
     <div className="space-y-5">
-      <PageHeader description="Cada dirección con su pin, zona de reparto, quién recibe y la última vez que se usó. El primer delivery exige pin y referencia (RN-CLI-02)."
+      <PageHeader description="Cada dirección con su pin, zona de reparto, quién recibe y la última vez que se usó. El primer delivery exige pin y referencia."
         actions={<BuscarCliente onElegir={(x) => router.push(`/m/cli/cli-05?cliente=${x}`)} placeholder="Ver las direcciones de un cliente…" />} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">

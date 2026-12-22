@@ -19,7 +19,19 @@ import { Input, Select } from "./Field";
 const COMPACTO = "!min-h-9 h-9 py-1.5 text-[13px]";
 const caja = (ancho: number) => ({ className: "w-full sm:w-[var(--ancho-filtro)]", style: { "--ancho-filtro": `${ancho}px` } as CSSProperties });
 
-export function FiltroSelect({ etiqueta, todos = "todos", value, onChange, options, ancho = 160, vacio }: {
+/** Nombres femeninos que no terminan en «a», «ión», «dad» o «tud», y masculinos que sí terminan en «a». */
+const FEMENINOS = new Set(["frecuencia", "entrega", "clave", "especie", "promociones", "observadas", "web", "fuente", "parte", "suerte"]);
+const MASCULINOS = new Set(["día", "sistema", "tema", "problema", "mapa", "programa", "idioma", "esquema"]);
+
+/** «todos» o «todas» según el nombre del filtro: «Marca: todas», «Estado: todos», «A estado: todos». */
+export function todosPara(etiqueta: string): string {
+  const palabra = etiqueta.trim().toLowerCase().split(/\s+/).find((p) => p !== "a") ?? "";
+  if (MASCULINOS.has(palabra)) return "todos";
+  if (FEMENINOS.has(palabra)) return "todas";
+  return /(a|ión|dad|tud)$/.test(palabra) ? "todas" : "todos";
+}
+
+export function FiltroSelect({ etiqueta, todos, value, onChange, options, ancho = 160, vacio }: {
   etiqueta: string;
   /** «todos» o «todas», según el nombre. */
   todos?: string;
@@ -32,7 +44,7 @@ export function FiltroSelect({ etiqueta, todos = "todos", value, onChange, optio
 }) {
   return (
     <div {...caja(ancho)}>
-      <Select aria-label={etiqueta} title={etiqueta} value={value} onChange={(e) => onChange(e.target.value)} placeholder={vacio ?? `${etiqueta}: ${todos}`}
+      <Select aria-label={etiqueta} title={etiqueta} value={value} onChange={(e) => onChange(e.target.value)} placeholder={vacio ?? `${etiqueta}: ${todos ?? todosPara(etiqueta)}`}
         options={options} className={COMPACTO} />
     </div>
   );

@@ -38,7 +38,7 @@ export default function Motivos() {
         actions={edita && puede("ALM", "C") && <Button variant="primary" icon={Plus} onClick={() => setEditando(null)}>Nuevo motivo</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <CifraLink titulo="Motivos activos" valor={c ? numero(c.active) : undefined} detalle={c ? `${c.expired} cuentan como vencido` : undefined} icono={ListChecks} />
-        <CifraLink titulo="Con foto obligatoria" valor={c ? numero(c.photo) : undefined} detalle="RN-ALM-14" icono={Camera} />
+        <CifraLink titulo="Con foto obligatoria" valor={c ? numero(c.photo) : undefined} icono={Camera} />
         <CifraLink titulo="Umbral por defecto" valor={c ? soles(c.default_threshold) : undefined} detalle="Sobre este monto aprueba quien tiene el permiso" icono={CircleDollarSign} />
       </div>
       <DataTable columns={columnas} rows={datos?.data ?? []} loading={cargando} error={error} onRetry={recargar}

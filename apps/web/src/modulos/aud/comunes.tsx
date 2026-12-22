@@ -27,6 +27,19 @@ export function Accion({ c }: { c: Pick<Cambio, "accion" | "accion_nombre"> }) {
   return <Badge tone={TONO_ACCION[c.accion] ?? "neutral"}>{c.accion_nombre}</Badge>;
 }
 
+/** Nombre legible de un campo de la base: los más comunes por su nombre y el resto sin guiones bajos. */
+const CAMPOS: Record<string, string> = {
+  name: "nombre", full_name: "nombre", trade_name: "nombre comercial", email: "correo", phone: "celular", status: "estado", role: "rol",
+  last_login: "último ingreso", menu_corto: "menú corto", created_at: "creado", updated_at: "modificado", deleted_at: "borrado",
+  price: "precio", qty: "cantidad", quantity: "cantidad", amount: "monto", total: "total", notes: "notas", note: "nota", reason: "motivo",
+  doc_number: "n.° de documento", doc_type: "tipo de documento", address: "dirección", api_key: "clave de API", secret_enc: "secreto guardado",
+  totp_secret: "clave del segundo factor", password: "contraseña", valid_from: "vigente desde", valid_to: "vigente hasta", brand_id: "marca",
+  establishment_id: "local", customer_id: "cliente", user_id: "usuario", product_id: "producto", variant_id: "variante", warehouse_id: "almacén",
+  is_active: "activo", active: "activo", description: "descripción", code: "código", number: "número", issue_date: "fecha de emisión",
+  due_date: "vencimiento", expiry_date: "vencimiento", lot_id: "lote", weight_kg: "peso (kg)", unit_price: "precio unitario", discount: "descuento",
+};
+export const nombreCampo = (c: string) => CAMPOS[c] ?? c.replace(/_id$/, "").replace(/_/g, " ");
+
 /** Campo por campo: en un cambio, el valor anterior tachado y el nuevo; en un alta o un borrado, el valor. */
 export function Diferencias({ c, max }: { c: Pick<Cambio, "accion" | "cambios" | "mas_campos">; max?: number }) {
   const filas = max ? c.cambios.slice(0, max) : c.cambios;
@@ -36,7 +49,7 @@ export function Diferencias({ c, max }: { c: Pick<Cambio, "accion" | "cambios" |
     <div className="grid min-w-0 grid-cols-[minmax(90px,auto)_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[12.5px]">
       {filas.map((d) => (
         <div key={d.campo} className="contents">
-          <span className="font-mono text-[11.5px] text-muted">{d.campo}</span>
+          <span className="text-[12px] text-muted">{nombreCampo(d.campo)}</span>
           <span className="min-w-0 break-words">
             {c.accion === "U" ? (
               <><span className="text-muted line-through">{d.antes ?? "—"}</span> <span aria-hidden="true">→</span> <b className="font-semibold text-ink">{d.despues ?? "—"}</b></>

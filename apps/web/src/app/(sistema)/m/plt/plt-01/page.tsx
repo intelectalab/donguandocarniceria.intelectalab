@@ -89,7 +89,7 @@ export default function Armazon() {
       <PageHeader description="Lo que ves alrededor de cada pantalla: la barra con los colores de la marca elegida, los selectores de marca y local según tu alcance, la campana, el menú con los módulos encendidos y permitidos para tu rol, y el modo claro u oscuro." />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Cifra titulo="Módulos en tu menú" valor={numero(enMenu.size)} detalle={`Encendidos y permitidos para ${me.user.role}`} icono={Blocks} destacada />
+        <Cifra titulo="Módulos en tu menú" valor={numero(enMenu.size)} detalle={`Encendidos y permitidos para ${me.user.role_name ?? me.user.role}`} icono={Blocks} destacada />
         <Cifra titulo="Módulos apagados" valor={estados ? numero(apagados.length) : undefined} detalle={apagados.join(", ") || "Ninguno"} icono={PowerOff}
           tono={apagados.length ? "warn" : undefined} />
         <Cifra titulo="Marcas y locales" valor={`${me.brands.length} · ${me.establishments.length}`} detalle="En tu alcance" icono={Building2} />
@@ -102,7 +102,7 @@ export default function Armazon() {
           <h2 className="border-b border-line px-4 py-3 text-[14px] font-semibold">Vista previa con la marca elegida</h2>
           <div className="p-4">
             {tema ? <VistaArmazon t={tema.light} marca={marcaVista?.name ?? me.tenant.name} codigo={marcaVista?.code ?? ""} local={localNombre}
-              usuario={`${me.user.name} · ${me.user.role}`} modulos={filas.filter((f) => f.enMenu).map((f) => `${f.code} ${f.nombre}`)} />
+              usuario={`${me.user.name} · ${me.user.role_name ?? me.user.role}`} modulos={filas.filter((f) => f.enMenu).map((f) => `${f.code} ${f.nombre}`)} />
               : <p className="text-[13px] text-muted">Sin colores guardados: rige la paleta del sistema.</p>}
             <p className="mt-3 text-[12.5px] text-muted">
               Los colores salen de <Link href="/m/plt/plt-06" className="text-primary hover:underline">Colores por marca</Link>. Una marca sin colores propios usa los generales.

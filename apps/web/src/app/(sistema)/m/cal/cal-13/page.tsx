@@ -31,16 +31,16 @@ export default function TableroCalidad() {
       {error && <Alert tone="bad">{error}</Alert>}
       {t && t.digesa_without_registry > 0 && <Alert tone="bad" title={`${t.digesa_without_registry} producto(s) DIGESA sin registro vigente`}>Sus lotes no se liberan ni se etiquetan hasta renovar el registro.</Alert>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <CifraLink destacada titulo="Liberación a la primera" valor={t ? porcentaje(t.first_pass_release_pct, 1) : undefined} detalle={t ? `KPI-CAL-01 · ${t.lots_decided} lotes decididos` : undefined} icono={ShieldCheck} href="/m/cal/cal-07" />
-        <CifraLink titulo="Retenidos o rechazados" valor={t ? porcentaje(t.rejected_or_held_pct, 1) : undefined} detalle={t ? `KPI-CAL-02 · ${t.lots_rejected_or_held} lotes` : undefined}
+        <CifraLink destacada titulo="Liberación a la primera" valor={t ? porcentaje(t.first_pass_release_pct, 1) : undefined} detalle={t ? `${t.lots_decided} lotes decididos` : undefined} icono={ShieldCheck} href="/m/cal/cal-07" />
+        <CifraLink titulo="Retenidos o rechazados" valor={t ? porcentaje(t.rejected_or_held_pct, 1) : undefined} detalle={t ? `${t.lots_rejected_or_held} lotes` : undefined}
           icono={TriangleAlert} tono={t ? (t.lots_rejected_or_held ? "warn" : "ok") : undefined} href="/m/cal/cal-07" />
-        <CifraLink titulo="Lecturas fuera de rango" valor={t ? porcentaje(t.out_of_range_pct, 2) : undefined} detalle={t ? `KPI-CAL-03 · ${t.readings_out} de ${numero(t.readings)}` : undefined} icono={Thermometer} href="/m/cal/cal-06" />
-        <CifraLink titulo="No conformidades abiertas" valor={t ? String(t.open_nc) : undefined} detalle={t ? `KPI-CAL-04 · ${numero(t.open_nc_avg_age_days)} días en promedio` : undefined}
+        <CifraLink titulo="Lecturas fuera de rango" valor={t ? porcentaje(t.out_of_range_pct, 2) : undefined} detalle={t ? `${t.readings_out} de ${numero(t.readings)}` : undefined} icono={Thermometer} href="/m/cal/cal-06" />
+        <CifraLink titulo="No conformidades abiertas" valor={t ? String(t.open_nc) : undefined} detalle={t ? `${numero(t.open_nc_avg_age_days)} días en promedio` : undefined}
           icono={TriangleAlert} tono={t ? (t.open_nc ? "warn" : "ok") : undefined} href="/m/cal/cal-08" />
-        <CifraLink titulo="Checklists cumplidos" valor={t ? porcentaje(t.checklist_compliance_pct, 1) : undefined} detalle={t ? `KPI-CAL-05 · ${t.checklist_tasks} tareas` : undefined} icono={ClipboardCheck} href="/m/cal/cal-02" />
-        <CifraLink titulo="Limpieza cumplida" valor={t ? porcentaje(t.cleaning_compliance_pct, 1) : undefined} detalle={t ? `KPI-CAL-06 · ${t.cleaning_tasks} tareas` : undefined} icono={Sparkles} href={`/m/cal/cal-12${m}`} />
-        <CifraLink titulo="Reclamos por mil pedidos" valor={t ? numero(t.claims_per_1000) : undefined} detalle={t ? `KPI-CAL-07 · ${t.claims} de ${numero(t.delivered_orders)} entregados` : undefined} icono={MessageSquareWarning} href="/m/cal/cal-11" />
-        <CifraLink titulo="DIGESA sin registro" valor={t ? String(t.digesa_without_registry) : undefined} detalle="KPI-CAL-08 · productos" icono={ShieldCheck}
+        <CifraLink titulo="Checklists cumplidos" valor={t ? porcentaje(t.checklist_compliance_pct, 1) : undefined} detalle={t ? `${t.checklist_tasks} tareas` : undefined} icono={ClipboardCheck} href="/m/cal/cal-02" />
+        <CifraLink titulo="Limpieza cumplida" valor={t ? porcentaje(t.cleaning_compliance_pct, 1) : undefined} detalle={t ? `${t.cleaning_tasks} tareas` : undefined} icono={Sparkles} href={`/m/cal/cal-12${m}`} />
+        <CifraLink titulo="Reclamos por mil pedidos" valor={t ? numero(t.claims_per_1000) : undefined} detalle={t ? `${t.claims} de ${numero(t.delivered_orders)} entregados` : undefined} icono={MessageSquareWarning} href="/m/cal/cal-11" />
+        <CifraLink titulo="DIGESA sin registro" valor={t ? String(t.digesa_without_registry) : undefined} detalle="productos" icono={ShieldCheck}
           tono={t ? (t.digesa_without_registry ? "bad" : "ok") : undefined} href="/m/cal/cal-10" />
       </div>
       {t && <div className="grid gap-4 lg:grid-cols-2">

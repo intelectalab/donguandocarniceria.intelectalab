@@ -178,7 +178,7 @@ export default function ColoresPorMarca() {
               marca={marcaElegida?.name ?? me.tenant.name}
               codigo={marcaElegida?.code ?? ""}
               local={local === "ALL" ? "Todos los locales" : me.establishments.find((e) => e.id === local)?.short ?? "Todos los locales"}
-              usuario={`${me.user.name} · ${me.user.role}`}
+              usuario={`${me.user.name} · ${me.user.role_name ?? me.user.role}`}
               modulos={menuDe(me.modules, me.roles, me.permissions, me.pantallas_ocultas).flatMap((g) => g.modulos.filter((m) => m.enabled).map((m) => `${m.code} ${m.name}`))}
             />
           </div>

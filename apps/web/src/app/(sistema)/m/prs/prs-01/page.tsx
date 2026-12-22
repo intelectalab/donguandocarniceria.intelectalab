@@ -108,7 +108,7 @@ function NuevoPresupuesto({ anio, onClose, onListo }: { anio: number; onClose: (
     }
   }
   return (
-    <Modal open onClose={onClose} title="Nuevo presupuesto" dismissable={!guardando} description="Un presupuesto por empresa y año (RN-PRS-01). Nace con su versión 1 en borrador."
+    <Modal open onClose={onClose} title="Nuevo presupuesto" dismissable={!guardando} description="Un presupuesto por empresa y año. Nace con su versión 1 en borrador."
       footer={<><Button onClick={onClose} disabled={guardando}>Cancelar</Button><Button variant="primary" type="submit" form="f-prs-nuevo" loading={guardando}>Crear</Button></>}>
       <form id="f-prs-nuevo" onSubmit={guardar} className="space-y-3">
         <div className="grid grid-cols-2 gap-3">

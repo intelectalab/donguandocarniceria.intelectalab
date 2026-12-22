@@ -118,7 +118,7 @@ export default function MisTareas() {
         search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar cliente, celular, pedido o detalle…" }}
         soloBarra={tablero}
         toolbar={<>
-          {!tablero && <FiltroSelect etiqueta="Estado" todos="todas" ancho={150} vacio="Estado: todas" value={f.estado === "ALL" ? "" : f.estado} onChange={(v) => setF({ ...f, estado: v || "ALL" })}
+          {!tablero && <FiltroSelect etiqueta="Estado" todos="todos" ancho={150} vacio="Estado: todos" value={f.estado === "ALL" ? "" : f.estado} onChange={(v) => setF({ ...f, estado: v || "ALL" })}
             options={[{ value: "OPEN", label: "Abiertas" }, { value: "DONE", label: "Hechas" }]} />}
           {!tablero && <FiltroSelect etiqueta="Vence" ancho={150} value={f.vence} onChange={(v) => setF({ ...f, vence: v, estado: v ? "OPEN" : f.estado })} options={[{ value: "vencidas", label: "Vencidas" }, { value: "hoy", label: "Hoy" }]} />}
           <FiltroSelect etiqueta="Tipo" ancho={200} value={f.tipo} onChange={(v) => setF({ ...f, tipo: v })} options={o?.tipos ?? []} />

@@ -318,21 +318,18 @@ export default function Sep01Proyectos() {
               />
               <FiltroSelect
                 etiqueta="Destino"
-                todos="Todos"
                 value={fDest}
                 onChange={(value) => { setFDest(value); lista.tabla.pagination.onPageChange(1); }}
                 options={Object.entries(data?.dest_types ?? {}).map(([value, label]) => ({ value, label }))}
               />
               <FiltroSelect
                 etiqueta="Estado"
-                todos="Todos"
                 value={fStatus}
                 onChange={(value) => { setFStatus(value); lista.tabla.pagination.onPageChange(1); }}
                 options={Object.entries(data?.statuses ?? {}).map(([value, label]) => ({ value, label }))}
               />
               <FiltroSelect
                 etiqueta="Tipo"
-                todos="Todos"
                 value={fSimulation}
                 onChange={(value) => { setFSimulation(value); lista.tabla.pagination.onPageChange(1); }}
                 options={[{ value: "0", label: "Real" }, { value: "1", label: "Simulación" }]}

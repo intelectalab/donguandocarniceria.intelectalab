@@ -1,5 +1,6 @@
 "use client";
 
+import { nombreCampo } from "@/modulos/aud/comunes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, CalendarClock, Database, Eraser, ShieldCheck } from "lucide-react";
@@ -100,7 +101,7 @@ export default function PoliticasDeRetencion() {
           <Cifra titulo="Próxima corrida" valor={fecha(proximaCorrida())} icono={CalendarClock} detalle="Mantenimiento programado" />
         </div>
       )}
-      <Alert tone="info">Decisiones pendientes: los 5 años de cambios y accesos los confirma la contadora; las grabaciones de llamadas se guardan 12 meses (por validar con un abogado de datos personales) y solo las escuchan Supervisión de ventas y la gerencia.</Alert>
+      <Alert tone="info">Los cambios y los accesos se guardan 5 años; las grabaciones de llamadas, 12 meses, y solo las escuchan Supervisión de ventas y la gerencia.</Alert>
       <DataTable {...ord.orden} rowKey={(p) => p.category} onRowClick={datos?.puede ? setEditar : undefined} columns={columnas} rows={pagina.filas} pagination={pagina.props} loading={!datos && !error} error={error} onRetry={cargar}
         empty="Ninguna categoría coincide con la búsqueda."
         search={{ value: f.buscar, onChange: (v) => setF({ ...f, buscar: v }), placeholder: "Buscar categoría o motivo…" }}
@@ -118,7 +119,7 @@ export default function PoliticasDeRetencion() {
               <tbody>
                 {datos.enmascarado.map((m) => (
                   <tr key={m.campo} className="border-b border-line/60 last:border-0">
-                    <td className="py-2 pr-3 font-mono text-[12px] text-muted">{m.campo}</td>
+                    <td className="py-2 pr-3 text-[12.5px] text-muted">{nombreCampo(m.campo)}</td>
                     <td className="py-2 pr-3 font-mono text-[12px]">{m.original}</td>
                     <td className={`py-2 font-mono text-[12px] ${m.en_auditoria === "***" ? "font-semibold text-ok" : "text-ink"}`}>{m.en_auditoria}</td>
                   </tr>

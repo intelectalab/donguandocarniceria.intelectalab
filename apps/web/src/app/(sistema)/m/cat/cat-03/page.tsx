@@ -1,5 +1,6 @@
 "use client";
 
+import { todosPara } from "@/components/ui/Filtro";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -91,7 +92,7 @@ function Pantalla() {
         <Cifra titulo="Peso variable (por unidad)" icono={Weight} destacada valor={r ? numero(r.peso_variable) : undefined} detalle="Se piden por unidad, se cobran por kg" />
         <Cifra titulo="Por kg" icono={Scale} valor={r ? numero(r.por_kg) : undefined} detalle="Activas y vendibles" />
         <Cifra titulo="Por unidad (precio fijo)" icono={Tag} valor={r ? numero(r.por_unidad) : undefined} detalle="Activas y vendibles" />
-        <Cifra titulo="Con PLU de balanza" icono={ScanBarcode} valor={r ? numero(r.con_plu) : undefined} detalle="Únicos entre activas (RN-CAT-04)" />
+        <Cifra titulo="Con PLU de balanza" icono={ScanBarcode} valor={r ? numero(r.con_plu) : undefined} detalle="Únicos entre activas" />
       </div>
 
       {productoId && (
@@ -162,7 +163,7 @@ function Detalle({ id, puedeEditar, version, onClose, onEditar, onCambio, onBorr
 
   async function borrar() {
     if (!v) return;
-    const ok = await confirmAction({ title: `Borrar ${v.sku}`, message: "Solo se borra una variante sin ventas ni movimientos (RN-CAT-11). Sus precios se borran con ella.", confirmLabel: "Borrar", danger: true });
+    const ok = await confirmAction({ title: `Borrar ${v.sku}`, message: "Solo se borra una variante sin ventas ni movimientos. Sus precios se borran con ella.", confirmLabel: "Borrar", danger: true });
     if (!ok) return;
     setOcupado(true);
     try {
@@ -205,7 +206,7 @@ function Detalle({ id, puedeEditar, version, onClose, onEditar, onCambio, onBorr
             { label: "Stock", value: `${numero(v.stock, 3)} ${unidad}` },
             { label: "Web", value: v.web_publishable ? "Publicada" : "No" },
             { label: "Estado", value: <StatusBadge status={v.status} labels={ESTADOS} /> },
-            { label: "Con movimientos", value: v.con_movimientos ? "Sí: no se borra, se inactiva (RN-CAT-11)" : "No" },
+            { label: "Con movimientos", value: v.con_movimientos ? "Sí: no se borra, se inactiva" : "No" },
           ]} />
           <section>
             <h3 className="mb-2 text-[14px] font-semibold">Precios vigentes</h3>
@@ -218,7 +219,7 @@ function Detalle({ id, puedeEditar, version, onClose, onEditar, onCambio, onBorr
                   </li>
                 ))}
               </ul>
-            ) : v.sellable ? <Alert tone="warn">Sin precio vigente: no se puede vender (RN-CAT-05).</Alert> : <p className="text-[13px] text-muted">Es un insumo: no se vende.</p>}
+            ) : v.sellable ? <Alert tone="warn">Sin precio vigente: no se puede vender.</Alert> : <p className="text-[13px] text-muted">Es un insumo: no se vende.</p>}
           </section>
         </div>
       )}
@@ -230,7 +231,7 @@ function Filtro({ label, value, onChange, options }:
   { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
   return (
     <div className="w-full sm:w-[150px]">
-      <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={`${label}: todos`} options={options}
+      <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={`${label}: ${todosPara(label)}`} options={options}
         className="!min-h-9 h-9 py-1.5 text-[13px]" />
     </div>
   );

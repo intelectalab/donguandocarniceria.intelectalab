@@ -106,7 +106,7 @@ export function ResumenAprobacionSep({
     <div className="space-y-4">
       {!s?.period_closed && !s?.simulation && (
         <Alert tone="warn" title="El período contable del mes de corte aún está abierto">
-          Para aprobar y ejecutar la separación, primero debe cerrarse en la empresa de origen el período correspondiente al corte ({s?.cutoff_date}).
+          Para aprobar y ejecutar la separación, primero debe cerrarse en la empresa de origen el período del corte{s?.cutoff_date ? ` (${s.cutoff_date})` : ""}.
         </Alert>
       )}
 

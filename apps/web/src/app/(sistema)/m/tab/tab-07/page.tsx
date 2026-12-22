@@ -85,8 +85,8 @@ export default function Catalogo() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Registrados" valor={c ? String(c.registrados) : undefined} detalle={c ? `${c.activos} activos` : ""} destacada />
         <Cifra titulo="Se calculan" valor={c ? String(c.con_calculo) : undefined} detalle="los demás muestran sus meses congelados" />
-        <Cifra titulo="Con meta vigente" valor={c ? String(c.con_meta) : undefined} detalle="KPI-TAB-01" />
-        <Cifra titulo="De módulos apagados" valor={c ? String(c.apagados) : undefined} detalle="no se muestran (RN-TAB-07)" tono={c?.apagados ? "warn" : undefined} />
+        <Cifra titulo="Con meta vigente" valor={c ? String(c.con_meta) : undefined} />
+        <Cifra titulo="De módulos apagados" valor={c ? String(c.apagados) : undefined} detalle="no se muestran" tono={c?.apagados ? "warn" : undefined} />
       </div>
       <div className="flex flex-wrap gap-2">
         <FiltroSelect etiqueta="Módulo" value={modulo} onChange={setModulo} options={(datos?.modulos ?? []).map((m) => ({ value: m, label: m }))} ancho={130} />

@@ -77,7 +77,7 @@ function Pantalla() {
             <Cifra titulo="Detenciones" valor={String(datos.resumen.paradas)} detalle="de 2 min o más" />
             <Cifra titulo="Tiempo en jornada" valor={`${Math.floor(datos.resumen.minutos / 60)} h ${datos.resumen.minutos % 60} min`} detalle={datos.resumen.excesos ? `${datos.resumen.excesos} posiciones sobre el límite` : "sin excesos"} tono={datos.resumen.excesos ? "warn" : undefined} />
           </div>
-          {pts.length === 0 ? <Alert tone="info">No hay posiciones de {datos.vehiculo.etiqueta} el {fecha.split("-").reverse().join("/")}. Solo se rastrea durante la jornada (RN-FLO-02).</Alert> : (
+          {pts.length === 0 ? <Alert tone="info">No hay posiciones de {datos.vehiculo.etiqueta} el {fecha.split("-").reverse().join("/")}. Solo se rastrea durante la jornada.</Alert> : (
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
               <Seccion titulo={datos.vehiculo.etiqueta}>
                 <MapaFlota height={420} puntos={puntos} trazos={[{ id: "r", puntos: pts.map((p) => [p.lat, p.lng]) }]} />

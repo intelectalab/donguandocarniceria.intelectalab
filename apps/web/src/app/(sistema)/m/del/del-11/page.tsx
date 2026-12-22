@@ -178,7 +178,6 @@ export default function Provincia() {
                 etiqueta="Estado"
                 value={estadoFiltro}
                 onChange={setEstadoFiltro}
-                todos="Todos"
                 options={Object.entries(PROVINCIA).map(([k, [label]]) => ({ value: k, label }))}
               />
             }

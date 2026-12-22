@@ -65,7 +65,7 @@ function Pantalla() {
 
   return (
     <div className="space-y-5">
-      <PageHeader description="Cambios de precio por variante y lista con usuario, fecha y precio anterior. Cada vigencia cerrada queda como historia; nada se sobreescribe (RN-CAT-06)." />
+      <PageHeader description="Cambios de precio por variante y lista con usuario, fecha y precio anterior. Cada vigencia cerrada queda como historia; nada se sobreescribe." />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Cambios registrados" icono={History} destacada valor={resumen ? numero(resumen.cambios) : undefined} detalle="Con precio anterior" />

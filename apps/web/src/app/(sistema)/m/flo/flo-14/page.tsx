@@ -154,7 +154,7 @@ function Detalle({ a, onClose, onCambio }: { a: Alerta; onClose: () => void; onC
         ]} />
         {a.order_reviews.length > 0 && (
           <Seccion titulo={`Pedidos de la ruta a revisión (${pendientes} por revisar)`}>
-            {pendientes > 0 && a.status !== "CLOSED" && <Alert tone="warn">Libera o rechaza cada pedido antes de cerrar la alerta (RN-FLO-14).</Alert>}
+            {pendientes > 0 && a.status !== "CLOSED" && <Alert tone="warn">Libera o rechaza cada pedido antes de cerrar la alerta.</Alert>}
             <ul className="mt-2 divide-y divide-line">
               {a.order_reviews.map((o) => (
                 <li key={o.order_id} className="flex flex-wrap items-center justify-between gap-2 py-2">

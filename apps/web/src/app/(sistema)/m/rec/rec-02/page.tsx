@@ -92,7 +92,7 @@ function Editor({ v, op, costos, onCambio }: { v: Version; op: Opciones; costos:
             <Field label="Kg base de salida" required error={errores.base_output_kg}>
               <Input inputMode="decimal" suffix="kg" disabled={!edita} value={f.base_output_kg} onChange={(e) => setF({ ...f, base_output_kg: e.target.value })} />
             </Field>
-            <Field label="Vida útil" error={errores.shelf_life_days} hint="Obligatoria para aprobar (RN-REC-10)">
+            <Field label="Vida útil" error={errores.shelf_life_days} hint="Obligatoria para aprobar">
               <Input inputMode="numeric" suffix="días" disabled={!edita} value={f.shelf_life_days} onChange={(e) => setF({ ...f, shelf_life_days: e.target.value.replace(/\D/g, "") })} />
             </Field>
             <Field label="Conservación" required error={errores.storage}>

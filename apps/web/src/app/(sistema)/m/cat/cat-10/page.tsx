@@ -65,13 +65,13 @@ export default function RegistrosSanitarios() {
 
   return (
     <div className="space-y-5">
-      <PageHeader description={`Autoridad, número y vencimiento con semáforo a ${r?.dias_aviso ?? 90}, 30 y 0 días. SENASA para carne fresca; DIGESA para industrializados y envasados (D-CAT-04, provisional).`} />
+      <PageHeader description={`Autoridad, número y vencimiento con semáforo a ${r?.dias_aviso ?? 90}, 30 y 0 días. SENASA para carne fresca; DIGESA para industrializados y envasados.`} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Vigentes" icono={ShieldCheck} valor={r ? numero(r.vigentes) : undefined} detalle={r ? `Más de ${r.dias_aviso} días` : undefined} />
         <Cifra titulo={`Ámbar (≤ ${r?.dias_aviso ?? 90} días)`} icono={ShieldAlert} valor={r ? numero(r.ambar) : undefined} detalle="Programar la renovación" />
         <Cifra titulo="Rojo (≤ 30 días)" icono={ShieldAlert} valor={r ? numero(r.rojo) : undefined} detalle="Renovar ya" />
-        <Cifra titulo="Vencidos o sin registro" icono={ShieldX} destacada valor={r ? numero(r.vencidos) : undefined} detalle="No se publican en la web (RN-CAT-09)" />
+        <Cifra titulo="Vencidos o sin registro" icono={ShieldX} destacada valor={r ? numero(r.vencidos) : undefined} detalle="No se publican en la web" />
       </div>
 
       <DataTable columns={columnas} rows={visibles} rowKey={(p) => p.id} loading={!datos && !error} error={error} onRetry={recargar}

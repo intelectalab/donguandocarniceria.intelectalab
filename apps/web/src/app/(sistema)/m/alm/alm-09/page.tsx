@@ -56,8 +56,8 @@ export default function Mermas() {
           tono={c?.pending ? "warn" : undefined} onClick={() => setEstado("PENDING")} />
         <CifraLink titulo="Mermas del mes" valor={c ? (costos ? soles(c.month_value) : numero(c.month)) : undefined} detalle={c ? `${c.month} aprobadas` : undefined} icono={Trash2}
           onClick={() => setEstado("APPROVED")} />
-        <CifraLink titulo="Mermas sobre costo de venta" valor={c ? `${numero(c.waste_pct, 2)} %` : undefined} detalle="KPI-ALM-02 del mes" icono={Percent} href="/m/alm/alm-11?tab=indicadores" />
-        <CifraLink titulo="Vencidos del mes" valor={c ? (costos ? soles(c.expired_value) : "—") : undefined} detalle="KPI-ALM-03" icono={CalendarX} tono={c && Number(c.expired_value) > 0 ? "bad" : undefined} />
+        <CifraLink titulo="Mermas sobre costo de venta" valor={c ? `${numero(c.waste_pct, 2)} %` : undefined} detalle="del mes" icono={Percent} href="/m/alm/alm-11?tab=indicadores" />
+        <CifraLink titulo="Vencidos del mes" valor={c ? (costos ? soles(c.expired_value) : "—") : undefined} icono={CalendarX} tono={c && Number(c.expired_value) > 0 ? "bad" : undefined} />
       </div>
       {c && c.by_reason.length > 0 && (
         <section className="rounded-xl border border-line bg-surface p-4 shadow-card">

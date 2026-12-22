@@ -76,7 +76,7 @@ export default function ImportarTrabajadores() {
 
       <section className="space-y-3 rounded-xl border border-line bg-surface p-5 shadow-card">
         <h2 className="text-[15px] font-semibold">1. Archivo</h2>
-        <p className="text-[13px] text-muted">Descarga el modelo en Excel, llénalo y súbelo, o sube un CSV. También puedes pegar las filas aquí: tipo_doc; numero; nombre; cargo; local (L1, L2…); centro_costo; ingreso; celular; correo. El ejemplo trae un error a propósito.</p>
+        <p className="text-[13px] text-muted">Descarga el modelo en Excel, llénalo y súbelo, o sube un CSV. También puedes pegar las filas aquí: tipo de documento; número; nombre; cargo; local (L1, L2…); centro de costo; fecha de ingreso; celular; correo. Antes de guardar se revisa cada fila y se marca la que tenga un error: en el ejemplo, la segunda fila trae un DNI de 7 dígitos para que veas cómo se avisa.</p>
         <ArchivoImportar plantilla="/v1/mae/trabajadores/importar/plantilla" archivo="/v1/mae/trabajadores/importar/archivo"
           nombre="plantilla-trabajadores.xlsx" disabled={!gestiona} onTexto={(t) => { setTexto(t); setFilas(null); }} />
         <Textarea aria-label="Contenido CSV" value={texto} onChange={(e) => { setTexto(e.target.value); setFilas(null); }} className="min-h-[160px] font-mono text-[12.5px]" />

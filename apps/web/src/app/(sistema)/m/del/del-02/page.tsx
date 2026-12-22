@@ -32,7 +32,7 @@ function Pantalla() {
       <div className="flex flex-wrap items-end gap-3">
         <FiltroFecha etiqueta="Fecha" value={dia} onChange={(v) => setDia(v || hoyLima())} />
         {(op.datos?.locales.length ?? 0) > 1 && (
-          <FiltroSelect etiqueta="Local" todos="Todos" value={local} onChange={setLocal}
+          <FiltroSelect etiqueta="Local" value={local} onChange={setLocal}
             options={(op.datos?.locales ?? []).map((l) => ({ value: l.id, label: `${l.code} · ${l.name}` }))} />
         )}
       </div>

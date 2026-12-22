@@ -88,7 +88,7 @@ export default function Kardex() {
         <CifraLink titulo="Ajustes del mes" valor={c ? (costos ? soles(c.adjust_month) : numero(c.adjust_count)) : undefined} detalle={c ? `${c.adjust_count} por conteos y reversos` : undefined}
           icono={SlidersHorizontal} href="/m/alm/alm-08" />
       </div>
-      <Alert tone="info">Todo movimiento de stock pasa por una sola acción de inventario (RN-ALM-01): nadie escribe el saldo a mano. Solo se reversan ingresos, ajustes y mermas; una venta o un traslado se corrige desde su documento.</Alert>
+      <Alert tone="info">Todo movimiento de stock pasa por una sola acción de inventario: nadie escribe el saldo a mano. Solo se reversan ingresos, ajustes y mermas; una venta o un traslado se corrige desde su documento.</Alert>
       <div className="max-w-md"><BuscaVariante value={variante} onChange={setVariante} /></div>
       <DataTable {...lista.tabla} columns={columnas} onRowClick={setAbierto}
         search={{ ...lista.tabla.search, placeholder: "Buscar SKU, lote, motivo o usuario…" }}

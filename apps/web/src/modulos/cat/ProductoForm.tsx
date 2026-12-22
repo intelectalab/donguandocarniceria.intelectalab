@@ -91,7 +91,7 @@ export function ProductoForm({ producto, copiarDe, categorias, onClose, onGuarda
         {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         {conVentas && (
           <div className="sm:col-span-2">
-            <Alert tone="info">Este producto tiene ventas: la marca no se cambia (RN-CAT-01) y cambiar la afectación del IGV exige el permiso cat.product.tax_change y un motivo (RN-CAT-13).</Alert>
+            <Alert tone="info">Este producto tiene ventas: la marca no se cambia y cambiar la afectación del IGV exige el permiso cat.product.tax_change y un motivo.</Alert>
           </div>
         )}
 
@@ -121,7 +121,7 @@ export function ProductoForm({ producto, copiarDe, categorias, onClose, onGuarda
         <Field label="Vida útil (días)" error={errores.shelf_life_days}>
           <Input type="number" min={0} value={v.shelf_life_days} onChange={(e) => set("shelf_life_days")(e.target.value)} />
         </Field>
-        <Field label="Afectación del IGV" required error={errores.igv_affectation} hint="Catálogo 07 de SUNAT. Viaja al comprobante (RN-CAT-13).">
+        <Field label="Afectación del IGV" required error={errores.igv_affectation} hint="Catálogo 07 de SUNAT. Viaja al comprobante.">
           <Select value={v.igv_affectation} onChange={(e) => set("igv_affectation")(e.target.value)} options={AFECTACION_IGV}
             disabled={conVentas && !can("cat.product.tax_change")} />
         </Field>
@@ -150,13 +150,13 @@ export function ProductoForm({ producto, copiarDe, categorias, onClose, onGuarda
         <h3 className="pt-2 text-[14px] font-semibold sm:col-span-2">Venta</h3>
         <div className="space-y-3 sm:col-span-2">
           <Checkbox checked={v.requires_lot} onChange={set("requires_lot")} label="Controla lote" hint="Cada ingreso al almacén lleva su lote y vencimiento." />
-          <Checkbox checked={v.allow_discount} onChange={set("allow_discount")} label="Admite descuento" hint="Si no, el pedido y el mostrador rechazan descuentos (RN-CAT-10)." />
+          <Checkbox checked={v.allow_discount} onChange={set("allow_discount")} label="Admite descuento" hint="Si no, el pedido y el mostrador rechazan descuentos." />
         </div>
         <Field label="Estado" required error={errores.status}>
           <Select value={v.status} onChange={(e) => set("status")(e.target.value)} options={[{ value: "ACTIVE", label: "Activo" }, { value: "INACTIVE", label: "Inactivo" }]} />
         </Field>
         {producto && v.status === "INACTIVE" && producto.status === "ACTIVE" && (
-          <p className="self-end pb-2 text-[12.5px] text-warn">Sus variantes activas también se inactivan y dejan de venderse (RN-CAT-11).</p>
+          <p className="self-end pb-2 text-[12.5px] text-warn">Sus variantes activas también se inactivan y dejan de venderse.</p>
         )}
       </form>
     </Modal>

@@ -277,7 +277,7 @@ function Pin({ b, trabajando, setTrabajando, accion, onListo }: {
       <Button size="sm" icon={MapPin} loading={trabajando === "ubicacion"} disabled={Boolean(trabajando)}
         onClick={() => accion("ubicacion", "ubicacion", undefined, "Se usó la ubicación que envió el cliente.")}>Usar la que envió el cliente</Button>
     </>}>
-      <p className="mb-3 text-[13px] text-muted">El pedido queda en borrador hasta tener el pin y el pago aprobado (RN-WEB-07). Marca el punto en el mapa o pide al cliente que lo envíe.</p>
+      <p className="mb-3 text-[13px] text-muted">El pedido queda en borrador hasta tener el pin y el pago aprobado. Marca el punto en el mapa o pide al cliente que lo envíe.</p>
       <form onSubmit={guardar} className="space-y-3">
         <MapPicker value={pin} onChange={setPin} references={local} height={280} />
         <div className="grid grid-cols-2 gap-3">

@@ -64,7 +64,7 @@ function Detalle({ v, costos, onCambio }: { v: Version; costos: boolean; onCambi
             ))}
             <li className="flex items-start gap-2 text-[13px]">
               <Badge tone={r.author.is_me || !r.reviewer.can_approve ? "bad" : "ok"}>{r.author.is_me || !r.reviewer.can_approve ? "Bloquea" : "OK"}</Badge>
-              <span><b className="font-mono text-[12px]">RN-REC-02</b> Autor: {r.author.name ?? "—"} · revisa: {r.reviewer.name}
+              <span>Autor: {r.author.name ?? "—"} · revisa: {r.reviewer.name}
                 {r.author.is_me ? " (es la misma persona: la aprueba otra)" : !r.reviewer.can_approve ? " (sin el permiso de aprobar recetas)" : ""}</span>
             </li>
           </ul>

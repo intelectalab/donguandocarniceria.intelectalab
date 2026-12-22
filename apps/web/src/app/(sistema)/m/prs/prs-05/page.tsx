@@ -32,8 +32,8 @@ function Pantalla() {
   async function accion(clave: "enviar" | "aprobar" | "rechazar") {
     if (!v) return;
     const r = await confirmAction({
-      enviar: { title: `¿Enviar ${v.etiqueta} a aprobación?`, message: "Desde ese momento sus líneas no cambian (RN-PRS-04). La aprueba Gerencia.", confirmLabel: "Enviar", reason: { label: "Comentario para Gerencia", optional: true } },
-      aprobar: { title: `¿Aprobar ${v.etiqueta}?`, message: datos?.base?.status === "APPROVED" ? `Pasa a ser la vigente y ${datos.base.etiqueta} queda reemplazada (RN-PRS-03).` : "Pasa a ser la versión vigente del año.", confirmLabel: "Aprobar", reason: { label: "Comentario", optional: true } },
+      enviar: { title: `¿Enviar ${v.etiqueta} a aprobación?`, message: "Desde ese momento sus líneas no cambian. La aprueba Gerencia.", confirmLabel: "Enviar", reason: { label: "Comentario para Gerencia", optional: true } },
+      aprobar: { title: `¿Aprobar ${v.etiqueta}?`, message: datos?.base?.status === "APPROVED" ? `Pasa a ser la vigente y ${datos.base.etiqueta} queda reemplazada.` : "Pasa a ser la versión vigente del año.", confirmLabel: "Aprobar", reason: { label: "Comentario", optional: true } },
       rechazar: { title: `¿Rechazar ${v.etiqueta}?`, message: "Vuelve a Administración para que la corrija.", confirmLabel: "Rechazar", danger: true, reason: { label: "Motivo del rechazo", min: 5 } },
     }[clave]);
     if (!r) return;
@@ -60,7 +60,7 @@ function Pantalla() {
   const cambios = (datos?.comparacion?.filas ?? []).filter((x) => Math.abs(x.total_diff) >= 1);
   return (
     <div className="space-y-4">
-      <PageHeader description="Envía la versión, revisa sus diferencias con la vigente y apruébala o recházala con comentario. Quien elabora o envía no aprueba (RN-PRS-05); aprueba Gerencia."
+      <PageHeader description="Envía la versión, revisa sus diferencias con la vigente y apruébala o recházala con comentario. Quien elabora o envía no aprueba; aprueba Gerencia."
         actions={v && <Link className={buttonClass("secondary")} href={`/m/prs/prs-03?id=${v.id}`}>Ver matriz</Link>} />
       <div className="flex flex-wrap gap-2">
         {op && <FiltroVersion versiones={op.versiones} value={id} onChange={(x) => router.push(`/m/prs/prs-05?id=${x}`)} />}
@@ -75,7 +75,7 @@ function Pantalla() {
           <Cifra titulo="Líneas" valor={String(datos!.lineas)} detalle={`${cambios.length} conceptos cambian`} />
         </div>
         {datos!.sin_mapeo.length > 0 && ["DRAFT", "REJECTED"].includes(v.status) && (
-          <Alert tone="bad" title="No se puede enviar todavía (RN-PRS-02)">
+          <Alert tone="bad" title="No se puede enviar todavía">
             Sin mapeo: {datos!.sin_mapeo.map((c) => `${c.code} ${c.name}`).join(", ")}. Mapéalos en <Link className="underline" href="/m/prs/prs-02">Conceptos presupuestales</Link>.
           </Alert>)}
         {v.status === "SUBMITTED" && <Alert tone="warn" title={`Enviada por ${v.enviada_por ?? "—"}${v.submitted_at ? ` el ${fechaHora(v.submitted_at)}` : ""}`}>La decide Gerencia; quien la elaboró o envió no puede aprobarla.</Alert>}

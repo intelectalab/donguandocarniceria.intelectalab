@@ -85,7 +85,7 @@ export default function Comisiones() {
       <PageHeader description="Historial de comisiones por vigencia. Una sola comisión por medio y fecha; comisión = monto × % + fijo, redondeada a 2 decimales."
         actions={gestiona ? <Button variant="primary" onClick={() => setNueva(true)} disabled={!datos}>Nueva comisión</Button> : undefined} />
 
-      <Alert tone="info">La comisión del POS Visa está por registrar y la de Mercado Pago (3,99 %) es una tasa de ejemplo hasta confirmar el contrato.</Alert>
+      <Alert tone="info">Registra aquí la comisión que te cobra cada medio según tu contrato: se usa para calcular lo que llega neto a la cuenta.</Alert>
       {error && <Alert tone="bad">{error}</Alert>}
 
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">

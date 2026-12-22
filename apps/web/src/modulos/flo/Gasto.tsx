@@ -25,7 +25,7 @@ export function CamposGasto({ g, onChange, tipo, vehiculo, puedeCrear }: { g: Ga
   const pon = (k: keyof GastoForm, v: string) => onChange({ ...g, [k]: v });
   return (
     <div className="space-y-3 rounded-[9px] border border-line p-3">
-      <Field label="Gasto (GAS)" hint="Cada carga o comprobante se registra una sola vez como gasto (RN-FLO-17).">
+      <Field label="Gasto (GAS)" hint="Cada carga o comprobante se registra una sola vez como gasto.">
         <Select value={g.modo} onChange={(e) => pon("modo", e.target.value)} options={[{ value: "", label: "Sin gasto por ahora" }, { value: "ENLAZAR", label: "Enlazar un gasto ya registrado" },
           ...(puedeCrear ? [{ value: "CREAR", label: "Crear el gasto en GAS" }] : [])]} />
       </Field>

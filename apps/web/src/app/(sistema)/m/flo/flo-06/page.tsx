@@ -40,7 +40,7 @@ export default function Rendimiento() {
   const f = datos?.flota;
   return (
     <div className="space-y-4">
-      <PageHeader description={`Rendimiento = km desde la carga llena anterior ÷ galones cargados desde entonces. Por debajo del esperado − ${datos?.tolerancia ?? 15} % sale una alerta (RN-FLO-07).`} />
+      <PageHeader description={`Rendimiento = km desde la carga llena anterior ÷ galones cargados desde entonces. Por debajo del esperado − ${datos?.tolerancia ?? 15} % sale una alerta.`} />
       <div className="flex flex-wrap gap-2">
         <FiltroFecha etiqueta="Desde" value={desde} onChange={(v) => setDesde(v || sumarDias(hoyLima(), -90))} max={hasta} />
         <FiltroFecha etiqueta="Hasta" value={hasta} onChange={(v) => setHasta(v || hoyLima())} min={desde} />

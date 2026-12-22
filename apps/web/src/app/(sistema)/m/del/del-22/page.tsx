@@ -124,7 +124,6 @@ export default function Mensajes() {
             etiqueta="Tipo"
             value={tipo}
             onChange={setTipo}
-            todos="Todos"
             options={Object.entries(TIPO_MENSAJE).map(([value, label]) => ({ value, label }))}
           />
         }

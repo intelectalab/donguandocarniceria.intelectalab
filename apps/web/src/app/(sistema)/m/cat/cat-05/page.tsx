@@ -77,7 +77,7 @@ export default function ListasDePrecio() {
         <Cifra titulo="Cambios programados" icono={CalendarClock} valor={cargando ? undefined : numero(filas.reduce((s, l) => s + l.programados, 0))} detalle="Precios con vigencia futura" />
       </div>
 
-      <Alert tone="info">D-CAT-03 (valor provisional): una lista por canal, inicialmente con los mismos precios en la web y en WhatsApp.</Alert>
+      <Alert tone="info">Hay una lista por canal. Al empezar, la web y WhatsApp tienen los mismos precios.</Alert>
 
       <DataTable columns={columnas} rows={visibles} rowKey={(l) => l.id} loading={cargando} error={error} onRetry={recargar}
         search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar por código o nombre…" }}
@@ -201,7 +201,7 @@ function Programar({ lista, onClose, onHecho }: { lista: ListaPrecio; onClose: (
   const [v, setV] = useState({ valid_from: d.toLocaleDateString("en-CA"), pct: "5", reason: "" });
   return (
     <Dialogo titulo={`Programar nueva vigencia · ${lista.name}`} boton="Programar" onClose={onClose}
-      aviso="Cada precio vigente se cierra el día anterior y se abre otro con el ajuste, sin superponer vigencias (RN-CAT-06)."
+      aviso="Cada precio vigente se cierra el día anterior y se abre otro con el ajuste, sin superponer vigencias."
       enviar={async () => {
         const r = await api<{ items: number }>(`/v1/cat/listas/${lista.id}/programar`, { method: "POST", body: { ...v, pct: Number(v.pct) } });
         toast.ok(`${r.items} precios programados desde el ${fecha(v.valid_from)}`);

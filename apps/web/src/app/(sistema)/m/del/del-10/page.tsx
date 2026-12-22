@@ -86,7 +86,6 @@ export default function Conciliacion() {
             etiqueta="Estado"
             value={estado}
             onChange={setEstado}
-            todos="Todos"
             options={Object.entries(FACTURA).map(([k, [label]]) => ({ value: k, label }))}
           />
         }
@@ -191,7 +190,6 @@ function Ver({ id, onClose }: { id: string; onClose: () => void }) {
                 etiqueta="Cruce"
                 value={filtro}
                 onChange={setFiltro}
-                todos="Todos"
                 options={Object.entries(LINEA).map(([k, [label]]) => ({ value: k, label }))}
               />
             }

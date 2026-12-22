@@ -52,7 +52,7 @@ export default function Conteos() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <CifraLink titulo="Abiertos" valor={k ? numero(k.open) : undefined} detalle="Contándose" icono={ClipboardList} onClick={() => setEstado("OPEN")} />
         <CifraLink titulo="Por aprobar" valor={k ? numero(k.to_approve) : undefined} detalle="Lo aprueba otra persona" icono={CheckCircle2} tono={k?.to_approve ? "warn" : undefined} onClick={() => setEstado("COUNTED")} />
-        <CifraLink titulo="Exactitud del conteo" valor={k ? `${numero(k.accuracy, 1)} %` : undefined} detalle={k ? `${k.exact_lines} de ${k.counted_lines} líneas · KPI-ALM-05` : undefined}
+        <CifraLink titulo="Exactitud del conteo" valor={k ? `${numero(k.accuracy, 1)} %` : undefined} detalle={k ? `${k.exact_lines} de ${k.counted_lines} líneas` : undefined}
           icono={Target} tono={k && k.counted_lines ? (k.accuracy >= 95 ? "ok" : "warn") : undefined} />
         <CifraLink titulo="Ajustes del mes" valor={k ? (can("alm.stock.view_cost") ? soles(k.adjust_value) : numero(k.adjust_count)) : undefined}
           detalle={k ? `${k.adjust_count} movimientos · ${k.approved_month} conteos aprobados` : undefined} icono={SlidersHorizontal} href="/m/alm/alm-03" />

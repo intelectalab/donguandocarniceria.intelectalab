@@ -50,7 +50,7 @@ export default function Combos() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Cifra titulo="Combos" icono={Boxes} destacada valor={datos ? numero(combos.length) : undefined} detalle="En las marcas seleccionadas" />
-        <Cifra titulo="Con reparto válido" icono={CircleCheck} valor={datos ? numero(combos.filter((c) => c.revision.ok).length) : undefined} detalle="Suman 100 % (RN-CAT-08)" />
+        <Cifra titulo="Con reparto válido" icono={CircleCheck} valor={datos ? numero(combos.filter((c) => c.revision.ok).length) : undefined} detalle="Suman 100 %" />
         <Cifra titulo="Sin stock de algún componente" icono={PackageX} valor={datos ? numero(combos.filter((c) => c.alcanza <= 0).length) : undefined} detalle="No alcanza para un combo" />
       </div>
 
@@ -68,8 +68,8 @@ export default function Combos() {
           </header>
           <div className="space-y-3 p-4">
             {c.revision.ok
-              ? <Alert tone={c.alcanza > 0 ? "ok" : "warn"}>Reparto 100 % · precio {c.precio_whatsapp ? soles(c.precio_whatsapp.price) : "sin precio (RN-CAT-05)"} · alcanza para {numero(c.alcanza)} combos con el stock disponible.</Alert>
-              : <Alert tone="bad"><CircleAlert size={14} className="mr-1 inline" />RN-CAT-08: {c.revision.problemas.join(" ")}</Alert>}
+              ? <Alert tone={c.alcanza > 0 ? "ok" : "warn"}>Reparto 100 % · precio {c.precio_whatsapp ? soles(c.precio_whatsapp.price) : "sin precio"} · alcanza para {numero(c.alcanza)} combos con el stock disponible.</Alert>
+              : <Alert tone="bad"><CircleAlert size={14} className="mr-1 inline" />{c.revision.problemas.join(" ")}</Alert>}
             <div className="overflow-x-auto">
               <table className="w-full text-[13px]">
                 <thead className="text-left text-[11.5px] uppercase tracking-wide text-muted"><tr className="border-b border-line">
@@ -150,7 +150,7 @@ function ComponenteForm({ combo, comp, onClose, onHecho }: { combo: Combo; comp:
 
   return (
     <Dialogo titulo={comp ? `Editar ${comp.name}` : `Agregar componente · ${combo.name}`} boton={comp ? "Guardar" : "Agregar"} onClose={onClose}
-      aviso={`Falta repartir ${porcentaje(Math.max(0, 100 - combo.revision.suma), 1)} del precio. Un combo no contiene otro combo (RN-CAT-08). Peso vacío: se calcula con el peso nominal.`}
+      aviso={`Falta repartir ${porcentaje(Math.max(0, 100 - combo.revision.suma), 1)} del precio. Un combo no contiene otro combo. Peso vacío: se calcula con el peso nominal.`}
       enviar={async () => {
         const body = { ...v, qty: Number(v.qty), price_share_pct: Number(v.price_share_pct), est_weight_kg: v.est_weight_kg === "" ? null : Number(v.est_weight_kg) };
         await api(comp ? `/v1/cat/combos/${combo.id}/componentes/${comp.id}` : `/v1/cat/combos/${combo.id}/componentes`, { method: comp ? "PUT" : "POST", body });

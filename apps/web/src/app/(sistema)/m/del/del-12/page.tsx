@@ -140,7 +140,7 @@ export default function Vehiculos() {
         toolbar={
           <>
             <FiltroSelect etiqueta="Propiedad" value={propiedad} onChange={setPropiedad} todos="Todas" options={lista(PROPIEDAD)} />
-            <FiltroSelect etiqueta="Estado" value={estado} onChange={setEstado} todos="Todos" options={lista(ESTADOS)} />
+            <FiltroSelect etiqueta="Estado" value={estado} onChange={setEstado} options={lista(ESTADOS)} />
           </>
         }
       />

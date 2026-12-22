@@ -63,7 +63,7 @@ function Pantalla() {
   const grupos = datos?.grupos ?? [];
   return (
     <div className="space-y-4">
-      <PageHeader description="Matriz concepto × mes en soles sin IGV. Cada celda es una línea: una sola por concepto, mes, marca, local y centro de costo (RN-PRS-13)."
+      <PageHeader description="Matriz concepto × mes en soles sin IGV. Cada celda es una línea: una sola por concepto, mes, marca, local y centro de costo."
         actions={v && <>
           <Link className={buttonClass("secondary")} href={`/m/prs/prs-04?id=${v.id}`}>Carga y copia</Link>
           <Link className={buttonClass("secondary")} href={`/m/prs/prs-05?id=${v.id}`}>Envío y aprobación</Link>
@@ -81,13 +81,13 @@ function Pantalla() {
           {v.aprobada_por && <span>· aprobada por {v.aprobada_por}</span>}{v.enviada_por && v.status === "SUBMITTED" && <span>· enviada por {v.enviada_por}</span>}
         </div>)}
       {v && !v.editable && (
-        <Alert tone="warn" title="Esta versión no se modifica (RN-PRS-04)">
+        <Alert tone="warn" title="Esta versión no se modifica">
           Está {v.estado.toLowerCase()}: sus líneas quedan como están. Para cambiar algo crea una revisión en borrador.
           {op?.puede.editar && <span className="mt-2 block"><Button size="sm" variant="primary" loading={creando} onClick={revision}>Crear revisión en borrador</Button></span>}
         </Alert>)}
       {v?.status === "REJECTED" && v.decision_comment && <Alert tone="bad" title={`Rechazada por ${v.rechazada_por ?? "Gerencia"}`}>{v.decision_comment}</Alert>}
       {datos && datos.sin_mapeo.length > 0 && (
-        <Alert tone="warn" title="Conceptos sin mapeo (RN-PRS-02)">
+        <Alert tone="warn" title="Conceptos sin mapeo">
           {datos.sin_mapeo.map((c) => `${c.code} ${c.name}`).join(", ")}: mapéalos en <Link className="text-primary underline" href="/m/prs/prs-02">Conceptos presupuestales</Link> antes de enviar.
         </Alert>)}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -235,7 +235,7 @@ function EditarFila({ op, v, meses, fila, onClose, onListo }: { op: Opciones; v:
           <Field label="Local"><Select value={d.establishment_id} placeholder="Todos" onChange={(e) => setD({ ...d, establishment_id: e.target.value })} options={opcionesDe(op.locales, false)} /></Field>
           <Field label="Centro de costo"><Select value={d.cost_center_id} placeholder="Ninguno" onChange={(e) => setD({ ...d, cost_center_id: e.target.value })} options={opcionesDe(op.centros)} /></Field>
         </div>
-        {!d.brand_id && !d.establishment_id && !d.cost_center_id && <Alert tone="info">Elige al menos una dimensión (RN-PRS-01).</Alert>}
+        {!d.brand_id && !d.establishment_id && !d.cost_center_id && <Alert tone="info">Elige al menos una dimensión.</Alert>}
         <div className="flex items-end gap-2">
           <Field label="Mismo importe en los 12 meses" className="flex-1"><Input type="number" step="0.01" min={0} value={todos} onChange={(e) => setTodos(e.target.value)} /></Field>
           <Button onClick={() => setImp(Array(12).fill(todos))} disabled={todos === ""}>Aplicar</Button>

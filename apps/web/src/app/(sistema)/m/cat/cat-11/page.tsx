@@ -66,7 +66,7 @@ export default function EtiquetasDeBalanza() {
 
   return (
     <div className="space-y-5">
-      <PageHeader description="Formato EAN-13 con prefijo 2: posición del PLU y del valor (peso en gramos o precio en céntimos) y prueba de lectura de una etiqueta (RN-CAT-12). D-CAT-02: peso en gramos y PLU de 5 dígitos (provisional)." />
+      <PageHeader description="Formato EAN-13 con prefijo 2: posición del PLU y del valor (peso en gramos o precio en céntimos) y prueba de lectura de una etiqueta. Se usa el peso en gramos y un PLU de 5 dígitos." />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Tarjeta titulo="Formato vigente">
@@ -86,9 +86,9 @@ export default function EtiquetasDeBalanza() {
               { label: lectura.value_type === "WEIGHT_G" ? "Peso" : "Importe en la etiqueta", value: lectura.value_type === "WEIGHT_G" ? kg(lectura.weight_kg) : soles(lectura.amount) },
               { label: "Precio mostrador", value: lectura.precio ? `${soles(lectura.precio.price)}${lectura.precio.basis === "KG" ? "/kg" : ""}` : "—" },
               { label: "Importe", value: lectura.importe !== null ? soles(lectura.importe) : "—" },
-              { label: "Rango de peso", value: lectura.variant?.min_weight_kg ? `${kg(lectura.variant.min_weight_kg)} – ${kg(lectura.variant.max_weight_kg)} por unidad (RN-CAT-03)` : "—" },
+              { label: "Rango de peso", value: lectura.variant?.min_weight_kg ? `${kg(lectura.variant.min_weight_kg)} – ${kg(lectura.variant.max_weight_kg)} por unidad` : "—" },
             ]} />
-            {lectura.fuera_de_rango && <Alert tone="warn">RN-CAT-03: {kg(lectura.weight_kg)} está fuera del rango por unidad: el mostrador pide confirmación (RN-POS-04).</Alert>}
+            {lectura.fuera_de_rango && <Alert tone="warn">{kg(lectura.weight_kg)} está fuera del rango por unidad: el mostrador pide confirmación.</Alert>}
           </>)}
         </Tarjeta>
       </div>

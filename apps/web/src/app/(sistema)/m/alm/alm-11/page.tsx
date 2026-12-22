@@ -85,7 +85,7 @@ export default function Alertas() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {(["EXPIRED", "D3", "D7"] as const).map((b) => (
             <button key={b} type="button" onClick={() => setTramo(tramo === b ? "ALL" : b)} className={`cursor-pointer rounded-xl text-left ${tramo === b ? "ring-2 ring-primary" : ""}`}>
-              <Cifra titulo={TRAMO[b][0]} valor={s ? (costos ? soles(s[b].value) : `${s[b].lots} lotes`) : "…"} detalle={s ? `${s[b].lots} lotes${b === "D3" ? " · KPI-ALM-04" : ""}` : undefined}
+              <Cifra titulo={TRAMO[b][0]} valor={s ? (costos ? soles(s[b].value) : `${s[b].lots} lotes`) : "…"} detalle={s ? `${s[b].lots} lotes` : undefined}
                 icono={b === "EXPIRED" ? ShieldAlert : b === "D3" ? Timer : CalendarClock} tono={b === "EXPIRED" ? "bad" : b === "D3" ? "warn" : undefined} />
             </button>
           ))}
@@ -176,14 +176,14 @@ function Indicadores({ k, cargando, error, costos }: { k?: Kpis; cargando: boole
     <div className="space-y-4">
       <p className="text-[13px] text-muted">Del {fecha(k.period.from)} al {fecha(k.period.to)} ({k.period.days} días).</p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Cifra titulo="Días de inventario" valor={g("KPI-ALM-01").value !== null ? numero(g("KPI-ALM-01").value, 1) : "—"} detalle="KPI-ALM-01" />
-        <Cifra titulo="Mermas sobre costo de venta" valor={porcentaje(g("KPI-ALM-02").value, 1)} detalle={costos ? `${s(g("KPI-ALM-02").numerator ?? null)} · KPI-ALM-02` : "KPI-ALM-02"} />
-        <Cifra titulo="Vencidos" valor={s(g("KPI-ALM-03").value)} detalle="KPI-ALM-03" tono={Number(g("KPI-ALM-03").value) > 0 ? "bad" : undefined} />
-        <Cifra titulo="Por vencer en 7 días" valor={s(g("KPI-ALM-04").value)} detalle={costos ? `${s(g("KPI-ALM-04").d3 ?? null)} en 3 días · KPI-ALM-04` : "KPI-ALM-04"} />
-        <Cifra titulo="Exactitud del conteo" valor={porcentaje(g("KPI-ALM-05").value, 1)} detalle={`${g("KPI-ALM-05").numerator ?? 0} de ${g("KPI-ALM-05").denominator ?? 0} líneas · KPI-ALM-05`} />
-        <Cifra titulo="Recepciones observadas" valor={porcentaje(g("KPI-ALM-06").value, 1)} detalle={`${g("KPI-ALM-06").numerator ?? 0} de ${g("KPI-ALM-06").denominator ?? 0} · KPI-ALM-06`} />
-        <Cifra titulo="Quiebres de stock" valor={porcentaje(g("KPI-ALM-07").value, 1)} detalle={`${g("KPI-ALM-07").numerator ?? 0} de ${g("KPI-ALM-07").denominator ?? 0} pedidos · KPI-ALM-07`} />
-        <Cifra titulo="Valor del inventario" valor={s(g("KPI-ALM-08").value)} detalle="KPI-ALM-08" destacada />
+        <Cifra titulo="Días de inventario" valor={g("KPI-ALM-01").value !== null ? numero(g("KPI-ALM-01").value, 1) : "—"} />
+        <Cifra titulo="Mermas sobre costo de venta" valor={porcentaje(g("KPI-ALM-02").value, 1)} detalle={costos ? `${s(g("KPI-ALM-02").numerator ?? null)}` : "KPI-ALM-02"} />
+        <Cifra titulo="Vencidos" valor={s(g("KPI-ALM-03").value)} tono={Number(g("KPI-ALM-03").value) > 0 ? "bad" : undefined} />
+        <Cifra titulo="Por vencer en 7 días" valor={s(g("KPI-ALM-04").value)} detalle={costos ? `${s(g("KPI-ALM-04").d3 ?? null)} en 3 días` : "KPI-ALM-04"} />
+        <Cifra titulo="Exactitud del conteo" valor={porcentaje(g("KPI-ALM-05").value, 1)} detalle={`${g("KPI-ALM-05").numerator ?? 0} de ${g("KPI-ALM-05").denominator ?? 0} líneas`} />
+        <Cifra titulo="Recepciones observadas" valor={porcentaje(g("KPI-ALM-06").value, 1)} detalle={`${g("KPI-ALM-06").numerator ?? 0} de ${g("KPI-ALM-06").denominator ?? 0}`} />
+        <Cifra titulo="Quiebres de stock" valor={porcentaje(g("KPI-ALM-07").value, 1)} detalle={`${g("KPI-ALM-07").numerator ?? 0} de ${g("KPI-ALM-07").denominator ?? 0} pedidos`} />
+        <Cifra titulo="Valor del inventario" valor={s(g("KPI-ALM-08").value)} destacada />
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
         {costos && <section className={tarjeta}>

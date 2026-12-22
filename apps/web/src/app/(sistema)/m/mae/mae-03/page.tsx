@@ -76,7 +76,7 @@ export default function MediosDePago() {
         <Cifra titulo="Medios activos" valor={c ? `${c.activos} de ${c.total}` : undefined} icono={CheckCircle2} destacada />
         <Cifra titulo="Exigen n.º de operación" valor={c ? numero(c.exigen_referencia) : undefined} detalle="Yape, Plin, POS, Mercado Pago, transferencia" icono={Hash} />
         <Cifra titulo={`Cobrado en ${mes}`} valor={c ? soles(c.cobrado_mes) : undefined} detalle={c ? `${numero(c.cobros_mes)} cobros` : undefined} icono={Wallet} />
-        <Cifra titulo="Comisión de Mercado Pago" valor={c ? pct(c.comision_mp) : undefined} detalle="Vigente hoy · tasa a confirmar" icono={Percent} />
+        <Cifra titulo="Comisión de Mercado Pago" valor={c ? pct(c.comision_mp) : undefined} detalle="Vigente hoy" icono={Percent} />
       </div>
 
       <DataTable columns={columnas} rows={datos?.medios ?? []} loading={!datos && !error} onRowClick={setAbierto} empty="No hay medios de pago." />

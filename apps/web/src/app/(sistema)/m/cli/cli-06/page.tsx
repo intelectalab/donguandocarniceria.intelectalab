@@ -152,7 +152,7 @@ function Formulario({ carga }: { carga: Carga }) {
       </>}
         actions={puede && <Button icon={Link2} onClick={() => router.push(`/m/cli/cli-07?cliente=${cliente.id}`)}>Que la marque el cliente</Button>} />
 
-      {fusionado && <Alert tone="info">Este cliente fue fusionado: agrega la dirección al sobreviviente (RN-CLI-08).</Alert>}
+      {fusionado && <Alert tone="info">Este cliente fue fusionado: agrega la dirección al sobreviviente.</Alert>}
 
       <form onSubmit={guardar} noValidate className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <section className="space-y-3 rounded-xl border border-line bg-surface p-4 shadow-card">
@@ -177,7 +177,7 @@ function Formulario({ carga }: { carga: Carga }) {
               <Button size="sm" onClick={usarCoordenadas}>Usar</Button>
             </span>
           </div>
-          {geocodeBajo && <Alert tone="warn">El pin salió de la búsqueda por texto con poca confianza: muévelo al lugar exacto para confirmarlo (RN-CLI-05).</Alert>}
+          {geocodeBajo && <Alert tone="warn">El pin salió de la búsqueda por texto con poca confianza: muévelo al lugar exacto para confirmarlo.</Alert>}
           <AvisoZona z={zona} />
         </section>
 

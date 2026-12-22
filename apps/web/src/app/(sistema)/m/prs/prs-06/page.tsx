@@ -54,7 +54,7 @@ function Pantalla() {
     }
   }
   async function recalcular(m: string) {
-    const r = await confirmAction({ title: `¿Recalcular el real de ${mesLargo(m)}?`, message: "Se congela una corrida nueva con el real de hoy; la anterior queda guardada (RN-PRS-09).",
+    const r = await confirmAction({ title: `¿Recalcular el real de ${mesLargo(m)}?`, message: "Se congela una corrida nueva con el real de hoy; la anterior queda guardada.",
       confirmLabel: "Recalcular", reason: { label: "Motivo", min: 10 } });
     if (!r) return;
     try {
@@ -100,7 +100,7 @@ function Pantalla() {
           {" · "}{Object.values(datos.estados).slice(-1).map((e) => e.nombre.toLowerCase())}
         </p>)}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Cifra titulo="Gasto real" valor={k ? s0(k.gasto.actual) : undefined} detalle={k ? `de ${s0(k.gasto.budget)} · KPI-PRS-01 ${k.gasto.pct !== null ? porcentaje(k.gasto.pct, 1) : "—"}` : ""} destacada />
+        <Cifra titulo="Gasto real" valor={k ? s0(k.gasto.actual) : undefined} detalle={k ? `de ${s0(k.gasto.budget)} ${k.gasto.pct !== null ? porcentaje(k.gasto.pct, 1) : "—"}` : ""} destacada />
         <Cifra titulo="Desviación de gasto" valor={k ? `${k.gasto.diff > 0 ? "+" : ""}${s0(k.gasto.diff)}` : undefined} detalle={k ? `Proyección ${s0(k.gasto.forecast)}` : ""} tono={k?.gasto.light ? TONO_LUZ[k.gasto.light] : undefined} />
         <Cifra titulo="Ingresos reales" valor={k ? s0(k.ingreso.actual) : undefined} detalle={k ? `de ${s0(k.ingreso.budget)} · ${k.ingreso.pct !== null ? porcentaje(k.ingreso.pct, 1) : "—"}` : ""} tono={k?.ingreso.light ? TONO_LUZ[k.ingreso.light] : undefined} />
         <Link href="/m/prs/prs-10" className="block"><Cifra titulo="Conceptos en rojo" valor={k ? String(k.rojos) : undefined} detalle={k ? `${k.ambar} en ámbar` : ""} tono={k?.rojos ? "bad" : "ok"} /></Link>
@@ -110,7 +110,7 @@ function Pantalla() {
         onRowClick={(x) => router.push(`/m/prs/prs-07?${new URLSearchParams({ concepto: x.concept_id, mes, al, modo, ...(dim !== "concepto" ? { dim } : {}), ...(x.dim_value ? { valor: x.dim_value } : {}) })}`)}
         empty="Sin datos para este mes." />
       {cerrados.length > 0 && (
-        <Seccion titulo="Meses cerrados: real congelado (RN-PRS-09)">
+        <Seccion titulo="Meses cerrados: real congelado">
           <div className="space-y-3">
             {cerrados.map(([m, cs]) => (
               <div key={m} className="rounded-lg border border-line p-3 text-[13px]">

@@ -84,7 +84,7 @@ function Pantalla() {
 
   return (
     <div className="space-y-5">
-      <PageHeader description="Mercado Pago avisa cada pago; se verifica con su API y, si está aprobado y el monto cuadra, se registra solo el cobro en Caja y se confirma el pedido (RN-WEB-06). La conciliación con la liquidación se hace en Caja."
+      <PageHeader description="Mercado Pago avisa cada pago; se verifica con su API y, si está aprobado y el monto cuadra, se registra solo el cobro en Caja y se confirma el pedido. La conciliación con la liquidación se hace en Caja."
         actions={<>
           {r?.puede_conciliar && <Link href="/m/caj/caj-12" className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-[13.5px] font-medium text-ink hover:bg-surface-2">Conciliar en Caja</Link>}
           {r?.puede_simular && <Button icon={FlaskConical} onClick={() => setSimulando(true)}>Simular pago</Button>}
@@ -168,7 +168,7 @@ function FichaPago({ id, detalles, onClose, onCambio }: { id: string; detalles: 
           )}
           {(t.status === "refunded" || t.status === "charged_back") && (
             <Alert tone="bad" title={t.status === "refunded" ? "Reembolsado" : "Contracargo"}>
-              {t.reverse_result ?? "Se revirtió el cobro en Caja (RN-WEB-09)."}{t.reverse_error ? ` · ${t.reverse_error}` : ""}
+              {t.reverse_result ?? "Se revirtió el cobro en Caja."}{t.reverse_error ? ` · ${t.reverse_error}` : ""}
             </Alert>
           )}
           {d.puede_cobrar && (

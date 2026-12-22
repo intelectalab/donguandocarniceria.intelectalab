@@ -68,7 +68,7 @@ export default function Multas() {
   ];
   return (
     <div className="space-y-4">
-      <PageHeader description="Una multa descontada al conductor exige el acta de reconocimiento firmada y la aprobación de RR. HH. o gerencia; no se descuenta más de una vez (RN-FLO-15). Las demás son costo de la empresa."
+      <PageHeader description="Una multa descontada al conductor exige el acta de reconocimiento firmada y la aprobación de RR. HH. o gerencia; no se descuenta más de una vez. Las demás son costo de la empresa."
         actions={gestiona && <Button variant="primary" icon={Plus} onClick={() => setNueva(true)}>Multa</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Por pagar" valor={r ? soles(r.por_pagar) : undefined} detalle={r ? `${r.pendientes} pendientes` : ""} tono={r?.pendientes ? "warn" : undefined} destacada />

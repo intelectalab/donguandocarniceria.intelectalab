@@ -57,7 +57,7 @@ export function ListaForm({ lista, marcas, marcaPorDefecto, onClose, onGuardada 
         {soloLectura && <p className="text-[13px] text-muted sm:col-span-2">Tu rol puede ver estos datos, pero no editarlos.</p>}
         {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         <div className="sm:col-span-2">
-          <Alert tone="info">Canales o tipos de cliente sin marcar = cualquiera. Entre las listas que aplican gana la de menor prioridad y, a igual prioridad, la más específica (RN-CAT-05).</Alert>
+          <Alert tone="info">Canales o tipos de cliente sin marcar = cualquiera. Entre las listas que aplican gana la de menor prioridad y, a igual prioridad, la más específica.</Alert>
         </div>
         <Field label="Código" required error={errores.code} hint="Único. Ej.: DG-WA">
           <Input value={v.code} onChange={(e) => set("code")(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""))} maxLength={20} className="font-mono uppercase" />

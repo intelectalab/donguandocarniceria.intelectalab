@@ -78,7 +78,7 @@ export default function Plantillas() {
           <Cifra titulo="Tope por pedido" valor={`${c.tope} de utilidad`} icono={Send} detalle="Confirmación y «va en camino»" />
         </div>
       )}
-      <Alert tone="info">Por confirmar con Meta: la encuesta posentrega se trata como utilidad. Si Meta la reclasifica como marketing, se cobra como tal y se envía solo dentro de la ventana.</Alert>
+      <Alert tone="info">La encuesta posentrega se envía como plantilla de utilidad. Si Meta la pasa a marketing, se cobra como marketing y solo se envía dentro de las 24 horas desde el último mensaje del cliente.</Alert>
       <DataTable {...pag.orden} columns={columnas} rows={lista?.data ?? []} pagination={pag.props(lista)} loading={!lista && !error} error={error} onRetry={cargar}
         onRowClick={(t) => setAbierta(t.id)} empty="Ninguna plantilla con estos filtros."
         search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar nombre o texto…" }}

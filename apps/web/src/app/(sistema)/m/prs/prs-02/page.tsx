@@ -40,7 +40,7 @@ export default function Conceptos() {
         actions={puede ? <Button variant="primary" icon={Plus} onClick={() => setEditar("nuevo")}>Nuevo concepto</Button> : undefined} />
       {sinMapeo.length > 0 && (
         <Alert tone="warn" title={`${sinMapeo.length} concepto(s) de costo o gasto sin mapeo`}>
-          {sinMapeo.map((c) => `${c.code} ${c.name}`).join(", ")}. Sin mapeo no se calcula su real y una versión que los use no se envía (RN-PRS-02).
+          {sinMapeo.map((c) => `${c.code} ${c.name}`).join(", ")}. Sin mapeo no se calcula su real y una versión que los use no se envía.
         </Alert>)}
       <DataTable rows={filas} columns={columnas} rowKey={(c) => c.id} loading={cargando} onRowClick={(c) => setEditar(c)} empty="Sin conceptos." />
       {editar && op && <Editor op={op} c={editar === "nuevo" ? null : editar} grupos={filas.filter((x) => x.is_group)} puede={puede}
@@ -114,7 +114,7 @@ function Editor({ op, c, grupos, puede, onClose, onCambio }: { op: Opciones; c: 
             ? <Field label="Tipo"><Select value={v.concept_type} onChange={(e) => pon("concept_type", e.target.value)} options={Object.entries(op.tipos).map(([k, x]) => ({ value: k, label: x }))} /></Field>
             : <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Grupo" required><Select value={v.parent_id} onChange={(e) => pon("parent_id", e.target.value)} options={grupos.map((g) => ({ value: g.id, label: `${g.code} · ${g.name}` }))} /></Field>
-                <Field label="Comportamiento" hint="Fijo: la proyección usa su presupuesto (RN-PRS-08)."><Select value={v.behavior ?? "VARIABLE"} onChange={(e) => pon("behavior", e.target.value)}
+                <Field label="Comportamiento" hint="Fijo: la proyección usa su presupuesto."><Select value={v.behavior ?? "VARIABLE"} onChange={(e) => pon("behavior", e.target.value)}
                   options={[{ value: "VARIABLE", label: "Variable" }, { value: "FIXED", label: "Fijo" }]} /></Field>
               </div>}
           {!v.is_group && <Field label="Centro de costo sugerido"><Select value={v.default_cost_center_id} placeholder="Ninguno" onChange={(e) => pon("default_cost_center_id", e.target.value)}
@@ -131,7 +131,7 @@ function Editor({ op, c, grupos, puede, onClose, onCambio }: { op: Opciones; c: 
                   <span>{x.etiqueta}{x.note && <span className="block text-[12px] text-muted">{x.note}</span>}</span>
                   {puede && <IconButton icon={Trash2} label="Quitar mapeo" onClick={() => quitar(x)} />}
                 </li>))}
-            </ul>) : <Alert tone="warn">Sin mapeo: su real no se calcula{c.necesita_mapeo ? " y una versión que lo use no se envía (RN-PRS-02)" : ""}.</Alert>}
+            </ul>) : <Alert tone="warn">Sin mapeo: su real no se calcula{c.necesita_mapeo ? " y una versión que lo use no se envía" : ""}.</Alert>}
           {puede && (
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <Field label="Fuente"><Select value={m.source} onChange={(e) => setM({ ...m, source: e.target.value, ref: "" })} options={fuentes.map(([k, x]) => ({ value: k, label: x }))} /></Field>
@@ -143,7 +143,7 @@ function Editor({ op, c, grupos, puede, onClose, onCambio }: { op: Opciones; c: 
               {["SALES", "COST_OF_SALES"].includes(m.source) && <div />}
               <Button onClick={mapear} icon={Plus}>Agregar</Button>
             </div>)}
-          <p className="text-[12px] text-muted">Cada fuente cuenta una sola vez (RN-PRS-06). Las cuentas contables aportan cuando la contabilidad (CNT) esté instalada.</p>
+          <p className="text-[12px] text-muted">Cada fuente cuenta una sola vez. Las cuentas contables aportan cuando la contabilidad (CNT) esté instalada.</p>
         </div>)}
     </Modal>
   );

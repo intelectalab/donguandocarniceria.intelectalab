@@ -172,7 +172,6 @@ export default function NoEntregados() {
             etiqueta="Motivo"
             value={motivoFiltro}
             onChange={setMotivoFiltro}
-            todos="Todos"
             options={motivos.map((m) => ({ value: m, label: m }))}
           />
         }

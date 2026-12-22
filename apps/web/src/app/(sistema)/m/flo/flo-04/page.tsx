@@ -247,7 +247,7 @@ function Programar({ f, onClose, onListo }: { f: Ficha; onClose: () => void; onL
     });
   }
   return (
-    <Modal open onClose={onClose} title={`Asignar ${f.vehiculo.plate}`} description="Revisa que pueda salir ese día (RN-FLO-11) y la licencia del conductor (RN-FLO-12)." dismissable={!guardando}
+    <Modal open onClose={onClose} title={`Asignar ${f.vehiculo.plate}`} description="Revisa que pueda salir ese día y la licencia del conductor." dismissable={!guardando}
       footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" type="submit" form="f-prog" loading={guardando}>{ruta ? "Asignar a la ruta" : "Programar jornada"}</Button></>}>
       <form id="f-prog" className="space-y-3" onSubmit={guardar}>
         {error && <Alert tone="bad">{error}</Alert>}
@@ -269,7 +269,7 @@ function CambioTablero({ f, onClose, onListo }: { f: Ficha; onClose: () => void;
   const [motivo, setMotivo] = useState("");
   const { guardando, error, enviar } = useEnvio(onListo, "Cambio de tablero registrado.");
   return (
-    <Modal open onClose={onClose} title="Cambio de tablero" description={`El odómetro de ${f.vehiculo.plate} empieza de nuevo desde la lectura que registres (RN-FLO-04).`} dismissable={!guardando}
+    <Modal open onClose={onClose} title="Cambio de tablero" description={`El odómetro de ${f.vehiculo.plate} empieza de nuevo desde la lectura que registres.`} dismissable={!guardando}
       footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" type="submit" form="f-tab" loading={guardando}>Registrar</Button></>}>
       <form id="f-tab" className="space-y-3" onSubmit={(e) => { e.preventDefault(); enviar(() => api(`/v1/flo/vehiculos/${f.vehiculo.id}/cambio-tablero`, { method: "POST", body: { km: Number(km), reason: motivo } })); }}>
         {error && <Alert tone="bad">{error}</Alert>}

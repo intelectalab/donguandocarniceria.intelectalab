@@ -1,5 +1,6 @@
 "use client";
 
+import { todosPara } from "@/components/ui/Filtro";
 import { useEffect, useState } from "react";
 import { CircleCheck, CircleOff, Layers, ListTree, Network, Plus, Tags } from "lucide-react";
 import { Badge, Button, Cifra, DataTable, PageHeader, Select, StatusBadge, confirmAction, toast, type Column, type Tone } from "@/components/ui";
@@ -176,7 +177,7 @@ function Filtro({ label, value, onChange, options }:
   { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
   return (
     <div className="w-full sm:w-[150px]">
-      <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={`${label}: todos`} options={options}
+      <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={`${label}: ${todosPara(label)}`} options={options}
         className="!min-h-9 h-9 py-1.5 text-[13px]" />
     </div>
   );

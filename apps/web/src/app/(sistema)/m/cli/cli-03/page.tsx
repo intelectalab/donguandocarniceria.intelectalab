@@ -75,7 +75,7 @@ export default function AltaRapida() {
           <Field label="Celular" required error={errores.phone} hint={ch?.valido ? `Se guarda como ${celular(ch.normalizado)}` : "Como lo escriba: 987654321, +51 987 654 321…"} className="sm:col-span-2">
             <Input inputMode="tel" autoFocus value={v.phone} onChange={(e) => set("phone")(e.target.value)} placeholder="987 654 321" />
           </Field>
-          {ch && !ch.valido && <div className="sm:col-span-2"><Alert tone="warn">Ese número no es un celular peruano válido (RN-CLI-01): 9 dígitos que empiezan con 9.</Alert></div>}
+          {ch && !ch.valido && <div className="sm:col-span-2"><Alert tone="warn">Ese número no es un celular peruano válido: 9 dígitos que empiezan con 9.</Alert></div>}
           {ch?.existente && (
             <div className="sm:col-span-2">
               <Alert tone="info" title="Ese celular ya es de un cliente">

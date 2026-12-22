@@ -28,10 +28,10 @@ export default function TableroDespiece() {
       <PageHeader description={t ? `Despieces cerrados del ${fecha(t.period.from)} al ${fecha(t.period.to)}.` : "Indicadores del mes."} actions={<Periodo mes={mes} setMes={setMes} />} />
       {error && <Alert tone="bad">{error}</Alert>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <CifraLink destacada titulo="Rendimiento vs estándar" valor={t ? pp(t.yield_vs_standard_pp) : undefined} detalle={t ? `KPI-DES-01 · ${t.orders} despieces, ${kg(t.input_kg)}` : undefined} icono={Gauge} href="/m/des/des-07" />
-        <CifraLink titulo="Merma" valor={t ? porcentaje(t.waste_pct, 1) : undefined} detalle="KPI-DES-02 · sobre la canal" icono={TrendingDown} />
-        <CifraLink titulo="Costo por kg útil" valor={t ? soles(t.cost_per_useful_kg) : undefined} detalle="KPI-DES-03" icono={CircleDollarSign} href="/m/des/des-08" />
-        <CifraLink titulo="Cortes fuera de estándar" valor={t ? porcentaje(t.cuts_out_of_standard_pct, 1) : undefined} detalle={t ? `KPI-DES-04 · ${t.cuts_out_of_standard} de ${t.cuts} pesadas` : undefined}
+        <CifraLink destacada titulo="Rendimiento vs estándar" valor={t ? pp(t.yield_vs_standard_pp) : undefined} detalle={t ? `${t.orders} despieces, ${kg(t.input_kg)}` : undefined} icono={Gauge} href="/m/des/des-07" />
+        <CifraLink titulo="Merma" valor={t ? porcentaje(t.waste_pct, 1) : undefined} detalle="sobre la canal" icono={TrendingDown} />
+        <CifraLink titulo="Costo por kg útil" valor={t ? soles(t.cost_per_useful_kg) : undefined} icono={CircleDollarSign} href="/m/des/des-08" />
+        <CifraLink titulo="Cortes fuera de estándar" valor={t ? porcentaje(t.cuts_out_of_standard_pct, 1) : undefined} detalle={t ? `${t.cuts_out_of_standard} de ${t.cuts} pesadas` : undefined}
           icono={Scissors} tono={t ? (t.cuts_out_of_standard ? "warn" : "ok") : undefined} href="/m/des/des-07" />
       </div>
       {t && <div className="grid gap-4 lg:grid-cols-2">

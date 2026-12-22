@@ -80,7 +80,7 @@ export default function Cierre() {
       <PageHeader description={`Un mes terminado se congela solo el día ${datos?.dia ?? 3} del mes siguiente a las 02:00 (hora de Lima). Un mes congelado se lee de su última corrida correcta; recalcularlo crea una corrida nueva con motivo y la anterior se conserva.`} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Último mes congelado" valor={ultimo ? capital(ultimo.nombre) : cargando ? undefined : "Ninguno"} detalle={ultimo ? `corrida ${ultimo.corrida}` : ""} destacada />
-        <Cifra titulo="Días al cierre" valor={ultimo?.dias !== null && ultimo?.dias !== undefined ? String(ultimo.dias) : "—"} detalle="KPI-TAB-02: del fin de mes a la primera corrida" />
+        <Cifra titulo="Días al cierre" valor={ultimo?.dias !== null && ultimo?.dias !== undefined ? String(ultimo.dias) : "—"} detalle="Del fin de mes a la primera corrida" />
         <Cifra titulo="Meses sin congelar" valor={datos ? String(abiertos) : undefined} detalle="ya terminados" tono={abiertos ? "warn" : "ok"} />
         <Cifra titulo="Corridas fallidas" valor={datos ? String(fallidas) : undefined} detalle="no reemplazan a la anterior" tono={fallidas ? "bad" : undefined} />
       </div>

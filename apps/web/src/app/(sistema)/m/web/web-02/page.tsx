@@ -92,7 +92,7 @@ function Pantalla() {
 
   return (
     <div className="space-y-5">
-      <PageHeader description="Cada producto de WooCommerce se traduce por su SKU a una variante del catálogo: un pedido con un SKU sin vínculo no se crea (RN-WEB-03). Aquí se vincula, se publica y se crea en la web lo que falta."
+      <PageHeader description="Cada producto de WooCommerce se traduce por su SKU a una variante del catálogo: un pedido con un SKU sin vínculo no se crea. Aquí se vincula, se publica y se crea en la web lo que falta."
         actions={<>
           <ElegirTienda tiendas={ts?.data ?? []} value={tienda} onChange={setTienda} />
           {r?.puede_editar && <Button variant="primary" icon={Link2} onClick={() => setVinculando({})}>Vincular SKU</Button>}

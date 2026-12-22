@@ -93,7 +93,7 @@ function Formulario({ op, empleado, fuente, onClose, onListo }: { op: Opciones; 
           <Field label="Código en Ayni HR o del contador"><Input value={v.external_ref} maxLength={40} onChange={(e) => pon("external_ref", e.target.value)} /></Field>
           <Field label="Vigente desde" required><Input type="date" value={v.valid_from} onChange={(e) => pon("valid_from", e.target.value)} /></Field>
         </div>
-        {(traslape || cerrar) && <Checkbox checked={cerrar} onChange={setCerrar} label="Cerrar la condición anterior el día previo" hint="Así no se traslapan (RN-PER-02)." />}
+        {(traslape || cerrar) && <Checkbox checked={cerrar} onChange={setCerrar} label="Cerrar la condición anterior el día previo" hint="Así no se traslapan." />}
       </form>
     </Modal>
   );

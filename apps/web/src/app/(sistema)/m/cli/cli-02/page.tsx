@@ -61,7 +61,7 @@ function Pantalla() {
       if (!r) return;
       await enviar(`/v1/cli/clientes/${c.id}/desbloquear`, { nota: r.reason || null }, "Cliente desbloqueado");
     } else {
-      const r = await confirmAction({ title: `¿Bloquear a ${c.nombre}?`, message: "No se le confirman pedidos nuevos hasta desbloquearlo (RN-CLI-09).",
+      const r = await confirmAction({ title: `¿Bloquear a ${c.nombre}?`, message: "No se le confirman pedidos nuevos hasta desbloquearlo.",
         confirmLabel: "Bloquear", danger: true, reason: { label: "Motivo (fraude, deuda, maltrato…)", min: 5 } });
       if (!r) return;
       await enviar(`/v1/cli/clientes/${c.id}/bloquear`, { motivo: r.reason }, "Cliente bloqueado");
@@ -121,10 +121,10 @@ function Pantalla() {
 
       {fusionado && c.fusionado_en && (
         <Alert tone="info" title="Cliente fusionado">
-          Se fusionó en <Link className="font-medium underline" href={`/m/cli/cli-02?id=${c.fusionado_en.id}`}>{c.fusionado_en.trade_name || c.fusionado_en.full_name}</Link> el {fechaHora(c.merged_at)}. No puede volver a activarse (RN-CLI-08).
+          Se fusionó en <Link className="font-medium underline" href={`/m/cli/cli-02?id=${c.fusionado_en.id}`}>{c.fusionado_en.trade_name || c.fusionado_en.full_name}</Link> el {fechaHora(c.merged_at)}. No puede volver a activarse.
         </Alert>
       )}
-      {c.status === "BLOCKED" && <Alert tone="bad" title="Bloqueado">{c.blocked_reason}. No se le confirman pedidos nuevos (RN-CLI-09). Bloqueó {c.blocked_by ?? "—"} el {fechaHora(c.blocked_at)}.</Alert>}
+      {c.status === "BLOCKED" && <Alert tone="bad" title="Bloqueado">{c.blocked_reason}. No se le confirman pedidos nuevos. Bloqueó {c.blocked_by ?? "—"} el {fechaHora(c.blocked_at)}.</Alert>}
       {c.duplicados.length > 0 && (
         <Alert tone="warn" title="Posible duplicado">
           {c.duplicados.map((d, i) => (
@@ -133,7 +133,7 @@ function Pantalla() {
         </Alert>
       )}
       {!fusionado && c.direcciones.length === 0 && (
-        <Alert tone="warn" title="Sin dirección con pin">El primer delivery exige pin y referencia (RN-CLI-02). Envíale el enlace de ubicación para que la marque desde su celular.</Alert>
+        <Alert tone="warn" title="Sin dirección con pin">El primer delivery exige pin y referencia. Envíale el enlace de ubicación para que la marque desde su celular.</Alert>
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -182,7 +182,7 @@ function Pantalla() {
             </div>
             {editar && <Button size="sm" onClick={consentimiento}>{c.marketing_opt_in ? "Registrar baja" : "Registrar alta"}</Button>}
           </div>
-          <p className="mb-3 text-[12.5px] text-muted">Sin consentimiento no recibe campañas; el aviso y la confirmación de su pedido sí se envían (RN-CLI-13).</p>
+          <p className="mb-3 text-[12.5px] text-muted">Sin consentimiento no recibe campañas; el aviso y la confirmación de su pedido sí se envían.</p>
           {c.consentimientos.length > 0 && (
             <ol className="space-y-2 border-l border-line pl-3">
               {c.consentimientos.map((x) => (

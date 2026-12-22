@@ -1,5 +1,6 @@
 "use client";
 
+import { todosPara } from "@/components/ui/Filtro";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ban, Copy, Download, Megaphone, Plus, Repeat, UserPlus, Users } from "lucide-react";
@@ -88,7 +89,7 @@ export default function Clientes() {
 
   return (
     <div className="space-y-5">
-      <PageHeader description="Un solo cliente para las 5 marcas. Busca por celular (como sea que lo escriba), nombre, documento o correo."
+      <PageHeader description="Un solo cliente para todas las marcas. Busca por celular (como sea que lo escriba), nombre, documento o correo."
         actions={<>
           {can("cli.customer.export") && <Button icon={Download} loading={exportando} onClick={exportar}>Exportar</Button>}
           {can("cli.customer.manage") && <Button icon={UserPlus} onClick={() => router.push("/m/cli/cli-12")}>Importar</Button>}
@@ -140,7 +141,7 @@ function Filtro({ label, value, onChange, options }:
   { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
   return (
     <div className="w-full sm:w-[160px]">
-      <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={`${label}: todos`} options={options}
+      <Select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={`${label}: ${todosPara(label)}`} options={options}
         className="!min-h-9 h-9 py-1.5 text-[13px]" />
     </div>
   );

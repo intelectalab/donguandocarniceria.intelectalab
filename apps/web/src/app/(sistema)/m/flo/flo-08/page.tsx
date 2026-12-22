@@ -72,7 +72,7 @@ function Pantalla() {
   ];
   return (
     <div className="space-y-4">
-      <PageHeader description="Al cerrar un preventivo, su plan avanza: próximo km = km del servicio + intervalo y próxima fecha = fecha del servicio + días (RN-FLO-10). Una orden «en el taller» deja el vehículo sin salir hasta cerrarla."
+      <PageHeader description="Al cerrar un preventivo, su plan avanza: próximo km = km del servicio + intervalo y próxima fecha = fecha del servicio + días. Una orden «en el taller» deja el vehículo sin salir hasta cerrarla."
         actions={gestiona && <Button variant="primary" icon={Plus} onClick={() => setAbrir("")}>Orden</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="En curso" valor={datos ? String(filas.filter((o) => o.status === "IN_PROGRESS").length) : undefined} detalle={`${filas.filter((o) => o.status === "IN_PROGRESS" && o.in_workshop).length} en el taller`} destacada />
@@ -132,7 +132,7 @@ function Abrir({ op, plan, vehiculo, onClose, onListo }: { op: Opciones; plan: s
           {!v.workshop_supplier_id && <Field label="Nombre del taller"><Input value={v.workshop_name} maxLength={120} onChange={(e) => pon("workshop_name", e.target.value)} /></Field>}
           <Field label="Abierta el" required><Input type="date" value={v.opened_on} max={hoyLima()} onChange={(e) => pon("opened_on", e.target.value)} /></Field>
         </div>
-        <Checkbox checked={v.in_workshop} onChange={(x) => pon("in_workshop", x)} label="El vehículo queda en el taller" hint="Mientras esté abierta no sale a ruta ni abre jornada (RN-FLO-11)." />
+        <Checkbox checked={v.in_workshop} onChange={(x) => pon("in_workshop", x)} label="El vehículo queda en el taller" hint="Mientras esté abierta no sale a ruta ni abre jornada." />
       </form>
     </Modal>
   );

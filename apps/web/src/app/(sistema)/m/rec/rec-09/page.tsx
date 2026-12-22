@@ -40,7 +40,7 @@ export default function CostoReceta() {
         actions={<Button variant="primary" icon={RefreshCw} onClick={() => accion({ title: "¿Recalcular los costos?", message: "Guarda el costo de hoy de cada receta aprobada y avisa las que variaron de más. No cambia el costo aprobado.", confirmLabel: "Recalcular" },
           () => api<{ recalculated: number; alerts: number }>("/v1/rec/costos/recalcular", { method: "POST" }), "Costos recalculados", recargar)}>Recalcular y avisar</Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <CifraLink destacada titulo="Variación promedio" valor={k ? `${signo(k.average_variation_pct)}${porcentaje(k.average_variation_pct, 2)}` : undefined} detalle="KPI-REC-01" icono={TrendingUp}
+        <CifraLink destacada titulo="Variación promedio" valor={k ? `${signo(k.average_variation_pct)}${porcentaje(k.average_variation_pct, 2)}` : undefined} icono={TrendingUp}
           tono={k && Math.abs(Number(k.average_variation_pct ?? 0)) > k.alert_pct ? "warn" : "ok"} />
         <CifraLink titulo={`Recetas sobre ${k?.alert_pct ?? 5} %`} valor={k ? numero(k.over_alert) : undefined} icono={AlertTriangle} tono={k?.over_alert ? "bad" : "ok"} />
         <CifraLink titulo="Recetas aprobadas" valor={k ? numero(k.approved) : undefined} icono={BookOpen} />

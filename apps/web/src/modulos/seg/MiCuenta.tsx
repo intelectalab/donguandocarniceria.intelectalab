@@ -54,9 +54,11 @@ export function MiCuenta() {
       )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Rol" valor={c ? c.datos.roles : undefined} detalle={s?.exige_2fa ? "Exige segundo factor" : "Sin segundo factor"} icono={UserRound} destacada />
-        <Cifra titulo="Segundo factor" valor={s ? (s.twofa_enabled ? "Activo" : "No activo") : undefined} icono={ShieldCheck}
-          detalle={s ? (s.twofa_enabled ? `Desde ${fecha(s.mfa_enrolled_at)}` : s.exige_2fa ? "Tu rol lo exige" : "Tu rol no lo exige") : undefined}
-          tono={s ? (s.twofa_enabled ? "ok" : s.exige_2fa ? "warn" : undefined) : undefined} />
+        <a href="#segundo-factor" title="Activar o cambiar el segundo factor" className="block min-w-0 rounded-xl transition hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-primary">
+          <Cifra titulo="Segundo factor" valor={s ? (s.twofa_enabled ? "Activo" : "No activo") : undefined} icono={ShieldCheck}
+            detalle={s ? (s.twofa_enabled ? `Desde ${fecha(s.mfa_enrolled_at)}` : s.exige_2fa ? "Tu rol lo exige · Activarlo" : "Tu rol no lo exige · Activarlo") : undefined}
+            tono={s ? (s.twofa_enabled ? "ok" : s.exige_2fa ? "warn" : undefined) : undefined} />
+        </a>
         <Link href="/perfil/sesiones" title="Ver mis sesiones y dispositivos" className="block min-w-0 rounded-xl transition hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-primary">
           <Cifra titulo="Sesiones abiertas" valor={s ? String(s.sesiones_abiertas) : undefined} detalle={s ? `Máximo ${s.max_sesiones} · Ver mis sesiones` : undefined} icono={MonitorSmartphone} />
         </Link>
@@ -85,7 +87,7 @@ export function MiCuenta() {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <CambiarClave regla={s?.regla} onCambio={() => { cargar(); recargar(); }} />
-        {sf && c ? <SeccionSegundoFactor s={sf} cuenta={c.datos.email} onCambio={() => { cargar(); recargar(); }} />
+        {sf && c ? <div id="segundo-factor" className="min-w-0 scroll-mt-20"><SeccionSegundoFactor s={sf} cuenta={c.datos.email} onCambio={() => { cargar(); recargar(); }} /></div>
           : <div className="h-40 animate-pulse rounded-xl bg-surface-2" />}
       </div>
     </div>

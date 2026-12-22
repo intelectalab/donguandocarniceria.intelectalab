@@ -36,7 +36,7 @@ export default function Referidos() {
 
   return (
     <div className="space-y-5">
-      <PageHeader description={`El cliente nuevo recibe un cupón de bienvenida. Cuando paga su primer pedido, el que lo refirió gana ${numero(r.datos?.bonus_points ?? 0)} puntos. Un cliente que ya compró no cuenta como referido.`}
+      <PageHeader description={`El cliente nuevo recibe un cupón de bienvenida. ${!r.datos ? "" : r.datos.bonus_points > 0 ? `Cuando paga su primer pedido, el que lo refirió gana ${numero(r.datos.bonus_points)} puntos. ` : "Por ahora el que refiere no gana puntos: se configura en el programa de puntos. "}Un cliente que ya compró no cuenta como referido.`}
         actions={gestiona && <Button variant="primary" icon={UserPlus} onClick={() => setNuevo(true)}>Registrar referido</Button>} />
       <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
         <DataTable columns={columnas} rows={r.datos?.data ?? []} loading={r.cargando} error={r.error} onRetry={r.recargar} empty="No hay referidos."

@@ -67,7 +67,7 @@ export default function Recetas() {
         <CifraLink titulo="Borradores" valor={c.datos ? numero(c.datos.drafts) : undefined} detalle="Versiones en edición" icono={FilePen} />
         {costos
           ? <CifraLink titulo={`Costo que varió más de ${c.datos?.cost_alert_pct ?? 5} %`} valor={c.datos?.cost_alerts !== undefined && c.datos?.cost_alerts !== null ? numero(c.datos.cost_alerts) : undefined}
-            detalle="KPI-REC-01 · último recálculo" icono={TrendingUp} tono={c.datos?.cost_alerts ? "warn" : "ok"} href="/m/rec/rec-09" />
+            detalle="último recálculo" icono={TrendingUp} tono={c.datos?.cost_alerts ? "warn" : "ok"} href="/m/rec/rec-09" />
           : <CifraLink titulo="Puntos de control" valor={c.datos ? numero(c.datos.control_points) : undefined} detalle="En todas las versiones" icono={ClipboardCheck} />}
       </div>
       <DataTable {...lista.tabla} columns={columnas} onRowClick={(f) => setAbierta(f.id)}

@@ -74,7 +74,7 @@ function Pantalla() {
 
   return (
     <div className="space-y-5">
-      <PageHeader description="Cada pedido que llega de la web por webhook o por la consulta de respaldo. Un pedido web crea su pedido una sola vez aunque WooCommerce lo reenvíe (RN-WEB-02); los que fallan se reintentan solos y, si no, se resuelven aquí."
+      <PageHeader description="Cada pedido que llega de la web por webhook o por la consulta de respaldo. Un pedido web crea su pedido una sola vez aunque WooCommerce lo reenvíe; los que fallan se reintentan solos y, si no, se resuelven aquí."
         actions={r?.puede_simular ? <Button icon={FlaskConical} onClick={() => setSimulando(true)}>Simular pedido</Button> : undefined} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Recibidos hoy" icono={Inbox} destacada valor={c ? numero(c.hoy) : undefined} detalle={c ? `${numero(c.recibidos_mes)} en el mes` : undefined} />

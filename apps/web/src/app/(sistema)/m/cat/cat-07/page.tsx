@@ -67,7 +67,7 @@ function Pantalla() {
 
   return (
     <div className="space-y-5">
-      <PageHeader description="Dado canal, marca, tipo de cliente, fecha y cantidad, muestra la lista y el precio que el sistema elegiría y por qué (RN-CAT-05)." />
+      <PageHeader description="Dado canal, marca, tipo de cliente, fecha y cantidad, muestra la lista y el precio que el sistema elegiría y por qué." />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
         <section className="space-y-4 rounded-[14px] border border-line bg-surface p-4">
@@ -96,11 +96,11 @@ function Pantalla() {
                 valor={porKg ? kg(r.kg_estimado ?? Number(caso.cantidad)) : `${numero(Number(caso.cantidad))} u`}
                 detalle={v?.sale_mode === "UNIT_VARIABLE_WEIGHT" ? `${numero(Number(caso.cantidad))} u × ${numero(v.nominal_weight_kg, 3)} kg nominal` : undefined} />
               <Cifra titulo="Importe estimado" icono={Receipt} valor={soles(r.importe_estimado)} detalle={porKg ? "Se cobra con el peso real" : undefined} />
-              <Cifra titulo="Admite descuento" icono={BadgePercent} valor={r.admite_descuento ? "Sí" : "No"} detalle="RN-CAT-10" />
+              <Cifra titulo="Admite descuento" icono={BadgePercent} valor={r.admite_descuento ? "Sí" : "No"} />
             </div>
             <Alert tone="ok"><b>Por qué:</b> {e.reason}.</Alert>
           </> : (
-            <Alert tone="bad">RN-CAT-05: {v?.name} no tiene precio vigente para {etiqueta(CANALES, caso.canal)} · {etiqueta(TIPOS_CLIENTE, r.tipo_cliente)} el {fecha(caso.fecha)}: no se puede vender en ese canal.</Alert>
+            <Alert tone="bad">{v?.name} no tiene precio vigente para {etiqueta(CANALES, caso.canal)} · {etiqueta(TIPOS_CLIENTE, r.tipo_cliente)} el {fecha(caso.fecha)}: no se puede vender en ese canal.</Alert>
           ))}
           {r?.aviso_cantidad && <Alert tone="warn">{r.aviso_cantidad}</Alert>}
           <div>

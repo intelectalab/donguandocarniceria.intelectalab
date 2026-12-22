@@ -121,13 +121,13 @@ function Mes() {
       {cargando && !k ? <Vacio>Cargando…</Vacio> : k && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Cifra titulo="Pedidos por hora" icono={Gauge} destacada valor={k.por_hora != null ? numero(k.por_hora, 1) : "—"} detalle={`${numero(k.verificados)} verificados (KPI-PRE-01)`} />
-            <Cifra titulo="Armado a verificado" icono={Timer} valor={minutos(k.mediana_min)} detalle="Mediana (KPI-PRE-02)" />
-            <Cifra titulo="Pedidos con error" icono={PackageX} valor={porcentaje(k.error_pct, 2)} detalle={`${k.con_error} de ${numero(k.entregados)} entregados (KPI-PRE-03)`} tono={k.error_pct != null ? (k.error_pct > 1 ? "bad" : "ok") : undefined} />
-            <Cifra titulo="Líneas escaneadas" icono={ScanLine} valor={porcentaje(k.lineas_escaneadas_pct, 1)} detalle={`${numero(k.lineas)} líneas (KPI-PRE-04)`} tono={k.lineas_escaneadas_pct != null ? (k.lineas_escaneadas_pct >= 99 ? "ok" : "warn") : undefined} />
-            <Cifra titulo="Lecturas bloqueadas" icono={Ban} valor={numero(k.bloqueos)} detalle="Errores evitados (KPI-PRE-05)" />
-            <Cifra titulo="Desvío de peso" icono={Scale} valor={porcentaje(k.desvio_peso_pct, 1)} detalle="Promedio real vs estimado (KPI-PRE-06)" />
-            <Cifra titulo="Listos a tiempo" icono={Truck} valor={porcentaje(k.a_tiempo_pct, 1)} detalle={`${numero(k.con_franja)} con franja (KPI-PRE-07)`} tono={k.a_tiempo_pct != null ? (k.a_tiempo_pct >= 95 ? "ok" : "warn") : undefined} />
+            <Cifra titulo="Pedidos por hora" icono={Gauge} destacada valor={k.por_hora != null ? numero(k.por_hora, 1) : "—"} detalle={`${numero(k.verificados)} verificados`} />
+            <Cifra titulo="Armado a verificado" icono={Timer} valor={minutos(k.mediana_min)} detalle="Mediana" />
+            <Cifra titulo="Pedidos con error" icono={PackageX} valor={porcentaje(k.error_pct, 2)} detalle={`${k.con_error} de ${numero(k.entregados)} entregados`} tono={k.error_pct != null ? (k.error_pct > 1 ? "bad" : "ok") : undefined} />
+            <Cifra titulo="Líneas escaneadas" icono={ScanLine} valor={porcentaje(k.lineas_escaneadas_pct, 1)} detalle={`${numero(k.lineas)} líneas`} tono={k.lineas_escaneadas_pct != null ? (k.lineas_escaneadas_pct >= 99 ? "ok" : "warn") : undefined} />
+            <Cifra titulo="Lecturas bloqueadas" icono={Ban} valor={numero(k.bloqueos)} detalle="Errores evitados" />
+            <Cifra titulo="Desvío de peso" icono={Scale} valor={porcentaje(k.desvio_peso_pct, 1)} detalle="Promedio real vs estimado" />
+            <Cifra titulo="Listos a tiempo" icono={Truck} valor={porcentaje(k.a_tiempo_pct, 1)} detalle={`${numero(k.con_franja)} con franja`} tono={k.a_tiempo_pct != null ? (k.a_tiempo_pct >= 95 ? "ok" : "warn") : undefined} />
           </div>
           <div className="grid gap-4 lg:grid-cols-3">
             <Barras titulo="Pedidos por hora de cada preparador" filas={k.por_preparador.map((x) => ({ k: x.nombre, v: x.por_hora ?? 0, t: `${numero(x.por_hora ?? 0, 1)} /h · ${x.pedidos}` }))} />

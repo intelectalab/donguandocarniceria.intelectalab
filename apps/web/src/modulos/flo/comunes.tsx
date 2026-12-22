@@ -112,5 +112,5 @@ export function Barra({ valor, tope, tono = "ok" }: { valor: number; tope: numbe
 /** Bloqueos de un vehículo (RN-FLO-11): documentos vencidos, taller o mantenimiento vencido. */
 export function Bloqueos({ lista }: { lista: string[] }) {
   if (!lista.length) return null;
-  return <Alert tone="bad" title="No sale a ruta ni abre jornada (RN-FLO-11)">{lista.map((b) => <span key={b} className="block">{b}</span>)}</Alert>;
+  return <Alert tone="bad" title="No sale a ruta ni abre jornada">{lista.map((b) => <span key={b} className="block">{b}</span>)}</Alert>;
 }

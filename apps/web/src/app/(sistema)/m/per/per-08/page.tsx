@@ -163,7 +163,7 @@ function Manual({ op, dia, onClose, onListo }: { op: Opciones; dia: string; onCl
     }
   }
   return (
-    <Modal open onClose={onClose} title={`Marcación manual · ${fecha(dia)}`} description="Para cuando el celular o el QR fallaron. Queda con tu nombre como quien la aprueba; no puedes marcarte a ti mismo (RN-PER-05)." dismissable={!guardando}
+    <Modal open onClose={onClose} title={`Marcación manual · ${fecha(dia)}`} description="Para cuando el celular o el QR fallaron. Queda con tu nombre como quien la aprueba; no puedes marcarte a ti mismo." dismissable={!guardando}
       footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" type="submit" form="f-manual" loading={guardando}>Registrar</Button></>}>
       <form id="f-manual" className="space-y-3" onSubmit={guardar}>
         {error && <Alert tone="bad">{error}</Alert>}

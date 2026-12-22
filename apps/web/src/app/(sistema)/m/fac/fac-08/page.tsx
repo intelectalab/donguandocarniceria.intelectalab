@@ -91,7 +91,7 @@ function ListaResumenes() {
     <div className="space-y-4">
       {error && <Alert tone="bad">{error}</Alert>}
       <Seccion titulo="Boletas por informar en resumen">
-        {d?.modo_boletas !== "SUMMARY" && <p className="mb-2 text-[12.5px] text-muted">Las boletas se envían una por una (parámetro fac_receipt_summary_mode). Aquí aparecen solo si se cambia a resumen diario.</p>}
+        {d?.modo_boletas !== "SUMMARY" && <p className="mb-2 text-[12.5px] text-muted">Las boletas se envían una por una. Aquí aparecen solo si en Parámetros se elige enviarlas en un resumen diario.</p>}
         {cargando && !d ? <Vacio>Cargando…</Vacio> : !d?.por_informar.length ? <Vacio>No hay boletas esperando resumen.</Vacio> : (
           <ul className="divide-y divide-line">
             {d.por_informar.map((p) => (
