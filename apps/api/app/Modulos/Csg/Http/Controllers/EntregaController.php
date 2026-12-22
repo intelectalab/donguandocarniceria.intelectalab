@@ -45,6 +45,8 @@ class EntregaController extends Controller
             'allowed' => (bool) $cp, 'unit_price' => $cp->consignor_price ?? null, 'max_qty' => $cp->max_qty ?? null,
             'at_point' => S::r(DB::table('stock_balances')->where('warehouse_id', $p->warehouse_id)->where('variant_id', $d['variant_id'])->sum('qty'), 3),
             'lots' => Entregas::lotes($p, $d['variant_id'], $d['delivery_date'] ?? null, $wh),
+            'requires_lot' => Entregas::requiereLote($d['variant_id']),
+            'free_without_lot' => Entregas::libreSinLote($wh, $d['variant_id']),
         ]);
     }
 

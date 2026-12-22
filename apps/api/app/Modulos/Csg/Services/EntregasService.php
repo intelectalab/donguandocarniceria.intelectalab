@@ -66,6 +66,21 @@ final class EntregasService
             })->all();
     }
 
+    /** ¿El producto se controla por lote? Si no, la entrega puede tomar el stock que no tiene lote. */
+    public static function requiereLote(string $variantId): bool
+    {
+        return (bool) DB::table('product_variants as v')->join('products as p', 'p.id', '=', 'v.product_id')->where('v.id', $variantId)->value('p.requires_lot');
+    }
+
+    /** Stock libre sin lote en el almacén de origen (productos que no se controlan por lote). */
+    public static function libreSinLote(string $warehouseId, string $variantId): float
+    {
+        $b = DB::table('stock_balances')->where('warehouse_id', $warehouseId)->where('variant_id', $variantId)->whereNull('lot_id')
+            ->selectRaw('coalesce(sum(qty), 0) q, coalesce(sum(reserved_qty), 0) r')->first();
+
+        return max(0, S::r((float) $b->q - (float) $b->r, 3));
+    }
+
     /** Stock teórico del punto para un producto (lo que hay en su almacén). */
     private static function enPunto(object $p, string $variantId): float
     {
@@ -142,6 +157,16 @@ final class EntregasService
                     $agregado[$vid] = ($agregado[$vid] ?? 0) + $toma;
                     $falta = S::r($falta - $toma, 3);
                 }
+                // Producto sin control de lote: lo que falta sale del stock sin lote (sin revisión de vencimiento).
+                if ($falta > 0.0005 && ! self::requiereLote($vid)) {
+                    $toma = min($falta, self::libreSinLote($wh, $vid));
+                    if ($toma > 0.0005) {
+                        $cp = self::revisarLinea($p, $c, $vid, null, $toma, $fecha, $agregado[$vid] ?? 0, $motivoMax, $quien);
+                        $salida[] = [$vid, null, $toma, $wh, $cp];
+                        $agregado[$vid] = ($agregado[$vid] ?? 0) + $toma;
+                        $falta = S::r($falta - $toma, 3);
+                    }
+                }
                 if ($falta > 0.0005) {
                     $nombre = DB::table('product_variants')->where('id', $vid)->value('name');
                     RuleError::fail('RN-CSG-06', "No hay stock suficiente de {$nombre} con al menos {$min} días de vida útil: faltan ".S::t($falta, 0).'.');
@@ -153,8 +178,8 @@ final class EntregasService
             ], 'id');
             foreach ($salida as [$vid, $lote, $q, $wh, $cp]) {
                 DB::table('consignment_delivery_lines')->insert([
-                    'delivery_id' => $id, 'variant_id' => $vid, 'lot_id' => $lote->id, 'warehouse_id' => $wh, 'qty' => $q,
-                    'unit_price' => $cp->consignor_price, 'expiry_date' => $lote->expiry_date,
+                    'delivery_id' => $id, 'variant_id' => $vid, 'lot_id' => $lote?->id, 'warehouse_id' => $wh, 'qty' => $q,
+                    'unit_price' => $cp->consignor_price, 'expiry_date' => $lote?->expiry_date,
                 ]);
             }
 
@@ -172,7 +197,7 @@ final class EntregasService
         $e->from_warehouse_name = DB::table('warehouses')->where('id', $e->from_warehouse_id)->value('name');
         $e->created_by_name = S::nombre($e->created_by);
         $e->gre = $e->gre_series ? $e->gre_series.'-'.str_pad((string) $e->gre_number, 8, '0', STR_PAD_LEFT) : null;
-        $e->lines = DB::table('consignment_delivery_lines as l')->join('product_variants as v', 'v.id', '=', 'l.variant_id')->join('lots as lo', 'lo.id', '=', 'l.lot_id')
+        $e->lines = DB::table('consignment_delivery_lines as l')->join('product_variants as v', 'v.id', '=', 'l.variant_id')->leftJoin('lots as lo', 'lo.id', '=', 'l.lot_id')
             ->where('l.delivery_id', $id)->orderBy('v.name')->get(['l.*', 'v.name as variant_name', 'v.sku', 'lo.code as lot_code'])
             ->map(function ($l) {
                 $l->amount = S::t((float) $l->qty * (float) $l->unit_price);

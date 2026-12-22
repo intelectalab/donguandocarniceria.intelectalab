@@ -116,6 +116,33 @@ class CsgTest extends TestCase
         $this->assertStringContainsString('le quedan 5 días de vida útil y el mínimo para consignar es 10', $e->getMessage());
     }
 
+    /** Un producto que no se controla por lote (el catálogo de Don Guando) se consigna con su stock sin lote. */
+    public function test_producto_sin_lote_se_consigna_con_el_stock_sin_lote(): void
+    {
+        $u = $this->usuario();
+        $p = Base::punto(self::LOS_ALAMOS);
+        $c = Base::contratoVigente($p->id);
+        $vid = DB::table('consignment_contract_products')->where('contract_id', $c->id)->where('active', true)->value('variant_id');
+        DB::table('products')->where('id', DB::table('product_variants')->where('id', $vid)->value('product_id'))->update(['requires_lot' => false]);
+        $wh = EntregasService::almacenOrigen($vid, $p->supply_establishment_id);
+        \App\Modulos\Alm\Services\InventarioService::mover(['type' => 'RECEIPT', 'warehouse_id' => $wh, 'variant_id' => $vid, 'lot_id' => null, 'qty' => 5,
+            'unit_cost' => 10, 'source_type' => 'PRUEBA', 'reason' => 'Stock sin lote para la prueba'], $u);
+        $this->assertEqualsWithDelta(5, EntregasService::libreSinLote($wh, $vid), 0.001);
+        $conLote = collect(EntregasService::lotes($p, $vid))->where('eligible', true)->sum('free');
+        $antes = (float) DB::table('stock_balances')->where('warehouse_id', $p->warehouse_id)->where('variant_id', $vid)->sum('qty');
+
+        $e = EntregasService::crear(['point_id' => $p->id, 'lines' => [['variant_id' => $vid, 'qty' => $conLote + 3]], 'override_max_reason' => 'Prueba sin lote'], $u);
+        $sin = collect($e->lines)->whereNull('lot_id');
+        $this->assertCount(1, $sin);
+        $this->assertEqualsWithDelta(3, (float) $sin->first()->qty, 0.001);
+        $this->assertNull($sin->first()->lot_code);
+
+        EntregasService::solicitarGuia($e->id, ['guide_number' => 'T001-00099901'], $u);
+        EntregasService::despachar($e->id, [], $u);
+        $this->assertEqualsWithDelta($antes + $conLote + 3, (float) DB::table('stock_balances')->where('warehouse_id', $p->warehouse_id)->where('variant_id', $vid)->sum('qty'), 0.001);
+        $this->assertEqualsWithDelta(2, EntregasService::libreSinLote($wh, $vid), 0.001);
+    }
+
     public function test_ca_csg_05_un_lote_que_vence_en_2_dias_se_propone_retirar_completo(): void
     {
         $this->usuario();
