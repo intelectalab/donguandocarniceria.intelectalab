@@ -163,7 +163,7 @@ const TABS_POR_ROL: Record<RolCampo, TabDef[]> = {
   ],
   VISITADOR_CONSIGNACION: [
     { id: "visitas", label: "Mis visitas", href: "/inicio", icon: MapPin, match: ["/inicio"] },
-    { id: "puntos", label: "Puntos", href: "/m/csg/csg-06", code: "CSG-06", icon: Store, match: ["/m/csg/csg-06", "/m/csg/csg-09"] },
+    { id: "puntos", label: "Puntos", href: "/m/csg/csg-09", code: "CSG-09", icon: Store, match: ["/m/csg/csg-09", "/m/csg/csg-10", "/m/csg/csg-11", "/m/csg/csg-12"] },
   ],
 };
 
