@@ -22,7 +22,11 @@ class Permisos
     public static function asegurar(?string $conexion = null): void
     {
         $db = DB::connection($conexion);
+        // Con RLS en FORCE (2026_12_15) el dueño de las tablas también pasa por la política: cada empresa se escribe
+        // con su app.tenant_id. Al final se deja el valor que había (la siembra y el alta de empresas lo traen puesto).
+        $antes = $db->selectOne("SELECT current_setting('app.tenant_id', true) AS t")->t;
         foreach ($db->table('tenants')->pluck('id') as $tenant) {
+            $db->select("SELECT set_config('app.tenant_id', ?, false)", [$tenant]);
             foreach (self::NUEVOS as $codigo => [$descripcion, $roles]) {
                 $permiso = $db->table('permissions')->where('tenant_id', $tenant)->where('code', $codigo)->value('id');
                 if (! $permiso) {
@@ -35,13 +39,19 @@ class Permisos
                 }
             }
         }
+        $db->select("SELECT set_config('app.tenant_id', ?, false)", [(string) $antes]);
     }
 
     public static function quitar(?string $conexion = null): void
     {
         $db = DB::connection($conexion);
-        $ids = $db->table('permissions')->whereIn('code', array_keys(self::NUEVOS))->pluck('id');
-        $db->table('role_permissions')->whereIn('permission_id', $ids)->delete();
-        $db->table('permissions')->whereIn('id', $ids)->delete();
+        $antes = $db->selectOne("SELECT current_setting('app.tenant_id', true) AS t")->t;
+        foreach ($db->table('tenants')->pluck('id') as $tenant) {
+            $db->select("SELECT set_config('app.tenant_id', ?, false)", [$tenant]);
+            $ids = $db->table('permissions')->whereIn('code', array_keys(self::NUEVOS))->pluck('id');
+            $db->table('role_permissions')->whereIn('permission_id', $ids)->delete();
+            $db->table('permissions')->whereIn('id', $ids)->delete();
+        }
+        $db->select("SELECT set_config('app.tenant_id', ?, false)", [(string) $antes]);
     }
 }

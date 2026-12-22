@@ -19,7 +19,11 @@ return new class extends Migration
     public function down(): void
     {
         DB::statement('ALTER TABLE establishments DROP COLUMN IF EXISTS stock_control');
-        DB::table('role_permissions')->whereIn('permission_id', DB::table('permissions')->whereIn('code', ['alm.stock.initial', 'alm.stock.control'])->pluck('id'))->delete();
-        DB::table('permissions')->whereIn('code', ['alm.stock.initial', 'alm.stock.control'])->delete();
+        foreach (DB::table('tenants')->pluck('id') as $tenant) {
+            DB::select("SELECT set_config('app.tenant_id', ?, false)", [$tenant]);
+            DB::table('role_permissions')->whereIn('permission_id', DB::table('permissions')->whereIn('code', ['alm.stock.initial', 'alm.stock.control'])->pluck('id'))->delete();
+            DB::table('permissions')->whereIn('code', ['alm.stock.initial', 'alm.stock.control'])->delete();
+        }
+        DB::select("SELECT set_config('app.tenant_id', '', false)");
     }
 };
