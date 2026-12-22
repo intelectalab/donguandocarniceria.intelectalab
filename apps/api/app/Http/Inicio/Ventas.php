@@ -86,6 +86,35 @@ final class Ventas
         ];
     }
 
+    /**
+     * Pedidos de hoy de la vendedora, para la vista de app (03-app-de-campo): los mismos que cuenta
+     * «Mis pedidos de hoy», con cliente, kilos, canal, total y estado.
+     */
+    public static function pedidosDeHoyVendedora(User $user, array $access): array
+    {
+        $hoy = Ayuda::hoy();
+        $canales = ['WHATSAPP' => 'WhatsApp', 'WEB' => 'Tienda web', 'TIKTOK' => 'TikTok', 'FACEBOOK' => 'Facebook', 'INSTAGRAM' => 'Instagram',
+            'PHONE' => 'Teléfono', 'COUNTER' => 'Mostrador', 'B2B' => 'B2B', 'CONSIGNMENT' => 'Consignación'];
+
+        return Ayuda::seguro(fn () => DB::table('sales_orders as o')
+            ->when($access['brands'] ?? null, fn ($q, $b) => $q->whereIn('o.brand_id', $b))
+            ->when($access['establishments'] ?? null, fn ($q, $e) => $q->whereIn('o.establishment_id', $e))
+            ->leftJoin('customers as c', 'c.id', '=', 'o.customer_id')
+            ->where('o.seller_id', $user->id)
+            ->where('o.status', '<>', 'CANCELLED')
+            ->where(fn ($q) => $q->where('o.delivery_date', $hoy)->orWhere(fn ($x) => $x->whereNull('o.delivery_date')->whereDate('o.created_at', $hoy)))
+            ->orderBy('o.slot_from')->orderBy('o.number')
+            ->limit(20)
+            ->get(['o.id', 'o.number', 'o.channel', 'o.status', 'o.est_kg', 'o.estimated_total', 'o.final_total', 'c.full_name', 'c.trade_name'])
+            ->map(fn ($o) => [
+                'id' => $o->id, 'numero' => $o->number, 'cliente' => $o->trade_name ?: ($o->full_name ?: 'Sin cliente'),
+                'kg' => $o->est_kg !== null ? (float) $o->est_kg : null, 'canal' => $canales[$o->channel] ?? $o->channel,
+                'total' => round((float) ($o->final_total ?? $o->estimated_total ?? 0), 2), 'estado' => $o->status,
+                'estado_nombre' => \App\Modulos\Ped\Services\Estados::NOMBRES[$o->status] ?? $o->status,
+                'url' => '/m/ped/ped-03?id='.$o->id,
+            ])->all(), []);
+    }
+
     public static function cajero(User $user, array $access): array
     {
         $hoy = Ayuda::hoy();

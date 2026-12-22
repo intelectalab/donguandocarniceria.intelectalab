@@ -114,10 +114,17 @@ class InicioPorRolTest extends TestCase
         $this->assertEquals(0.0, (float) $ventasV2);
         $this->assertSame(2, (int) $hoyV1);
         $this->assertSame(0, (int) $hoyV2);
+        // La vista de app lista esos mismos pedidos de hoy: tantos como la cifra, y solo los suyos.
+        $r1->assertJsonPath('lista.titulo', 'Pedidos de hoy')->assertJsonCount(2, 'lista.filas');
+        $r2->assertJsonCount(0, 'lista.filas');
+        foreach ($r1->json('lista.filas') as $f) {
+            $this->assertSame($v1->id, DB::table('sales_orders')->where('id', $f['id'])->value('seller_id'));
+        }
 
         // Usuario con VENDEDORA + GERENTE ve GERENTE (mayor precedencia) y 4 tarjetas sin duplicados.
         $rMulti = $this->comoUsuario($multi)->getJson('/api/v1/me/inicio')->assertOk();
         $rMulti->assertJsonPath('rol_principal', 'GERENTE')->assertJsonCount(4, 'tarjetas');
+        $rMulti->assertJsonPath('lista', null);
 
         // Cajero sin turno abierto muestra «Sin turno abierto», no un cero suelto.
         $cajero = $this->crearUsuarioConRoles('cajero.sin.turno@donguando.test', ['CAJERO']);

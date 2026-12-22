@@ -103,6 +103,8 @@ final class InicioPorRol
             'rol_principal' => $rol,
             'tablero' => ['codigo' => $tabCodigo, 'url' => $tabUrl],
             'tarjetas' => array_slice($tarjetas, 0, 4),
+            // Lo que la vista de app muestra debajo de las cifras (03-app-de-campo).
+            'lista' => $rol === 'VENDEDORA' ? ['titulo' => 'Pedidos de hoy', 'filas' => Ventas::pedidosDeHoyVendedora($user, $access)] : null,
         ];
     }
 }

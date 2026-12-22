@@ -7,8 +7,10 @@ import {
   DollarSign, Package, Rocket, Star, Truck, TrendingUp, type LucideIcon,
 } from "lucide-react";
 import { Cifra } from "@/components/ui";
+import InicioCampo, { formatearValor, type ListaInicio, type TarjetaInicio } from "@/components/inicio/InicioCampo";
+import { useEnAppCampo } from "@/components/layout/AppCampoShell";
 import { api } from "@/lib/api";
-import { kg, numero, porcentaje, soles } from "@/lib/formato";
+import { numero, porcentaje, soles } from "@/lib/formato";
 import { pantallasDelDia } from "@/lib/menuDia";
 import { menuDe, rutaPantalla } from "@/lib/modulos";
 import { useSesion } from "@/lib/sesion";
@@ -18,30 +20,12 @@ type AltaInicio = {
   progress: { pct: number; done: number; req: number; next_step: { name: string; url: string } | null };
 };
 
-type TarjetaInicio = {
-  clave: string;
-  titulo: string;
-  valor: number | string;
-  formato: "soles" | "numero" | "porcentaje" | "kg" | "texto";
-  detalle: string;
-  url: string;
-  tono?: "ok" | "warn" | "bad";
-  meta?: number;
-};
-
 type RespuestaInicio = {
   rol_principal: string;
   tablero: { codigo: string; url: string };
   tarjetas: TarjetaInicio[];
+  lista?: ListaInicio;
 };
-
-function formatearValor(t: TarjetaInicio): string {
-  if (t.formato === "texto" || typeof t.valor === "string") return String(t.valor);
-  if (t.formato === "soles") return soles(t.valor);
-  if (t.formato === "porcentaje") return porcentaje(t.valor, 1);
-  if (t.formato === "kg") return kg(t.valor);
-  return numero(t.valor);
-}
 
 function iconoDe(t: TarjetaInicio): LucideIcon {
   if (t.formato === "soles") return t.clave.includes("venta") ? TrendingUp : DollarSign;
@@ -96,6 +80,21 @@ export default function Inicio() {
     return () => { vivo = false; };
   }, [tieneOnb, cacheKey]);
 
+  // «Ver mi tablero» solo si la persona puede abrir esa pantalla (el tablero de los roles de campo sigue cerrado).
+  const tableroVisible = !!inicio?.tablero && menu.some((g) => g.modulos.some((m) => m.enabled && m.visibles.some((v) => v.code === inicio.tablero.codigo)));
+  const enAppCampo = useEnAppCampo();
+
+  if (enAppCampo) {
+    return (
+      <InicioCampo
+        nombre={me.user.name.split(" ")[0]}
+        rol={inicio?.rol_principal ?? ""}
+        tarjetas={inicio?.tarjetas ?? null}
+        lista={inicio?.lista ?? null}
+      />
+    );
+  }
+
   const pct = alta ? Math.min(100, Math.max(0, Math.round(alta.progress.pct))) : 0;
 
   return (
@@ -107,7 +106,7 @@ export default function Inicio() {
             {me.tenant.name} · {me.user.role} · {total} módulos disponibles
           </p>
         </div>
-        {inicio?.tablero && (
+        {inicio && tableroVisible && (
           <Link
             href={inicio.tablero.url}
             className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] font-medium text-ink shadow-xs hover:border-primary hover:text-primary"

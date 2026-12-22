@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, useSyncExterna
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowLeftRight, Banknote, BarChart3, Bell, Building2, Camera, ClipboardCheck, ClipboardList,
+  ArrowLeftRight, Banknote, BarChart3, Bell, Boxes, Building2, Camera, ClipboardCheck, ClipboardList,
   Fuel, Home, KeyRound, LayoutGrid, Lock, LogOut, MapPin, MessageSquare, Package, Plus,
   Receipt, RotateCcw, Scale, Store, Truck, User, WifiOff,
   type LucideIcon,
@@ -158,7 +158,7 @@ const TABS_POR_ROL: Record<RolCampo, TabDef[]> = {
   ],
   ALMACENERO: [
     { id: "inicio", label: "Inicio", href: "/inicio", icon: Home, match: ["/inicio"] },
-    { id: "lotes", label: "Lotes", href: "/m/alm/alm-02", code: "ALM-02", icon: Package, match: ["/m/alm/alm-02"] },
+    { id: "lotes", label: "Lotes", href: "/m/alm/alm-11", code: "ALM-11", icon: Package, match: ["/m/alm/alm-11", "/m/alm/alm-05"] },
     { id: "recep", label: "Recepciones", href: "/m/alm/alm-04", code: "ALM-04", icon: Truck, match: ["/m/alm/alm-04", "/m/com/com-06"] },
   ],
   VISITADOR_CONSIGNACION: [
@@ -191,6 +191,7 @@ const EXTRAS_POR_ROL: Record<RolCampo, ExtraDef[]> = {
     { label: "Verificación", href: "/m/pre/pre-07", code: "PRE-07", icon: ClipboardCheck },
   ],
   ALMACENERO: [
+    { label: "Stock", href: "/m/alm/alm-02", code: "ALM-02", icon: Boxes },
     { label: "Recepción de compras", href: "/m/com/com-06", code: "COM-06", icon: Truck },
     { label: "Transferencias", href: "/m/alm/alm-07", code: "ALM-07", icon: ArrowLeftRight },
     { label: "Conteos", href: "/m/alm/alm-08", code: "ALM-08", icon: ClipboardCheck },

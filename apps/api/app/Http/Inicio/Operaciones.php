@@ -12,9 +12,12 @@ final class Operaciones
     {
         $hoy = Ayuda::hoy();
 
-        $porVencer = (int) Ayuda::seguro(fn () => DB::table('stock_expiry_alerts')
-            ->where('days_left', '<=', 7)
-            ->count());
+        // El mismo cálculo en vivo que «Alertas de vencimiento» (ALM-11), en los locales de la persona; la foto
+        // diaria de stock_expiry_alerts podía decir 0 aunque la pantalla mostrara lotes por vencer.
+        $lotes = Ayuda::seguro(fn () => \App\Modulos\Alm\Services\AlertasService::vencimientos(['establishments' => $access['establishments'] ?? null, 'dias' => 7]), collect());
+        $porVencer = $lotes->where('days_left', '>=', 0)->count();
+        $vencidos = $lotes->where('days_left', '<', 0)->count();
+        $manana = $lotes->where('days_left', '>=', 0)->where('days_left', '<=', 1)->count();
 
         $bajoMinimo = (int) Ayuda::seguro(fn () => DB::table('stock_balances')
             ->where('qty', '<=', 5)
@@ -31,10 +34,12 @@ final class Operaciones
             ->count());
 
         return [
-            Ayuda::tarjeta('lotes_por_vencer', 'Lotes por vencer', $porVencer, 'numero', 'en los próximos 7 días', '/m/alm/alm-04', $porVencer > 0 ? 'warn' : null),
+            Ayuda::tarjeta('lotes_por_vencer', 'Lotes por vencer', $porVencer, 'numero',
+                $manana ? "{$manana} vence(n) hoy o mañana" : ($vencidos ? "{$vencidos} ya vencido(s) con stock" : 'en los próximos 7 días'),
+                '/m/alm/alm-11', ($manana || $vencidos) ? 'bad' : ($porVencer > 0 ? 'warn' : null)),
             Ayuda::tarjeta('stock_bajo_minimo', 'Stock bajo mínimo', $bajoMinimo, 'numero', 'saldos críticos por reponer', '/m/alm/alm-02', $bajoMinimo > 0 ? 'warn' : null),
-            Ayuda::tarjeta('recepciones_hoy', 'Recepciones de hoy', $recepcionesHoy, 'numero', 'ingresos registrados hoy', '/m/alm/alm-07'),
-            Ayuda::tarjeta('traslados_recibir', 'Traslados por recibir', $traslados, 'numero', 'en tránsito hacia tu local', '/m/alm/alm-08', $traslados > 0 ? 'warn' : null),
+            Ayuda::tarjeta('recepciones_hoy', 'Recepciones de hoy', $recepcionesHoy, 'numero', 'ingresos registrados hoy', '/m/alm/alm-04'),
+            Ayuda::tarjeta('traslados_recibir', 'Traslados por recibir', $traslados, 'numero', 'en tránsito hacia tu local', '/m/alm/alm-12', $traslados > 0 ? 'warn' : null),
         ];
     }
 
