@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
-/** Análisis GC-10, tanda 3: candados contra el doble clic y permisos que faltaban. */
+/** Análisis GC-10, tandas 3 y 4: candados contra el doble clic, permisos que faltaban y lo que no debe escribir. */
 class Gc10CandadosTest extends TestCase
 {
     private const GERENTE = 'rquispe@donguando.pe';
@@ -59,5 +59,32 @@ class Gc10CandadosTest extends TestCase
         $this->como(self::VENDEDORA)->get('/api/v1/tab/tableros/VENTAS/pdf')->assertForbidden();
         $this->como(self::VENDEDORA)->get('/api/v1/tab/indicadores/KPI-PED-01/pdf')->assertForbidden();
         $this->como(self::VENDEDORA)->get('/api/v1/tab/analisis/exportar?rango=D30&dim=CAT')->assertForbidden();
+    }
+
+    /** Tanda 4 · #179: al registrar una línea de un conteo ciego, la respuesta no trae el saldo del sistema. */
+    public function test_contar_a_ciegas_no_devuelve_el_saldo_del_sistema(): void
+    {
+        $u = $this->usuario('mtorres@donguando.pe');
+        $this->assertFalse(Access::can($u, 'alm.count.approve'), 'El almacenero no aprueba conteos');
+        $w = DB::table('stock_balances')->where('qty', '>', 0)->value('warehouse_id');
+        $c = \App\Modulos\Alm\Services\ConteosService::crear(['warehouse_id' => $w, 'blind' => true], $this->usuario());
+        $linea = $c->lines->first();
+        $fila = \App\Modulos\Alm\Services\ConteosService::contar($linea->id, 1, null, $this->usuario('mtorres@donguando.pe'));
+        $this->assertNull($fila->system_qty);
+        $this->assertNull($fila->diff_qty);
+        $this->assertSame(1.0, (float) $fila->counted_qty);
+    }
+
+    /** Tanda 4 · #187: «Probar baja por palabra» no registra la baja, no guarda el mensaje ni envía WhatsApp. */
+    public function test_probar_la_baja_por_palabra_no_registra_nada(): void
+    {
+        $this->usuario();
+        $cliente = DB::table('customers')->value('id');
+        $marca = DB::table('brands')->where('status', 'ACTIVE')->value('id');
+        $antes = [DB::table('contact_consents')->count(), DB::table('messages')->count()];
+        $this->como(self::GERENTE)->postJson('/api/v1/cmp/mensajes/entrante', ['customer_id' => $cliente, 'brand_id' => $marca, 'text' => 'BAJA'])
+            ->assertOk()->assertJson(['optout' => true, 'simulated' => true]);
+        $this->usuario();
+        $this->assertSame($antes, [DB::table('contact_consents')->count(), DB::table('messages')->count()]);
     }
 }

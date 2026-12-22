@@ -224,12 +224,13 @@ final class Webhooks
             'ok' => true,
             'url' => $u,
             'host' => $host,
-            'ip' => $ip,
+            // Una IP interna no se devuelve: basta decir que es de red privada (GC-10 #180).
+            'ip' => $privada ? null : $ip,
             'ip_privada' => $privada,
             'aviso' => $ip === null
                 ? "URL válida, pero {$host} no resuelve hoy a ninguna IP: revisa el dominio."
                 : ($privada
-                ? "URL válida, pero {$host} resuelve hoy a {$ip} (red privada): los envíos se bloquearán al enviar."
+                ? "URL válida, pero {$host} resuelve hoy a una red privada: los envíos se bloquearán al enviar."
                 : "URL válida · {$host} → {$ip}"),
         ];
     }
@@ -355,7 +356,7 @@ final class Webhooks
             'description' => $e->description,
             'url' => $e->url,
             'host' => $host,
-            'resolved_ip' => $ip,
+            'resolved_ip' => $ip && self::ipNoPublica($ip) ? null : $ip,
             'ip_privada' => $ip ? self::ipNoPublica($ip) : false,
             'entrega_real' => $real,
             'environment' => $e->environment,
@@ -1296,7 +1297,7 @@ final class Webhooks
             'http_status' => $a->http_status !== null ? (int) $a->http_status : null,
             'duration_ms' => (int) $a->duration_ms,
             'ok' => (bool) $a->ok,
-            'resolved_ip' => $a->resolved_ip,
+            'resolved_ip' => $a->resolved_ip && self::ipNoPublica($a->resolved_ip) ? null : $a->resolved_ip,
             'response_snippet' => $a->response_snippet,
             'error' => $a->error,
             'signature' => $a->signature,

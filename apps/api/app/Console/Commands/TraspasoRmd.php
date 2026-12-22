@@ -17,6 +17,7 @@ class TraspasoRmd extends Command
 {
     protected $signature = 'traspaso:rmd {archivo : Respaldo MySQL de RMD (.sql)} {--empresa= : Id de la empresa (tenant)}
         {--base= : Nombre de la base de destino, para confirmar} {--vaciar : Borrar antes los datos de demostración}
+        {--ventana : Con --vaciar en producción: confirma que es una ventana de mantenimiento (bloquea las tablas de todas las empresas mientras dura)}
         {--solo=catalogo,clientes,usuarios,pedidos,caja,recetas,limpieza : Partes a pasar, separadas por coma (también «archivos» y «locales»)}
         {--archivos= : Carpeta con los archivos bajados de RMD (vouchers/ y productos/); agrega la parte «archivos»}';
 
@@ -35,6 +36,16 @@ class TraspasoRmd extends Command
             $this->error('No existe la empresa indicada en --empresa.');
 
             return self::FAILURE;
+        }
+        // GC-10 #152: vaciar apaga disparadores (ALTER TABLE) y bloquea esas tablas para todas las empresas hasta terminar.
+        $otras = DB::connection('pgsql_owner')->table('tenants')->where('id', '<>', $empresa->id)->where('status', 'ACTIVE')->count();
+        if ($this->option('vaciar') && $otras > 0) {
+            if (app()->environment('production') && ! $this->option('ventana')) {
+                $this->error("Hay {$otras} empresa(s) activas más en esta base: --vaciar bloquea sus tablas mientras dura. Hazlo en una ventana de mantenimiento y repite con --ventana.");
+
+                return self::FAILURE;
+            }
+            $this->warn("Mientras dure el vaciado, las otras {$otras} empresa(s) no podrán usar esas tablas.");
         }
         $partes = array_values(array_intersect(array_map('trim', explode(',', (string) $this->option('solo'))), ['catalogo', 'clientes', 'usuarios', 'pedidos', 'caja', 'recetas', 'archivos', 'limpieza']));
         if ($this->option('archivos') && ! in_array('archivos', $partes, true)) {

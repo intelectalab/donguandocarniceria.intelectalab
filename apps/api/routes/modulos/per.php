@@ -44,6 +44,7 @@ Route::prefix('per')->group(function () {
     // PER-06 App · Marcación y PER-07 QR del local
     Route::get('/app', [AsistenciaController::class, 'app'])->middleware($marca);
     Route::post('/marcaciones', [AsistenciaController::class, 'marcar'])->middleware([...$marca, 'throttle:60,1,per-marcaciones-post']);
+    Route::post('/marcaciones/{id}/confirmar', [AsistenciaController::class, 'confirmar'])->middleware([...$aprueba, 'throttle:60,1,per-marcaciones-confirmar-post'])->whereUuid('id');
     Route::get('/qr/{local}', [AsistenciaController::class, 'qr'])->middleware([...$aprueba, 'throttle:240,1,per-qr-local-get'])->whereUuid('local');
 
     // PER-08 Asistencia diaria, permisos y vacaciones

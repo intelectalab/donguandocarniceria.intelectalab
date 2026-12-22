@@ -78,9 +78,10 @@ class Rmd
     /** ALTER TABLE (apagar o prender disparadores) solo lo puede el dueño: se vuelve a él para esa sentencia. */
     private function comoDueno(string $sql): void
     {
+        $rol = \App\Support\Mantenimiento::rolActual($this->db);
         \App\Support\Mantenimiento::salir($this->db);
         $this->db->statement($sql);
-        \App\Support\Mantenimiento::entrar($this->db);
+        \App\Support\Mantenimiento::volverA($rol, $this->db);
     }
 
     public static function id(string $tabla, string|int $id): string
@@ -91,38 +92,49 @@ class Rmd
     /** @param list<string> $partes catalogo, clientes, usuarios, pedidos, caja, recetas, archivos, limpieza */
     public function ejecutar(array $partes, bool $vaciar): void
     {
-        $this->db->transaction(function () use ($partes, $vaciar) {
-            // Las columnas tenant_id toman la empresa de app.tenant_id (como en la aplicación).
-            $this->db->select("SELECT set_config('app.tenant_id', ?, true)", [$this->tenantId]);
-            if ($vaciar) {
-                $this->vaciar();
-            }
-            $this->nombrarLocales();
-            if (in_array('catalogo', $partes, true)) {
-                $this->catalogo();
-            }
-            if (in_array('clientes', $partes, true)) {
-                $this->clientes();
-            }
-            if (in_array('usuarios', $partes, true)) {
-                $this->usuarios();
-            }
-            if (in_array('pedidos', $partes, true)) {
-                $this->pedidos();
-            }
-            if (in_array('caja', $partes, true)) {
-                $this->caja();
-            }
-            if (in_array('recetas', $partes, true)) {
-                $this->recetas();
-            }
-            if (in_array('archivos', $partes, true)) {
-                $this->archivos();
-            }
-            if (in_array('limpieza', $partes, true)) {
-                $this->limpiarPruebas();
-            }
-        });
+        try {
+            $this->db->transaction(fn () => $this->pasar($partes, $vaciar));
+        } finally {
+            \App\Support\Mantenimiento::entrar($this->db);
+        }
+    }
+
+    private function pasar(array $partes, bool $vaciar): void
+    {
+        // Las columnas tenant_id toman la empresa de app.tenant_id (como en la aplicación).
+        $this->db->select("SELECT set_config('app.tenant_id', ?, true)", [$this->tenantId]);
+        if ($vaciar) {
+            $this->vaciar();
+        }
+        // GC-10 #150 y #151: el resto corre como el dueño, que con FORCE ROW LEVEL SECURITY solo ve y escribe la
+        // empresa de app.tenant_id: un id que ya fuera de otra empresa no se pisa (el upsert falla y no se hace
+        // nada) y las búsquedas, cambios y borrados por id no salen de esta empresa.
+        \App\Support\Mantenimiento::salir($this->db);
+        $this->nombrarLocales();
+        if (in_array('catalogo', $partes, true)) {
+            $this->catalogo();
+        }
+        if (in_array('clientes', $partes, true)) {
+            $this->clientes();
+        }
+        if (in_array('usuarios', $partes, true)) {
+            $this->usuarios();
+        }
+        if (in_array('pedidos', $partes, true)) {
+            $this->pedidos();
+        }
+        if (in_array('caja', $partes, true)) {
+            $this->caja();
+        }
+        if (in_array('recetas', $partes, true)) {
+            $this->recetas();
+        }
+        if (in_array('archivos', $partes, true)) {
+            $this->archivos();
+        }
+        if (in_array('limpieza', $partes, true)) {
+            $this->limpiarPruebas();
+        }
     }
 
     /**

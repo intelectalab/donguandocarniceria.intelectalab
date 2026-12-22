@@ -16,7 +16,7 @@ type Fila = {
   sunat_status: string; rating: number | null; bank_change_pending: boolean; catalog_items: number; balance_pen: Num; last_order_date: string | null;
 };
 type Proveedor = Fila & {
-  trade_name: string | null; email: string | null; bank_name: string | null; bank_account: string | null; pending_bank_change: string | null; sunat_checked_at: string | null;
+  trade_name: string | null; email: string | null; bank_name: string | null; bank_account: string | null; pending_bank_change: { account: string; bank?: string | null; requested_by_name?: string } | null; sunat_checked_at: string | null;
   sunat_msg: string | null; notes: string | null; related_company_id: string | null; default_cost_center_id: string | null; cost_center_name: string | null; bank_changed_at: string | null;
   bank_changed_by_name: string | null;
   orders: { id: string; number: string; order_date: string; total: Num; status: string }[];
@@ -88,7 +88,7 @@ function FichaProveedor({ id, op, onClose, onCambio }: { id: string; op: Opcione
       {error && <Alert tone="bad">{error}</Alert>}
       {p && <div className="space-y-5">
         {p.pending_bank_change && <Alert tone="warn" title="Cambio de cuenta bancaria por aprobar">
-          <p>Nueva cuenta: {p.pending_bank_change}. Hasta que otra persona lo apruebe, los pagos van a la cuenta anterior.</p>
+          <p>Nueva cuenta: {p.pending_bank_change.account}{p.pending_bank_change.bank ? ` en ${p.pending_bank_change.bank}` : ""}{p.pending_bank_change.requested_by_name ? ` (la pidió ${p.pending_bank_change.requested_by_name})` : ""}. Hasta que otra persona lo apruebe, los pagos van a la cuenta anterior.</p>
           {op?.can.bank_change && <div className="mt-2 flex flex-wrap gap-2">
             <Button size="sm" variant="primary" onClick={() => accion({ title: "¿Aprobar la nueva cuenta?", confirmLabel: "Aprobar" }, () => api(`/v1/com/proveedores/${p.id}/cuenta/aprobar`, { method: "POST" }), "Cuenta aprobada", listo)}>Aprobar</Button>
             <Button size="sm" onClick={() => accion({ title: "¿Rechazar el cambio?", reason: { min: 5 }, confirmLabel: "Rechazar", danger: true }, (m) => api(`/v1/com/proveedores/${p.id}/cuenta/rechazar`, { method: "POST", body: { reason: m } }), "Cambio rechazado", listo)}>Rechazar</Button>

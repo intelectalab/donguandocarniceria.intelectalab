@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Alert, Button, Cifra, DataTable, Field, FiltroFecha, FiltroSelect, Input, Modal, PageHeader, Textarea, toast, type Column } from "@/components/ui";
+import { Alert, Button, Checkbox, Cifra, DataTable, Field, FiltroFecha, FiltroSelect, Input, Modal, PageHeader, Textarea, toast, type Column } from "@/components/ui";
 import { api, mensajeDe } from "@/lib/api";
 import { fecha, numero, porcentaje } from "@/lib/formato";
 import { Foto } from "@/modulos/del/Captura";
@@ -77,6 +77,7 @@ function Cerrar({ j, onClose, onListo }: { j: Jornada; onClose: () => void; onLi
   const [odo, setOdo] = useState("");
   const [nota, setNota] = useState("");
   const [foto, setFoto] = useState<string | null>(null);
+  const [marcado, setMarcado] = useState<Record<string, boolean>>({});
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   async function guardar(e: FormEvent) {
@@ -84,7 +85,8 @@ function Cerrar({ j, onClose, onListo }: { j: Jornada; onClose: () => void; onLi
     setGuardando(true);
     setError("");
     try {
-      const checklist = Object.fromEntries(Object.keys(op?.checklist ?? {}).map((k) => [k, true]));
+      // Solo lo que se marcó a mano (GC-10 #193): lo no marcado queda como no revisado.
+      const checklist = Object.fromEntries(Object.keys(op?.checklist ?? {}).map((k) => [k, Boolean(marcado[k])]));
       await api(`/v1/flo/jornadas/${j.id}/cerrar`, { method: "POST", body: { odometer: Number(odo), checklist, notes: nota || undefined, foto_data: foto ?? undefined } });
       toast.ok(`Jornada ${j.number} cerrada.`);
       onListo();
@@ -102,6 +104,13 @@ function Cerrar({ j, onClose, onListo }: { j: Jornada; onClose: () => void; onLi
         <Alert tone="info">Ciérrala desde aquí solo si el conductor no pudo hacerlo en la app (sin batería, sin señal). Lo normal es que la cierre él con la foto del tablero.</Alert>
         <Field label="Odómetro final (km)" required hint={`Empezó en ${numero(j.odometer_start, 1)} km`}><Input type="number" step="0.1" inputMode="decimal" value={odo} onChange={(e) => setOdo(e.target.value)} required /></Field>
         <Field label="Foto del tablero" required hint="Con el odómetro legible (RN-FLO-04)."><Foto valor={foto} onChange={setFoto} texto="Foto del tablero" /></Field>
+        {op?.checklist && Object.keys(op.checklist).length > 0 && (
+          <Field label="Checklist de cierre" hint="Marca solo lo que se revisó; lo demás queda como no revisado.">
+            <div className="space-y-1.5">
+              {Object.entries(op.checklist).map(([k, l]) => <Checkbox key={k} label={l} checked={Boolean(marcado[k])} onChange={(v) => setMarcado((x) => ({ ...x, [k]: v }))} />)}
+            </div>
+          </Field>
+        )}
         <Field label="Observación"><Textarea value={nota} onChange={(e) => setNota(e.target.value)} maxLength={1000} placeholder="Por qué se cierra desde la web" /></Field>
       </form>
     </Modal>

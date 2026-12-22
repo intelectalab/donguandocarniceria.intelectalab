@@ -79,11 +79,9 @@ class ProveedorController extends Controller
     public function cuenta(Request $r, string $id)
     {
         $d = $r->validate(['bank_name' => 'nullable|string|max:80', 'bank_account' => 'required|string|max:40', 'reason' => 'nullable|string|max:200']);
-        if (! empty($d['bank_name'])) {
-            DB::table('suppliers')->where('id', $id)->whereNull('pending_bank_change')->update(['bank_name' => $d['bank_name'], 'updated_at' => now()]);
-        }
 
-        return response()->json(P::pedirCambioCuenta($id, $d['bank_account'], $d['reason'] ?? null, $r->user()));
+        // GC-10 #50: el banco va con la cuenta y con la misma aprobación.
+        return response()->json(P::pedirCambioCuenta($id, $d['bank_account'], $d['reason'] ?? null, $r->user(), ! empty($d['bank_name']) ? $d['bank_name'] : null));
     }
 
     public function aprobarCuenta(Request $r, string $id)

@@ -94,6 +94,13 @@ final class Conexiones
         $c = $s->connector_id ? Conectores::fila($s->connector_id) : null;
         $tieneClaves = $c && Credenciales::secreto($c->id, 'consumer_key') && Credenciales::secreto($c->id, 'consumer_secret');
         $dePrueba = $c && WooCommerce::dePrueba($c);
+        // GC-10 #149: las claves guardadas son de esa tienda; si cambia el sitio, hay que pegarlas de nuevo y nunca se
+        // envían las anteriores al sitio nuevo.
+        $urlAntes = $c ? ((json_decode((string) $c->config, true) ?: [])['store_url'] ?? $s->url) : $s->url;
+        $otroSitio = $urlAntes && strtolower((string) parse_url($urlAntes, PHP_URL_HOST)) !== strtolower((string) parse_url($url, PHP_URL_HOST));
+        if ($tieneClaves && $otroSitio && (empty($d['consumer_key']) || empty($d['consumer_secret']))) {
+            RuleError::fail('RN-WEB-10', 'Cambiaste el sitio de la tienda: pega la consumer key y el consumer secret de la tienda nueva (las guardadas no se envían a otro sitio).');
+        }
         if (! $dePrueba && ! $tieneClaves && (empty($d['consumer_key']) || empty($d['consumer_secret']))) {
             RuleError::fail('RN-WEB-10', 'Pega la consumer key (ck_…) y el consumer secret (cs_…) de la API REST de la tienda.');
         }

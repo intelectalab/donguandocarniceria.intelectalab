@@ -45,7 +45,7 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
   const rechazos = Object.entries(marcas).filter(([, m]) => Number(m.qty) > 0);
   // Como en la entrega normal, el código y la firma son opcionales (el servidor tampoco los exige); lo obligatorio es qué se rechaza, el motivo y la foto.
   const falta = [
-    !rechazos.length && "la cantidad rechazada de al menos un producto",
+    !rechazos.length && "escribir en «Cuánto devuelve» la cantidad de al menos un producto (arriba, en la lista del pedido)",
     rechazos.some(([, m]) => !m.reason) && "el motivo de cada producto rechazado",
     !foto && "la foto del pedido entregado",
     prueba === "codigo" && codigo !== "" && !/^\d{4}$/.test(codigo) && "el código completo (4 dígitos) o borrarlo",
@@ -81,7 +81,9 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
       <div className="space-y-4">
         {error && <Alert tone="bad">{error}</Alert>}
         {!datos && !error && <p className="text-[13px] text-muted">Cargando el pedido…</p>}
-        {datos && (
+        {datos && datos.lineas.length === 0 && <Alert tone="warn">Este pedido no tiene productos que se puedan devolver: avisa al coordinador o usa «No entregado».</Alert>}
+        {datos && datos.lineas.length > 0 && <p className="text-[13px] text-muted">En cada producto que el cliente no se queda, escribe cuánto devuelve y elige el motivo. Deja en blanco lo que sí se queda.</p>}
+        {datos && datos.lineas.length > 0 && (
           <div className="divide-y divide-line rounded-xl border border-line">
             {datos.lineas.map((l) => {
               const m = marcas[l.id];
@@ -92,6 +94,8 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
                     <p className="text-[12px] text-muted">Entregado: {numero(l.base, l.uom === "kg" ? 3 : 0)} {l.uom} · {soles(l.unit_price)} por {l.uom}</p>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
+                    <span className="text-[12px] font-semibold text-muted">Cuánto devuelve ({l.uom})</span>
+                    <span className="text-[12px] font-semibold text-muted">Motivo</span>
                     <Input type="number" inputMode="decimal" min={0} max={l.base} step={l.uom === "kg" ? "0.001" : "1"} placeholder={`Rechazado (${l.uom})`}
                       aria-label={`Cantidad rechazada de ${l.name}`} value={m?.qty ?? ""} onChange={(e) => marcar(l.id, "qty", e.target.value)} />
                     <Select aria-label={`Motivo del rechazo de ${l.name}`} value={m?.reason ?? ""} onChange={(e) => marcar(l.id, "reason", e.target.value)} placeholder="Motivo" options={datos.motivos} />

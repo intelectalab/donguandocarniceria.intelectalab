@@ -10,6 +10,11 @@ class DatabaseSeeder extends Seeder
     // Cada módulo agrega aquí su seeder de demo, después de la base.
     public function run(): void
     {
+        // Los datos de demostración nunca van a producción: ahí la empresa «Don Guando» es la real y las cuentas
+        // sembradas tendrían la clave de ejemplo (GC-10 #171).
+        if (app()->environment('production')) {
+            throw new \RuntimeException('Los datos de demostración no se siembran en producción.');
+        }
         // Las tablas están en FORCE: el sembrador escribe en todas las empresas, así que entra con el rol de
         // mantenimiento (BYPASSRLS) y al terminar vuelve al dueño.
         \App\Support\Mantenimiento::entrar();

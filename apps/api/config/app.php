@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Clave de las cuentas de la demostración que siembra PrototipoSeeder (nunca en producción).
+    'seed_password' => env('SEED_PASSWORD', 'DonGuando2026'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

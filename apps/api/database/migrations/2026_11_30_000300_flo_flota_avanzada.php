@@ -351,7 +351,8 @@ return new class extends Migration
         DB::statement('REVOKE UPDATE, DELETE, TRUNCATE ON vehicle_positions, vehicle_temperature_readings, vehicle_odometer_readings FROM aycha_app');
 
         // Demo: en una base ya sembrada (la del equipo) se siembra aquí; en una nueva, después, desde el DatabaseSeeder.
-        if (DB::table('vehicles')->exists()) {
+        // Nunca en producción: ahí la empresa «Don Guando» es la real (GC-10 #168).
+        if (! app()->environment('production') && DB::table('vehicles')->exists()) {
             (new FloDemoSeeder)->run();
         }
     }

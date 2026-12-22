@@ -179,6 +179,11 @@ final class Tiendas
 
         return DB::transaction(function () use ($antes, $fila, $u, $url) {
             if ($antes) {
+                // GC-10 #149: con el mismo conector, la tienda no cambia de sitio aquí: se cambia en «Conectar», pegando las claves.
+                if ($antes->connector_id && $antes->connector_id === $fila['connector_id']
+                    && strtolower((string) parse_url((string) $antes->url, PHP_URL_HOST)) !== strtolower((string) parse_url((string) $fila['url'], PHP_URL_HOST))) {
+                    RuleError::fail('RN-WEB-10', 'Para cambiar el sitio de una tienda conectada usa «Conectar» y pega las claves de la tienda nueva.');
+                }
                 $cambioConexion = $antes->connector_id !== $fila['connector_id'] || $antes->url !== $fila['url'];
                 DB::table('web_stores')->where('id', $antes->id)->update($fila + ($cambioConexion ? ['last_test_ok' => null, 'last_test_at' => null, 'last_test_msg' => null] : []));
                 Base::anotar('web_stores', $antes->id, ['user' => $u->name, 'detail' => 'Configuración editada'.($cambioConexion ? ': hay que volver a probar la conexión' : '')]);

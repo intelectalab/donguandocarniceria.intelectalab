@@ -26,7 +26,7 @@ type Detalle = {
   pedidos: Pedido[]; lineas: Linea[]; pagos: Pago[];
   direccion: { id: string; address_line: string; district: string | null; reference: string | null; lat: string | null; lng: string | null; needs_pin: boolean; zone_id: string | null } | null;
   cliente: { id: string; full_name: string; phone: string | null } | null; distritos: string[]; min_referencia: number; local: { lat: string; lng: string } | null;
-  history: Historia[]; payload: string; puede_resolver: boolean; puede_mapear: boolean;
+  history: Historia[]; payload: string; puede_resolver: boolean; puede_mapear: boolean; puede_pin: boolean;
 };
 
 /**
@@ -123,7 +123,8 @@ export function FichaBandeja({ id, enPanel = false }: { id: string; enPanel?: bo
           {resolver && b.error_code === "PRICE_MISSING" && (
             <Alert tone="warn" title="Sin precio web">Carga el precio en la lista de precios de la tienda (Catálogo) y reprocesa.</Alert>
           )}
-          {sinPin && b.direccion && <Pin b={b} trabajando={trabajando} setTrabajando={setTrabajando} accion={accion} onListo={recargar} />}
+          {sinPin && b.direccion && !b.puede_pin && <Alert tone="info">Este pedido web espera el pin de entrega: lo completa la vendedora o la supervisora.</Alert>}
+          {sinPin && b.direccion && b.puede_pin && <Pin b={b} trabajando={trabajando} setTrabajando={setTrabajando} accion={accion} onListo={recargar} />}
 
           <Seccion titulo={`Productos (${b.lineas.length})`}>
             {!b.lineas.length ? <Vacio>El pedido no trae productos.</Vacio> : (

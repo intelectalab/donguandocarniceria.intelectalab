@@ -458,47 +458,58 @@ final class Documentacion
             if ($idem === '' || mb_strlen($idem) > 80 || ! preg_match('/^[A-Za-z0-9._:\-]+$/', $idem)) {
                 return self::registrarYResponder($k, 422, ['code' => 'RN-API-13', 'message' => 'Toda escritura exige la cabecera Idempotency-Key.'], $reqId, $inicio, $metodo, $soloRuta, $qs, $ip, $idem, $cuerpo, [], $patronRuta);
             }
-            $huella = hash('sha256', $metodo.' '.$soloRuta.' '.json_encode($cuerpo));
-            $previa = DB::table('api_idempotency')->where('key_id', $k->id)->where('idem_key', $idem)->where('expires_at', '>', now())->first();
-            if ($previa) {
-                if (! hash_equals($previa->request_hash, $huella)) {
-                    return self::registrarYResponder($k, 409, ['code' => 'RN-API-13', 'message' => 'Esa Idempotency-Key ya se usó con otro contenido.'], $reqId, $inicio, $metodo, $soloRuta, $qs, $ip, $idem, $cuerpo, [], $patronRuta);
-                }
-                DB::table('api_idempotency')->where('id', $previa->id)->update(['replays' => $previa->replays + 1, 'updated_at' => now()]);
-
-                return self::registrarYResponder($k, (int) $previa->response_code, json_decode((string) $previa->response_body, true) ?: [], $reqId, $inicio, $metodo, $soloRuta, $qs, $ip, $idem, $cuerpo, ['Idempotent-Replayed' => 'true'], $patronRuta);
-            }
         }
-
-        try {
-            $res = $ejecutar();
-            $http = $esEscritura ? 201 : 200;
-        } catch (RuleError $e) {
-            $http = 422;
-            $res = ['code' => $e->rule, 'message' => $e->getMessage()];
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
-            $http = $e->getStatusCode();
-            $resp = $e->getResponse();
-            $res = $resp ? (json_decode((string) $resp->getContent(), true) ?: ['code' => 'RN-API-15', 'message' => 'No encontrado.']) : ['code' => 'RN-API-15', 'message' => $e->getMessage()];
-        }
-
-        if ($esEscritura) {
-            try {
+        // GC-10 #13: como en la API pública, dos llamadas con la misma clave se esperan una a la otra y la segunda
+        // recibe la respuesta guardada por la primera (el doble clic ya no crea dos pedidos).
+        $correr = function () use ($k, $idem, $esEscritura, $metodo, $soloRuta, $cuerpo, $reqId, $inicio, $qs, $ip, $patronRuta, $ejecutar) {
+            if ($esEscritura) {
                 $huella = hash('sha256', $metodo.' '.$soloRuta.' '.json_encode($cuerpo));
-                DB::table('api_idempotency')->insert([
-                    'key_id' => $k->id,
-                    'idem_key' => $idem,
-                    'request_hash' => $huella,
+                $previa = DB::table('api_idempotency')->where('key_id', $k->id)->where('idem_key', $idem)->where('expires_at', '>', now())->first();
+                if ($previa) {
+                    if (! hash_equals($previa->request_hash, $huella)) {
+                        return self::registrarYResponder($k, 409, ['code' => 'RN-API-13', 'message' => 'Esa Idempotency-Key ya se usó con otro contenido.'], $reqId, $inicio, $metodo, $soloRuta, $qs, $ip, $idem, $cuerpo, [], $patronRuta);
+                    }
+                    DB::table('api_idempotency')->where('id', $previa->id)->update(['replays' => $previa->replays + 1, 'updated_at' => now()]);
+
+                    return self::registrarYResponder($k, (int) $previa->response_code, json_decode((string) $previa->response_body, true) ?: [], $reqId, $inicio, $metodo, $soloRuta, $qs, $ip, $idem, $cuerpo, ['Idempotent-Replayed' => 'true'], $patronRuta);
+                }
+            }
+
+            try {
+                $res = $ejecutar();
+                $http = $esEscritura ? 201 : 200;
+            } catch (RuleError $e) {
+                $http = 422;
+                $res = ['code' => $e->rule, 'message' => $e->getMessage()];
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                $http = $e->getStatusCode();
+                $resp = $e->getResponse();
+                $res = $resp ? (json_decode((string) $resp->getContent(), true) ?: ['code' => 'RN-API-15', 'message' => 'No encontrado.']) : ['code' => 'RN-API-15', 'message' => $e->getMessage()];
+            }
+
+            if ($esEscritura) {
+                // Una clave vencida se reemplaza por la nueva respuesta.
+                DB::table('api_idempotency')->updateOrInsert(['key_id' => $k->id, 'idem_key' => $idem], [
+                    'request_hash' => hash('sha256', $metodo.' '.$soloRuta.' '.json_encode($cuerpo)),
                     'response_code' => $http,
                     'response_body' => json_encode($res, JSON_UNESCAPED_UNICODE),
+                    'replays' => 0,
                     'expires_at' => now()->addDay(),
                     'created_at' => now(),
                 ]);
-            } catch (\Throwable) {
             }
+
+            return self::registrarYResponder($k, $http, $res, $reqId, $inicio, $metodo, $soloRuta, $qs, $ip, $idem, $cuerpo, [], $patronRuta);
+        };
+        if (! $esEscritura) {
+            return $correr();
         }
 
-        return self::registrarYResponder($k, $http, $res, $reqId, $inicio, $metodo, $soloRuta, $qs, $ip, $idem, $cuerpo, [], $patronRuta);
+        return DB::transaction(function () use ($k, $idem, $correr) {
+            DB::selectOne('SELECT pg_advisory_xact_lock(hashtext(?))', ['api-idem:'.$k->id.':'.$idem]);
+
+            return $correr();
+        });
     }
 
     private static function resolverOperacion(string $metodo, string $ruta, object $k, array $q, array $b): array

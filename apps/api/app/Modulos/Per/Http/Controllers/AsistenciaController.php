@@ -74,6 +74,11 @@ class AsistenciaController extends Controller
         return response()->json(Asistencia::marcar($request->all(), $request->user()), 201);
     }
 
+    public function confirmar(Request $request, string $id)
+    {
+        return response()->json(Asistencia::confirmar($id, $request->user()));
+    }
+
     public function diaria(Request $request)
     {
         $f = $request->validate(['fecha' => ['nullable', 'date_format:Y-m-d'], 'local' => ['nullable', 'uuid']]);

@@ -23,6 +23,11 @@ final class Temperatura
 
         return DB::transaction(function () use ($d, $u, $fuente) {
             $v = Base::vehiculo($d['vehicle_id'] ?? null, Access::can($u, 'flo.live.view') ? $u : null, 'RN-FLO-14');
+            // El conductor solo registra en el vehículo de su jornada abierta (GC-10 #79).
+            if (! Access::can($u, 'flo.live.view')
+                && ! DB::table('vehicle_trips')->where('vehicle_id', $v->id)->where('driver_user_id', $u->id)->where('status', 'OPEN')->exists()) {
+                abort(403, "Solo registras temperaturas del vehículo de tu jornada abierta; {$v->plate} no lo es.");
+            }
             $p = Base::perfil($v);
             $rango = Base::rango($v, $p);
             if (! $rango) {

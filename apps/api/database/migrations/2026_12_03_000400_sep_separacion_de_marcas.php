@@ -205,6 +205,10 @@ return new class extends Migration
 
     private function sembrarDatosIniciales(): void
     {
+        // Nunca en producción: ahí la empresa «Don Guando» es la real y no lleva una razón social ni proyectos de ejemplo (GC-10 #168).
+        if (app()->environment('production')) {
+            return;
+        }
         $dgTenant = DB::table('tenants')->where('short', 'Don Guando')->first();
         if ($dgTenant) {
             $coGouId = $this->uid('DG', 'co-gou');

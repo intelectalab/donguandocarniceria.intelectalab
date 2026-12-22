@@ -131,7 +131,11 @@ final class SireService
             $periodo = substr($d['period'], 0, 7).'-01';
             $reg = $d['register'] ?? 'PURCHASES';
             $emp = self::empresa(CierreService::empresa($d['company_id'] ?? null, $quien)); // GC-10 #34
-            $x = isset($d['lines']) ? ['lines' => $d['lines'], 'errors' => []] : self::leer((string) ($d['text'] ?? ''), $reg);
+            // GC-10 #41: de las líneas que manda el navegador solo se toman los datos del comprobante.
+            $campos = array_flip(['issuer_ruc', 'issuer_name', 'doc_type_code', 'series', 'number', 'issue_date', 'base', 'igv', 'total']);
+            $x = isset($d['lines'])
+                ? ['lines' => array_values(array_map(fn ($l) => array_intersect_key((array) $l, $campos), $d['lines'])), 'errors' => []]
+                : self::leer((string) ($d['text'] ?? ''), $reg);
             if ($x['errors']) {
                 RuleError::fail('RN-CNT-11', implode(' ', array_slice($x['errors'], 0, 3)));
             }
@@ -146,7 +150,7 @@ final class SireService
                 'status' => 'IMPORTED', 'superseded' => false, 'matched_at' => now(), 'system_count' => 0,
             ], 'id');
             foreach ($x['lines'] as $i => $l) {
-                $fila = $l + ['proposal_id' => $id, 'origin' => 'PROPOSAL', 'seq' => $i + 1, 'match_status' => 'MISSING_IN_SYSTEM'];
+                $fila = array_merge($l, ['proposal_id' => $id, 'origin' => 'PROPOSAL', 'seq' => $i + 1, 'match_status' => 'MISSING_IN_SYSTEM']);
                 if ($reg === 'SALES') {
                     $fila['counterparty_doc'] = $l['issuer_ruc'];
                     $fila['issuer_ruc'] = $emp->ruc;

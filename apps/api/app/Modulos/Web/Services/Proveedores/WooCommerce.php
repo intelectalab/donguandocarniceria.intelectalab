@@ -261,7 +261,8 @@ final class WooCommerce
     private static function base(object $c): string
     {
         $cfg = json_decode((string) $c->config, true) ?: [];
-        $url = $cfg['store_url'] ?? DB::table('web_stores')->where('connector_id', $c->id)->value('url');
+        // Solo la URL con la que se guardaron las claves (GC-10 #149); la de la tienda solo vale para los conectores de prueba.
+        $url = $cfg['store_url'] ?? (self::dePrueba($c) ? DB::table('web_stores')->where('connector_id', $c->id)->value('url') : null);
         if (! $url) {
             throw new \RuntimeException('El conector no tiene la URL de la tienda (store_url).');
         }

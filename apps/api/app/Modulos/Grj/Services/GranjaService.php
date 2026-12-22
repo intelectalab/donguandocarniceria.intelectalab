@@ -331,7 +331,15 @@ final class GranjaService
         $modo = $d->expected_doc_type ?? self::documentoEsperado($sid, $fecha) ?? 'NTI';
         [$serie, $numero] = array_pad(explode('-', (string) $d->farm_document_number, 2), 2, null);
         $local = DB::table('warehouses')->where('id', self::almacenDestino())->value('establishment_id');
-        $quien ??= User::find($vinc->created_by ?? null) ?? User::query()->first();
+        // GC-10 #90: sin persona (llegó por el webhook) el autor es quien creó el vínculo, si sigue activo; si no, el envío
+        // queda pendiente para que alguien lo reciba desde la pantalla, nunca a nombre de un usuario cualquiera.
+        $quien ??= User::query()->where('id', $vinc->created_by ?? null)->where('status', 'ACTIVE')->first();
+        if (! $quien) {
+            DB::table('farm_dispatches')->where('id', $id)->update(['status' => 'RECEIVED_PENDING',
+                'error_message' => 'Quien creó el vínculo con la granja ya no está activo: recibe el envío desde la pantalla de envíos.', 'updated_at' => now()]);
+
+            return DB::table('farm_dispatches')->find($id);
+        }
         try {
             $doc = DB::transaction(fn () => ComprobantesService::registrar([
                 'supplier_id' => $sid, 'doc_type' => $modo === 'NTI' ? 'INTERNAL_TRANSFER' : 'INVOICE', 'series' => $serie ?: 'NI01', 'number' => $numero ?: $d->farm_document_number,

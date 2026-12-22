@@ -58,7 +58,11 @@ class PrototipoSeeder extends Seeder
     public function run(): void
     {
         $this->data = json_decode(gzdecode(file_get_contents(__DIR__.'/data/prototipo.json.gz')), true);
-        $this->hash = Hash::make(env('SEED_PASSWORD', 'DonGuando2026'));
+        if (app()->environment('production')) {
+            throw new \RuntimeException('Los datos de demostración no se siembran en producción.');
+        }
+        // config() y no env(): con la configuración en caché env() devuelve null (GC-10 #171).
+        $this->hash = Hash::make((string) config('app.seed_password'));
         $this->leerEsquema();
 
         $filas = $this->data['tenants'];

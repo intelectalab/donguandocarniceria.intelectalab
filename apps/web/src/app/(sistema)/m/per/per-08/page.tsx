@@ -40,6 +40,7 @@ function PorDia({ op }: { op: Opciones | null }) {
   const [estado, setEstado] = useState("");
   const [manual, setManual] = useState(false);
   const [procesando, setProcesando] = useState(false);
+  const [confirmando, setConfirmando] = useState("");
   const { datos, error, cargando, recargar } = useDatos<Diaria>(`/v1/per/asistencia?fecha=${dia}${local ? `&local=${local}` : ""}`);
   if (error) return <ErrorCarga error={error} que="La asistencia la revisan RR. HH. y los supervisores." />;
   const aprueba = Boolean(op?.permisos.aprueba_asistencia);
@@ -65,6 +66,18 @@ function PorDia({ op }: { op: Opciones | null }) {
       toast.error(mensajeDe(e));
     } finally {
       setProcesando(false);
+    }
+  }
+  async function confirmar(m: Marca) {
+    setConfirmando(m.id);
+    try {
+      await api(`/v1/per/marcaciones/${m.id}/confirmar`, { method: "POST" });
+      toast.ok(`Marcación de ${m.trabajador} confirmada.`);
+      recargar();
+    } catch (e) {
+      toast.error(mensajeDe(e));
+    } finally {
+      setConfirmando("");
     }
   }
   const dias = (datos?.dias ?? []).filter((d) => !estado || d.status === estado);
@@ -108,7 +121,9 @@ function PorDia({ op }: { op: Opciones | null }) {
                 <span className="min-w-0"><span className="font-medium">{m.trabajador}</span> · {m.tipo} {hora(m.marked_at)}
                   <span className="block text-[12px] text-muted">{m.invalid_reason ?? (m.method === "MANUAL" ? `Manual: ${m.manual_reason ?? ""}${m.aprobo ? ` · registró ${m.aprobo}` : ""}` : "Enviada sin conexión")}</span>
                 </span>
-                {!m.is_valid ? <Badge tone="bad">inválida</Badge> : m.method === "MANUAL" ? <Badge tone="info">manual</Badge> : <Badge tone="warn">sin conexión</Badge>}
+                {!m.is_valid && m.synced_late && aprueba
+                  ? <Button size="sm" loading={confirmando === m.id} disabled={Boolean(confirmando)} onClick={() => confirmar(m)}>Confirmar</Button>
+                  : !m.is_valid ? <Badge tone="bad">{m.synced_late ? "por confirmar" : "inválida"}</Badge> : m.method === "MANUAL" ? <Badge tone="info">manual</Badge> : <Badge tone="warn">sin conexión</Badge>}
               </li>
             ))}
           </ul>

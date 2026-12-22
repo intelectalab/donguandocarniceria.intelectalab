@@ -31,7 +31,7 @@ class BandejaController extends Controller
         $u = $r->user();
 
         return response()->json(Bandeja::ver($id, $u) + ['puede_resolver' => Access::can($u, 'web.inbox.resolve'),
-            'puede_mapear' => Access::can($u, 'web.mapping.manage')]);
+            'puede_mapear' => Access::can($u, 'web.mapping.manage'), 'puede_pin' => Bandeja::puedeCompletar($u)]);
     }
 
     public function reprocesar(Request $r, string $id)
@@ -64,6 +64,7 @@ class BandejaController extends Controller
     public function ubicacion(Request $r, string $id)
     {
         $u = $r->user();
+        Bandeja::exigirCompletar($u);
         $ib = Bandeja::visible($id, $u);
         $res = Bandeja::usarUbicacionRecibida($ib, $u);
         abort_if($res === null, response()->json(['message' => 'El cliente todavía no envió su ubicación por el enlace.', 'code' => 'RN-WEB-07'], 422));

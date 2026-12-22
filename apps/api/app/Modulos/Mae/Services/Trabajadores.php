@@ -139,6 +139,14 @@ final class Trabajadores
             RuleError::fail('RN-MAE-02', 'La fecha de cese no puede ser anterior a la fecha de ingreso.');
         }
 
+        // GC-10 #96: la baja no desactiva a gerencia ni a la administración del sistema si quien la da no gestiona usuarios.
+        if (! self::gestionaUsuarios($quien)) {
+            $protegido = User::where('employee_id', $e->id)->whereIn('status', ['ACTIVE', 'LOCKED', 'INVITED'])->get()->first(fn ($u) => self::esProtegido($u->id));
+            if ($protegido) {
+                RuleError::fail('RN-MAE-02', "{$e->full_name} tiene el usuario {$protegido->email}, de gerencia o administración del sistema: pide a quien gestiona usuarios en Seguridad que lo desactive antes de la baja.");
+            }
+        }
+
         return DB::transaction(function () use ($e, $fecha, $motivo, $quien) {
             DB::table('employees')->where('id', $e->id)->update([
                 'status' => 'INACTIVE', 'terminated_on' => $fecha, 'termination_reason' => mb_substr(trim($motivo), 0, 255), 'updated_at' => now(),
@@ -157,8 +165,23 @@ final class Trabajadores
         });
     }
 
+    /** Roles que solo toca quien gestiona usuarios en Seguridad (GC-10 #96). */
+    public const ROLES_PROTEGIDOS = ['GERENTE', 'ADMIN_SISTEMA'];
+
+    public static function gestionaUsuarios(User $quien): bool
+    {
+        return Access::can($quien, 'seg.user.manage');
+    }
+
+    public static function esProtegido(string $userId): bool
+    {
+        return DB::table('users')->where('id', $userId)->whereIn('role', self::ROLES_PROTEGIDOS)->exists()
+            || DB::table('user_roles')->join('roles', 'roles.id', '=', 'user_roles.role_id')->where('user_roles.user_id', $userId)
+                ->whereIn('roles.code', self::ROLES_PROTEGIDOS)->exists();
+    }
+
     /** RN-MAE-13: vincula un usuario libre al trabajador activo. */
-    public static function vincularUsuario(object $e, string $userId): User
+    public static function vincularUsuario(object $e, string $userId, User $quien): User
     {
         if ($e->status !== 'ACTIVE') {
             RuleError::fail('RN-MAE-02', "{$e->full_name} está dado de baja: no se le vincula un usuario.");
@@ -166,6 +189,9 @@ final class Trabajadores
         $u = User::whereNull('customer_id')->find($userId) ?? RuleError::fail('RN-MAE-13', 'El usuario no existe.');
         if (in_array($u->role, Usuarios::NO_ASIGNABLES, true)) {
             RuleError::fail('RN-MAE-13', "El usuario {$u->email} no es de un trabajador de la empresa: no se vincula.");
+        }
+        if (! self::gestionaUsuarios($quien) && self::esProtegido($u->id)) {
+            RuleError::fail('RN-MAE-13', "El usuario {$u->email} es de gerencia o administración del sistema: lo vincula quien gestiona usuarios en Seguridad.");
         }
         if (! in_array($u->status, self::USUARIO_VIGENTE, true)) {
             RuleError::fail('RN-MAE-13', "El usuario {$u->email} está inactivo: reactívalo en Seguridad antes de vincularlo.");

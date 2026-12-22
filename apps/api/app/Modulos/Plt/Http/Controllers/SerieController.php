@@ -132,6 +132,20 @@ class SerieController extends Controller
             'next_number.max' => 'El correlativo llega hasta 99 999 999.',
         ]);
 
+        // GC-10 #194: con alcance limitado, solo en la razón social de sus marcas o locales (y con esa marca o local).
+        $a = \App\Support\Access::for($request->user());
+        $marcas = $a['brands'] ?? [];
+        $locales = $a['establishments'] ?? [];
+        if ($marcas || $locales) {
+            $deSuAlcance = DB::table('brands')->where('company_id', $datos['company_id'])->whereIn('id', $marcas)->exists()
+                || DB::table('establishments')->where('company_id', $datos['company_id'])->whereIn('id', $locales)->exists();
+            if (! $deSuAlcance
+                || ($marcas && ! empty($datos['brand_id']) && ! in_array($datos['brand_id'], $marcas, true))
+                || ($locales && ! empty($datos['establishment_id']) && ! in_array($datos['establishment_id'], $locales, true))) {
+                abort(403, 'Esa razón social, marca o local no está entre los tuyos.');
+            }
+        }
+
         $datos['is_electronic'] = $electronica;
         $datos['status'] = 'ACTIVE';
         // Una nota de crédito o débito se aplica a facturas (F…) o a boletas (B…).

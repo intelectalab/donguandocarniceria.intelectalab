@@ -13,6 +13,7 @@ use App\Modulos\Cli\Services\ParaWeb as CliWeb;
 use App\Modulos\Ped\Services\ParaWeb as PedWeb;
 use App\Modulos\Ped\Services\Pedidos;
 use App\Modulos\Cat\Services\Precios;
+use App\Support\Access;
 use App\Support\Events;
 use App\Support\Paginas;
 use App\Support\RuleError;
@@ -462,8 +463,25 @@ final class Bandeja
     }
 
     /** RN-WEB-07: la vendedora marca el pin de la dirección web y, si el pago ya está aprobado, se confirma. */
+    /**
+     * Completar el pin, pedir la ubicación o avisar al cliente es de quien registra pedidos (vendedora, supervisora)
+     * o resuelve la bandeja; quien solo mira la tienda web no cambia el pedido (GC-10 #174).
+     */
+    public static function puedeCompletar(User $u): bool
+    {
+        return Access::can($u, 'web.inbox.resolve') || Access::module($u, 'PED', 'C');
+    }
+
+    public static function exigirCompletar(User $u): void
+    {
+        if (! self::puedeCompletar($u)) {
+            RuleError::fail('RN-WEB-07', 'Tu rol puede ver este pedido web, pero no completarlo: avisa a la vendedora o a la supervisora.');
+        }
+    }
+
     public static function completarPin(string $id, array $d, User $u): array
     {
+        self::exigirCompletar($u);
         $ib = self::visible($id, $u);
         if (! $ib->address_id) {
             RuleError::fail('RN-WEB-07', 'El pedido web no tiene dirección de entrega.');
@@ -553,6 +571,7 @@ final class Bandeja
     /** Nuevo enlace de ubicación para el cliente (CLI-07): devuelve la dirección para enviarla por WhatsApp. */
     public static function enlace(string $id, User $u): array
     {
+        self::exigirCompletar($u);
         $ib = self::visible($id, $u);
         if (! $ib->customer_id) {
             RuleError::fail('RN-WEB-07', 'El pedido web todavía no tiene cliente.');

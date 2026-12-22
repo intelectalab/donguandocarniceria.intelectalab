@@ -555,6 +555,7 @@
 "POST /v1/per/condiciones":["PER","L",["per.employee.manage"]],
 "POST /v1/per/intercambio/importar":["PER","L",["per.payroll.exchange"]],
 "POST /v1/per/marcaciones":[null,null,["per.attendance.mark"]],
+"POST /v1/per/marcaciones/{id}/confirmar":["PER","L",["per.attendance.approve","per.employee.manage"]],
 "POST /v1/per/pagos/generar":["PER","L",["per.commission.manage","per.payout.approve"]],
 "POST /v1/per/pagos/{id}/anular":["PER","L",["per.payout.approve","per.commission.manage"]],
 "POST /v1/per/pagos/{id}/aprobar":["PER","L",["per.payout.approve"]],

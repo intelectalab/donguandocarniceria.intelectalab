@@ -241,7 +241,7 @@ final class CierreService
             $emp = $rec?->company_id ?? self::empresaDeCaja($s->cash_account_id);
             $gl = AsientosService::cuentaDeCaja($s->cash_account_id);
             $m = abs((float) $s->amount);
-            $cc = $d['cost_center_id'] ?? DB::table('cost_centers')->where('code', 'FIN')->value('id');
+            $cc = $d['cost_center_id'] ?? DB::table('cost_centers')->where('code', 'FIN')->when($emp, fn ($q) => $q->where('company_id', $emp))->value('id');
             $marca = $d['brand_id'] ?? DB::table('cost_centers')->where('id', $cc)->value('brand_id')
                 ?? DB::table('brands')->when($emp, fn ($q) => $q->where('company_id', $emp))->orderBy('name')->value('id');
             $lineas = (float) $s->amount < 0

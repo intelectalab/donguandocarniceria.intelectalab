@@ -56,7 +56,14 @@ final class ConteosService
                 'counted_by' => $quien->id, 'updated_at' => now(),
             ]);
 
-            return DB::table('stock_count_lines')->find($l->id);
+            $fila = DB::table('stock_count_lines')->find($l->id);
+            if ($c->blind && ! Access::can($quien, 'alm.count.approve')) {
+                $fila->system_qty = null;
+                $fila->system_weight_kg = null;
+                $fila->diff_qty = null;
+            }
+
+            return $fila;
         });
     }
 

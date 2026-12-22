@@ -41,10 +41,18 @@ final class ProveedoresService
                 'updated_at' => now(),
             ];
             if ($actual) {
+                // GC-10 #50: el banco cambia junto con la cuenta y con la misma aprobación (RN-COM-13).
+                unset($fila['bank_name']);
                 DB::table('suppliers')->where('id', $id)->update($fila);
                 $cuenta = trim((string) ($d['bank_account'] ?? ''));
-                if (array_key_exists('bank_account', $d) && $cuenta !== '' && $cuenta !== (string) $actual->bank_account) {
-                    self::pedirCambioCuenta($id, $cuenta, $d['bank_reason'] ?? 'Cambio desde la ficha del proveedor', $quien);
+                $banco = trim((string) ($d['bank_name'] ?? '')) ?: null;
+                $cambiaCuenta = array_key_exists('bank_account', $d) && $cuenta !== '' && $cuenta !== (string) $actual->bank_account;
+                $cambiaBanco = array_key_exists('bank_name', $d) && $banco !== $actual->bank_name;
+                if ($cambiaCuenta || ($cambiaBanco && $actual->bank_account)) {
+                    self::pedirCambioCuenta($id, $cambiaCuenta ? $cuenta : (string) $actual->bank_account, $d['bank_reason'] ?? 'Cambio desde la ficha del proveedor', $quien,
+                        array_key_exists('bank_name', $d) ? $banco : $actual->bank_name);
+                } elseif ($cambiaBanco) {
+                    DB::table('suppliers')->where('id', $id)->update(['bank_name' => $banco]);
                 }
             } else {
                 $id = DB::table('suppliers')->insertGetId($fila + [
@@ -88,20 +96,21 @@ final class ProveedoresService
     }
 
     /** RN-COM-13: con com.supplier.bank_change se aplica; sin él queda pendiente para GERENTE. */
-    public static function pedirCambioCuenta(string $id, string $cuenta, ?string $motivo, User $quien): array
+    public static function pedirCambioCuenta(string $id, string $cuenta, ?string $motivo, User $quien, ?string $banco = null): array
     {
         $s = C::proveedor($id);
         $cuenta = trim($cuenta);
+        $banco = $banco !== null ? (trim($banco) ?: null) : $s->bank_name;
         if ($cuenta === '') {
             RuleError::fail('RN-COM-13', 'Indica el número de cuenta bancaria.');
         }
         if (Access::can($quien, 'com.supplier.bank_change')) {
-            DB::table('suppliers')->where('id', $id)->update(['bank_account' => $cuenta, 'pending_bank_change' => null, 'bank_changed_at' => now(), 'bank_changed_by' => $quien->id, 'updated_at' => now()]);
+            DB::table('suppliers')->where('id', $id)->update(['bank_account' => $cuenta, 'bank_name' => $banco, 'pending_bank_change' => null, 'bank_changed_at' => now(), 'bank_changed_by' => $quien->id, 'updated_at' => now()]);
 
             return ['applied' => true];
         }
         DB::table('suppliers')->where('id', $id)->update(['pending_bank_change' => json_encode([
-            'account' => $cuenta, 'reason' => $motivo, 'requested_by' => $quien->id, 'requested_by_name' => $quien->name, 'requested_at' => C::ahora()->format('Y-m-d\TH:i'),
+            'account' => $cuenta, 'bank' => $banco, 'reason' => $motivo, 'requested_by' => $quien->id, 'requested_by_name' => $quien->name, 'requested_at' => C::ahora()->format('Y-m-d\TH:i'),
         ], JSON_UNESCAPED_UNICODE), 'updated_at' => now()]);
         C::avisar(['GERENTE'], 'Cambio de cuenta bancaria por aprobar', C::nombreProveedor($s).": {$cuenta}", 'COM', 'COM-01', $id);
 
@@ -116,7 +125,7 @@ final class ProveedoresService
             if (($p['requested_by'] ?? null) === $quien->id) {
                 RuleError::fail('RN-COM-13', 'Quien pide el cambio de cuenta no lo aprueba.');
             }
-            DB::table('suppliers')->where('id', $id)->update(['bank_account' => $p['account'], 'pending_bank_change' => null, 'bank_changed_at' => now(), 'bank_changed_by' => $quien->id, 'updated_at' => now()]);
+            DB::table('suppliers')->where('id', $id)->update(['bank_account' => $p['account'], 'bank_name' => array_key_exists('bank', $p) ? $p['bank'] : $s->bank_name, 'pending_bank_change' => null, 'bank_changed_at' => now(), 'bank_changed_by' => $quien->id, 'updated_at' => now()]);
 
             return self::ver($id);
         });

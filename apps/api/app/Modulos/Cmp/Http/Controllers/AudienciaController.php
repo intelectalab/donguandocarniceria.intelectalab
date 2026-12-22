@@ -147,12 +147,19 @@ class AudienciaController extends Controller
         return response()->json(Audiencia::registrarConsentimiento($d, $r->user()), 201);
     }
 
-    /** Mensaje entrante (lo usa CRM al recibir; en la pantalla sirve para probar una baja por palabra clave). */
+    /**
+     * CMP-11 «Probar baja por palabra»: dice si el mensaje sería una baja y a qué campaña se atribuiría, sin registrar
+     * nada ni enviar WhatsApp. Las bajas de verdad entran por CRM al recibir el mensaje del cliente (GC-10 #187).
+     */
     public function entrante(Request $r)
     {
-        $d = $r->validate(['customer_id' => 'required|uuid', 'brand_id' => 'required|uuid', 'text' => 'required|string|max:1000', 'campaign_id' => 'nullable|uuid']);
+        $d = $r->validate(['customer_id' => 'required|uuid', 'brand_id' => 'required|uuid', 'text' => 'required|string|max:1000']);
+        Alcance::exigir($r->user(), $d['brand_id']);
+        DB::table('customers')->where('id', $d['customer_id'])->exists() || abort(404);
+        $baja = Audiencia::esBaja($d['text']);
+        $camp = $baja ? Audiencia::ultimaCampana($d['customer_id'], $d['brand_id']) : null;
 
-        return response()->json(Audiencia::entrante($d));
+        return response()->json(['optout' => $baja, 'simulated' => true, 'campaign' => $camp ? ['id' => $camp->id, 'name' => $camp->name] : null]);
     }
 
     /** CMP-12 */

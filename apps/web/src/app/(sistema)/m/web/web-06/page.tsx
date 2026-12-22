@@ -35,7 +35,7 @@ type Detalle = {
   pedidos: { id: string; number: string; status: string; estimated_total: string; final_total: string | null; paid_amount: string | null }[];
   bandeja: { id: string; external_order_id: string; status: string; customer_name: string | null } | null;
   eventos: { id: string; status: string; received_at: string }[];
-  puede_cobrar: boolean; puede_simular: boolean; puede_nota: boolean;
+  puede_cobrar: boolean; puede_avisar: boolean; puede_simular: boolean; puede_nota: boolean;
 };
 
 const ESTADOS_FILTRO = [{ value: "PENDIENTES", label: "Pendientes (todas)" }, ...Object.entries(ESTADO_PAGO).map(([value, [label]]) => ({ value, label }))];
@@ -162,7 +162,7 @@ function FichaPago({ id, detalles, onClose, onCambio }: { id: string; detalles: 
           {t.status === "rejected" && (
             <Alert tone="bad" title="Pago rechazado">
               El pedido queda en borrador. Avisa al cliente para que pague de nuevo.
-              <div className="mt-2"><Button size="sm" icon={MessageCircle} loading={trabajando === "avisar"} onClick={avisar}>Avisar por WhatsApp</Button>
+              <div className="mt-2">{d.puede_avisar && <Button size="sm" icon={MessageCircle} loading={trabajando === "avisar"} onClick={avisar}>Avisar por WhatsApp</Button>}
                 {t.customer_notified_at && <span className="ml-2 text-[12px]">Avisado {cuando(t.customer_notified_at)}</span>}</div>
             </Alert>
           )}

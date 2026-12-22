@@ -237,13 +237,17 @@ class TrabajadorController extends Controller
         return response()->json(DB::table('users as u')->leftJoin('roles as r', 'r.code', '=', 'u.role')
             ->whereNull('u.customer_id')->whereIn('u.status', Trabajadores::USUARIO_VIGENTE)->whereNotIn('u.role', Usuarios::NO_ASIGNABLES)
             ->where(fn ($q) => $q->whereNull('u.employee_id')->orWhere('u.employee_id', $id)->orWhereNotIn('u.employee_id', $activos))
+            // Gerencia y administración del sistema solo las ve quien gestiona usuarios en Seguridad (GC-10 #96).
+            ->when(! Trabajadores::gestionaUsuarios($request->user()), fn ($q) => $q->whereNotIn('u.role', Trabajadores::ROLES_PROTEGIDOS)
+                ->whereNotExists(fn ($x) => $x->from('user_roles as ur')->join('roles as rr', 'rr.id', '=', 'ur.role_id')->whereColumn('ur.user_id', 'u.id')
+                    ->whereIn('rr.code', Trabajadores::ROLES_PROTEGIDOS)))
             ->orderBy('u.name')->get(['u.id', 'u.name', 'u.email', DB::raw('coalesce(r.name, u.role) as role')]));
     }
 
     public function vincular(Request $request, string $id)
     {
         $d = $request->validate(['user_id' => ['required', 'uuid']]);
-        $u = Trabajadores::vincularUsuario($this->trabajador($request, $id), $d['user_id']);
+        $u = Trabajadores::vincularUsuario($this->trabajador($request, $id), $d['user_id'], $request->user());
 
         return response()->json(['email' => $u->email]);
     }

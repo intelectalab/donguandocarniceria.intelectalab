@@ -1737,6 +1737,31 @@ final class Asistente
         $role = DB::table('roles')->where('code', $roleCode)->first()
             ?? RuleError::fail('RN-ONB-06', "El rol {$roleCode} no existe.");
 
+        // GC-10 #99 y #196: no se invita con más permisos ni más alcance que los propios, y las marcas y locales
+        // tienen que ser de la empresa y estar activos. (Validar no envía nada: la invitación sigue saliendo solo aquí.)
+        $acceso = \App\Support\Access::for($u);
+        if (! ($acceso['all_permissions'] ?? false)) {
+            $deRol = DB::table('role_permissions')->join('permissions', 'permissions.id', '=', 'role_permissions.permission_id')
+                ->where('role_permissions.role_id', $role->id)->pluck('permissions.code')->all();
+            if (array_diff($deRol, $acceso['permissions'] ?? [])) {
+                RuleError::fail('RN-ONB-06', "El rol {$role->name} tiene permisos que tú no tienes: que lo invite gerencia.");
+            }
+        }
+        $brands = array_values(array_unique($brands));
+        $sites = array_values(array_unique($sites));
+        if ($brands && DB::table('brands')->whereIn('id', $brands)->where('status', 'ACTIVE')->count() !== count($brands)) {
+            RuleError::fail('RN-ONB-06', 'Alguna de las marcas elegidas no existe o no está activa.');
+        }
+        if ($sites && DB::table('establishments')->whereIn('id', $sites)->where('status', 'ACTIVE')->count() !== count($sites)) {
+            RuleError::fail('RN-ONB-06', 'Alguno de los locales elegidos no existe o no está activo.');
+        }
+        if (($acceso['brands'] ?? []) && array_diff($brands, $acceso['brands'])) {
+            RuleError::fail('RN-ONB-06', 'Solo puedes dar las marcas que tú tienes asignadas.');
+        }
+        if (($acceso['establishments'] ?? []) && array_diff($sites, $acceso['establishments'])) {
+            RuleError::fail('RN-ONB-06', 'Solo puedes dar los locales que tú tienes asignados.');
+        }
+
         return DB::transaction(function () use ($run, $name, $email, $role, $brands, $sites, $u) {
             $id = (string) Uuid::uuid4();
             DB::table('users')->insert([

@@ -71,13 +71,21 @@ final class Salientes
      */
     public static function despachar(string $id): ?object
     {
-        return DB::transaction(function () use ($id) {
+        // GC-10 #95: lo que hace el módulo al enviarse corre fuera de la transacción; si falla, el mensaje sigue SENT
+        // (no se reenvía) y el error queda en el registro.
+        $despues = null;
+        $res = DB::transaction(function () use ($id, &$despues) {
             $m = DB::table('outbox_messages')->where('id', $id)->whereIn('status', ['PENDING', 'RETRYING'])->lockForUpdate()->first();
             if (! $m) {
                 return DB::table('outbox_messages')->where('id', $id)->first();
             }
             $c = Conectores::fila($m->connector_id);
-            $r = $c->status === 'DISABLED' ? ['ok' => false, 'ref' => null, 'error' => 'El conector está desactivado.', 'del_proveedor' => false] : Adaptadores::enviar($c, $m);
+            try {
+                $r = $c->status === 'DISABLED' ? ['ok' => false, 'ref' => null, 'error' => 'El conector está desactivado.', 'del_proveedor' => false] : Adaptadores::enviar($c, $m);
+            } catch (\Throwable $e) {
+                report($e);
+                $r = ['ok' => false, 'ref' => null, 'error' => 'Falló el envío: '.mb_substr($e->getMessage(), 0, 200), 'del_proveedor' => false];
+            }
             $intentos = (int) $m->attempts + 1;
             $hechos = json_decode($m->tries ?? '[]', true) ?: [];
             if ($r['ok']) {
@@ -86,7 +94,7 @@ final class Salientes
                 Conectores::reportar($c->id, true);
                 $enviado = DB::table('outbox_messages')->where('id', $id)->first();
                 if (isset(self::$alEnviar[$m->module])) {
-                    (self::$alEnviar[$m->module])($enviado);
+                    $despues = fn () => (self::$alEnviar[$m->module])($enviado);
                 }
 
                 return $enviado;
@@ -111,6 +119,15 @@ final class Salientes
 
             return DB::table('outbox_messages')->where('id', $id)->first();
         });
+        if ($despues) {
+            try {
+                $despues();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $res;
     }
 
     /**
@@ -125,7 +142,12 @@ final class Salientes
         }
         $n = 0;
         foreach ($q->orderBy('next_attempt_at')->limit($limite)->pluck('id') as $id) {
-            self::despachar($id);
+            // Un mensaje que falla no corta el barrido del resto del lote.
+            try {
+                self::despachar($id);
+            } catch (\Throwable $e) {
+                report($e);
+            }
             $n++;
         }
 

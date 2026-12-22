@@ -194,6 +194,7 @@ final class Pagos
     /** Texto y enlace de WhatsApp para avisar el rechazo al cliente; queda anotado que se le avisó. */
     public static function avisoCliente(string $txId, User $u): array
     {
+        Bandeja::exigirCompletar($u);
         $tx = self::visible($txId, $u);
         if ($tx->status !== 'rejected') {
             RuleError::fail('RN-WEB-06', 'Solo se avisa al cliente de un pago rechazado.');
@@ -520,6 +521,7 @@ final class Pagos
             'pedidos' => $ids ? DB::table('sales_orders')->whereIn('id', $ids)->orderBy('number')
                 ->get(['id', 'number', 'status', 'estimated_total', 'final_total', 'paid_amount'])->all() : [],
             'bandeja' => $ib,
+            'puede_avisar' => Bandeja::puedeCompletar($u),
             'puede_cobrar' => $tx->status === 'approved' && (! $p || $p->status !== 'CONFIRMED') && (Access::module($u, 'CAJ', 'C') || Access::module($u, 'WEB', 'E')),
             'puede_simular' => ($c = self::conector($s)) && MercadoPago::dePrueba($c),
             'eventos' => DB::table('webhook_events')->whereIn('id', array_filter(Base::json($tx->webhook_event_ids), fn ($x) => preg_match('/^[0-9a-f-]{36}$/', (string) $x)))

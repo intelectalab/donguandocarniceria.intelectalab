@@ -122,10 +122,10 @@ function Registrar({ op, onClose, onHecho }: { op: Opciones; onClose: () => void
 function ProbarBaja({ op, onClose }: { op: Opciones; onClose: () => void }) {
   const [cliente, setCliente] = useState<ClienteBuscado | null>(null);
   const [f, setF] = useState({ brand_id: op.brands[0]?.id ?? "", text: op.params.optout_keywords[0] ?? "BAJA" });
-  const [res, setRes] = useState<{ optout: boolean } | null>(null);
+  const [res, setRes] = useState<{ optout: boolean; campaign: { id: string; name: string } | null } | null>(null);
   return (
     <Dialogo titulo="Probar baja por palabra" boton={res ? "Probar otra vez" : "Simular mensaje"} onClose={onClose}
-      aviso="Simula un mensaje que el cliente escribe al número de la marca. Si contiene una palabra de baja, deja de recibir promociones de esa marca y se le confirma por WhatsApp."
+      aviso="Prueba si un mensaje del cliente al número de la marca cuenta como baja. Es solo una prueba: no registra la baja ni envía WhatsApp; las bajas reales se registran solas cuando el cliente escribe."
       enviar={async () => {
         setRes(await api("/v1/cmp/mensajes/entrante", { method: "POST", body: { customer_id: cliente?.id ?? null, brand_id: f.brand_id, text: f.text } }));
       }}>
@@ -134,7 +134,7 @@ function ProbarBaja({ op, onClose }: { op: Opciones; onClose: () => void }) {
         <Field label="Marca" required error={e.brand_id}><Select value={f.brand_id} onChange={(x) => { setF({ ...f, brand_id: x.target.value }); setRes(null); }} options={op.brands.map((b) => ({ value: b.id, label: b.name }))} /></Field>
         <Field label="Mensaje" required error={e.text}><Input value={f.text} onChange={(x) => { setF({ ...f, text: x.target.value }); setRes(null); }} /></Field>
         {res && <div className="sm:col-span-2">{res.optout
-          ? <Alert tone="ok" title="Baja registrada">{cliente?.full_name} ya no recibirá promociones de esta marca.</Alert>
+          ? <Alert tone="ok" title="Es una baja">Si {cliente?.full_name} escribe esto al número de la marca, deja de recibir sus promociones y se le confirma por WhatsApp{res.campaign ? ` (se atribuye a la campaña ${res.campaign.name})` : ""}. No se registró nada.</Alert>
           : <Alert tone="info" title="No es una baja">El mensaje no contiene una palabra de baja; queda como conversación normal.</Alert>}</div>}
       </>}
     </Dialogo>

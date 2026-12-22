@@ -441,7 +441,8 @@ return new class extends Migration
             ON CONFLICT (tenant_id, role_id, module_code) DO NOTHING
         SQL);
 
-        if (DB::table('employees')->exists()) {
+        // Nunca en producción: ahí la empresa «Don Guando» es la real (GC-10 #168).
+        if (! app()->environment('production') && DB::table('employees')->exists()) {
             (new PerDemoSeeder)->run();
         }
     }

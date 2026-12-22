@@ -191,13 +191,14 @@ final class Separacion
     private static function asegurarItemsSembrados(): void
     {
         // Los proyectos de ejemplo solo en pruebas y demostración: en producción la empresa real (con el RUC de Don Guando)
-        // no debe recibir una empresa ficticia ni separaciones inventadas al abrir la pantalla (análisis #136).
+        // no debe recibir una empresa ficticia ni separaciones inventadas al abrir la pantalla (análisis #136). Y en
+        // producción abrir una pantalla no escribe nada (GC-10 #136): las vigencias iniciales se guardan al crear el
+        // proyecto y, mientras tanto, el historial las muestra calculadas.
+        if (app()->environment('production')) {
+            return;
+        }
         if (! DB::table('brand_separations')->exists()) {
-            if (! app()->environment('production')) {
-                self::sembrarDemoSiFalta();
-            } else {
-                self::sembrarVigenciasIniciales();
-            }
+            self::sembrarDemoSiFalta();
         } elseif (! DB::table('brand_company_history')->exists()) {
             self::sembrarVigenciasIniciales();
         }
@@ -210,35 +211,39 @@ final class Separacion
         }
     }
 
-    private static function sembrarVigenciasIniciales(): void
+    /** Vigencia inicial de las marcas que todavía no tienen historial (sin guardarla). */
+    private static function vigenciasIniciales(): array
     {
         $marcas = DB::table('brands as b')
             ->join('companies as c', 'c.id', '=', 'b.company_id')
+            ->whereNotExists(fn ($q) => $q->from('brand_company_history as h')->whereColumn('h.brand_id', 'b.id'))
             ->get(['b.id as brand_id', 'b.company_id', 'c.legal_name', 'c.ruc']);
-
+        $filas = [];
         foreach ($marcas as $m) {
-            if (DB::table('brand_company_history')->where('brand_id', $m->brand_id)->exists()) {
-                continue;
-            }
             $minDoc = DB::table('sales_documents')
                 ->where('brand_id', $m->brand_id)
                 ->where('company_id', $m->company_id)
                 ->min('issue_date');
-            $from = ($minDoc && $minDoc < '2026-01-01') ? $minDoc : '2026-01-01';
-
-            DB::table('brand_company_history')->insert([
+            $filas[] = [
                 'brand_id' => $m->brand_id,
                 'company_id' => $m->company_id,
                 'company_name' => $m->legal_name,
                 'ruc' => $m->ruc,
-                'valid_from' => $from,
+                'valid_from' => ($minDoc && $minDoc < '2026-01-01') ? $minDoc : '2026-01-01',
                 'valid_to' => null,
                 'separation_id' => null,
                 'reason' => 'Inicio de operaciones con la empresa original',
                 'status' => 'ACTIVE',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            ];
+        }
+
+        return $filas;
+    }
+
+    private static function sembrarVigenciasIniciales(): void
+    {
+        foreach (self::vigenciasIniciales() as $f) {
+            DB::table('brand_company_history')->insert($f + ['created_at' => now(), 'updated_at' => now()]);
         }
     }
 
@@ -718,11 +723,12 @@ final class Separacion
             abort(response()->json(['message' => 'Proyecto de separación no encontrado.', 'code' => 'NOT_FOUND'], 404));
         }
 
-        if (! $s->items_built_at && $s->status !== 'CANCELLED') {
+        // Los proyectos sembrados de la demostración se completan al abrirlos; en producción ya se arman al crearlos.
+        if (! app()->environment('production') && ! $s->items_built_at && $s->status !== 'CANCELLED') {
             self::construirItems($s->id);
             $s = DB::table('brand_separations')->where('id', $s->id)->first();
         }
-        if (! DB::table('brand_separation_checks')->where('separation_id', $s->id)->exists() && $s->status !== 'CANCELLED') {
+        if (! app()->environment('production') && ! DB::table('brand_separation_checks')->where('separation_id', $s->id)->exists() && $s->status !== 'CANCELLED') {
             self::correrValidaciones($s->id);
             $s = DB::table('brand_separations')->where('id', $s->id)->first();
         }
@@ -1104,6 +1110,7 @@ final class Separacion
         if (! $brand) {
             RuleError::fail('RN-SEP-02', 'Elige la marca a separar.');
         }
+        self::sembrarVigenciasIniciales();
         if ($brand->status === 'SEPARATED') {
             RuleError::fail('RN-SEP-02', "La marca {$brand->name} ya fue separada.");
         }
@@ -3693,6 +3700,15 @@ final class Separacion
             ->orderBy('b.sort_order')
             ->orderBy('h.valid_from')
             ->get(['h.*', 'b.code as brand_code', 'b.name as brand_name', 'b.primary_color as brand_color', 's.number as separation_number']);
+        // Las marcas sin historial guardado muestran su vigencia inicial calculada (el GET no escribe).
+        $porMarca = $marcas->keyBy('id');
+        foreach (self::vigenciasIniciales() as $f) {
+            if ($brandId && $f['brand_id'] !== $brandId) {
+                continue;
+            }
+            $b = $porMarca[$f['brand_id']] ?? null;
+            $historial->push((object) ($f + ['id' => null, 'brand_code' => $b?->code, 'brand_name' => $b?->name, 'brand_color' => $b?->primary_color, 'separation_number' => null]));
+        }
 
         // El período por defecto son tres meses; los rangos solicitados incluyen meses completos.
         $periodoDesde = $from
@@ -3745,6 +3761,7 @@ final class Separacion
             RuleError::fail('RN-SEP-04', 'La fecha final de vigencia no puede ser anterior a la fecha inicial.');
         }
 
+        self::sembrarVigenciasIniciales();
         // RN-SEP-04: no se superponen vigencias para la misma marca.
         $existentes = DB::table('brand_company_history')->where('brand_id', $brandId)->get();
         foreach ($existentes as $e) {

@@ -367,6 +367,12 @@ final class Asistencia
         } else {
             RuleError::fail('RN-PER-03', 'Elige cómo marcar: GPS, QR o manual.');
         }
+        // GC-10 #111 y #199: una marca sin conexión con la hora del celular (más de 2 min de diferencia) no cuenta
+        // hasta que un supervisor la confirma en PER-08; así una hora adelantada no se vuelve una entrada puntual.
+        if ($tarde && $fila['is_valid']) {
+            $fila['is_valid'] = false;
+            $fila['invalid_reason'] = self::POR_CONFIRMAR.' a las '.$en->format('H:i').' (llegó a las '.$ahora->format('H:i').'): el supervisor la confirma.';
+        }
         if (! empty($d['foto'])) {
             $fila['photo_file_id'] = \App\Modulos\Flo\Services\Archivo::guardar($d['foto'], null, null, $u, 'RN-PER-06');
         }
@@ -379,6 +385,40 @@ final class Asistencia
             // una salida de madrugada puede cerrar el turno nocturno del día anterior
             if ($en->hour < 12) {
                 self::consolidar($e->id, $en->subDay()->toDateString());
+            }
+
+            return self::marca(DB::table('attendance_marks')->where('id', $id)->first());
+        });
+    }
+
+    public const POR_CONFIRMAR = 'RN-PER-06: enviada sin conexión con la hora del celular';
+
+    /** PER-08: el supervisor confirma una marca enviada sin conexión; desde ahí cuenta para el día. */
+    public static function confirmar(string $id, User $u): array
+    {
+        if (! Access::can($u, 'per.attendance.approve')) {
+            RuleError::fail('RN-PER-05', 'Confirmar marcaciones es de un supervisor (per.attendance.approve).');
+        }
+        $propio = Base::yo($u) ?? RuleError::fail('RN-PER-05', 'Tu usuario no está vinculado a un trabajador, así que no puede confirmar marcaciones.');
+
+        return DB::transaction(function () use ($id, $propio, $u) {
+            $m = DB::table('attendance_marks')->where('id', $id)->lockForUpdate()->first() ?? abort(404);
+            $vis = Base::visibles($u);
+            if ($vis !== null && ! in_array($m->employee_id, $vis, true)) {
+                abort(404);
+            }
+            if ($m->is_valid || ! str_starts_with((string) $m->invalid_reason, self::POR_CONFIRMAR)) {
+                RuleError::fail('RN-PER-06', 'Solo se confirman las marcaciones enviadas sin conexión que esperan confirmación.');
+            }
+            if ($m->employee_id === $propio) {
+                RuleError::fail('RN-PER-05', 'Tu propia marcación la confirma otro supervisor.');
+            }
+            DB::table('attendance_marks')->where('id', $id)->update(['is_valid' => true, 'invalid_reason' => null, 'approved_by_employee_id' => $propio]);
+            Events::emit('attendance.confirmed', 'attendance_marks', $id, ['employee_id' => $m->employee_id]);
+            $en = CarbonImmutable::parse($m->marked_at)->setTimezone('America/Lima');
+            self::consolidar($m->employee_id, $en->toDateString());
+            if ($en->hour < 12) {
+                self::consolidar($m->employee_id, $en->subDay()->toDateString());
             }
 
             return self::marca(DB::table('attendance_marks')->where('id', $id)->first());

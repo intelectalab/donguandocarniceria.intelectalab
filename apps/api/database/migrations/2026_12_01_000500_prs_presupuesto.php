@@ -284,7 +284,8 @@ return new class extends Migration
         DB::statement('REVOKE UPDATE, DELETE, TRUNCATE ON budget_actuals, budget_forecasts FROM aycha_app');
 
         // Demo: en una base ya sembrada (la del equipo) se siembra aquí; en una nueva, después, desde el DatabaseSeeder.
-        if (DB::table('cost_centers')->exists()) {
+        // Nunca en producción: ahí la empresa «Don Guando» es la real (GC-10 #168).
+        if (! app()->environment('production') && DB::table('cost_centers')->exists()) {
             (new PrsDemoSeeder)->run();
         }
     }

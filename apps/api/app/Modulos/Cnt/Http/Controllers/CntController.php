@@ -148,7 +148,10 @@ class CntController extends Controller
     public function importarPropuesta(Request $r)
     {
         $d = $r->validate(['company_id' => 'nullable|uuid', 'register' => 'required|in:PURCHASES,SALES', 'period' => 'required|date', 'text' => 'required_without:lines|nullable|string',
-            'file_name' => 'nullable|string|max:200', 'inbox' => 'nullable|boolean', 'lines' => 'nullable|array']);
+            'file_name' => 'nullable|string|max:200', 'inbox' => 'nullable|boolean', 'lines' => 'nullable|array|max:20000',
+            'lines.*.issuer_ruc' => 'required|string|max:15', 'lines.*.issuer_name' => 'nullable|string|max:255', 'lines.*.doc_type_code' => 'required|string|size:2',
+            'lines.*.series' => 'required|string|max:10', 'lines.*.number' => 'required|string|max:20', 'lines.*.issue_date' => 'required|date',
+            'lines.*.base' => 'nullable|numeric', 'lines.*.igv' => 'nullable|numeric', 'lines.*.total' => 'required|numeric']);
 
         return response()->json(S::importar($d, $r->user()), 201);
     }
