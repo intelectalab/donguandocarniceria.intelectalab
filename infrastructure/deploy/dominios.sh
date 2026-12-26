@@ -2,12 +2,12 @@
 # Publica en Nginx, con su certificado de Let's Encrypt, los dominios propios que las empresas verificaron
 # en Plataforma › Dominio de acceso (PLT-13) y el subdominio de cada empresa nueva (carronero.gestioncarnica.com),
 # y retira los que ya no están activos. Un subdominio nuevo se activa en el sistema solo cuando ya abre con su certificado.
-# Corre como root desde cron cada 5 minutos:
-#   */5 * * * * bash /var/www/aycha/infrastructure/deploy/dominios.sh >> /var/log/aycha-dominios.log 2>&1
+# Corre como root desde cron cada minuto (así la empresa nueva tiene su dirección casi al entrar):
+#   * * * * * bash /var/www/aycha/infrastructure/deploy/dominios.sh >> /var/log/aycha-dominios.log 2>&1
 # Solo crea archivos en /etc/nginx/aycha-dominios/: no toca los otros sitios del servidor.
 # Lo que cambia por servidor va antes del comando: PHP_BIN, FPM_SOCK, WEBROOT y PUERTO_WEB. En gestioncarnica.com:
 #   /etc/cron.d/aycha-dominios (con SHELL y PATH, como aycha-tareas):
-#   */5 * * * * root PHP_BIN=/usr/bin/php8.4 FPM_SOCK=/run/php/aycha.sock WEBROOT=/var/www/certbot-aycha bash /var/www/aycha/infrastructure/deploy/dominios.sh >> /var/log/aycha-dominios.log 2>&1
+#   * * * * * root PHP_BIN=/usr/bin/php8.4 FPM_SOCK=/run/php/aycha.sock WEBROOT=/var/www/certbot-aycha bash /var/www/aycha/infrastructure/deploy/dominios.sh >> /var/log/aycha-dominios.log 2>&1
 # Let's Encrypt da hasta 50 certificados nuevos por semana para gestioncarnica.com: si se pasa, el resto espera y entra por la general.
 # Una sola vez, al instalarlo: echo 'include /etc/nginx/aycha-dominios/*.conf;' > /etc/nginx/conf.d/aycha-dominios.conf
 # y en Aycha (.env de la API y de la web): PLATAFORMA_HOSTS=gestioncarnica.intelectalab.com
@@ -20,7 +20,7 @@ PHP_BIN=${PHP_BIN:-php}
 FPM_SOCK=${FPM_SOCK:-/run/php/php8.4-fpm.sock}
 PUERTO_WEB=${PUERTO_WEB:-3020}
 
-# Una vuelta a la vez: sacar varios certificados puede tardar más de 5 minutos.
+# Una vuelta a la vez: sacar varios certificados puede tardar más de un minuto.
 exec 9> /run/lock/aycha-dominios.lock
 flock -n 9 || exit 0
 IP=$(curl -fsS -4 https://api.ipify.org || hostname -I | awk '{print $1}')

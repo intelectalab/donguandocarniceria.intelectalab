@@ -307,6 +307,7 @@ Route::prefix('v1')->middleware('tenant')->group(function () {
         Route::post('/auth/pin/olvidar', [AuthController::class, 'olvidarPin'])->middleware('throttle:10,1,empresa-auth-pin-olvidar-post');
         Route::get('/me', MeController::class);
         Route::get('/me/inicio', [MeController::class, 'inicio']);
+        Route::get('/me/direccion', [MeController::class, 'direccion']);
         Route::post('/me/password', [ProfileController::class, 'password'])->middleware('throttle:10,1,empresa-me-password-post');
 
         Route::get('/me/notifications/summary', [NotificationController::class, 'summary']);

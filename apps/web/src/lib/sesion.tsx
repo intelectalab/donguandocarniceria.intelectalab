@@ -6,6 +6,7 @@ import { api, mensajeDe } from "./api";
 import type { TemaMarca } from "./temaMarca";
 import type { SesionSoporte } from "@/components/soporte/FranjaSoporte";
 import type { AvisoSuscripcion } from "@/components/suscripcion/FranjaSuscripcion";
+import type { DireccionPropia } from "@/components/layout/FranjaDireccion";
 import { aplicarModo } from "./modoColor";
 import { reglaDe } from "./reglasApi";
 import { fijarUsuarioLocal } from "./usuarioLocal";
@@ -28,6 +29,8 @@ export type Me = {
   soporte?: SesionSoporte | null;
   /** SUS-08: mora, solo lectura, cancelación o prueba por vencer; null si no hay nada que avisar. */
   suscripcion?: AvisoSuscripcion | null;
+  /** La dirección propia de la empresa si se entró por la general; null si ya está en la suya o no tiene. */
+  direccion?: DireccionPropia | null;
 };
 
 export type Sesion = {

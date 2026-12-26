@@ -22,6 +22,7 @@ import { Button, Modal, UiHost, toast } from "@/components/ui";
 import { api, apiImagen, mensajeDe } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import { limpiarCacheOffline } from "@/modulos/del/comunes";
+import { FranjaDireccion } from "./FranjaDireccion";
 import { RutaTitulo, type Miga } from "./RutaTitulo";
 import { MODULOS, menuDe, rutaPantalla } from "@/lib/modulos";
 import { pantallasDelDia } from "@/lib/menuDia";
@@ -113,6 +114,19 @@ export default function AppShell({ children }: { children: ReactNode }) {
   function handleLogout() {
     if (sesion?.me.soporte?.aprobado_por_la_empresa) setSalirSoporte(true);
     else void salir(Boolean(sesion?.me.soporte));
+  }
+
+  // Pasa a la dirección propia de la empresa: cierra la sesión de la general y allá ingresa de nuevo.
+  async function irAMiDireccion(url: string) {
+    try {
+      await api("/v1/auth/logout", { method: "POST" });
+    } catch {
+      // Si falla la llamada, igual se limpia la sesión aquí.
+    }
+    clearToken();
+    guardarRolCampo(null);
+    limpiarCacheOffline();
+    window.location.assign(url);
   }
 
   async function salir(terminarAcceso: boolean) {
@@ -320,6 +334,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </Modal>
       )}
         {sesion?.me.suscripcion && !sesion.me.soporte && <FranjaSuscripcion a={sesion.me.suscripcion} puedePagar={sesion.can("sus.payment_method.manage") || sesion.can("sus.subscription.view")} />}
+        {sesion?.me.direccion && !sesion.me.soporte && <FranjaDireccion key={sesion.me.direccion.host} inicial={sesion.me.direccion} email={sesion.me.user.email} onIr={irAMiDireccion} />}
         <Header open={sidebarOpen || mobileOpen} currentSection={currentSection} crumbs={migas.map((m) => m.texto)} onToggle={toggleSidebar}
           user={user} onLogout={handleLogout} tenantName={tenantName} screens={searchScreens} ready={Boolean(sesion)} modulosDelDia={modulosDelDia}
           soporte={Boolean(sesion && ["ops.ticket.create", "ops.ticket.view_all", "ops.support_access.approve", "ops.support_access.revoke", "ops.support_access.view_log"].some((p) => sesion.can(p)))}

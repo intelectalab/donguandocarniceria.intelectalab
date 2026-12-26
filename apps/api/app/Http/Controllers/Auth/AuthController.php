@@ -92,17 +92,12 @@ class AuthController extends Controller
         // Si ingresa desde el dominio general de la plataforma y su empresa tiene subdominio o dominio propio
         // activo y principal (p. ej. donguando.gestioncarnica.com), redirigirlo ahí: las cuentas no operan en
         // el dominio comercial principal (y solo se revela tras validar la contraseña, RN-SEG-19).
-        $hostActual = strtolower(preg_replace('/:\d+$/', '', trim((string) ($request->header('X-Tenant-Host') ?: $request->getHost()))));
-        $baseEmpresa = Dominios::base(TenantContext::id());
-        $hostEmpresa = strtolower((string) parse_url($baseEmpresa, PHP_URL_HOST));
-        // Solo entre el dominio general y sus propios subdominios (gestioncarnica.com → donguando.gestioncarnica.com):
-        // desde un servidor de pruebas o desde localhost nunca se manda a la persona a producción.
-        $mismoDominio = $hostEmpresa !== '' && str_ends_with($hostEmpresa, '.'.$hostActual);
-        if (! Dominios::esHostDeEmpresa($hostActual) && $mismoDominio && Dominios::esHostDeEmpresa($hostEmpresa)) {
+        $propia = Dominios::direccionPropia((string) ($request->header('X-Tenant-Host') ?: $request->getHost()));
+        if ($propia && $propia['lista']) {
             $user->forceFill(['failed_logins' => 0, 'locked_until' => null])->save();
 
             return response()->json([
-                'redirect' => rtrim($baseEmpresa, '/').'/login?email='.rawurlencode($user->email),
+                'redirect' => $propia['url'].'/login?email='.rawurlencode($user->email),
                 'empresa' => TenantContext::tenant()['short'] ?? null,
             ]);
         }

@@ -326,13 +326,20 @@ class OpsTest extends TestCase
         $this->assertSame('https://gestioncarnica.com', \App\Modulos\Plt\Services\Dominios::base($id));
         $this->desde(self::DG)->postJson('/api/v1/auth/reset', ['email' => 'rosa.medina@carnesdelnorte.pe', 'code' => $r->json('codigo'), 'password' => 'Norte#Carnes2026'])->assertOk();
         $entrar = fn (string $host) => $this->desde($host)->postJson('/api/v1/auth/login', ['email' => 'rosa.medina@carnesdelnorte.pe', 'password' => 'Norte#Carnes2026']);
-        $entrar('gestioncarnica.com')->assertOk()->assertJsonMissingPath('redirect')->assertJsonStructure(['token']);
+        $abierta = $entrar('gestioncarnica.com')->assertOk()->assertJsonMissingPath('redirect')->json('token');
+        // Quien entró antes de que estuviera lista se queda en la general, y ahí se le avisa cuando ya abre.
+        $aviso = fn (string $host) => $this->desde($host, $abierta)->getJson('/api/v1/me/direccion')->assertOk()->json('direccion');
+        $this->assertSame(['host' => 'carronero-sac.gestioncarnica.com', 'url' => 'https://carronero-sac.gestioncarnica.com', 'lista' => false], $aviso('gestioncarnica.com'));
 
         // Ya abre: queda activa y principal, y el ingreso general lleva ahí.
         $this->artisan('plt:dominio-publicado', ['hostname' => 'carronero-sac.gestioncarnica.com'])->assertSuccessful();
         $this->assertStringNotContainsString('carronero-sac.gestioncarnica.com', $lista(['--pendientes' => true]));
         $this->assertSame('https://carronero-sac.gestioncarnica.com', \App\Modulos\Plt\Services\Dominios::base($id));
         $entrar('gestioncarnica.com')->assertOk()->assertJsonPath('redirect', 'https://carronero-sac.gestioncarnica.com/login?email='.rawurlencode('rosa.medina@carnesdelnorte.pe'));
+        $this->assertTrue($aviso('gestioncarnica.com')['lista']);
+        $this->desde('gestioncarnica.com', $abierta)->getJson('/api/v1/me')->assertOk()->assertJsonPath('direccion.lista', true);
+        $this->assertNull($aviso('carronero-sac.gestioncarnica.com'), 'Ya está en la suya');
+        $this->assertNull($aviso('localhost'), 'En local o pruebas nunca se manda a producción');
         $t2 = $entrar('carronero-sac.gestioncarnica.com')->assertOk()->json('token');
         $this->desde('carronero-sac.gestioncarnica.com', $t2)->getJson('/api/v1/me')->assertOk()->assertJsonPath('tenant.id', $id);
 

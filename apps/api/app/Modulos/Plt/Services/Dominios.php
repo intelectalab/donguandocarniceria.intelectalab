@@ -189,6 +189,30 @@ final class Dominios
         return rtrim((string) config('app.url'), '/');
     }
 
+    /**
+     * La dirección propia de la empresa de la sesión cuando se está en la general (gestioncarnica.com y su empresa tiene
+     * carronero.gestioncarnica.com); null si ya está en la suya o no tiene. Solo entre la general y sus subdominios:
+     * desde un servidor de pruebas o desde localhost nunca se manda a la persona a producción.
+     *
+     * @return array{host: string, url: string, lista: bool}|null
+     */
+    public static function direccionPropia(string $hostActual): ?array
+    {
+        $actual = strtolower(preg_replace('/:\d+$/', '', trim($hostActual)));
+        $id = TenantContext::id();
+        if (! $id || $actual === '' || self::esHostDeEmpresa($actual)) {
+            return null;
+        }
+        $suya = fn (?string $h) => $h && self::esHostDeEmpresa($h) && str_ends_with($h, '.'.$actual);
+        $host = strtolower((string) parse_url(self::base($id), PHP_URL_HOST));
+        if ($suya($host)) {
+            return ['host' => $host, 'url' => 'https://'.$host, 'lista' => true];
+        }
+        $enCamino = DB::table('tenant_hostnames')->where('tenant_id', $id)->where('status', Subdominios::EN_PREPARACION)->value('hostname');
+
+        return $suya($enCamino) ? ['host' => $enCamino, 'url' => 'https://'.$enCamino, 'lista' => false] : null;
+    }
+
     private static function empresa(): string
     {
         return TenantContext::id() ?? RuleError::fail('RN-PLT-19', 'Sin cliente en la sesión.');

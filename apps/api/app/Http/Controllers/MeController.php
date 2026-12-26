@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Modulos\Ops\Services\Accesos;
+use App\Modulos\Plt\Services\Dominios;
 use App\Modulos\Sus\Services\Suscripcion;
 use App\Support\Access;
 use App\Support\PasswordPolicy;
@@ -79,7 +80,20 @@ class MeController extends Controller
             'soporte' => Accesos::paraMe($user),
             // SUS-08: franja de mora, solo lectura, cancelación o prueba por vencer.
             'suscripcion' => Suscripcion::paraMe(),
+            // Su subdominio, si entró por la dirección general: la web avisa cuando ya está listo.
+            'direccion' => self::direccionDe($request),
         ]);
+    }
+
+    /** Solo la dirección propia: la web lo pregunta mientras el subdominio de una empresa nueva se prepara. */
+    public function direccion(Request $request)
+    {
+        return response()->json(['direccion' => self::direccionDe($request)]);
+    }
+
+    private static function direccionDe(Request $request): ?array
+    {
+        return Dominios::direccionPropia((string) ($request->header('X-Tenant-Host') ?: $request->getHost()));
     }
 
     /** KPIs operativos del Inicio (respetando el alcance de marcas y locales del usuario). */
