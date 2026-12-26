@@ -13,7 +13,7 @@ type DiaLatencia = { dia: string; p95: number | null; webhooks: number };
 type DiaSalientes = { dia: string; enviados: number; reintentando: number; muertos: number };
 type Serie<T> = { desde: string; hasta: string; dias: T[] };
 type Problema = { id: string; name: string; status: string; status_name: string; consecutive_failures: number; last_error: string | null; last_error_at: string | null; simulate_down: boolean };
-type PorVencer = { id: string; name: string; expires_at: string; connector_id: string; connector_name: string; dias: number };
+type PorVencer = { id: string; name: string; titulo: string; expires_at: string; connector_id: string; connector_name: string; dias: number };
 type Datos = {
   indicadores: { exito: number | null; enviados_30: number; base_30: number; muertos: number; duplicados: number | null; repetidos: number; p95: number | null; en_error: number };
   latencia: Serie<DiaLatencia>; salientes: Serie<DiaSalientes>; mes: string | null; meses: string[]; problemas: Problema[]; credenciales: PorVencer[]; metas: { exito: number; p95: number }; umbral_errores: number;
@@ -52,7 +52,7 @@ export default function SaludIntegraciones() {
   ];
   const colCredenciales: Column<PorVencer>[] = [
     { key: "connector", header: "Conector", cardTitle: true, render: (x) => <span className="font-semibold text-ink">{x.connector_name}</span> },
-    { key: "name", header: "Credencial", render: (x) => <span className="font-mono text-[13.5px]">{x.name}</span> },
+    { key: "name", header: "Credencial", render: (x) => x.titulo },
     { key: "expires_at", header: "Vence", render: (x) => <span className={x.dias < 0 ? "font-semibold text-bad" : x.dias <= 7 ? "font-semibold text-warn" : ""}>{fecha(x.expires_at)} ({venceEn(x.dias)})</span> },
   ];
 

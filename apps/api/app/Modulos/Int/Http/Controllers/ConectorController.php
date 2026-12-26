@@ -82,6 +82,17 @@ class ConectorController extends Controller
         return response()->json(Credenciales::cargar($d, $request->user()), 201);
     }
 
+    /** INT-03: las credenciales que pide el conector, en un solo guardado. */
+    public function cargarCredenciales(Request $request)
+    {
+        $d = $request->validate([
+            'connector_id' => ['required', 'uuid'], 'secretos' => ['required', 'array', 'min:1', 'max:10'], 'secretos.*' => ['required', 'string', 'min:8', 'max:4000'],
+            'vencen' => ['nullable', 'array', 'max:10'], 'vencen.*' => ['nullable', 'date', 'after:today'],
+        ], ['secretos.required' => 'Pega al menos una clave.'], ['connector_id' => 'conector', 'secretos.*' => 'la clave', 'vencen.*' => 'el vencimiento']);
+
+        return response()->json(['data' => Credenciales::cargarVarias($d['connector_id'], $d['secretos'], $d['vencen'] ?? [], $request->user())], 201);
+    }
+
     public function rotarCredencial(Request $request, string $id)
     {
         $d = $request->validate(['secret' => ['required', 'string', 'min:8', 'max:4000'], 'expires_at' => ['nullable', 'date', 'after:today']], [],

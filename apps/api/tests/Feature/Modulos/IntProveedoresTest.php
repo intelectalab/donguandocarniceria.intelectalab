@@ -125,12 +125,48 @@ class IntProveedoresTest extends TestCase
         $this->como(self::ADMIN)->postJson("/api/v1/int/conectores/{$fx->id}/probar")->assertOk()->assertJsonPath('resultado.ok', true);
     }
 
+    public function test_credenciales_del_conector_se_cargan_juntas_sin_escribir_su_nombre(): void
+    {
+        $sire = $this->conector('SUNAT-SIRE');
+        $pide = fn () => collect($this->como(self::ADMIN)->getJson('/api/v1/int/credenciales')->assertOk()->json('conectores'))->firstWhere('id', $sire->id)['credenciales'];
+        $this->assertSame([['client_secret', 'Secreto del cliente (Client Secret)', null], ['clave_sol', 'Clave SOL', null]],
+            array_map(fn ($k) => [$k['name'], $k['titulo'], $k['vigente']], $pide()));
+        $cargar = fn (array $s, array $v = []) => $this->como(self::ADMIN)->postJson('/api/v1/int/credenciales/varias', ['connector_id' => $sire->id, 'secretos' => $s, 'vencen' => $v]);
+        $activas = fn () => $this->enEmpresa(fn () => DB::table('integration_credentials')->where('connector_id', $sire->id)->where('status', 'ACTIVE')
+            ->where('secret_enc', 'like', 'enc:v2:%')->orderBy('name')->pluck('name')->all());
+
+        // Una mal escrita o que el conector no pide: no se guarda ninguna.
+        $cargar(['client_secret' => 'secreto-sunat-1234', 'clave_sol' => 'corta'])->assertStatus(422)->assertJsonValidationErrors('secretos.clave_sol');
+        $cargar(['client_secret' => 'secreto-sunat-1234', 'token' => 'otra-clave-5678'])->assertStatus(422)->assertJsonPath('code', 'RN-INT-03');
+        $cargar([])->assertStatus(422)->assertJsonValidationErrors('secretos');
+        $this->assertSame([], $activas());
+
+        $r = $cargar(['client_secret' => 'secreto-sunat-1234', 'clave_sol' => 'ClaveSol-5678'], ['client_secret' => now()->addYear()->toDateString()])->assertCreated();
+        $this->assertStringNotContainsString('secreto-sunat', $r->getContent());
+        $this->assertSame(['clave_sol', 'client_secret'], $activas());
+        $this->assertSame(['••••1234', '••••5678'], array_column($pide(), 'vigente'));
+        // La que ya está vigente se cambia con «Rotar», no se pisa desde aquí.
+        $cargar(['clave_sol' => 'OtraClave-0000'])->assertStatus(422)->assertJsonPath('code', 'RN-INT-03');
+    }
+
+    public function test_la_ficha_dice_si_falta_el_secreto_del_webhook(): void
+    {
+        $mp = $this->enEmpresa(fn () => DB::table('webhook_endpoints as e')->join('integration_connectors as c', 'c.id', '=', 'e.connector_id')->where('c.provider', '<>', 'TWILIO')->first(['e.id', 'c.id as conector']));
+        $this->enEmpresa(fn () => DB::table('webhook_endpoints')->where('id', $mp->id)->update(['secret_enc' => '']));
+        $w = fn () => collect($this->como(self::ADMIN)->getJson("/api/v1/int/conectores/{$mp->conector}")->assertOk()->json('webhooks'))->firstWhere('id', $mp->id);
+        $this->assertSame([true, false], [$w()['pide_secreto'], $w()['con_secreto']]);
+        $this->como(self::ADMIN)->postJson("/api/v1/int/webhooks/{$mp->id}/secreto", ['secret' => 'firma-del-proveedor'])->assertOk();
+        $this->assertTrue($w()['con_secreto']);
+        $this->assertArrayNotHasKey('secret_enc', $w());
+    }
+
     public function test_correo_propio_se_configura_en_la_ficha_y_pide_su_clave(): void
     {
         $smtp = $this->conector('SMTP');
         $f = $this->como(self::ADMIN)->getJson("/api/v1/int/conectores/{$smtp->id}")->assertOk();
         $this->assertSame(['host', 'port', 'scheme', 'username', 'from_address', 'from_name'], array_column($f->json('requisitos.campos'), 'key'));
-        $this->assertSame([['name' => 'password', 'label' => 'Clave del usuario SMTP', 'cargada' => false]], $f->json('requisitos.credenciales'));
+        $this->assertSame([['password', 'Contraseña del correo', false]], array_map(fn ($k) => [$k['name'], $k['titulo'], $k['cargada']], $f->json('requisitos.credenciales')));
+        $this->assertSame(['host', 'from_address'], array_column(array_filter($f->json('requisitos.campos'), fn ($k) => $k['obligatorio']), 'key'));
 
         $this->como(self::ADMIN)->putJson("/api/v1/int/conectores/{$smtp->id}/configuracion", ['config' => ['host' => 'smtp mal escrito']])->assertStatus(422)
             ->assertJsonFragment(['message' => 'Revisa «Servidor (host)».']);

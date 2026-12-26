@@ -302,7 +302,7 @@ final class Webhooks
     {
         $eventos = DB::table('webhook_events')->selectRaw('endpoint_id, count(*) AS n')->groupBy('endpoint_id')->pluck('n', 'endpoint_id');
         $filas = DB::table('webhook_endpoints as e')->join('integration_connectors as c', 'c.id', '=', 'e.connector_id')
-            ->select('e.*', 'c.name as connector_name', 'c.environment', 'c.status as connector_status')->orderBy('e.name')->get();
+            ->select('e.*', 'c.name as connector_name', 'c.environment', 'c.provider', 'c.status as connector_status')->orderBy('e.name')->get();
 
         return ['data' => $filas->map(fn ($e) => self::presentarEndpoint($e) + ['eventos' => (int) ($eventos[$e->id] ?? 0)])->values(),
             'modulos' => $filas->pluck('owner_module')->unique()->sort()->values()];
@@ -397,15 +397,17 @@ final class Webhooks
             'en_espera' => (int) $r->en_espera, 'hasta' => $r->hasta];
     }
 
-    private static function presentarEndpoint(object $e): array
+    public static function presentarEndpoint(object $e): array
     {
-        $c = isset($e->connector_name) ? $e : DB::table('integration_connectors')->where('id', $e->connector_id)->first(['name as connector_name', 'environment', 'status as connector_status']);
+        $c = isset($e->connector_name) ? $e : DB::table('integration_connectors')->where('id', $e->connector_id)->first(['name as connector_name', 'environment', 'provider', 'status as connector_status']);
 
         return [
             'id' => $e->id, 'name' => $e->name, 'url' => self::url($e->token), 'signature_scheme' => $e->signature_scheme, 'owner_module' => $e->owner_module,
             'module_name' => self::nombreModulo($e->owner_module), 'module_on' => Conectores::moduloEncendido($e->owner_module), 'connector_id' => $e->connector_id,
             'connector_name' => $c->connector_name, 'environment' => $c->environment, 'connector_status' => $c->connector_status, 'status' => $e->status,
             'status_name' => $e->status === 'ACTIVE' ? 'Activo' : 'Desactivado', 'received_count' => (int) $e->received_count, 'last_received_at' => $e->last_received_at,
+            // Twilio firma con el mismo Auth Token de Credenciales: no hay otro secreto que cargar.
+            'pide_secreto' => ! isset(self::$formularios[$c->provider]),
             'con_secreto' => str_starts_with((string) $e->secret_enc, 'enc:v2:'), 'secret_loaded_at' => $e->secret_loaded_at, 'token_rotated_at' => $e->token_rotated_at,
             'anterior_vale_hasta' => $e->previous_token && $e->previous_token_valid_until && now()->lt($e->previous_token_valid_until) ? $e->previous_token_valid_until : null,
         ];

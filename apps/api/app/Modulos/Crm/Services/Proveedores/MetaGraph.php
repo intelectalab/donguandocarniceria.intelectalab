@@ -54,7 +54,7 @@ abstract class MetaGraph
     {
         $token = Credenciales::secreto($c->id, self::TOKENS[0]) ?? Credenciales::secreto($c->id, self::TOKENS[1]);
         if (! $token) {
-            throw new \RuntimeException('Falta la credencial access_token del conector: cárgala en Integraciones › Credenciales');
+            throw new \RuntimeException('Falta la clave de acceso del conector: cárgala en Integraciones › Credenciales');
         }
 
         return Http::withToken($token)->acceptJson()->asJson()->timeout(15)->connectTimeout(5)->withOptions(['allow_redirects' => false]);

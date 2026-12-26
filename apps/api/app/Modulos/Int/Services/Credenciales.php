@@ -37,9 +37,49 @@ final class Credenciales
             'data' => $filas,
             'por_vencer' => array_values(array_filter($filas, fn ($k) => $k['status'] === 'ACTIVE' && $k['dias_para_vencer'] !== null && $k['dias_para_vencer'] <= $aviso)),
             'dias_aviso' => $aviso,
-            'conectores' => DB::table('integration_connectors')->orderBy('name')->get(['id', 'name']),
+            'conectores' => DB::table('integration_connectors')->orderBy('name')->get(['id', 'name', 'adapter', 'provider'])
+                ->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'credenciales' => self::quePide($c)])->all(),
             'estados' => self::ESTADOS,
         ];
+    }
+
+    /** Las credenciales que pide el conector, con lo que ve la persona y la vigente enmascarada (null si falta). */
+    private static function quePide(object $c): array
+    {
+        $pide = Adaptadores::credenciales($c);
+        if (! $pide) {
+            return [];
+        }
+        $vigentes = DB::table('integration_credentials')->where('connector_id', $c->id)->where('status', 'ACTIVE')
+            ->where('secret_enc', 'like', 'enc:v2:%')->pluck('last4', 'name');   // las de ejemplo de la demo no cuentan como cargadas
+        $otra = $vigentes->has('system_user_token') ? ['access_token' => $vigentes['system_user_token']] : []; // nombre anterior del mismo token
+
+        return collect($pide)->map(fn ($ayuda, $k) => ['name' => $k, 'titulo' => Adaptadores::nombreCredencial($k), 'ayuda' => $ayuda,
+            'vigente' => $vigentes->has($k) ? self::mascara($vigentes[$k]) : (array_key_exists($k, $otra) ? self::mascara($otra[$k]) : null)])->values()->all();
+    }
+
+    /**
+     * Carga de una vez las que pide el conector: todas o ninguna. Solo acepta las de su lista, así no queda guardada
+     * una con un nombre que el adaptador nunca va a leer.
+     *
+     * @param  array<string, string>  $secretos  nombre técnico => secreto
+     * @param  array<string, ?string>  $vencen  nombre técnico => fecha
+     */
+    public static function cargarVarias(string $conector, array $secretos, array $vencen, User $quien): array
+    {
+        $pide = Adaptadores::credenciales(Conectores::fila($conector));
+        if (array_diff_key($secretos, $pide)) {
+            RuleError::fail('RN-INT-03', 'Este conector no pide esa credencial. Vuelve a abrir la ventana y elige el conector otra vez.');
+        }
+
+        return DB::transaction(fn () => collect($secretos)->map(function ($s, $k) use ($conector, $vencen, $quien) {
+            $d = ['connector_id' => $conector, 'name' => $k, 'secret' => $s, 'expires_at' => $vencen[$k] ?? null];
+            // La de ejemplo de la demostración no sirve para conectar: la de verdad la reemplaza.
+            $ejemplo = DB::table('integration_credentials')->where('connector_id', $conector)->where('name', $k)->where('status', 'ACTIVE')
+                ->where('secret_enc', 'not like', 'enc:v2:%')->value('id');
+
+            return $ejemplo ? self::rotar($ejemplo, $d, $quien) : self::cargar($d, $quien);
+        })->values()->all());
     }
 
     public static function cargar(array $d, User $quien): array
@@ -49,7 +89,7 @@ final class Credenciales
         self::validarSecreto($d['secret']);
         if (DB::table('integration_credentials')->where('connector_id', $c->id)->where('name', $nombre)->where('status', 'ACTIVE')->exists()) {
             $v = DB::table('integration_credentials')->where('connector_id', $c->id)->where('name', $nombre)->where('status', 'ACTIVE')->value('version');
-            RuleError::fail('RN-INT-03', "Ya hay una credencial vigente «{$nombre}» (versión {$v}): usa «Rotar» para reemplazarla.");
+            RuleError::fail('RN-INT-03', 'Ya hay una credencial vigente «'.Adaptadores::nombreCredencial($nombre)."» (versión {$v}): usa «Rotar» para reemplazarla.");
         }
         $version = 1 + (int) DB::table('integration_credentials')->where('connector_id', $c->id)->where('name', $nombre)->max('version');
         $id = self::insertar($c->id, $nombre, $version, $d['secret'], $d['expires_at'] ?? null, $quien, null);
@@ -109,7 +149,7 @@ final class Credenciales
         $vence = $k->expires_at ? now()->startOfDay()->diffInDays(Carbon::parse($k->expires_at)->startOfDay(), false) : null;
 
         return [
-            'id' => $k->id, 'connector_id' => $k->connector_id, 'connector_name' => $k->connector_name ?? null, 'name' => $k->name, 'version' => (int) $k->version,
+            'id' => $k->id, 'connector_id' => $k->connector_id, 'connector_name' => $k->connector_name ?? null, 'name' => $k->name, 'titulo' => Adaptadores::nombreCredencial($k->name), 'version' => (int) $k->version,
             'value' => self::mascara($k->last4), 'expires_at' => $k->expires_at, 'dias_para_vencer' => $vence === null ? null : (int) $vence,
             'status' => $k->status, 'status_name' => self::ESTADOS[$k->status] ?? $k->status, 'created_by' => $k->created_by, 'created_at' => $k->created_at,
             'revoked_at' => $k->revoked_at, 'revoked_reason' => $k->revoked_reason,

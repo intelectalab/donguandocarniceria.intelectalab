@@ -49,7 +49,7 @@ final class Catalogo
         ],
         'META_MESSAGING' => [
             'En business.facebook.com › Usuarios del sistema, genera un token con acceso a tu página de Facebook y a tu cuenta de Instagram (debe tener aprobados los permisos de mensajes). Copia también la «Clave secreta de la app» en developers.facebook.com › tu app › Configuración › Básica.',
-            'Aquí en el sistema, en Integraciones › Credenciales, guarda «access_token» (el token) y «verify_token» (una frase que inventes y anotes).',
+            'Aquí en el sistema, en Integraciones › Credenciales, pulsa «Cargar credencial», elige este conector y pega la «Clave de acceso» (el token) y la «Frase de verificación» (una que inventes y anotes).',
             'En la ficha de este conector, tarjeta «Webhooks de entrada», copia la dirección. En Integraciones › Webhooks de entrada, pulsa «Cargar secreto» en esa fila y pega la clave secreta de la app.',
             'En developers.facebook.com › tu app › Webhooks, pega la dirección y tu frase, y suscribe los mensajes de la página («messages») y de Instagram.',
             'En CRM › Números y cuentas, agrega la cuenta de Messenger o de Instagram en modo «API de mensajes directos», elige este conector y escribe el identificador de la página o de la cuenta de Instagram.',
@@ -57,7 +57,7 @@ final class Catalogo
         ],
         'TIKTOK' => [
             'En el portal de desarrolladores de TikTok, abre tu app (con el permiso de mensajes directos aprobado) y copia su «Access Token» y su «App secret».',
-            'Aquí en el sistema, en Integraciones › Credenciales, guarda el token en «access_token».',
+            'Aquí en el sistema, en Integraciones › Credenciales, pulsa «Cargar credencial», elige este conector y pega el token en «Clave de acceso».',
             'En la ficha de este conector, tarjeta «Webhooks de entrada», copia la dirección. En Integraciones › Webhooks de entrada, pulsa «Cargar secreto» en esa fila y pega el App secret.',
             'En la app de TikTok, registra esa dirección para recibir los mensajes directos.',
             'En CRM › Números y cuentas, agrega la cuenta de TikTok, elige este conector y escribe el identificador de la cuenta.',
@@ -65,7 +65,7 @@ final class Catalogo
         ],
         'MERCADOPAGO' => [
             'En mercadopago.com.pe › Tus integraciones, abre tu aplicación › Credenciales de producción y copia el «Access Token» (empieza con APP_USR-).',
-            'Aquí en el sistema, en Integraciones › Credenciales, guárdalo en «access_token».',
+            'Aquí en el sistema, en Integraciones › Credenciales, pulsa «Cargar credencial», elige este conector y pégalo en «Clave de acceso».',
             'En la ficha de este conector, tarjeta «Webhooks de entrada», copia la dirección.',
             'En Mercado Pago › tu aplicación › Webhooks (modo productivo), pega la dirección, marca el evento «Pagos» y guarda. Mercado Pago te muestra una «clave secreta»: cópiala.',
             'Aquí, en Integraciones › Webhooks de entrada, pulsa «Cargar secreto» en esa fila y pega esa clave secreta.',
@@ -74,27 +74,27 @@ final class Catalogo
         ],
         'GOOGLE_ADS' => [
             'Quien maneje tu Google Cloud saca 3 datos del proyecto que tiene aprobada la Google Ads API: el «client ID» y el «client secret» (en console.cloud.google.com › APIs y servicios › Credenciales › Crear credenciales › ID de cliente de OAuth) y el «refresh token» (se genera entrando con la cuenta de Google que ve los anuncios). Si no sabes hacerlo, pídeselo a tu agencia o a soporte.',
-            'Aquí en el sistema, en Integraciones › Credenciales, guarda los tres: «client_id», «client_secret» y «refresh_token».',
+            'Aquí en el sistema, en Integraciones › Credenciales, pulsa «Cargar credencial», elige este conector y pega los tres: «ID del cliente», «Secreto del cliente» y «Clave de renovación».',
             'Solo si entras a tus cuentas por una cuenta administradora: en la ficha del conector pulsa «Editar» y escribe su número de 10 dígitos (sin guiones).',
             'En Publicidad › Cuentas publicitarias, agrega tu cuenta de Google Ads y enlázala a este conector.',
             '«Probar conexión» y luego «Activar». Si sale «solo tiene acceso de prueba», falta pedir el nivel Explorer (mira «Antes de empezar»).',
         ],
         'META_ADS' => [
             'En business.facebook.com › Usuarios del sistema, da al usuario acceso a tus cuentas publicitarias y genera un token marcando el permiso «ads_read» (solo lectura). Copia el token.',
-            'Aquí en el sistema, en Integraciones › Credenciales, guárdalo en «access_token».',
+            'Aquí en el sistema, en Integraciones › Credenciales, pulsa «Cargar credencial», elige este conector y pégalo en «Clave de acceso».',
             'En Publicidad › Cuentas publicitarias, agrega cada cuenta de Meta Ads y enlázala a este conector.',
             '«Probar conexión» y luego «Activar».',
         ],
         'TIKTOK_ADS' => [
             'En TikTok API for Business, abre tu app (con permiso de reportes aprobado), autoriza tu cuenta publicitaria y copia el «Access Token».',
-            'Aquí en el sistema, en Integraciones › Credenciales, guárdalo en «access_token».',
+            'Aquí en el sistema, en Integraciones › Credenciales, pulsa «Cargar credencial», elige este conector y pégalo en «Clave de acceso».',
             'En Publicidad › Cuentas publicitarias, agrega la cuenta de TikTok Ads y enlázala a este conector.',
             '«Probar conexión» y luego «Activar».',
         ],
         'SUNAT_SIRE' => [
             'Ten a mano el «client_id» y el «client_secret» de la aplicación de API, y el usuario y la clave SOL del usuario secundario (los creaste en «Antes de empezar»).',
             'En la ficha de este conector pulsa «Editar» y escribe: el client_id, el RUC de la empresa y el usuario SOL secundario (solo el usuario, sin el RUC delante).',
-            'En Integraciones › Credenciales, guarda «client_secret» y «clave_sol» (la clave SOL de ese usuario secundario, no la principal).',
+            'En Integraciones › Credenciales, pulsa «Cargar credencial», elige este conector y pega el «Secreto del cliente» (el client_secret) y la «Clave SOL» (la de ese usuario secundario, no la principal).',
             'Pulsa «Activar» (te pedirá un motivo) y luego «Probar conexión».',
             'Las propuestas de SUNAT se traen en Integraciones › Corridas programadas y se revisan en Contabilidad › Propuesta SIRE de compras y SIRE de ventas.',
         ],
@@ -106,12 +106,12 @@ final class Catalogo
         'SMTP' => [
             'Pide a tu proveedor de correo (Elastic Email, Brevo, tu hosting…) estos datos: servidor (por ejemplo smtp.elasticemail.com), puerto, usuario y clave.',
             'En la ficha de este conector pulsa «Editar» y llena: servidor, puerto, cifrado (si el puerto es 465 elige «smtps»; si es 587 o 2525, «smtp»), usuario, el correo que verán tus clientes como remitente y el nombre que aparecerá.',
-            'En Integraciones › Credenciales, guarda la clave del correo en «password».',
+            'En Integraciones › Credenciales, pulsa «Cargar credencial», elige este conector y pega la «Contraseña del correo».',
             '«Probar conexión» y luego «Activar». Mientras no esté activo, los correos de la empresa salen por el correo de la plataforma.',
         ],
         'ELASTIC_EMAIL' => [
             'En Elastic Email entra a Settings › Manage API Keys y crea una clave con permiso «Send Http». Copia la clave (se ve una sola vez).',
-            'Aquí en el sistema, en Integraciones › Credenciales, guárdala en «api_key».',
+            'Aquí en el sistema, en Integraciones › Credenciales, pulsa «Cargar credencial», elige este conector y pégala en «Clave de API».',
             'En la ficha de este conector pulsa «Editar» y escribe el correo remitente (con el dominio de la marca ya verificado en Elastic Email) y el nombre que verá el cliente.',
             'En la ficha, copia la dirección del webhook. En Elastic Email entra a Settings › Notifications, crea un «Webhook» con esa dirección, elige enviar por POST en JSON y con firma, y marca: Sent, Opened, Clicked, Unsubscribed, Complaints y Bounce/Error. Copia la clave de firma que te muestra (empieza con whsec_, se ve una sola vez).',
             'En Integraciones › Webhooks, en el webhook de este conector, pulsa «Cargar secreto» y pega esa clave de firma.',
@@ -121,14 +121,14 @@ final class Catalogo
             'En console.firebase.google.com › tu proyecto › Configuración del proyecto › Cloud Messaging, en «Certificados push web», genera el par de claves y copia la clave (VAPID).',
             'En Configuración del proyecto › General › Tus apps, copia de tu app web: ID del proyecto, «apiKey», «messagingSenderId» y «appId».',
             'En Configuración del proyecto › Cuentas de servicio, pulsa «Generar nueva clave privada»: se descarga un archivo. Ábrelo con el Bloc de notas y copia todo su contenido.',
-            'Aquí en el sistema, en Integraciones › Credenciales, guarda en «service_account» todo el texto de ese archivo. Después borra el archivo de tu computadora.',
+            'Aquí en el sistema, en Integraciones › Credenciales, pulsa «Cargar credencial», elige este conector y pega todo el texto en «Archivo de la cuenta de servicio». Después borra el archivo de tu computadora.',
             'En la ficha de este conector, «Editar»: pega el ID del proyecto, la apiKey, el Sender ID, el App ID y la clave VAPID.',
             '«Probar conexión» y luego «Activar». Cada persona activa los avisos en su celular o computadora desde Mi cuenta.',
         ],
         'GOOGLE_MAPS' => [
             'Es opcional: si la plataforma ya tiene su clave de Google Maps, las direcciones funcionan sin este conector. Créalo solo si quieres usar la cuenta de Google de tu empresa.',
             'En console.cloud.google.com › APIs y servicios › Credenciales, pulsa «Crear credenciales › Clave de API» y copia la clave.',
-            'Aquí en el sistema, en Integraciones › Credenciales, guárdala en «api_key».',
+            'Aquí en el sistema, en Integraciones › Credenciales, pulsa «Cargar credencial», elige este conector y pégala en «Clave de API».',
             '«Probar conexión» y luego «Activar».',
         ],
         'GPS_TRACKER' => [
@@ -148,7 +148,7 @@ final class Catalogo
         'GRANJA_API' => [
             'Pide a quien maneja el sistema de la granja: la dirección de su API (empieza con https://), su clave de API y el secreto con el que firman sus envíos.',
             'En la ficha de este conector, «Editar»: pega la dirección de la API.',
-            'En Integraciones › Credenciales, guarda la clave en «api_key».',
+            'En Integraciones › Credenciales, pulsa «Cargar credencial», elige este conector y pégala en «Clave de API».',
             'En la ficha de este conector, tarjeta «Webhooks de entrada», copia la dirección y pásala a la granja. En Integraciones › Webhooks de entrada, pulsa «Cargar secreto» en esa fila y pega el secreto de la granja.',
             'En Integración con la granja › Vínculo con la granja debe haber un vínculo vigente.',
             '«Probar conexión» y luego «Activar».',
@@ -156,7 +156,7 @@ final class Catalogo
         'TWILIO' => [
             'En console.twilio.com, en la página de inicio, copia el «Account SID» (empieza con AC) y el «Auth Token» (pulsa «Show» para verlo).',
             'En la ficha de este conector, «Editar»: pega el Account SID. Si quieres otra voz para los avisos, escríbela (por ejemplo Polly.Mia-Neural); si lo dejas vacío, usa la del sistema.',
-            'En Integraciones › Credenciales, guarda el Auth Token en «auth_token».',
+            'En Integraciones › Credenciales, pulsa «Cargar credencial», elige este conector y pega el Auth Token en «Clave de la cuenta».',
             'En la ficha de este conector, tarjeta «Webhooks de entrada», copia la dirección. En Twilio › Phone Numbers › tu número › Voice Configuration, en «A call comes in» elige «Webhook», pega la dirección agregando al final /twilio/voz, método «HTTP POST», y guarda.',
             'En Telefonía › Ajustes › Proveedor y grabación, elige Twilio y este conector. Cada vendedora debe tener su celular en su ficha de empleado.',
             '«Probar conexión» y luego «Activar».',

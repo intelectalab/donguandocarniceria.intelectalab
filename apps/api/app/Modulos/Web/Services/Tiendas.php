@@ -212,13 +212,13 @@ final class Tiendas
         $ok = true;
         $msg = '';
         if (! $s->connector_id) {
-            [$ok, $msg] = [false, 'La tienda no tiene conector de WooCommerce: créalo en Integraciones y carga consumer_key y consumer_secret en Credenciales (INT-03).'];
+            [$ok, $msg] = [false, 'La tienda no tiene conector de WooCommerce: créalo en Integraciones y carga su clave y su secreto del cliente en Integraciones › Credenciales.'];
         } else {
             $c = Conectores::fila($s->connector_id);
             $dePrueba = Proveedores\WooCommerce::dePrueba($c);
             $nombres = DB::table('integration_credentials')->where('connector_id', $c->id)->where('status', 'ACTIVE')->pluck('name')->all();
             if (! $dePrueba && ! (in_array('consumer_key', $nombres, true) && in_array('consumer_secret', $nombres, true))) {
-                [$ok, $msg] = [false, 'Faltan las credenciales de WooCommerce (consumer_key y consumer_secret) en Credenciales (INT-03): se guardan cifradas y nunca vuelven al navegador.'];
+                [$ok, $msg] = [false, 'Faltan la clave y el secreto del cliente de WooCommerce en Integraciones › Credenciales: se guardan cifradas y nunca vuelven al navegador.'];
             } elseif ($c->status === 'DISABLED') {
                 [$ok, $msg] = [false, "El conector {$c->name} está desactivado en Integraciones."];
             } else {

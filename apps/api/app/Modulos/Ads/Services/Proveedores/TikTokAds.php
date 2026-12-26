@@ -71,7 +71,7 @@ final class TikTokAds
 
     private static function http(object $c): PendingRequest
     {
-        $token = Credenciales::secreto($c->id, 'access_token') ?? throw new \RuntimeException('Falta la credencial access_token de TikTok Ads: cárgala en Integraciones › Credenciales');
+        $token = Credenciales::secreto($c->id, 'access_token') ?? throw new \RuntimeException('Falta la clave de acceso de TikTok Ads: cárgala en Integraciones › Credenciales');
 
         return Http::withHeaders(['Access-Token' => $token])->acceptJson()->timeout(20)->connectTimeout(5)->withOptions(['allow_redirects' => false]);
     }

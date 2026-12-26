@@ -74,7 +74,7 @@ final class Smtp
         $puerto = (int) ($cfg['port'] ?? 465);
         $clave = Credenciales::secreto($c->id, 'password');
         if (! $clave) {
-            throw new \RuntimeException('Falta la credencial password del correo: cárgala en Integraciones › Credenciales');
+            throw new \RuntimeException('Falta la contraseña del correo: cárgala en Integraciones › Credenciales');
         }
         $de = (string) ($cfg['from_address'] ?? $cfg['from'] ?? $cfg['username'] ?? '');
         if (! filter_var($de, FILTER_VALIDATE_EMAIL)) {

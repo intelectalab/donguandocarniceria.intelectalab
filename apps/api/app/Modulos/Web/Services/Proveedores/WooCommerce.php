@@ -275,7 +275,7 @@ final class WooCommerce
         $key = Credenciales::secreto($c->id, 'consumer_key');
         $secret = Credenciales::secreto($c->id, 'consumer_secret');
         if (! $key || ! $secret) {
-            throw new \RuntimeException('Faltan las credenciales de WooCommerce (consumer_key y consumer_secret): cárgalas en Credenciales (INT-03).');
+            throw new \RuntimeException('Faltan la clave y el secreto del cliente de WooCommerce: cárgalos en Integraciones › Credenciales.');
         }
 
         // Sin seguir redirecciones: una tienda no debe poder mandar la consulta (con las claves) a otra dirección.

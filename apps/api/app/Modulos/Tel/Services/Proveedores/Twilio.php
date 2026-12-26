@@ -199,7 +199,7 @@ final class Twilio
     {
         $token = Credenciales::secreto($c->id, 'auth_token');
         if (! $token) {
-            throw new \RuntimeException('Falta la credencial auth_token de Twilio: cárgala en Integraciones › Credenciales');
+            throw new \RuntimeException('Falta la clave de la cuenta (Auth Token) de Twilio: cárgala en Integraciones › Credenciales');
         }
 
         return Http::withBasicAuth((string) self::sid($c), $token)->asForm()->acceptJson()->timeout(15)->connectTimeout(5)

@@ -90,7 +90,7 @@ final class GoogleAds
     {
         $s = [];
         foreach (self::CREDENCIALES as $k) {
-            $s[$k] = Credenciales::secreto($c->id, $k) ?? throw new \RuntimeException("Falta la credencial {$k} de Google Ads: cárgala en Integraciones › Credenciales");
+            $s[$k] = Credenciales::secreto($c->id, $k) ?? throw new \RuntimeException('Falta «'.\App\Modulos\Int\Services\Adaptadores::nombreCredencial($k)."» de Google Ads: cárgala en Integraciones › Credenciales");
         }
         $t = Http::asForm()->acceptJson()->timeout(10)->connectTimeout(5)->withOptions(['allow_redirects' => false])->post(self::TOKEN, [
             'grant_type' => 'refresh_token', 'client_id' => $s['client_id'], 'client_secret' => $s['client_secret'], 'refresh_token' => $s['refresh_token'],

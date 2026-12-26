@@ -14,9 +14,15 @@ export type Conector = {
   last_error: string | null; latency_ms: number | null; simulate_down: boolean; credenciales?: number;
 };
 export type Credencial = {
-  id: string; connector_id: string; connector_name: string | null; name: string; version: number; value: string; expires_at: string | null;
+  id: string; connector_id: string; connector_name: string | null; name: string; titulo: string; version: number; value: string; expires_at: string | null;
   dias_para_vencer: number | null; status: string; status_name: string; created_by: string; created_at: string; revoked_at: string | null; revoked_reason: string | null;
 };
+
+/** Una credencial que pide el conector: cómo se llama en pantalla, de dónde se saca y la vigente enmascarada (null si falta). */
+export type PideCredencial = { name: string; titulo: string; ayuda: string; vigente: string | null };
+export type ConectorPide = { id: string; name: string; credenciales: PideCredencial[] };
+/** Webhook de entrada: la dirección que se pega en el proveedor y su secreto de firma. */
+export type WebhookEntrada = { id: string; name: string; url: string; signature_scheme: string; status: string; pide_secreto: boolean; con_secreto: boolean; last_received_at: string | null };
 
 export const TONO_CONECTOR: Record<string, Tone> = { ACTIVE: "ok", ERROR: "bad", DISABLED: "neutral", PENDING: "warn" };
 export const ESTADOS_CREDENCIAL: Record<string, [string, Tone]> = { ACTIVE: ["Vigente", "ok"], REVOKED: ["Revocada", "neutral"] };

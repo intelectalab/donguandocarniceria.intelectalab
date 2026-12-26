@@ -52,7 +52,7 @@ final class Conectores
             'errores' => array_reverse(json_decode($c->errors ?? '[]', true) ?: []),
             'credenciales' => DB::table('integration_credentials')->where('connector_id', $id)->where('status', 'ACTIVE')->orderBy('name')
                 ->get()->map(fn ($k) => Credenciales::presentar($k))->all(),
-            'webhooks' => DB::table('webhook_endpoints')->where('connector_id', $id)->orderBy('name')->get(['id', 'name', 'url', 'status']),
+            'webhooks' => DB::table('webhook_endpoints')->where('connector_id', $id)->orderBy('name')->get()->map(fn ($w) => Webhooks::presentarEndpoint($w))->all(),
             'actividad' => [
                 'enviados' => (int) ($salientes['SENT'] ?? 0), 'reintentando' => (int) ($salientes['RETRYING'] ?? 0), 'cola_muerta' => (int) ($salientes['DEAD'] ?? 0),
                 'webhooks' => DB::table('webhook_events')->where('connector_id', $id)->count(),

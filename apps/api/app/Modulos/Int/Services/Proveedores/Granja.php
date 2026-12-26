@@ -43,7 +43,7 @@ final class Granja
                 return ['ok' => false, 'error' => 'Falta la dirección de la API de la granja (https) en la configuración del conector.'];
             }
             self::hostPublico($base);
-            $clave = Credenciales::secreto($c->id, 'api_key') ?? throw new \RuntimeException('Falta la credencial api_key de la granja: cárgala en Integraciones › Credenciales');
+            $clave = Credenciales::secreto($c->id, 'api_key') ?? throw new \RuntimeException('Falta la clave de API de la granja: cárgala en Integraciones › Credenciales');
             $r = Http::withToken($clave)->acceptJson()->timeout(10)->connectTimeout(5)->withOptions(['allow_redirects' => false])->get($base.'/health');
 
             return $r->successful() ? ['ok' => true] : ['ok' => false, 'error' => 'La API de la granja respondió HTTP '.$r->status()];

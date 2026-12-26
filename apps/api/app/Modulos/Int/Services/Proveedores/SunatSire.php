@@ -269,8 +269,8 @@ final class SunatSire
                 throw new \RuntimeException("Falta {$nombre} en la ficha del conector del SIRE.");
             }
         }
-        $secreto = Credenciales::secreto($c->id, 'client_secret') ?? throw new \RuntimeException('Falta la credencial client_secret: cárgala en Integraciones › Credenciales');
-        $sol = Credenciales::secreto($c->id, 'clave_sol') ?? throw new \RuntimeException('Falta la credencial clave_sol: cárgala en Integraciones › Credenciales');
+        $secreto = Credenciales::secreto($c->id, 'client_secret') ?? throw new \RuntimeException('Falta el secreto del cliente (client_secret) de SUNAT: cárgalo en Integraciones › Credenciales');
+        $sol = Credenciales::secreto($c->id, 'clave_sol') ?? throw new \RuntimeException('Falta la clave SOL: cárgala en Integraciones › Credenciales');
         $r = Http::asForm()->acceptJson()->timeout(15)->connectTimeout(5)->withOptions(['allow_redirects' => false])->post(sprintf(self::TOKEN, rawurlencode($cfg['client_id'])), [
             'grant_type' => 'password', 'scope' => 'https://api-sire.sunat.gob.pe', 'client_id' => $cfg['client_id'], 'client_secret' => $secreto,
             'username' => $cfg['ruc'].strtoupper($cfg['usuario_sol']), 'password' => $sol,

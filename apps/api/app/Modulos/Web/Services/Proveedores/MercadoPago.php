@@ -108,7 +108,7 @@ final class MercadoPago
     {
         $token = Credenciales::secreto($c->id, 'access_token');
         if (! $token) {
-            throw new \RuntimeException('Falta el access_token de Mercado Pago: cárgalo en Credenciales (INT-03).');
+            throw new \RuntimeException('Falta la clave de acceso de Mercado Pago: cárgala en Integraciones › Credenciales.');
         }
 
         return Http::withToken($token)->acceptJson()->timeout(15)->connectTimeout(5);

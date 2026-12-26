@@ -89,10 +89,10 @@ final class Fcm
     /** El JSON de la cuenta de servicio, validado. */
     private static function cuenta(object $c): array
     {
-        $json = Credenciales::secreto($c->id, 'service_account') ?? throw new \RuntimeException('Falta la credencial service_account de Firebase: cárgala en Integraciones › Credenciales');
+        $json = Credenciales::secreto($c->id, 'service_account') ?? throw new \RuntimeException('Falta el archivo de la cuenta de servicio de Firebase: cárgalo en Integraciones › Credenciales');
         $cuenta = json_decode($json, true);
         if (! is_array($cuenta) || ($cuenta['type'] ?? '') !== 'service_account' || empty($cuenta['client_email']) || empty($cuenta['private_key'])) {
-            throw new \RuntimeException('La credencial service_account no es el JSON de una cuenta de servicio de Google.');
+            throw new \RuntimeException('Lo que se guardó en «Archivo de la cuenta de servicio» no es el archivo JSON de Google: pega todo su texto.');
         }
 
         return $cuenta;

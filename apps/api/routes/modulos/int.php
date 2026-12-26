@@ -26,6 +26,7 @@ Route::prefix('int')->group(function () {
     // INT-03 Credenciales (el secreto nunca vuelve: solo sus últimos 4 caracteres)
     Route::get('/credenciales', [ConectorController::class, 'credenciales'])->middleware('modulo:INT');
     Route::post('/credenciales', [ConectorController::class, 'cargarCredencial'])->middleware(['modulo:INT,C', $credencial, 'throttle:20,1,int-credenciales-post']);
+    Route::post('/credenciales/varias', [ConectorController::class, 'cargarCredenciales'])->middleware(['modulo:INT,C', $credencial, 'throttle:20,1,int-credenciales-post']);
     Route::post('/credenciales/{id}/rotar', [ConectorController::class, 'rotarCredencial'])->middleware(['modulo:INT,E', $credencial, 'throttle:20,1,int-credenciales-id-rotar-post'])->whereUuid('id');
     Route::post('/credenciales/{id}/revocar', [ConectorController::class, 'revocarCredencial'])->middleware(['modulo:INT,E', $credencial])->whereUuid('id');
 

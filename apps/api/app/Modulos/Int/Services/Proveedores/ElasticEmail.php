@@ -22,7 +22,7 @@ final class ElasticEmail
     {
         $clave = Credenciales::secreto($c->id, 'api_key');
         if (! $clave) {
-            return ['ok' => false, 'error' => 'Falta la credencial api_key: cárgala en Integraciones › Credenciales'];
+            return ['ok' => false, 'error' => 'Falta la clave de API de Elastic Email: cárgala en Integraciones › Credenciales'];
         }
         try {
             $r = Http::withHeaders(['X-ElasticEmail-ApiKey' => $clave])->acceptJson()->timeout(10)->connectTimeout(5)

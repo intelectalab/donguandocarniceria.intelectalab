@@ -32,7 +32,7 @@ export const ayudaInt: AyudaModulo = {
     },
     "INT-02": {
       queHaces:
-        "Ves todo sobre un conector: arriba su nombre, estado y entorno, y una línea con su tipo, proveedor y módulo dueño. La tarjeta «Configuración (no secreta)» muestra código, proveedor, tipo, entorno, módulo dueño, marca, local, los datos de configuración del proveedor (por ejemplo servidor de correo, remitente o versión de la API), la latencia, la última conexión correcta, los fallos seguidos (por ejemplo «1 de 3 para pasar a «En error»») y el motivo del último cambio de estado. A la derecha ves «Para conectar» (en conectores de producción con el adaptador real instalado: qué credenciales pide el proveedor y cuáles ya están cargadas), «Credenciales» (las vigentes, solo con sus últimos 4 caracteres, su versión y vencimiento), «Webhooks de entrada» (nombre y dirección de cada uno), «Actividad» (mensajes enviados, reintentando y en cola muerta, webhooks recibidos y corridas) y, abajo, el «Historial de errores» con los últimos 30. Si el conector está en error o su módulo está apagado, lo ves en un aviso arriba.",
+        "Ves todo sobre un conector: arriba su nombre, estado y entorno, y una línea con su tipo, proveedor y módulo dueño. La tarjeta «Configuración (no secreta)» muestra código, proveedor, tipo, entorno, módulo dueño, marca, local, los datos de configuración del proveedor (por ejemplo servidor de correo, remitente o versión de la API), la latencia, la última conexión correcta, los fallos seguidos (por ejemplo «1 de 3 para pasar a «En error»») y el motivo del último cambio de estado. A la derecha ves «Qué falta para que funcione» (arriba, en los conectores de producción: datos, credenciales, secreto de los avisos, prueba y activación, con un botón en cada punto pendiente), «Credenciales» (las vigentes, solo con sus últimos 4 caracteres, su versión y vencimiento), «Webhooks de entrada» (nombre y dirección de cada uno), «Actividad» (mensajes enviados, reintentando y en cola muerta, webhooks recibidos y corridas) y, abajo, el «Historial de errores» con los últimos 30. Si el conector está en error o su módulo está apagado, lo ves en un aviso arriba.",
       acciones: [
         { boton: "Probar conexión", hace: "Llama al proveedor y muestra el resultado en pantalla. Si falla 3 veces seguidas (entre pruebas, envíos y corridas), el conector pasa a «En error» y llega un aviso crítico a la administración del sistema; la siguiente conexión correcta lo devuelve a «Activo» y también avisa. Si el adaptador real de ese proveedor todavía no está instalado, lo dice y no lo cuenta como falla. No se puede probar un conector desactivado. Hasta 20 pruebas por minuto." },
         { boton: "Activar / Desactivar", hace: "Un conector desactivado o «Por configurar» muestra «Activar»; los demás, «Desactivar». Pide un motivo de al menos 10 caracteres, que queda en la bitácora y en la ficha. Al activar uno que estaba en error, sus fallos seguidos vuelven a cero. Desactivado, sus envíos no salen y sus pruebas no se hacen. No se activa si su módulo está apagado (primero hay que encenderlo) ni si es un adaptador falso en producción." },
@@ -43,13 +43,13 @@ export const ayudaInt: AyudaModulo = {
       pasos: [
         "Abre el conector desde la lista de Conectores.",
         "Revisa el estado, los fallos seguidos y el último error.",
-        "Si falta algo en «Para conectar», carga la credencial en Credenciales y completa la configuración con «Editar».",
+        "Mira «Qué falta para que funcione»: cada punto pendiente tiene un botón para completarlo (datos, claves, secreto de los avisos, prueba y activación).",
         "Pulsa «Probar conexión» y lee el resultado.",
         "Si el conector estaba desactivado o «Por configurar», pulsa «Activar» y escribe el motivo.",
       ],
       dudas: [
         { pregunta: "¿Por qué no veo los botones?", respuesta: "Probar, activar, desactivar, editar y simular la caída son solo para quien tiene el permiso de gestionar conectores (por defecto, la administración del sistema). Los demás pueden ver la ficha." },
-        { pregunta: "¿Por qué una credencial de «Para conectar» sale como que falta si en Credenciales aparece?", respuesta: "Las credenciales de los datos de demostración traen un valor de ejemplo que no se puede usar. Solo cuentan como cargadas las que se cargaron de verdad en esta empresa." },
+        { pregunta: "¿Por qué una credencial de «Qué falta» sale pendiente si en Credenciales aparece?", respuesta: "Las credenciales de los datos de demostración traen un valor de ejemplo que no se puede usar. Solo cuentan como cargadas las que se cargaron de verdad en esta empresa." },
       ],
       claves: ["ficha del conector", "probar conexión", "activar conector", "desactivar conector", "configuración", "historial de errores", "simular caída", "latencia"],
     },
@@ -58,13 +58,13 @@ export const ayudaInt: AyudaModulo = {
         "Ves y manejas los secretos de cada conector: tokens, claves de API y secretos de webhooks. El secreto se cifra al guardarlo con la clave de la aplicación, que vive fuera de la base de datos; en la base solo queda cifrado, junto con sus últimos 4 caracteres. Nunca vuelve completo a ninguna pantalla ni a la bitácora: en todas partes se ve como «••••» más sus últimos 4 caracteres (por ejemplo «••••3456»), y no existe ningún botón para verlo. Arriba salen avisos de las credenciales vencidas y de las que vencen en los próximos 7 días. La tabla muestra conector, nombre de la credencial, valor enmascarado, versión, vencimiento (con «en N días», en ámbar si está por vencer y en rojo si venció; «No vence» si no tiene fecha), quién la cargó y cuándo, y estado («Vigente», «Revocada» o «Vencida»), con el motivo si fue revocada. Hay una sola vigente por conector y nombre. Una credencial vencida ya no se entrega al proveedor: el conector deja de usarla aunque nadie la haya revocado, así que conviene rotarla antes de que venza.",
       acciones: [
         { boton: "Filtros «Conector» y «Estado»", hace: "Muestran las de un conector y las vigentes o revocadas. Al entrar se ven solo las vigentes; las vencidas siguen dentro de «Vigente» con la etiqueta «Vencida»." },
-        { boton: "Cargar credencial", hace: "Pide el conector, el nombre (en minúsculas, sin espacios, empezando con letra: access_token, api_key…), el secreto (al menos 8 caracteres) y, si vence, la fecha (posterior a hoy). El ojo del campo solo muestra lo que estás escribiendo. «Cifrar y guardar» la guarda cifrada. Si ya hay una vigente con ese nombre, no la deja: hay que usar «Rotar»." },
+        { boton: "Cargar credencial", hace: "Eliges el conector y salen las claves que pide, cada una con su nombre, de dónde se saca y si ya está cargada. Pega las que falten (al menos 8 caracteres cada una) y, si vencen, su fecha (posterior a hoy). El ojo del campo solo muestra lo que estás escribiendo. «Cifrar y guardar» las guarda juntas y cifradas. Las que ya están cargadas se cambian con «Rotar»." },
         { boton: "Rotar", hace: "Pide el secreto nuevo y su vencimiento. Crea la versión siguiente y deja revocada la anterior con el motivo «Rotación», todo junto. Úsalo cuando el proveedor te da una clave nueva o la actual está por vencer." },
         { boton: "Revocar", hace: "Pide un motivo de al menos 10 caracteres. La credencial deja de usarse en el momento; si el proveedor la sigue necesitando, carga una nueva." },
       ],
       pasos: [
         "Revisa los avisos de credenciales vencidas o por vencer.",
-        "Para una clave nueva, pulsa «Cargar credencial», elige el conector y escribe el nombre que pide el proveedor (lo ves en la ficha del conector, en «Para conectar»).",
+        "Para una clave nueva, pulsa «Cargar credencial», elige el conector y mira qué claves pide y de dónde se sacan.",
         "Pega el secreto, pon la fecha de vencimiento si tiene, y pulsa «Cifrar y guardar».",
         "Para cambiar una clave existente, pulsa «Rotar» en su fila y pega la nueva.",
         "Vuelve a la ficha del conector y pulsa «Probar conexión».",

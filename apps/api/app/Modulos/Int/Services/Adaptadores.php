@@ -58,26 +58,39 @@ final class Adaptadores
         'SunatSireAdapter' => \App\Modulos\Int\Services\Proveedores\SunatSire::class,
     ];
 
-    /** Credenciales que pide cada adaptador real (nombre en Credenciales => para qué sirve). La ficha marca cuáles faltan. */
+    /** Cómo se llama en pantalla cada credencial. El nombre técnico (la clave) lo usan los adaptadores y nadie lo escribe. */
+    public const NOMBRES_CREDENCIAL = [
+        'access_token' => 'Clave de acceso (Access Token)', 'system_user_token' => 'Clave de acceso (Access Token)', 'verify_token' => 'Frase de verificación',
+        'consumer_key' => 'Clave del cliente (Consumer Key)', 'consumer_secret' => 'Secreto del cliente (Consumer Secret)',
+        'password' => 'Contraseña del correo', 'api_key' => 'Clave de API (API Key)', 'auth_token' => 'Clave de la cuenta (Auth Token)',
+        'client_id' => 'ID del cliente (Client ID)', 'client_secret' => 'Secreto del cliente (Client Secret)', 'refresh_token' => 'Clave de renovación (Refresh Token)',
+        'service_account' => 'Archivo de la cuenta de servicio (JSON)', 'clave_sol' => 'Clave SOL', 'webhook_secret' => 'Secreto del webhook',
+    ];
+
+    /** Credenciales que pide cada adaptador real (nombre técnico => de dónde se saca). La ficha marca cuáles faltan. */
     public const CREDENCIALES = [
-        'WhatsAppCloudAdapter' => ['access_token' => 'Token permanente de un usuario del sistema de Meta', 'verify_token' => 'Frase para verificar el webhook en Meta'],
-        'MetaMessagingAdapter' => ['access_token' => 'Token de la página de Facebook', 'verify_token' => 'Frase para verificar el webhook en Meta'],
-        'MercadoPagoAdapter' => ['access_token' => 'Access Token de Mercado Pago'],
-        'WooCommerceRestAdapter' => ['consumer_key' => 'Consumer Key de la API REST', 'consumer_secret' => 'Consumer Secret de la API REST'],
-        'SmtpAdapter' => ['password' => 'Clave del usuario SMTP'],
-        'ElasticEmailAdapter' => ['api_key' => 'API key de Elastic Email con permiso de envío por HTTP (Settings › Manage API Keys)'],
-        'GoogleMapsAdapter' => ['api_key' => 'Clave de API de Google Cloud con la Geocoding API activa'],
-        'TwilioAdapter' => ['auth_token' => 'Auth Token de la cuenta de Twilio (con él también se comprueba la firma de los avisos)'],
-        'TikTokMessagingAdapter' => ['access_token' => 'Access Token de TikTok for Business con permiso de mensajes directos'],
+        'WhatsAppCloudAdapter' => ['access_token' => 'En business.facebook.com › Usuarios del sistema › «Generar token». Es un texto largo que empieza con EAA.',
+            'verify_token' => 'Una frase sin espacios que tú inventas. Es la misma que pegas en Meta al registrar el webhook.'],
+        'MetaMessagingAdapter' => ['access_token' => 'En business.facebook.com › Usuarios del sistema › «Generar token», con acceso a tu página de Facebook e Instagram.',
+            'verify_token' => 'Una frase sin espacios que tú inventas. Es la misma que pegas en Meta al registrar el webhook.'],
+        'MercadoPagoAdapter' => ['access_token' => 'En mercadopago.com.pe › Tus integraciones › tu aplicación › Credenciales de producción. Empieza con APP_USR-.'],
+        'WooCommerceRestAdapter' => ['consumer_key' => 'En WordPress › WooCommerce › Ajustes › Avanzado › API REST. Empieza con ck_.',
+            'consumer_secret' => 'Sale junto con la anterior al crear la clave. Empieza con cs_.'],
+        'SmtpAdapter' => ['password' => 'La clave del usuario de correo que te dio tu proveedor (Elastic Email, Brevo, tu hosting…).'],
+        'ElasticEmailAdapter' => ['api_key' => 'En Elastic Email › Settings › Manage API Keys, con permiso «Send Http». Se ve una sola vez.'],
+        'GoogleMapsAdapter' => ['api_key' => 'En console.cloud.google.com › APIs y servicios › Credenciales › Clave de API, con la Geocoding API activa.'],
+        'TwilioAdapter' => ['auth_token' => 'En la página de inicio de console.twilio.com: pulsa «Show» junto a «Auth Token».'],
+        'TikTokMessagingAdapter' => ['access_token' => 'En el portal de desarrolladores de TikTok › tu app, con permiso de mensajes directos.'],
         // Un mismo adaptador de anuncios, con lo que pide cada plataforma (adaptador:proveedor).
-        'AdsApiAdapter:META_ADS' => ['access_token' => 'Token de un usuario del sistema del Business Manager con ads_read'],
-        'AdsApiAdapter:GOOGLE_ADS' => ['client_id' => 'Client ID del cliente OAuth de Google Cloud',
-            'client_secret' => 'Client secret del cliente OAuth', 'refresh_token' => 'Refresh token de quien autorizó el acceso a las cuentas'],
-        'AdsApiAdapter:TIKTOK_ADS' => ['access_token' => 'Access Token de TikTok API for Business con permiso de reportes'],
-        'FcmAdapter' => ['service_account' => 'JSON completo de la cuenta de servicio de Firebase (rol Firebase Cloud Messaging API Admin)'],
-        'SunatSireAdapter' => ['client_secret' => 'client_secret de la aplicación creada en SUNAT › Credenciales de API SUNAT (MIGE RCE y RVIE - SIRE)',
-            'clave_sol' => 'Clave SOL del usuario secundario que usa la API'],
-        'GranjaApiAdapter' => ['api_key' => 'Clave de la API de la granja (para «Probar conexión»; los envíos llegan firmados al endpoint de avisos)'],
+        'AdsApiAdapter:META_ADS' => ['access_token' => 'En business.facebook.com › Usuarios del sistema › «Generar token», con el permiso «ads_read».'],
+        'AdsApiAdapter:GOOGLE_ADS' => ['client_id' => 'En console.cloud.google.com › APIs y servicios › Credenciales › ID de cliente de OAuth.',
+            'client_secret' => 'En el mismo lugar que el anterior: sale junto con el ID del cliente.',
+            'refresh_token' => 'Se genera entrando con la cuenta de Google que ve los anuncios. Si no sabes cómo, pídelo a tu agencia o a soporte.'],
+        'AdsApiAdapter:TIKTOK_ADS' => ['access_token' => 'En TikTok API for Business › tu app, con permiso de reportes y tu cuenta publicitaria autorizada.'],
+        'FcmAdapter' => ['service_account' => 'En Firebase › Configuración del proyecto › Cuentas de servicio › «Generar nueva clave privada». Abre el archivo y pega todo su texto.'],
+        'SunatSireAdapter' => ['client_secret' => 'En SUNAT Operaciones en Línea › Credenciales de API SUNAT, en la aplicación creada para el SIRE.',
+            'clave_sol' => 'La clave SOL del usuario secundario que usa el sistema, no la principal.'],
+        'GranjaApiAdapter' => ['api_key' => 'Te la da quien maneja el sistema de la granja.'],
     ];
 
     /**
@@ -122,11 +135,18 @@ final class Adaptadores
         ],
         'GranjaApiAdapter' => ['base_url' => ['Dirección de la API de la granja', 'url', 'Por ejemplo https://granja.donguando.pe/api (debe estar en internet).']],
         'SunatSireAdapter' => [
-            'client_id' => ['client_id de la API', 'id_api', 'El ID de la aplicación creada en SUNAT Operaciones en Línea › Credenciales de API SUNAT.'],
+            'client_id' => ['ID del cliente (client_id)', 'id_api', 'El ID de la aplicación creada en SUNAT Operaciones en Línea › Credenciales de API SUNAT.'],
             'ruc' => ['RUC de la empresa', 'ruc', 'El RUC de la empresa registrada en el sistema cuyas propuestas se descargan.'],
             'usuario_sol' => ['Usuario SOL', 'usuario_sol', 'Usuario secundario con acceso al SIRE (sin el RUC).'],
         ],
         'DeliveryCompanyAdapter' => ['ruc' => ['RUC de la empresa de delivery', 'digitos', 'Solo se aceptan avisos de las rutas de esta empresa. Vacío: de cualquier ruta de tercero.']],
+    ];
+
+    /** De esos campos, los que el conector necesita para funcionar (los demás tienen un valor por defecto o son opcionales). */
+    public const OBLIGATORIOS = [
+        'SmtpAdapter' => ['host', 'from_address'], 'ElasticEmailAdapter' => ['from_address'], 'TwilioAdapter' => ['account_sid'],
+        'FcmAdapter' => ['project_id', 'web_api_key', 'messaging_sender_id', 'app_id', 'vapid_key'],
+        'GranjaApiAdapter' => ['base_url'], 'SunatSireAdapter' => ['client_id', 'ruc', 'usuario_sol'],
     ];
 
     /** Campos editables del conector (por adaptador y, si aplica, por proveedor). */
@@ -141,11 +161,18 @@ final class Adaptadores
         return self::CREDENCIALES[$c->adapter.':'.$c->provider] ?? self::CREDENCIALES[$c->adapter] ?? [];
     }
 
+    /** Nombre en pantalla de una credencial; las que alguien nombró a mano se muestran tal cual. */
+    public static function nombreCredencial(string $nombre): string
+    {
+        return self::NOMBRES_CREDENCIAL[$nombre] ?? $nombre;
+    }
+
     /** Lo que la ficha muestra para dejar listo el conector: campos editables y credenciales (cargadas o no). */
     public static function requisitos(object $c, array $cargadas): array
     {
-        $campos = collect(self::campos($c))->map(fn ($d, $k) => ['key' => $k, 'label' => $d[0], 'type' => $d[1], 'hint' => $d[2]])->values()->all();
-        $creds = collect(self::credenciales($c))->map(fn ($l, $k) => ['name' => $k, 'label' => $l,
+        $campos = collect(self::campos($c))->map(fn ($d, $k) => ['key' => $k, 'label' => $d[0], 'type' => $d[1], 'hint' => $d[2],
+            'obligatorio' => in_array($k, self::OBLIGATORIOS[$c->adapter] ?? [], true)])->values()->all();
+        $creds = collect(self::credenciales($c))->map(fn ($l, $k) => ['name' => $k, 'titulo' => self::nombreCredencial($k), 'label' => $l,
             'cargada' => in_array($k, $cargadas, true) || ($k === 'access_token' && in_array('system_user_token', $cargadas, true))])->values()->all();
 
         return ['instalado' => isset(self::INSTALADOS[$c->adapter]), 'campos' => $campos, 'credenciales' => $creds];

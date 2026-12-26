@@ -68,7 +68,7 @@ class Llamadas
             RuleError::fail('RN-TEL-03', "El conector {$c->name} está desactivado: actívalo en Integraciones.");
         }
         if (! Twilio::listo($c)) {
-            RuleError::fail('RN-TEL-03', 'Twilio todavía no está conectado: carga el Account SID («Editar») y la credencial auth_token en la ficha del conector.');
+            RuleError::fail('RN-TEL-03', 'Twilio todavía no está conectado: carga el Account SID («Editar») y la clave de la cuenta (Auth Token) en Credenciales.');
         }
         if (! Voz::base($c)) {
             RuleError::fail('RN-TEL-03', 'El conector de Twilio no tiene su URL de webhooks activa (Integraciones › Webhooks).');

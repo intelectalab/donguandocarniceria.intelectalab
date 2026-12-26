@@ -58,7 +58,7 @@ final class GoogleMaps
     {
         $clave = Credenciales::secreto($c->id, 'api_key');
         if (! $clave) {
-            throw new \RuntimeException('Falta la credencial api_key de Google Maps: cárgala en Integraciones › Credenciales');
+            throw new \RuntimeException('Falta la clave de API de Google Maps: cárgala en Integraciones › Credenciales');
         }
 
         return self::conClave($clave, $texto);

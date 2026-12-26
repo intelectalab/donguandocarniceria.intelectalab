@@ -73,7 +73,7 @@ final class Salud
                 'id' => $c->id, 'name' => $c->name, 'status' => $c->status, 'status_name' => ['ACTIVE' => 'Activo', 'ERROR' => 'En error', 'DISABLED' => 'Desactivado', 'PENDING' => 'Pendiente'][$c->status] ?? $c->status,
                 'consecutive_failures' => (int) $c->consecutive_failures, 'last_error' => $c->last_error, 'last_error_at' => $c->last_error_at, 'simulate_down' => (bool) $c->simulate_down,
             ])->values(),
-            'credenciales' => $vencen->map(fn ($k) => ['id' => $k->id, 'name' => $k->name, 'expires_at' => $k->expires_at, 'connector_id' => $k->connector_id,
+            'credenciales' => $vencen->map(fn ($k) => ['id' => $k->id, 'name' => $k->name, 'titulo' => Adaptadores::nombreCredencial($k->name), 'expires_at' => $k->expires_at, 'connector_id' => $k->connector_id,
                 'connector_name' => $k->connector_name, 'dias' => (int) now()->startOfDay()->diffInDays(Carbon::parse($k->expires_at)->startOfDay(), false)])->values(),
             'metas' => ['exito' => 99.5, 'p95' => 60], 'umbral_errores' => (int) (Params::get('int_connector_error_threshold') ?? 3),
         ];
