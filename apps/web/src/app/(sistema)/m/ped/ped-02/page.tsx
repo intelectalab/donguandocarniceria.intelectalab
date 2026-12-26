@@ -88,7 +88,7 @@ function Formulario() {
       setLineas(d.lineas.map((l) => ({ variant_id: l.variant_id, name: l.name, sku: l.sku, sale_mode: l.sale_mode, qty: String(Number(l.qty)),
         est_weight_kg: l.est_weight_kg ? String(Number(l.est_weight_kg)) : "", cut_notes: l.cut_notes ?? "", precio: Number(l.unit_price), base: l.price_basis,
         nominal: l.nominal_weight_kg ? Number(l.nominal_weight_kg) : null })));
-      setServidor(d); setFaltanServidor(d.faltan);
+      setServidor(d);
       await elegirCliente(o.customer_id);
       setCargado(true);
     }).catch((e) => { setError(mensajeDe(e)); setCargado(true); });
@@ -132,6 +132,9 @@ function Formulario() {
     return s + (l.precio ?? 0) * (l.base === "KG" ? peso : q);
   }, 0), [lineas]);
   const descuento = descValor ? (descTipo === "pct" ? Math.min(subtotal, subtotal * Number(descValor) / 100) : Math.min(subtotal, Number(descValor))) : 0;
+  // El delivery lo pone el servidor al guardar; el resto del total sigue a lo que hay en pantalla.
+  const envio = servidor && servidor.pedido.fulfillment === entrega ? Number(servidor.pedido.delivery_fee) : null;
+  const total = Math.max(0, subtotal - descuento + (envio ?? 0));
   const pctReal = subtotal > 0 ? descuento / subtotal * 100 : 0;
   const sobreLimite = limite && descuento > 0 && ((limite.max_pct !== null && pctReal > limite.max_pct + 0.001) || (limite.max_amount !== null && descuento > limite.max_amount + 0.005));
   const formaPago = op?.formas_pago.find((f) => f.id === pago);
@@ -418,12 +421,12 @@ function Formulario() {
           <div className="rounded-xl border border-line border-l-4 border-l-ok bg-surface p-4 shadow-card">
             <div className="text-[13.5px] font-semibold text-muted">Total estimado</div>
             <div className="mt-1 text-[28px] leading-tight font-bold text-ok tabular-nums">
-              {servidor && !guardando ? soles(servidor.pedido.estimated_total) : soles(subtotal - descuento)}
+              {soles(total)}
             </div>
             <div className="text-[13px] text-muted">
               {lineas.length} producto(s){lineas.some((l) => l.sale_mode !== "UNIT") ? ` · ${kg(lineas.reduce((s, l) => s + (l.sale_mode === "KG" ? Number(l.qty) || 0 : Number(l.est_weight_kg) || 0), 0))}` : ""}
               {descuento > 0 ? ` · descuento ${soles(descuento)}` : ""}
-              {entrega === "DELIVERY" ? (servidor ? (Number(servidor.pedido.delivery_fee) ? ` · delivery ${soles(servidor.pedido.delivery_fee)}` : " · delivery gratis") : " · delivery al guardar") : ""}
+              {entrega === "DELIVERY" ? (envio === null ? " · delivery al guardar" : envio ? ` · delivery ${soles(envio)}` : " · delivery gratis") : ""}
             </div>
           </div>
         )}
@@ -432,8 +435,8 @@ function Formulario() {
           <dl className="space-y-1 text-[13px]">
             <Fila t="Productos" v={soles(subtotal)} />
             {descuento > 0 && <Fila t="Descuento" v={`− ${soles(descuento)}`} />}
-            {entrega === "DELIVERY" && <Fila t="Delivery" v={servidor ? (Number(servidor.pedido.delivery_fee) ? soles(servidor.pedido.delivery_fee) : "Gratis") : "Al guardar"} />}
-            <Fila t="Total estimado" v={servidor && !guardando ? soles(servidor.pedido.estimated_total) : soles(subtotal - descuento)} fuerte />
+            {entrega === "DELIVERY" && <Fila t="Delivery" v={envio === null ? "Al guardar" : envio ? soles(envio) : "Gratis"} />}
+            <Fila t="Total estimado" v={soles(total)} fuerte />
             {lineas.some((l) => l.sale_mode !== "UNIT") && <Fila t="Peso estimado" v={kg(lineas.reduce((s, l) => s + (l.sale_mode === "KG" ? Number(l.qty) || 0 : Number(l.est_weight_kg) || 0), 0))} />}
           </dl>
         </div>

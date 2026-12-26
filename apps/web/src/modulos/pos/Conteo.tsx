@@ -24,12 +24,13 @@ export function Conteo({ denominaciones, valor, onChange, disabled }: {
   const poner = (d: string, q: number) => onChange({ ...valor, [d]: Math.max(0, Math.min(9999, Math.floor(q || 0))) });
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {/* Dos columnas solo si cada una deja ver la denominación completa junto a sus botones. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,292px),1fr))] gap-2">
         {denominaciones.map((d) => {
           const q = valor[d] ?? 0;
           return (
             <div key={d} className="flex items-center gap-2 rounded-lg border border-line bg-surface-2/50 px-2.5 py-1.5">
-              <span className="min-w-0 flex-1 text-[13.5px] font-medium whitespace-nowrap text-ink" title={etiqueta(d)}>{corta(d)}</span>
+              <span className="flex-1 text-[13.5px] font-medium whitespace-nowrap text-ink" title={etiqueta(d)}>{corta(d)}</span>
               <button type="button" aria-label={`Quitar uno de ${etiqueta(d)}`} disabled={disabled || q <= 0} onClick={() => poner(d, q - 1)}
                 className="flex size-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink disabled:cursor-not-allowed disabled:opacity-40">
                 <Minus size={15} />
