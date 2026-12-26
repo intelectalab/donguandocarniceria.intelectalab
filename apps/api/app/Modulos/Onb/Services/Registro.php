@@ -8,6 +8,7 @@ use App\Modulos\Ops\Services\DocumentosLegales;
 use App\Modulos\Ops\Services\Empresas;
 use App\Modulos\Plt\Services\Padron;
 use App\Modulos\Plt\Services\Ruc;
+use App\Modulos\Plt\Services\Subdominios;
 use App\Support\PasswordPolicy;
 use App\Support\RuleError;
 use App\Support\TenantContext;
@@ -15,7 +16,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use App\Support\Correo;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Ramsey\Uuid\Uuid;
 
@@ -153,10 +153,11 @@ final class Registro
                 }
                 $id = (string) Uuid::uuid4();
                 $db->table('tenant_signups')->where('id', $s->id)->update(['verified_at' => now()]);
-                $db->select('SELECT platform_create_tenant_from_signup(?, ?, ?)', [$s->id, $id, Str::slug($s->trade_name).'-'.substr($id, 0, 6).'.gestioncarnica']);
+                $subdominio = Subdominios::reservar($db, $s->trade_name);
+                $db->select('SELECT platform_create_tenant_from_signup(?, ?, ?)', [$s->id, $id, $subdominio]);
                 Empresas::poblar($db, $id, [
                     'legal_name' => $s->legal_name, 'ruc' => $s->ruc, 'trade_name' => $s->trade_name, 'tax_regime' => $s->tax_regime,
-                    'fiscal_address' => $s->fiscal_address, 'dominio' => null, 'plan' => $plan, 'dias' => $dias,
+                    'fiscal_address' => $s->fiscal_address, 'dominio' => null, 'subdominio' => $subdominio, 'plan' => $plan, 'dias' => $dias,
                     'admin_name' => $s->contact_name, 'email' => $s->email, 'codigo' => null, 'password_hash' => $s->password_hash,
                     'actor' => 'Registro desde la página', 'actor_type' => 'TENANT_USER', 'actor_id' => null, 'actor_name' => $s->contact_name,
                     'created_by' => null, 'motivo' => "Registro desde la página con el plan {$plan->name} y {$dias} días de prueba",

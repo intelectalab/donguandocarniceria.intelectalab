@@ -62,7 +62,7 @@ function Registros() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {(r.datos?.summary ?? []).map((s) => (
           <button key={s.brand_id} type="button" onClick={() => setMarca(marca === s.brand_id ? "" : s.brand_id)}
-            className={`rounded-xl text-left transition hover:-translate-y-px ${marca === s.brand_id ? "ring-2 ring-primary" : ""}`}>
+            aria-pressed={marca === s.brand_id} className={`rounded-xl text-left transition hover:-translate-y-px ${marca === s.brand_id ? "cifra-elegida" : ""}`}>
             <Cifra titulo={s.brand} valor={`${numero(s.granted)} aceptan`} detalle={`${numero(s.revoked)} no aceptan · ${numero(s.keyword)} bajas por palabra`} />
           </button>
         ))}
@@ -169,7 +169,7 @@ function Supresiones() {
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {Object.entries(MOTIVO_SUPRESION).map(([k, [nombre]]) => (
           <button key={k} type="button" onClick={() => setMotivo(motivo === k ? "" : k)}
-            className={`rounded-xl text-left transition hover:-translate-y-px ${motivo === k ? "ring-2 ring-primary" : ""}`}>
+            aria-pressed={motivo === k} className={`rounded-xl text-left transition hover:-translate-y-px ${motivo === k ? "cifra-elegida" : ""}`}>
             <Cifra titulo={nombre} valor={numero(r.datos?.summary[k] ?? 0)} />
           </button>
         ))}

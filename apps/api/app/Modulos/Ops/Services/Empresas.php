@@ -6,7 +6,9 @@ use App\Modulos\Alm\Permisos as PermisosAlm;
 use App\Modulos\Equ\Permisos as PermisosEqu;
 use App\Modulos\Rsp\Permisos as PermisosRsp;
 use App\Modulos\Ped\Services\MotivosBase;
+use App\Modulos\Plt\Services\Dominios;
 use App\Modulos\Plt\Services\Ruc;
+use App\Modulos\Plt\Services\Subdominios;
 use App\Modulos\Seg\Services\Usuarios;
 use App\Support\RuleError;
 use App\Support\TenantContext;
@@ -202,20 +204,25 @@ final class Empresas
         if ($dominio && $db->table('tenant_hostnames')->where('hostname', $dominio)->exists()) {
             RuleError::fail('RN-PLT-15', 'Ese dominio ya lo usa otra empresa.');
         }
+        // Una dirección de gestioncarnica.com no es un dominio propio: va en su campo, porque se publica aparte.
+        if ($dominio && Dominios::esDeLaPlataforma($dominio)) {
+            RuleError::fail('RN-PLT-15', 'Aquí va un dominio de la empresa. La dirección de gestioncarnica.com se escribe en «Dirección en GestionCarnica».');
+        }
         $email = mb_strtolower(trim($d['admin_email']));
         $codigo = self::codigo();
 
         try {
             $id = $db->transaction(function () use ($db, $d, $ruc, $plan, $diasPrueba, $dominio, $email, $codigo, $quien) {
                 $id = (string) Uuid::uuid4();
+                $subdominio = Subdominios::reservar($db, $d['trade_name'], $d['subdomain'] ?? null);
                 // tenants es de solo lectura para la aplicación: la fila la crea platform_create_tenant().
                 $db->select('SELECT platform_create_tenant(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
-                    $id, mb_strtoupper(trim($d['legal_name'])), trim($d['trade_name']), $plan->code, $dominio ?? Str::slug($d['trade_name']).'.gestioncarnica',
+                    $id, mb_strtoupper(trim($d['legal_name'])), trim($d['trade_name']), $plan->code, $dominio ?? $subdominio,
                     $ruc, $d['business_type'], trim($d['admin_name']), $email, $d['admin_phone'] ?? null, $quien['id'],
                 ]);
                 self::poblar($db, $id, [
                     'legal_name' => $d['legal_name'], 'ruc' => $ruc, 'trade_name' => $d['trade_name'], 'tax_regime' => $d['tax_regime'],
-                    'fiscal_address' => $d['fiscal_address'], 'dominio' => $dominio, 'plan' => $plan, 'dias' => $diasPrueba,
+                    'fiscal_address' => $d['fiscal_address'], 'dominio' => $dominio, 'subdominio' => $subdominio, 'plan' => $plan, 'dias' => $diasPrueba,
                     'admin_name' => $d['admin_name'], 'email' => $email, 'codigo' => $codigo, 'password_hash' => null,
                     'actor' => 'Consola: '.$quien['full_name'], 'actor_type' => 'PLATFORM_USER', 'actor_id' => $quien['id'], 'actor_name' => $quien['full_name'],
                     'created_by' => $quien['id'], 'motivo' => "Alta desde la consola con el plan {$plan->name} y {$diasPrueba} días de prueba",
@@ -240,7 +247,8 @@ final class Empresas
             'boton' => ['texto' => 'Crear mi contraseña', 'ruta' => '/reset-password'],
         ]);
 
-        return ['id' => $id, 'codigo' => $codigo, 'admin_email' => $email];
+        return ['id' => $id, 'codigo' => $codigo, 'admin_email' => $email,
+            'direccion' => DB::table('tenant_hostnames')->where('tenant_id', $id)->where('status', Subdominios::EN_PREPARACION)->value('hostname')];
     }
 
     /**
@@ -256,6 +264,8 @@ final class Empresas
         if ($e['dominio']) {
             $db->table('tenant_hostnames')->insert(['tenant_id' => $id, 'hostname' => $e['dominio'], 'is_primary' => true, 'status' => 'ACTIVE', 'created_at' => $ahora]);
         }
+        // Su dirección en gestioncarnica.com: se activa sola cuando el servidor la publica con su certificado.
+        $db->table('tenant_hostnames')->insert(['tenant_id' => $id, 'hostname' => $e['subdominio'], 'is_primary' => false, 'status' => Subdominios::EN_PREPARACION, 'created_at' => $ahora]);
         $db->table('tenant_branding')->insert(['tenant_id' => $id, 'changed_by' => mb_substr($e['actor'], 0, 80), 'created_at' => $ahora]);
         $db->table('companies')->insert([
             'tenant_id' => $id, 'legal_name' => mb_strtoupper(trim($e['legal_name'])), 'ruc' => $e['ruc'], 'trade_name' => trim($e['trade_name']),

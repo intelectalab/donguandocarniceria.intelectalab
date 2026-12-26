@@ -11,7 +11,7 @@ import { soles } from "@/lib/formato";
 
 type Plan = { code: string; name: string; description: string; price_pen: number; users_max: number; brands_max: number; sites_max: number; is_featured: boolean; modulos: number };
 type Opciones = { planes: Plan[]; regimenes: { code: string; name: string }[]; rubros: { code: string; name: string }[]; prueba_dias: number; prueba_max: number };
-type Resultado = { id: string; codigo: string; admin_email: string };
+type Resultado = { id: string; codigo: string; admin_email: string; direccion: string | null };
 
 function Seccion({ titulo, ayuda, children }: { titulo: string; ayuda?: string; children: ReactNode }) {
   return (
@@ -31,7 +31,7 @@ export default function NuevaEmpresa() {
   const yo = useUsuarioConsola();
   const [op, setOp] = useState<Opciones | null>(null);
   const [v, setV] = useState({ ruc: "", legal_name: "", trade_name: "", tax_regime: "MYPE", fiscal_address: "", business_type: "DISTRIBUIDORA",
-    plan_code: "", trial_days: "", admin_name: "", admin_email: "", admin_phone: "", hostname: "" });
+    plan_code: "", trial_days: "", admin_name: "", admin_email: "", admin_phone: "", hostname: "", subdomain: "" });
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [general, setGeneral] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -52,7 +52,7 @@ export default function NuevaEmpresa() {
     setGuardando(true);
     try {
       setHecho(await apiConsola<Resultado>("/empresas", { method: "POST", body: { ...v, trial_days: Number(v.trial_days) || undefined,
-        admin_phone: v.admin_phone || undefined, hostname: v.hostname || undefined } }));
+        admin_phone: v.admin_phone || undefined, hostname: v.hostname || undefined, subdomain: v.subdomain || undefined } }));
       window.scrollTo({ top: 0 });
     } catch (err) {
       // Las reglas de negocio de un campo se muestran junto a él (RUC, días de prueba, dominio).
@@ -65,6 +65,9 @@ export default function NuevaEmpresa() {
       setGuardando(false);
     }
   }
+
+  // Cómo quedaría su dirección si no se escribe una; el servidor le pone un número si ya está tomada.
+  const sugerida = v.trade_name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\s_-]/g, "").trim().replace(/[\s_-]+/g, "-").slice(0, 40).replace(/^-+|-+$/g, "");
 
   const volver = <Link href="/consola/empresas" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"><ArrowLeft size={14} />Empresas</Link>;
 
@@ -81,6 +84,9 @@ export default function NuevaEmpresa() {
           <p className="mt-2 text-[13.5px] text-ink">
             Se creó la empresa con sus roles y los módulos del plan, y la suscripción de prueba. A <b>{hecho.admin_email}</b> le llegó un correo para crear su contraseña.
           </p>
+          {hecho.direccion && <p className="mt-2 text-[13.5px] text-ink">
+            Su dirección será <b className="break-all">{hecho.direccion}</b>. Se activa sola en unos minutos; mientras tanto entra por la dirección general.
+          </p>}
         </div>
         <section className="rounded-xl border border-line bg-surface p-5 shadow-card">
           <h2 className="font-display text-[15px] font-bold text-ink">Código de la invitación</h2>
@@ -151,6 +157,11 @@ export default function NuevaEmpresa() {
             <Field label="Correo" required error={errores.admin_email}><Input type="email" {...campo("admin_email")} maxLength={80} autoComplete="off" /></Field>
             <Field label="Celular" error={errores.admin_phone} hint="Opcional, 9 dígitos"><Input {...campo("admin_phone")} inputMode="tel" maxLength={15} /></Field>
             <Field label="Dominio propio" error={errores.hostname} hint="Opcional, por ejemplo sistema.carnesdelnorte.pe"><Input {...campo("hostname")} maxLength={120} placeholder="sin dominio propio" /></Field>
+            <Field label="Dirección en GestionCarnica" error={errores.subdomain}
+              hint={v.subdomain || sugerida ? `Quedará como ${v.subdomain || sugerida}.gestioncarnica.com. Si ya está tomada, ${v.subdomain ? "te avisa" : "lleva un número"}.` : "Si la dejas vacía, sale del nombre comercial"}>
+              <Input {...campo("subdomain")} maxLength={40} placeholder={sugerida || "sale del nombre comercial"} autoComplete="off"
+                onChange={(e) => setV((x) => ({ ...x, subdomain: e.target.value.toLowerCase().replace(/\s/g, "-") }))} />
+            </Field>
           </Seccion>
 
           {general && <Alert tone="bad">{general}</Alert>}

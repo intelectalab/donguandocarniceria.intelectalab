@@ -303,7 +303,7 @@ function FichaEmpresa() {
             { label: "Teléfono", value: f.phone },
             { label: "Correo", value: f.email ? <span className="break-all">{f.email}</span> : null },
             { label: "Sitio web", value: f.website ? <a href={f.website} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">{f.website.replace(/^https?:\/\//, "")}</a> : null },
-            { label: "Dominio", value: f.dominios.length ? f.dominios.map((d) => d.hostname).join(", ") : "Sin dominio propio" },
+            { label: "Dominio", value: f.dominios.length ? f.dominios.map((d) => d.status === "PUBLISHING" ? `${d.hostname} (en preparación)` : d.hostname).join(", ") : "Sin dominio propio" },
             { label: "Alta", value: `${fecha(f.created_at)}${f.creada_por ? ` · por ${f.creada_por}` : ""}` },
             { label: "Último ingreso de sus usuarios", value: f.last_login ? fechaHora(f.last_login) : "Nadie ingresó todavía" },
           ]} />

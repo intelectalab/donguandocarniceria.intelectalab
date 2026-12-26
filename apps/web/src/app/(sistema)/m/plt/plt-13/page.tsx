@@ -7,7 +7,7 @@ import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { fecha, numero } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
 
-type Dominio = { id: string; hostname: string; is_primary: boolean; status: "ACTIVE" | "PENDING_DNS" | "INACTIVE"; verified_at: string | null; verify_token: string | null; plataforma: boolean };
+type Dominio = { id: string; hostname: string; is_primary: boolean; status: "ACTIVE" | "PENDING_DNS" | "PUBLISHING" | "INACTIVE"; verified_at: string | null; verify_token: string | null; plataforma: boolean };
 type Respuesta = { empresa: { name: string; short: string; plan: string; status: string }; dominios: Dominio[]; por_dominio: boolean; cname: string | null; prefijo_txt: string };
 
 const ESTADO_EMPRESA: Record<string, string> = { ACTIVE: "Activa", TRIAL: "En prueba", PAST_DUE: "Pago vencido", READ_ONLY: "Solo lectura", SUSPENDED: "Suspendida", CANCELLED: "Cerrada" };
@@ -56,7 +56,8 @@ export default function DominioDeAcceso() {
       <span className="inline-flex items-center gap-2 font-mono text-[13px]">{d.hostname}{d.is_primary && <Badge tone="primary">Principal</Badge>}</span>
     ) },
     { key: "status", header: "Estado", render: (d) => d.status === "ACTIVE" ? <Badge tone="ok" dot>Activo</Badge>
-      : d.status === "PENDING_DNS" ? <Badge tone="warn" dot>Pendiente de DNS</Badge> : <Badge dot>Inactivo</Badge> },
+      : d.status === "PENDING_DNS" ? <Badge tone="warn" dot>Pendiente de DNS</Badge>
+      : d.status === "PUBLISHING" ? <Badge tone="warn" dot>En preparación</Badge> : <Badge dot>Inactivo</Badge> },
     { key: "verificacion", header: "Verificación", render: (d) => d.verified_at ? `Verificado el ${fecha(d.verified_at)}`
       : d.verify_token ? <span className="font-mono text-[13.5px]">TXT {d.verify_token}</span> : <span className="text-muted">Asignado por Intelectalab</span> },
     ...(puede ? [{ key: "acciones", header: "", render: (d: Dominio) => (

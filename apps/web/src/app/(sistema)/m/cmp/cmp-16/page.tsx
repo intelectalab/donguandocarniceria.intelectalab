@@ -35,7 +35,7 @@ export default function Automatizaciones() {
       <div className="grid gap-3 sm:grid-cols-4">
         {Object.entries(ESTADO_AUTOMATIZACION).map(([k, [nombre]]) => (
           <button key={k} type="button" onClick={() => setEstado(estado === k ? "" : k)}
-            className={`rounded-xl text-left transition hover:-translate-y-px ${estado === k ? "ring-2 ring-primary" : ""}`}>
+            aria-pressed={estado === k} className={`rounded-xl text-left transition hover:-translate-y-px ${estado === k ? "cifra-elegida" : ""}`}>
             <Cifra titulo={nombre} valor={numero(r.datos?.summary[k] ?? 0)} />
           </button>
         ))}

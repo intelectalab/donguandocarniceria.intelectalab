@@ -76,7 +76,7 @@ export default function Suscripciones() {
             const n = (filas ?? []).filter((f) => f.status === k).length;
             return (
               <button key={k} type="button" onClick={() => setEstado(estado === k ? "" : k)} title={`Ver solo ${ESTADOS_SUSCRIPCION[k][0].toLowerCase()}`}
-                className={`grid cursor-pointer rounded-xl text-left [&>div]:h-full ${estado === k ? "ring-2 ring-primary" : ""}`}>
+                aria-pressed={estado === k} className={`grid cursor-pointer rounded-xl text-left [&>div]:h-full ${estado === k ? "cifra-elegida" : ""}`}>
                 <Cifra titulo={ESTADOS_SUSCRIPCION[k][0]} valor={String(n)} tono={n ? TONO_CIFRA[k] : undefined} />
               </button>
             );

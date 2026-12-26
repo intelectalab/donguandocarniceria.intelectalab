@@ -294,6 +294,57 @@ class OpsTest extends TestCase
         TenantContext::set(null);
     }
 
+    /** Subdominio propio de cada empresa nueva: se reserva al crearla y solo se usa cuando ya abre. */
+    public function test_la_empresa_nueva_recibe_su_subdominio_y_se_activa_cuando_ya_abre(): void
+    {
+        config(['app.url' => 'https://gestioncarnica.com']);
+        [$token] = $this->admin();
+        $alta = fn (array $d) => $this->consola($token)->postJson('/api/v1/consola/empresas', $this->datosAlta($d));
+
+        // Sale del nombre comercial, sin tildes ni ñ; una empresa con el mismo nombre lleva un número.
+        $r = $alta(['trade_name' => 'Carroñero SAC'])->assertCreated()->assertJsonPath('direccion', 'carronero-sac.gestioncarnica.com');
+        $otra = ['ruc' => \App\Modulos\Plt\Services\Ruc::conVerificador('2055500011'), 'admin_email' => 'otra@carronero.pe', 'admin_phone' => '987654322'];
+        $alta($otra + ['trade_name' => 'Carroñero S.A.C.'])->assertCreated()->assertJsonPath('direccion', 'carronero-sac-2.gestioncarnica.com');
+
+        // Escrita a mano: ni reservada, ni tomada, ni inválida; y no va en «Dominio propio».
+        $tercera = ['ruc' => \App\Modulos\Plt\Services\Ruc::conVerificador('2055500012'), 'admin_email' => 'tercera@carnes.pe', 'admin_phone' => '987654323'];
+        foreach (['admin', 'carronero-sac', 'con espacio', 'carroñero', 'a.b', '-mal', 'x'] as $mala) {
+            $alta($tercera + ['subdomain' => $mala])->assertUnprocessable()->assertJsonValidationErrors('subdomain');
+        }
+        $alta($tercera + ['hostname' => 'tercera.gestioncarnica.com'])->assertUnprocessable()->assertJsonPath('code', 'RN-PLT-15');
+        $alta($tercera + ['trade_name' => 'Admin'])->assertCreated()->assertJsonPath('direccion', 'admin-2.gestioncarnica.com');
+
+        // En preparación: el servidor la ve por publicar, pero los enlaces y el ingreso siguen por la dirección general.
+        $id = $r->json('id');
+        $lista = function (array $op = []): string {
+            \Illuminate\Support\Facades\Artisan::call('plt:dominios-activos', $op);
+
+            return \Illuminate\Support\Facades\Artisan::output();
+        };
+        $this->assertStringContainsString("carronero-sac.gestioncarnica.com\n", str_replace("\r", '', $lista(['--pendientes' => true])));
+        $this->assertStringContainsString('carronero-sac.gestioncarnica.com', $lista());
+        $this->assertSame('https://gestioncarnica.com', \App\Modulos\Plt\Services\Dominios::base($id));
+        $this->desde(self::DG)->postJson('/api/v1/auth/reset', ['email' => 'rosa.medina@carnesdelnorte.pe', 'code' => $r->json('codigo'), 'password' => 'Norte#Carnes2026'])->assertOk();
+        $entrar = fn (string $host) => $this->desde($host)->postJson('/api/v1/auth/login', ['email' => 'rosa.medina@carnesdelnorte.pe', 'password' => 'Norte#Carnes2026']);
+        $entrar('gestioncarnica.com')->assertOk()->assertJsonMissingPath('redirect')->assertJsonStructure(['token']);
+
+        // Ya abre: queda activa y principal, y el ingreso general lleva ahí.
+        $this->artisan('plt:dominio-publicado', ['hostname' => 'carronero-sac.gestioncarnica.com'])->assertSuccessful();
+        $this->assertStringNotContainsString('carronero-sac.gestioncarnica.com', $lista(['--pendientes' => true]));
+        $this->assertSame('https://carronero-sac.gestioncarnica.com', \App\Modulos\Plt\Services\Dominios::base($id));
+        $entrar('gestioncarnica.com')->assertOk()->assertJsonPath('redirect', 'https://carronero-sac.gestioncarnica.com/login?email='.rawurlencode('rosa.medina@carnesdelnorte.pe'));
+        $t2 = $entrar('carronero-sac.gestioncarnica.com')->assertOk()->json('token');
+        $this->desde('carronero-sac.gestioncarnica.com', $t2)->getJson('/api/v1/me')->assertOk()->assertJsonPath('tenant.id', $id);
+
+        // Con dominio propio principal no se lo quita; y en un servidor de pruebas no se publica ninguna.
+        $cuarta = ['ruc' => \App\Modulos\Plt\Services\Ruc::conVerificador('2055500013'), 'admin_email' => 'cuarta@carnes.pe', 'admin_phone' => '987654324'];
+        $c = $alta($cuarta + ['trade_name' => 'Cuarta', 'hostname' => 'sistema.cuarta.pe', 'subdomain' => 'la-cuarta'])->assertCreated()->json('id');
+        $this->artisan('plt:dominio-publicado', ['hostname' => 'la-cuarta.gestioncarnica.com'])->assertSuccessful();
+        $this->assertSame('https://sistema.cuarta.pe', \App\Modulos\Plt\Services\Dominios::base($c));
+        config(['app.url' => 'http://localhost', 'aycha.hosts_plataforma' => ['pruebas.ejemplo.com']]);
+        $this->assertStringNotContainsString('admin-2.gestioncarnica.com', $lista());
+    }
+
     public function test_alta_valida_ruc_unico_y_solo_la_hace_el_administrador(): void
     {
         [$token] = $this->admin();

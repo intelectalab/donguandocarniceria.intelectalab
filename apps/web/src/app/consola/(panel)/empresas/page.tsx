@@ -122,13 +122,13 @@ export default function Empresas() {
         <Link href="/consola/tickets" title="Ver la bandeja de tickets" className="rounded-xl">
           <Cifra titulo="Tickets abiertos" valor={filas ? String(cifras.tickets) : undefined} tono={cifras.tickets ? "warn" : undefined} icono={Headset} />
         </Link>
-        <button type="button" onClick={() => setNivel(nivel === "HEALTHY" ? "" : "HEALTHY")} title="Ver solo las saludables" className={`grid cursor-pointer rounded-xl text-left [&>div]:h-full ${nivel === "HEALTHY" ? "ring-2 ring-primary" : ""}`}>
+        <button type="button" onClick={() => setNivel(nivel === "HEALTHY" ? "" : "HEALTHY")} title="Ver solo las saludables" aria-pressed={nivel === "HEALTHY"} className={`grid cursor-pointer rounded-xl text-left [&>div]:h-full ${nivel === "HEALTHY" ? "cifra-elegida" : ""}`}>
           <Cifra titulo="Saludables" valor={filas ? String(cifras.sanas) : undefined} tono="ok" icono={HeartPulse} detalle={`Salud desde ${cortes[0]}`} />
         </button>
-        <button type="button" onClick={() => setNivel(nivel === "AT_RISK" ? "" : "AT_RISK")} title="Ver solo las que están en riesgo" className={`grid cursor-pointer rounded-xl text-left [&>div]:h-full ${nivel === "AT_RISK" ? "ring-2 ring-primary" : ""}`}>
+        <button type="button" onClick={() => setNivel(nivel === "AT_RISK" ? "" : "AT_RISK")} title="Ver solo las que están en riesgo" aria-pressed={nivel === "AT_RISK"} className={`grid cursor-pointer rounded-xl text-left [&>div]:h-full ${nivel === "AT_RISK" ? "cifra-elegida" : ""}`}>
           <Cifra titulo="En riesgo" valor={filas ? String(cifras.riesgo) : undefined} tono={cifras.riesgo ? "warn" : undefined} icono={TrendingDown} detalle={`Salud bajo ${cortes[0]}`} />
         </button>
-        <button type="button" onClick={() => setNivel(nivel === "CRITICAL" ? "" : "CRITICAL")} title="Ver solo las críticas" className={`grid cursor-pointer rounded-xl text-left [&>div]:h-full ${nivel === "CRITICAL" ? "ring-2 ring-primary" : ""}`}>
+        <button type="button" onClick={() => setNivel(nivel === "CRITICAL" ? "" : "CRITICAL")} title="Ver solo las críticas" aria-pressed={nivel === "CRITICAL"} className={`grid cursor-pointer rounded-xl text-left [&>div]:h-full ${nivel === "CRITICAL" ? "cifra-elegida" : ""}`}>
           <Cifra titulo="Críticas" valor={filas ? String(cifras.criticas) : undefined} tono={cifras.criticas ? "bad" : undefined} icono={ShieldAlert} detalle={`Salud bajo ${cortes[1]}`} />
         </button>
         <Link href="/consola/accesos" title="Ver accesos de soporte" className="grid rounded-xl [&>div]:h-full">

@@ -18,6 +18,8 @@ class DelTest extends TestCase
 
     private const FECHA = '2026-10-13';
 
+    private int $paquetes = 0;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -109,7 +111,7 @@ class DelTest extends TestCase
         $n = (int) DB::table('sales_order_lines')->where('sales_order_id', $p['id'])->sum('qty');
         for ($i = 0; $i < $n; $i++) {
             $this->contexto();
-            $code = Balanza::armar(DB::table('product_variants')->where('sku', 'DG-CUY-ENT')->value('scale_plu'), 0.9 + random_int(1, 80) / 1000);
+            $code = Balanza::armar(DB::table('product_variants')->where('sku', 'DG-CUY-ENT')->value('scale_plu'), 0.9 + (++$this->paquetes % 80) / 1000);   // cada paquete, otro peso: dos iguales darían la misma etiqueta
             $this->como('smamani@donguando.pe')->postJson("/api/v1/pre/tareas/{$t}/escanear", ['code' => $code, 'lot_code' => 'CU-2026-1008'])->assertOk()->assertJsonPath('result', 'OK');
         }
         $this->como('smamani@donguando.pe')->postJson("/api/v1/pre/tareas/{$t}/bolsas", ['count' => $bolsas, 'type' => 'BAG'])->assertOk();

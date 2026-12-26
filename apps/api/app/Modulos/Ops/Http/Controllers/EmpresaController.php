@@ -49,10 +49,11 @@ class EmpresaController extends Controller
             'admin_email' => ['required', 'email', 'max:80'],
             'admin_phone' => ['nullable', 'string', 'regex:/^\+?\d{9,15}$/'],
             'hostname' => ['nullable', 'string', 'max:120', 'regex:/^(?=.{3,120}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i'],
+            'subdomain' => ['nullable', 'string', 'max:63'],
         ], [], [
             'legal_name' => 'razón social', 'trade_name' => 'nombre comercial', 'tax_regime' => 'régimen tributario', 'fiscal_address' => 'domicilio fiscal',
             'business_type' => 'rubro', 'plan_code' => 'plan', 'trial_days' => 'días de prueba', 'admin_name' => 'nombre del administrador',
-            'admin_email' => 'correo del administrador', 'admin_phone' => 'celular del administrador', 'hostname' => 'dominio',
+            'admin_email' => 'correo del administrador', 'admin_phone' => 'celular del administrador', 'hostname' => 'dominio', 'subdomain' => 'dirección en GestionCarnica',
         ]);
 
         return response()->json(Empresas::alta($d, $request->attributes->get('consola_usuario')), 201);

@@ -84,7 +84,7 @@ export default function Alertas() {
       {vista === "alertas" && <>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {(["EXPIRED", "D3", "D7"] as const).map((b) => (
-            <button key={b} type="button" onClick={() => setTramo(tramo === b ? "ALL" : b)} className={`cursor-pointer rounded-xl text-left ${tramo === b ? "ring-2 ring-primary" : ""}`}>
+            <button key={b} type="button" onClick={() => setTramo(tramo === b ? "ALL" : b)} aria-pressed={tramo === b} className={`cursor-pointer rounded-xl text-left ${tramo === b ? "cifra-elegida" : ""}`}>
               <Cifra titulo={TRAMO[b][0]} valor={s ? (costos ? soles(s[b].value) : `${s[b].lots} lotes`) : "…"} detalle={s ? `${s[b].lots} lotes` : undefined}
                 icono={b === "EXPIRED" ? ShieldAlert : b === "D3" ? Timer : CalendarClock} tono={b === "EXPIRED" ? "bad" : b === "D3" ? "warn" : undefined} />
             </button>

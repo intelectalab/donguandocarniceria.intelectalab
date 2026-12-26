@@ -58,7 +58,7 @@ export default function SeguimientoFlujo() {
       {a && <div className="grid gap-3 sm:grid-cols-3">
         {(Object.entries(ESTADO_EN_FLUJO)).map(([k, [nombre]]) => (
           <button key={k} type="button" onClick={() => { setEstado(estado === k ? "" : k); setPagina(1); }}
-            className={`rounded-xl text-left transition hover:-translate-y-px ${estado === k ? "ring-2 ring-primary" : ""}`}>
+            aria-pressed={estado === k} className={`rounded-xl text-left transition hover:-translate-y-px ${estado === k ? "cifra-elegida" : ""}`}>
             <Cifra titulo={nombre} valor={numero(a.runs[k] ?? 0)} />
           </button>
         ))}

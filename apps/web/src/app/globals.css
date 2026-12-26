@@ -192,3 +192,10 @@ select option {
   background-color: var(--surface);
   color: var(--ink);
 }
+
+/* Cifra elegida como filtro: línea y fondo en el color principal, con aire a los lados y sin mover el texto. */
+.cifra-elegida > div { position: relative; isolation: isolate; border-top-color: transparent; }
+.cifra-elegida > div::before {
+  content: ""; position: absolute; z-index: -1; inset: -2px -8px -4px;
+  border-top: 3px solid var(--primary); border-radius: 0 0 8px 8px; background: var(--primary-soft);
+}
