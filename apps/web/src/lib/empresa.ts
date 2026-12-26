@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "./api";
+import { api, mensajeDe } from "./api";
 
 /**
  * Empresa de la pantalla de ingreso (pública). En el ingreso general (general: true) todavía no
@@ -25,7 +25,7 @@ export function useEmpresa() {
     let vigente = true;
     api<Empresa>("/v1/tenant")
       .then((e) => vigente && setEmpresa(e))
-      .catch((e) => vigente && setError(e instanceof Error ? e.message : "No se pudo identificar la empresa."));
+      .catch((e) => vigente && setError(mensajeDe(e, "No se pudo identificar la empresa.")));
     return () => {
       vigente = false;
     };

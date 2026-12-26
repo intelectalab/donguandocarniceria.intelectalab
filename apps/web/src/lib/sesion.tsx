@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api } from "./api";
+import { api, mensajeDe } from "./api";
 
 import type { TemaMarca } from "./temaMarca";
 import type { SesionSoporte } from "@/components/soporte/FranjaSoporte";
@@ -91,7 +91,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
         setMarcaState(datos.user.default_brand_id);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo cargar tu sesión.");
+      setError(mensajeDe(e, "No se pudo cargar tu sesión."));
     }
   }, []);
 

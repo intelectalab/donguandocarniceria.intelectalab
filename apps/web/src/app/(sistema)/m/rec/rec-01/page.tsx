@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { BookOpen, ClipboardCheck, FilePen, Plus, TrendingUp } from "lucide-react";
 import { Alert, Badge, Button, DataTable, DetailList, Field, Input, Modal, PageHeader, Select, StatusBadge, buttonClass, toast, type Column } from "@/components/ui";
-import { api } from "@/lib/api";
+import { api, mensajeDe } from "@/lib/api";
 import { fecha, numero, porcentaje, soles } from "@/lib/formato";
 import { useSesion } from "@/lib/sesion";
 import { useListado } from "@/lib/useListado";
@@ -101,7 +101,7 @@ function FichaReceta({ id, op, onClose, onCambio }: { id: string; op: Opciones |
       toast.ok(`Versión ${v.version} creada en borrador`);
       router.push(`/m/rec/rec-02?v=${v.id}`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "No se pudo crear la versión.");
+      toast.error(mensajeDe(e, "No se pudo crear la versión."));
     } finally { setCreando(false); }
   }
   return (

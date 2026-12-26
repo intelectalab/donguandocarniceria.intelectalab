@@ -13,9 +13,13 @@ export class ApiError extends Error {
   }
 }
 
-/** Mensaje para mostrar al usuario: el de la API (con su código RN si lo trae) o uno genérico. */
+/** El navegador no llegó al servidor. Cada uno lo dice a su manera, en inglés: Chrome y Edge, Firefox, Safari. */
+const SIN_RED = /failed to fetch|networkerror|load failed|network connection was lost/i;
+
+/** Mensaje para mostrar al usuario: el de la API (con su código RN si lo trae), el aviso de que no hay conexión o uno genérico. */
 export function mensajeDe(err: unknown, porDefecto = "No se pudo completar la operación."): string {
   if (err instanceof ApiError) return err.errors ? Object.values(err.errors)[0]?.[0] ?? err.message : err.message;
+  if (err instanceof TypeError && SIN_RED.test(err.message)) return "No hay conexión. Revisa tu internet y vuelve a intentar.";
   return err instanceof Error ? err.message : porDefecto;
 }
 

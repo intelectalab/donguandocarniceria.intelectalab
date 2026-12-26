@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, Eye, EyeOff, Loader2, X } from "lucide-react";
-import { ApiError, api } from "@/lib/api";
+import { api, mensajeDe } from "@/lib/api";
 
 const FIELD =
   "w-full min-h-[40px] rounded-lg border border-line bg-surface px-3 py-2 pr-10 text-[13.5px] text-ink outline-none transition-[border-color,box-shadow] focus:border-primary focus:shadow-[0_0_0_3px_var(--primary-soft)]";
@@ -34,8 +34,7 @@ export default function ChangePasswordModal({ onClose }: { onClose: () => void }
       await api("/v1/me/password", { method: "POST", body: { current_password: current, password } });
       setDone(true);
     } catch (err) {
-      const first = err instanceof ApiError && err.errors ? Object.values(err.errors)[0]?.[0] : undefined;
-      setError(first || (err instanceof Error ? err.message : "No se pudo actualizar la contraseña."));
+      setError(mensajeDe(err, "No se pudo actualizar la contraseña."));
     } finally {
       setSaving(false);
     }
