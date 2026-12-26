@@ -475,6 +475,7 @@
 "POST /v1/int/conectores/{id}/simular-caida":["INT","E",["int.connector.manage"]],
 "POST /v1/int/corridas":["INT","E",["int.connector.manage"]],
 "POST /v1/int/credenciales":["INT","C",["int.credential.rotate"]],
+"POST /v1/int/credenciales/varias":["INT","C",["int.credential.rotate"]],
 "POST /v1/int/credenciales/{id}/revocar":["INT","E",["int.credential.rotate"]],
 "POST /v1/int/credenciales/{id}/rotar":["INT","E",["int.credential.rotate"]],
 "POST /v1/int/push/dispositivos":["INT","L",[]],
