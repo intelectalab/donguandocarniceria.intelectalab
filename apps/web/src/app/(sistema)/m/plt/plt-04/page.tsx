@@ -30,7 +30,7 @@ export default function Locales() {
       key: "name", header: "Local", sortable: true, cardTitle: true, render: (l) => (
         <div className="min-w-[180px]">
           <p className="font-medium">{l.short}</p>
-          <p className="text-[12px] text-muted">{l.name}</p>
+          <p className="text-[13.5px] text-muted">{l.name}</p>
         </div>
       ),
     },
@@ -41,7 +41,7 @@ export default function Locales() {
       key: "address", header: "Dirección", hideOnMobile: true, render: (l) => (
         <div className="min-w-[180px]">
           <p>{l.address}</p>
-          {l.district && <p className="text-[12px] text-muted">{l.district}</p>}
+          {l.district && <p className="text-[13.5px] text-muted">{l.district}</p>}
         </div>
       ),
     },
@@ -75,7 +75,7 @@ export default function Locales() {
           ) : (
             <p className="text-[13px] text-muted">{lista.cargando ? "Cargando…" : "Ningún local de la lista tiene pin. Fíjalo al editar el local."}</p>
           )}
-          {sinPin > 0 && <p className="mt-2 text-[12px] text-muted">{sinPin} {sinPin === 1 ? "local sin pin no aparece" : "locales sin pin no aparecen"} en el mapa.</p>}
+          {sinPin > 0 && <p className="mt-2 text-[13.5px] text-muted">{sinPin} {sinPin === 1 ? "local sin pin no aparece" : "locales sin pin no aparecen"} en el mapa.</p>}
         </section>
       </div>
 

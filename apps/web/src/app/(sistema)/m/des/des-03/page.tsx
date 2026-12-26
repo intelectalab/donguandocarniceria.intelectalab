@@ -23,7 +23,7 @@ export default function Precios() {
   const [historial, setHistorial] = useState<Fila | null>(null);
   const gestiona = Boolean(op?.can.price) && permite("POST", "/v1/des/precios");
   const columnas: Column<Fila>[] = [
-    { key: "name", header: "Corte", cardTitle: true, render: (c) => <div><p className="font-medium">{c.name}</p><p className="font-mono text-[12px] text-muted">{c.sku}</p></div> },
+    { key: "name", header: "Corte", cardTitle: true, render: (c) => <div><p className="font-medium">{c.name}</p><p className="font-mono text-[13.5px] text-muted">{c.sku}</p></div> },
     { key: "species", header: "Especie", render: (c) => c.species.split(", ").map((s) => ESPECIE[s] ?? s).join(", ") },
     { key: "roles", header: "Rol", render: (c) => (c.roles.includes("CO_PRODUCT") ? "Corte principal" : "Subproducto") },
     { key: "price_per_kg", header: "Precio por kg", align: "right", render: (c) => c.price_per_kg === null ? <Badge tone="bad">Sin precio</Badge> : <b className="tabular-nums">{soles(c.price_per_kg)}</b> },

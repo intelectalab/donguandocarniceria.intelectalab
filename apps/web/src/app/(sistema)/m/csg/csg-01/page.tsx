@@ -31,7 +31,7 @@ export default function Puntos() {
     { key: "status", header: "Estado", render: (p) => <StatusBadge status={p.status} labels={ESTADO_PUNTO} /> },
     { key: "visitor_name", header: "Visitador", hideOnMobile: true, render: (p) => p.visitor_name ?? <span className="text-muted">Sin asignar</span> },
     { key: "contract", header: "Contrato", hideOnMobile: true, render: (p) => p.contract
-      ? <div><p className="font-mono text-[12.5px]">{p.contract.number}</p><Sub>{p.contract.compensation_type === "COMMISSION" ? `Comisión ${numero(p.contract.commission_pct)} %` : "Margen"} · {p.contract.valid_to ? `hasta ${fecha(p.contract.valid_to)}` : "indefinido"}</Sub></div>
+      ? <div><p className="font-mono text-[13.5px]">{p.contract.number}</p><Sub>{p.contract.compensation_type === "COMMISSION" ? `Comisión ${numero(p.contract.commission_pct)} %` : "Margen"} · {p.contract.valid_to ? `hasta ${fecha(p.contract.valid_to)}` : "indefinido"}</Sub></div>
       : <Badge tone="warn">Sin contrato vigente</Badge> },
     { key: "stock_value", header: "Stock en el punto", align: "right", render: (p) => <div><p className="tabular-nums">{soles(p.stock_value)}</p><Sub>{numero(p.stock_units)} unid.{p.expiring ? ` · ${p.expiring} por vencer` : ""}</Sub></div> },
     { key: "month_sales", header: "Venta del mes", align: "right", render: (p) => soles(p.month_sales) },

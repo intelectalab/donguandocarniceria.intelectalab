@@ -73,7 +73,7 @@ export function formatearEspera(min: number | null | undefined): string {
 export function Alcances({ items }: { items: { code: string; name: string; is_write: boolean }[] }) {
   return (
     <div className="flex max-w-[360px] flex-wrap gap-1">
-      {items.map((s) => <span key={s.code} title={s.name} className={`rounded-md px-1.5 py-0.5 font-mono text-[11.5px] ${s.is_write ? "bg-warn/15 text-ink" : "bg-surface-2 text-muted"}`}>{s.code}</span>)}
+      {items.map((s) => <span key={s.code} title={s.name} className={`rounded-md px-1.5 py-0.5 font-mono text-[13px] ${s.is_write ? "bg-warn/15 text-ink" : "bg-surface-2 text-muted"}`}>{s.code}</span>)}
     </div>
   );
 }
@@ -91,7 +91,7 @@ export function SecretoUnaVez({ token, clave, onClose }: { token: string; clave:
         <Alert tone="warn">El secreto se muestra una sola vez. GestionCarnica guarda solo el prefijo y una huella del secreto: nadie podrá volver a verlo. Si se pierde, revoca la clave y crea otra.</Alert>
         <pre className="overflow-x-auto rounded-lg bg-surface-2 p-3 font-mono text-[13px] break-all whitespace-pre-wrap text-ink select-all">{token}</pre>
         <DetailList items={[{ label: "Prefijo", value: <span className="font-mono">{clave.prefix}</span> }, { label: "Entorno", value: clave.entorno }, { label: "Vence", value: fecha(clave.expires_at) }]} />
-        <p className="text-[12.5px] text-muted">Guárdala en el gestor de secretos del sistema que la usará. Se envía en cada llamada como <span className="font-mono">Authorization: Bearer {clave.prefix}_…</span></p>
+        <p className="text-[13.5px] text-muted">Guárdala en el gestor de secretos del sistema que la usará. Se envía en cada llamada como <span className="font-mono">Authorization: Bearer {clave.prefix}_…</span></p>
       </div>
     </Modal>
   );
@@ -233,7 +233,7 @@ export function ConsolaApi({ claves, operaciones, entornoFijo, ejemploPedido, on
             </div>
           </Field>
           <Field label="Cuerpo JSON" className="sm:col-span-2">
-            <Textarea rows={6} className="font-mono text-[12.5px]" value={bodyStr} onChange={(e) => setBodyStr(e.target.value)} />
+            <Textarea rows={6} className="font-mono text-[13.5px]" value={bodyStr} onChange={(e) => setBodyStr(e.target.value)} />
           </Field>
         </div>
       )}
@@ -252,21 +252,21 @@ export function ConsolaApi({ claves, operaciones, entornoFijo, ejemploPedido, on
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <p className="mb-1 text-[11.5px] font-semibold text-muted">Cabeceras de respuesta</p>
-              <pre className="max-h-40 overflow-auto rounded-lg border border-line bg-surface p-2.5 font-mono text-[11.5px] text-ink">
+              <p className="mb-1 text-[13px] font-semibold text-muted">Cabeceras de respuesta</p>
+              <pre className="max-h-40 overflow-auto rounded-lg border border-line bg-surface p-2.5 font-mono text-[13px] text-ink">
                 {Object.entries(resp.headers).map(([k, v]) => `${k}: ${v}`).join("\n")}
               </pre>
             </div>
             <div>
-              <p className="mb-1 text-[11.5px] font-semibold text-muted">Equivalente en curl</p>
-              <pre className="max-h-40 overflow-auto rounded-lg border border-line bg-surface p-2.5 font-mono text-[11.5px] whitespace-pre-wrap text-ink">
+              <p className="mb-1 text-[13px] font-semibold text-muted">Equivalente en curl</p>
+              <pre className="max-h-40 overflow-auto rounded-lg border border-line bg-surface p-2.5 font-mono text-[13px] whitespace-pre-wrap text-ink">
                 {resp.curl}
               </pre>
             </div>
           </div>
           <div>
-            <p className="mb-1 text-[11.5px] font-semibold text-muted">Cuerpo de respuesta</p>
-            <pre className="max-h-80 overflow-auto rounded-lg border border-line bg-surface p-2.5 font-mono text-[12px] whitespace-pre-wrap text-ink">
+            <p className="mb-1 text-[13px] font-semibold text-muted">Cuerpo de respuesta</p>
+            <pre className="max-h-80 overflow-auto rounded-lg border border-line bg-surface p-2.5 font-mono text-[13.5px] whitespace-pre-wrap text-ink">
               {JSON.stringify(resp.body, null, 2)}
             </pre>
           </div>

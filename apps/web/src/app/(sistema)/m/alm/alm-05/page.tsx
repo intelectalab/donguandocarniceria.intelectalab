@@ -32,14 +32,14 @@ export default function Lotes() {
 
   const columnas: Column<Lote>[] = [
     { key: "code", header: "Lote", sortable: true, cardTitle: true, render: (l) => <span className="font-mono font-semibold">{l.code}</span> },
-    { key: "sku", header: "Producto", sortable: true, render: (l) => <div className="min-w-[160px]"><p>{l.variant_name}</p><p className="font-mono text-[12px] text-muted">{l.sku}{l.line ? ` · ${l.line}` : ""}</p></div> },
+    { key: "sku", header: "Producto", sortable: true, render: (l) => <div className="min-w-[160px]"><p>{l.variant_name}</p><p className="font-mono text-[13.5px] text-muted">{l.sku}{l.line ? ` · ${l.line}` : ""}</p></div> },
     { key: "brand_name", header: "Marca", hideOnMobile: true, render: (l) => l.brand_name ?? "—" },
-    { key: "origin", header: "Origen", hideOnMobile: true, render: (l) => <div><p>{ORIGEN_LOTE[l.origin ?? ""] ?? l.origin ?? "—"}</p>{l.supplier_name && <p className="text-[12px] text-muted">{l.supplier_name}</p>}</div> },
+    { key: "origin", header: "Origen", hideOnMobile: true, render: (l) => <div><p>{ORIGEN_LOTE[l.origin ?? ""] ?? l.origin ?? "—"}</p>{l.supplier_name && <p className="text-[13.5px] text-muted">{l.supplier_name}</p>}</div> },
     { key: "qc_status", header: "Estado", sortable: true, render: (l) => <StatusBadge status={l.qc_status} labels={LOTE} /> },
     { key: "production_date", header: "Producción", sortable: true, hideOnMobile: true, render: (l) => fecha(l.production_date) },
     { key: "expiry_date", header: "Vence", sortable: true, render: (l) => <div><p>{fecha(l.expiry_date)}</p><Dias d={l.days_left} /></div> },
-    { key: "stock_qty", header: "Stock", sortable: true, align: "right", render: (l) => <div><Cant v={l.stock_qty} modo={l.sale_mode} />{Number(l.reserved_qty) > 0 && <p className="text-[12px] text-muted">{numero(l.reserved_qty, 3)} reservado</p>}</div> },
-    { key: "stock_by_warehouse", header: "Por almacén", hideOnMobile: true, render: (l) => <span className="font-mono text-[12px]">{l.stock_by_warehouse ?? "—"}</span> },
+    { key: "stock_qty", header: "Stock", sortable: true, align: "right", render: (l) => <div><Cant v={l.stock_qty} modo={l.sale_mode} />{Number(l.reserved_qty) > 0 && <p className="text-[13.5px] text-muted">{numero(l.reserved_qty, 3)} reservado</p>}</div> },
+    { key: "stock_by_warehouse", header: "Por almacén", hideOnMobile: true, render: (l) => <span className="font-mono text-[13.5px]">{l.stock_by_warehouse ?? "—"}</span> },
     ...(costos ? [{ key: "value", header: "Valor", sortable: true, align: "right", render: (l: Lote) => soles(l.value) }] as Column<Lote>[] : []),
   ];
 
@@ -61,7 +61,7 @@ export default function Lotes() {
           <FiltroSelect label="Línea" value={linea} onChange={setLinea} options={(op?.lines ?? []).map((l) => ({ value: l, label: l }))} />
           <FiltroSelect label="Stock" value={stock} onChange={(v) => setStock(v || "ANY")}
             options={[{ value: "WITH", label: "Con stock" }, { value: "WITHOUT", label: "Sin stock" }]} />
-          {porVencer && <button type="button" onClick={() => setPorVencer(false)} className="cursor-pointer rounded-full bg-warn-soft px-3 text-[12.5px] font-semibold text-warn">Vencen en 7 días ✕</button>}
+          {porVencer && <button type="button" onClick={() => setPorVencer(false)} className="cursor-pointer rounded-lg bg-warn-soft px-3 text-[13.5px] font-semibold text-warn">Vencen en 7 días ✕</button>}
         </>} />
       {abierto && (
         <Modal open onClose={() => setAbierto(null)} size="lg" title="Ficha del lote"

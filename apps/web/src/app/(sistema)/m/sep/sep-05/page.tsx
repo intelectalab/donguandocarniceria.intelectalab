@@ -130,8 +130,8 @@ export default function Sep05StockYAlmacenes() {
       render: (item) => (
         <div className="min-w-[170px]">
           <div className="font-medium">{item.variant_name || item.label}</div>
-          <div className="font-mono text-[11px] text-muted">{item.lot_code || "Sin lote"}</div>
-          {item.note && <div className="text-[11px] text-warn">{item.note}</div>}
+          <div className="font-mono text-[13px] text-muted">{item.lot_code || "Sin lote"}</div>
+          {item.note && <div className="text-[13px] text-warn">{item.note}</div>}
         </div>
       ),
     },

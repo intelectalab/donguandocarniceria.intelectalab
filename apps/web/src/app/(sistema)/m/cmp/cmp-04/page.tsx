@@ -70,7 +70,7 @@ export default function NuevaCampana() {
               <div role="group" aria-label="Canal de la campaña" className="inline-flex rounded-full bg-surface-2 p-1">
                 {Object.entries(CANAL_CAMPANA).map(([v, nombre]) => (
                   <button key={v} type="button" aria-pressed={f.channel === v} onClick={() => setF({ ...f, channel: v })}
-                    className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${f.channel === v ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"}`}>{nombre}</button>
+                    className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${f.channel === v ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"}`}>{nombre}</button>
                 ))}
               </div>
             </Field>
@@ -99,7 +99,7 @@ export default function NuevaCampana() {
               <p><span className="text-muted">Asunto:</span> <strong>{plantillaCorreo.subject}</strong></p>
               {plantillaCorreo.preheader && <p className="text-muted">{plantillaCorreo.preheader}</p>}
               <VistaCorreo id={plantillaCorreo.id} />
-              <p className="text-[12px] text-muted">Con datos de ejemplo. Al pie va siempre el enlace para darse de baja con un clic.</p>
+              <p className="text-[13.5px] text-muted">Con datos de ejemplo. Al pie va siempre el enlace para darse de baja con un clic.</p>
             </div>) : <p className="text-[13px] text-muted">Elige una plantilla de correo para ver el mensaje.</p>)
           : plantilla ? <div className="rounded-xl bg-[#e7f7e1] p-3 text-[13.5px] text-[#14290f] shadow-card dark:bg-[#1d3a1a] dark:text-[#e2f5dc]">{plantilla.body}</div>
             : <p className="text-[13px] text-muted">Elige una plantilla para ver el mensaje.</p>}

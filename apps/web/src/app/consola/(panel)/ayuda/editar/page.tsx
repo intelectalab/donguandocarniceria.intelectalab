@@ -183,7 +183,7 @@ function EditorDe({ clave, tipo }: { clave: string; tipo: TipoAyuda }) {
         </fieldset>
 
         <section className="grid min-w-0 gap-3 xl:sticky xl:top-4" aria-label="Vista previa">
-          <h2 className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.08em] text-muted uppercase"><Eye size={14} aria-hidden="true" /> Vista previa: así lo ven las empresas</h2>
+          <h2 className="flex items-center gap-2 text-[12px] font-semibold text-muted"><Eye size={14} aria-hidden="true" /> Vista previa: así lo ven las empresas</h2>
           <div className="rounded-xl border border-line bg-surface p-4 shadow-card sm:p-5">
             {tipo === "SCREEN" ? (
               f.queHaces.trim() ? <FichaPantalla pantalla={{ code: clave, name: nombre, href: "", modulo: clave.slice(0, 3), moduloNombre, ayuda: contenido as never }} />
@@ -204,7 +204,7 @@ function EditorDe({ clave, tipo }: { clave: string; tipo: TipoAyuda }) {
         {ficha.historial.length === 0 ? <p className="text-[13px] text-muted">Todavía no se editó en la consola: se usa el texto del sistema.</p> : (
           <ul className="grid gap-2">
             {ficha.historial.map((v) => (
-              <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line px-3.5 py-2.5">
+              <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-3.5 py-2.5">
                 <span className="min-w-0">
                   <span className="text-[13px] font-medium text-ink">Versión {v.version} · {v.accion === "EDIT" ? "Editada" : base ? "Volvió al texto del sistema" : "Quitada"}</span>
                   <span className="block text-[12px] text-muted">{v.por} · {fechaHora(v.fecha)}{v.motivo ? ` · ${v.motivo}` : ""}</span>
@@ -229,7 +229,7 @@ function Lista<T>({ titulo, agregar, items, onChange, nuevo, render, max, numera
     <div className="grid gap-2.5">
       <p className="text-[13px] font-semibold text-ink">{titulo} <span className="font-normal text-muted">({items.length})</span></p>
       {items.map((x, i) => (
-        <div key={i} className="flex gap-2 rounded-[10px] border border-line bg-surface-2/40 p-2.5">
+        <div key={i} className="flex gap-2 rounded-lg border border-line bg-surface-2/40 p-2.5">
           {numerada && <span className="mt-2 flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[12px] font-semibold text-muted">{i + 1}</span>}
           <div className="grid min-w-0 flex-1 gap-2">{render(x, (y) => onChange(items.map((z, j) => (j === i ? y : z))))}</div>
           <div className="flex shrink-0 flex-col gap-1">

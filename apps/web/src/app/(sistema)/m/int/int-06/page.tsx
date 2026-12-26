@@ -97,14 +97,14 @@ function Mensajes({ gestiona, vez, onCifras, onCambio, oculto }: { gestiona: boo
     { key: "number", sortable: true, header: "N.º", cardTitle: true, render: (m) => <span className="font-mono font-semibold whitespace-nowrap text-ink">{m.number}</span> },
     { key: "created_at", sortable: true, header: "Creado", render: (m) => <span className="whitespace-nowrap">{fechaHora(m.created_at)}</span> },
     { key: "module", sortable: true, header: "Módulo", hideOnMobile: true, render: (m) => nombreModulo(m.module) },
-    { key: "event", sortable: true, header: "Evento", render: (m) => (m.event ? <span className="font-mono text-[12.5px]">{m.event}</span> : <span className="text-muted">—</span>) },
+    { key: "event", sortable: true, header: "Evento", render: (m) => (m.event ? <span className="font-mono text-[13.5px]">{m.event}</span> : <span className="text-muted">—</span>) },
     { key: "kind", sortable: true, header: "Tipo", hideOnMobile: true, render: (m) => <span className="whitespace-nowrap">{m.kind_name}</span> },
     { key: "connector", sortable: true, header: "Conector", render: (m) => m.connector_name },
-    { key: "ref", sortable: true, header: "Referencia", hideOnMobile: true, render: (m) => (m.ref ? <span className="font-mono text-[12.5px]">{m.ref}</span> : <span className="text-muted">—</span>) },
+    { key: "ref", sortable: true, header: "Referencia", hideOnMobile: true, render: (m) => (m.ref ? <span className="font-mono text-[13.5px]">{m.ref}</span> : <span className="text-muted">—</span>) },
     { key: "attempts", sortable: true, header: "Intentos", align: "right", render: (m) => `${m.attempts} de ${lista?.max_intentos ?? 8}` },
     { key: "next_attempt_at", sortable: true, header: "Próximo intento", hideOnMobile: true, render: (m) => (espera(m) && m.next_attempt_at ? <span className="whitespace-nowrap">{fechaHora(m.next_attempt_at)}</span> : <span className="text-muted">—</span>) },
     { key: "status", sortable: true, header: "Estado", render: (m) => <EstadoSaliente status={m.status} /> },
-    { key: "last_error", sortable: true, header: "Último error", hideOnMobile: true, render: (m) => (m.last_error ? <span className="text-[12.5px] text-bad">{m.last_error}</span> : <span className="text-muted">—</span>) },
+    { key: "last_error", sortable: true, header: "Último error", hideOnMobile: true, render: (m) => (m.last_error ? <span className="text-[13.5px] text-bad">{m.last_error}</span> : <span className="text-muted">—</span>) },
   ];
 
   return (
@@ -137,9 +137,9 @@ function Eventos() {
 
   const columnas: Column<Evento>[] = [
     { key: "occurred_at", sortable: true, header: "Fecha y hora", render: (e) => <span className="whitespace-nowrap">{fechaHora(e.occurred_at)}</span> },
-    { key: "event_name", sortable: true, header: "Evento", cardTitle: true, render: (e) => <span className="font-mono text-[12.5px] text-ink">{e.event_name}</span> },
+    { key: "event_name", sortable: true, header: "Evento", cardTitle: true, render: (e) => <span className="font-mono text-[13.5px] text-ink">{e.event_name}</span> },
     { key: "user", header: "Usuario", render: (e) => e.user_name ?? <span className="text-muted">Sistema</span> },
-    { key: "payload", header: "Datos", hideOnMobile: true, render: (e) => <span className="font-mono text-[12px] text-muted">{JSON.stringify(e.payload).slice(0, 90)}</span> },
+    { key: "payload", header: "Datos", hideOnMobile: true, render: (e) => <span className="font-mono text-[13.5px] text-muted">{JSON.stringify(e.payload).slice(0, 90)}</span> },
     { key: "status", header: "Estado", render: () => <Badge tone="ok" dot>Registrado</Badge> },
   ];
 
@@ -152,7 +152,7 @@ function Eventos() {
         onRetry={cargar} onRowClick={setAbierto} empty="Todavía no hay eventos registrados." />
       {abierto && (
         <Modal open onClose={() => setAbierto(null)} title={abierto.event_name} description={fechaHora(abierto.occurred_at)}>
-          <pre className="max-h-96 overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-[12px] leading-relaxed text-ink">{JSON.stringify(abierto.payload, null, 2)}</pre>
+          <pre className="max-h-96 overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-[13.5px] leading-relaxed text-ink">{JSON.stringify(abierto.payload, null, 2)}</pre>
         </Modal>
       )}
     </div>

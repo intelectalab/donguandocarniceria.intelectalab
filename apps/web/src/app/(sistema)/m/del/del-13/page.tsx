@@ -71,8 +71,8 @@ export default function Costos() {
             {c.tipo}
             {c.status !== "ACTIVE" && <Badge tone="bad">Anulado</Badge>}
           </span>
-          {c.fuel_gallons && <span className="block text-[12px] text-muted">{c.fuel_gallons} gal · vale {c.fuel_voucher_no ?? "—"}{c.odometer_km ? ` · ${c.odometer_km} km` : ""}</span>}
-          {c.notes && <span className="block text-[12px] text-muted">{c.notes}</span>}
+          {c.fuel_gallons && <span className="block text-[13.5px] text-muted">{c.fuel_gallons} gal · vale {c.fuel_voucher_no ?? "—"}{c.odometer_km ? ` · ${c.odometer_km} km` : ""}</span>}
+          {c.notes && <span className="block text-[13.5px] text-muted">{c.notes}</span>}
         </div>
       ),
     },
@@ -156,7 +156,7 @@ function FormCosto({ op, d0, onClose, onListo }: { op: Opciones; d0: Datos; onCl
           <Field label="Monto (S/)" required><Input type="number" inputMode="decimal" min={0} step="0.1" value={d.amount} onChange={set("amount")} /></Field>
         </div>
         <Field label="Tipo"><Select value={d.cost_type} onChange={set("cost_type")} options={lista(op.costos)} /></Field>
-        <p className="text-[12.5px] text-muted">Destino: al menos uno.</p>
+        <p className="text-[13.5px] text-muted">Destino: al menos uno.</p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Ruta"><Select value={d.route_id} onChange={set("route_id")} placeholder="—" options={d0.rutas.map((r) => ({ value: r.id, label: `${r.code} · ${fecha(r.route_date)}` }))} /></Field>
           <Field label="Vehículo" required={comb}><Select value={d.vehicle_id} onChange={set("vehicle_id")} placeholder="—" options={op.vehiculos.map((v) => ({ value: v.id, label: v.plate }))} /></Field>

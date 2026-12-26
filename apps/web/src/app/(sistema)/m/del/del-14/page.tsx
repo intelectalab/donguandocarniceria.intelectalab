@@ -87,7 +87,7 @@ export default function CostoEntrega() {
       {error && <Alert tone="bad">{error}</Alert>}
       {cargando ? <Vacio>Cargando…</Vacio> : !datos?.run_no ? <Vacio>Aún no se calculó el costo por entrega de este mes.</Vacio> : (
         <>
-          <p className="text-[12.5px] text-muted">Corrida {datos.run_no}{t?.at ? ` · ${fechaHora(t.at)}` : ""}{t?.por ? ` · ${t.por}` : ""}{t?.metodo ? ` · reparto ${t.metodo === "KG" ? "por kg" : "por entrega"}` : ""}</p>
+          <p className="text-[13.5px] text-muted">Corrida {datos.run_no}{t?.at ? ` · ${fechaHora(t.at)}` : ""}{t?.por ? ` · ${t.por}` : ""}{t?.metodo ? ` · reparto ${t.metodo === "KG" ? "por kg" : "por entrega"}` : ""}</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <Cifra titulo="Por entrega" valor={s(t?.por_entrega)} detalle={`${t?.entregas ?? 0} entrega(s)`} destacada />
             <Cifra titulo="Costo total" valor={s(t?.costo)} />

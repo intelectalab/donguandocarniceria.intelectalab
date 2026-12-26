@@ -62,7 +62,7 @@ function Verificar({ t, poner }: { t: Tarea; poner: (t: Tarea) => void }) {
   return (
     <div className="mx-auto max-w-[720px] space-y-4">
       <CabeceraTarea t={t} volver={R.verificacion}>
-        <p className="mt-2 text-[12.5px] text-muted">Armó {t.preparador ?? "—"}{t.picked_at ? ` · ${cuando(t.picked_at)}` : ""}</p>
+        <p className="mt-2 text-[13.5px] text-muted">Armó {t.preparador ?? "—"}{t.picked_at ? ` · ${cuando(t.picked_at)}` : ""}</p>
       </CabeceraTarea>
 
       {["VERIFIED", "LOADED"].includes(t.estado) ? (
@@ -77,7 +77,7 @@ function Verificar({ t, poner }: { t: Tarea; poner: (t: Tarea) => void }) {
         // RN-PRE-13: quien armó no verifica. No se muestran los pasos para no llenarlos en vano.
         <Alert tone="warn" title="Este pedido lo armaste tú: lo verifica otra persona">
           <p>La verificación es una segunda revisión del armado, así que la hace alguien distinto: otro preparador o la supervisora, con permiso de verificar.</p>
-          <p className="mt-1 text-[12.5px] text-muted">Si el local trabaja con una sola persona, la gerencia puede apagar «verificar con otra persona» en Parámetros (PLT-10).</p>
+          <p className="mt-1 text-[13.5px] text-muted">Si el local trabaja con una sola persona, la gerencia puede apagar «verificar con otra persona» en Parámetros (PLT-10).</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button size="sm" variant="primary" onClick={() => router.push(R.verificacion)}>Ver otros pedidos</Button>
             {can("pre.task.verify") && <Button size="sm" variant="ghost" icon={TriangleAlert} onClick={() => router.push(`${R.errores}?pedido=${t.pedido.id}&numero=${encodeURIComponent(t.pedido.number)}&etapa=VERIFICATION`)}>Registrar un error</Button>}
@@ -127,12 +127,12 @@ function Verificar({ t, poner }: { t: Tarea; poner: (t: Tarea) => void }) {
                 <>
                   <Camera size={28} className="text-muted" />
                   <span className="text-[13.5px] font-medium text-ink">Tomar foto</span>
-                  <span className="text-[12px] text-muted">Con todas las bolsas y sus etiquetas a la vista</span>
+                  <span className="text-[13.5px] text-muted">Con todas las bolsas y sus etiquetas a la vista</span>
                 </>
               )}
               <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => elegir(e.target.files?.[0] ?? null)} />
             </label>
-            {foto && <p className="mt-1 text-[12px] text-muted">{foto.name} · {(foto.size / 1024).toFixed(0)} KB · toca la foto para cambiarla</p>}
+            {foto && <p className="mt-1 text-[13.5px] text-muted">{foto.name} · {(foto.size / 1024).toFixed(0)} KB · toca la foto para cambiarla</p>}
           </Seccion>
 
           {can("pre.task.verify") && (
@@ -140,7 +140,7 @@ function Verificar({ t, poner }: { t: Tarea; poner: (t: Tarea) => void }) {
               <Button variant="primary" icon={CheckCheck} loading={guardando} disabled={!listo || mismo || aviso || t.estado !== "PACKED"} onClick={verificar} className="h-12 px-6">
                 Verificar pedido
               </Button>
-              {!listo && <span className="text-[12.5px] text-muted">Marca las líneas, cuenta las bolsas y toma la foto.</span>}
+              {!listo && <span className="text-[13.5px] text-muted">Marca las líneas, cuenta las bolsas y toma la foto.</span>}
               <Button variant="ghost" icon={TriangleAlert} onClick={() => router.push(`${R.errores}?pedido=${t.pedido.id}&numero=${encodeURIComponent(t.pedido.number)}&etapa=VERIFICATION`)}>Registrar un error</Button>
             </div>
           )}

@@ -93,10 +93,10 @@ export function MapaZonas({ zonas, seleccion, onSelect, dibujo, onPunto, pin, on
   }, [listo, clave]);
 
   return (
-    <div className="relative overflow-hidden rounded-[10px] border border-line">
+    <div className="relative overflow-hidden rounded-lg border border-line">
       <div ref={caja} style={{ height }} className={`w-full ${dibujo ? "cursor-crosshair" : ""}`} role="application"
         aria-label={`Mapa de ${zonas.length} zonas de reparto${dibujo ? ": haz clic para agregar vértices" : ""}`} />
-      {fallo && <p className="pointer-events-none absolute inset-x-0 top-0 z-[500] bg-surface/90 py-2 pr-3 pl-14 text-[12.5px] text-muted">No cargaron las calles del mapa (sin internet). Las zonas por distrito siguen funcionando.</p>}
+      {fallo && <p className="pointer-events-none absolute inset-x-0 top-0 z-[500] bg-surface/90 py-2 pr-3 pl-14 text-[13.5px] text-muted">No cargaron las calles del mapa (sin internet). Las zonas por distrito siguen funcionando.</p>}
     </div>
   );
 }

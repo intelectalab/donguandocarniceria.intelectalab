@@ -203,7 +203,7 @@ export default function Onb03EmpresaPage() {
             className="rounded-xl border border-line bg-surface p-5 shadow-card"
             style={{ borderTop: `6px solid ${primaryColor || "#6E1423"}` }}
           >
-            <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-muted">Vista previa</h3>
+            <h3 className="mb-3 text-[13px] font-semibold text-muted">Vista previa</h3>
             <div className="flex items-center gap-3.5">
               {logo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- imagen local (blob) del logo.
@@ -218,10 +218,10 @@ export default function Onb03EmpresaPage() {
               )}
               <div className="min-w-0">
                 <div className="truncate text-[16px] font-bold">{tradeName || "—"}</div>
-                <div className="truncate text-[12.5px] text-muted">
+                <div className="truncate text-[13.5px] text-muted">
                   {co?.legal_name} · RUC {co?.ruc}
                 </div>
-                <div className="truncate text-[12px] text-muted">{address}</div>
+                <div className="truncate text-[13.5px] text-muted">{address}</div>
               </div>
             </div>
           </div>

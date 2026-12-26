@@ -100,17 +100,17 @@ export default function MenuDeVoz() {
               )}
             </div>
           </div>
-          <p className="text-[12px] text-muted">Los feriados la central está cerrada.</p>
+          <p className="text-[13.5px] text-muted">Los feriados la central está cerrada.</p>
         </section>
         <div className="grid content-start gap-4">
           <section className="grid gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
             <h2 className="text-[14px] font-semibold text-ink">Así lo escucha el cliente</h2>
-            <p className="rounded-lg bg-surface-2 p-3 text-[12.5px] italic">«{m.greeting_text}»</p>
-            <ul className="grid gap-1 text-[12.5px]">
+            <p className="rounded-lg bg-surface-2 p-3 text-[13.5px] italic">«{m.greeting_text}»</p>
+            <ul className="grid gap-1 text-[13.5px]">
               {m.opciones.map((o) => <li key={o.digit}><b className="tabular-nums">{o.digit}</b> → {o.etiqueta}{o.grupo ? <span className="text-muted"> · {o.grupo}</span> : null}</li>)}
             </ul>
           </section>
-          <section className="grid gap-1 rounded-xl border border-line bg-surface p-4 text-[12.5px] shadow-card">
+          <section className="grid gap-1 rounded-xl border border-line bg-surface p-4 text-[13.5px] shadow-card">
             <h2 className="text-[14px] font-semibold text-ink">Horario</h2>
             <p>Lunes a sábado: <b>{m.horario.lun_sab.join(" a ")}</b></p>
             <p>Domingo: <b>{m.horario.dom ? m.horario.dom.join(" a ") : "cerrado"}</b></p>

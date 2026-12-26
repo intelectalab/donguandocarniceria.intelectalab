@@ -81,17 +81,17 @@ export default function EscuchasYRetencion() {
     { key: "fecha", sortable: true, header: "Fecha", render: (a) => <span className="whitespace-nowrap">{fechaHora(a.accessed_at)}</span> },
     { key: "persona", sortable: true, header: "Quién", cardTitle: true, render: (a) => <span className="font-semibold text-ink">{a.persona ?? "—"}</span> },
     { key: "accion", sortable: true, header: "Acción", render: (a) => <Badge tone={a.action === "DOWNLOAD" ? "warn" : "neutral"}>{a.accion}</Badge> },
-    { key: "llamada", header: "Llamada", render: (a) => <div><p className="text-[12.5px] text-ink">{a.cliente ?? a.numero}</p><p className="text-[11.5px] text-muted">{fechaHora(a.llamada_at)} · {a.vendedora ?? "—"}</p></div> },
-    { key: "motivo", header: "Motivo", hideOnMobile: true, render: (a) => <span className="text-[12.5px] text-muted">{a.motivo ?? "—"}{a.preview ? " · demostración" : ""}</span> },
+    { key: "llamada", header: "Llamada", render: (a) => <div><p className="text-[13.5px] text-ink">{a.cliente ?? a.numero}</p><p className="text-[13px] text-muted">{fechaHora(a.llamada_at)} · {a.vendedora ?? "—"}</p></div> },
+    { key: "motivo", header: "Motivo", hideOnMobile: true, render: (a) => <span className="text-[13.5px] text-muted">{a.motivo ?? "—"}{a.preview ? " · demostración" : ""}</span> },
   ];
   const colGrab: Column<FilaGrabacion>[] = [
-    { key: "inicio", sortable: true, header: "Llamada", render: (g) => <div className="whitespace-nowrap"><p>{fechaHora(g.started_at)}</p><p className="text-[11.5px] text-muted">{g.direccion}</p></div> },
-    { key: "cliente", header: "Cliente o lead", cardTitle: true, render: (g) => <div><p className="font-semibold text-ink">{g.cliente ?? "—"}</p><p className="font-mono text-[12px] text-muted">{g.numero}</p></div> },
-    { key: "vendedora", sortable: true, header: "Vendedora", hideOnMobile: true, render: (g) => <span className="text-[12.5px]">{g.vendedora ?? "—"}</span> },
+    { key: "inicio", sortable: true, header: "Llamada", render: (g) => <div className="whitespace-nowrap"><p>{fechaHora(g.started_at)}</p><p className="text-[13px] text-muted">{g.direccion}</p></div> },
+    { key: "cliente", header: "Cliente o lead", cardTitle: true, render: (g) => <div><p className="font-semibold text-ink">{g.cliente ?? "—"}</p><p className="font-mono text-[13.5px] text-muted">{g.numero}</p></div> },
+    { key: "vendedora", sortable: true, header: "Vendedora", hideOnMobile: true, render: (g) => <span className="text-[13.5px]">{g.vendedora ?? "—"}</span> },
     vista === "purgadas"
       ? { key: "purgada", sortable: true, header: "Purgada", render: (g) => <span className="whitespace-nowrap">{fechaHora(g.purged_at)}</span> }
       : { key: "retencion", sortable: true, header: "Se conserva hasta", render: (g) => <div className="whitespace-nowrap">{fecha(g.retention_until)}{!g.legal_hold && g.dias !== null && <span className="ml-1.5"><Badge tone={g.dias <= 7 ? "bad" : "warn"}>{g.dias} días</Badge></span>}</div> },
-    { key: "motivo", header: "Retención legal", hideOnMobile: true, render: (g) => g.legal_hold ? <div className="max-w-[280px] text-[12.5px]"><Badge tone="info">Sí</Badge><p className="line-clamp-2 text-muted">{g.legal_hold_reason}</p></div> : <span className="text-muted">No</span> },
+    { key: "motivo", header: "Retención legal", hideOnMobile: true, render: (g) => g.legal_hold ? <div className="max-w-[280px] text-[13.5px]"><Badge tone="info">Sí</Badge><p className="line-clamp-2 text-muted">{g.legal_hold_reason}</p></div> : <span className="text-muted">No</span> },
     ...(vista !== "purgadas" && puedeRetener ? [{ key: "acciones", header: "", align: "right" as const, render: (g: FilaGrabacion) => (
       <div onClick={(e) => e.stopPropagation()}><Button size="sm" variant="ghost" icon={ShieldCheck} onClick={() => retencion(g)}>{g.legal_hold ? "Quitar retención" : "Retención legal"}</Button></div>) }] : []),
   ];
@@ -100,8 +100,8 @@ export default function EscuchasYRetencion() {
     { key: "fecha", sortable: true, header: "Fecha", render: (r) => <span className="whitespace-nowrap">{fechaHora(r.started_at)}</span> },
     { key: "corte", header: "Vencidas antes del", render: (r) => fecha(r.cutoff_date) },
     { key: "purgadas", sortable: true, header: "Purgadas", align: "right", render: (r) => numero(r.purgadas) },
-    { key: "estado", header: "Resultado", render: (r) => <div><Badge tone={r.status === "COMPLETED" ? "ok" : "bad"}>{r.estado}</Badge>{r.error && <p className="text-[11.5px] text-bad">{r.error}</p>}</div> },
-    { key: "run_by", header: "Ejecutó", hideOnMobile: true, render: (r) => <span className="text-[12.5px]">{r.run_by}</span> },
+    { key: "estado", header: "Resultado", render: (r) => <div><Badge tone={r.status === "COMPLETED" ? "ok" : "bad"}>{r.estado}</Badge>{r.error && <p className="text-[13px] text-bad">{r.error}</p>}</div> },
+    { key: "run_by", header: "Ejecutó", hideOnMobile: true, render: (r) => <span className="text-[13.5px]">{r.run_by}</span> },
   ];
   const personas = p?.opciones.personas ?? [];
   const tabla = {

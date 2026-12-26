@@ -47,7 +47,7 @@ export function Foto({ valor, onChange, texto = "Tomar foto" }: { valor: string 
       ) : (
         <Button icon={Camera} onClick={() => input.current?.click()}>{texto}</Button>
       )}
-      {error && <p className="text-[12.5px] text-bad">{error}</p>}
+      {error && <p className="text-[13.5px] text-bad">{error}</p>}
     </div>
   );
 }
@@ -90,7 +90,7 @@ export function Firma({ onChange }: { onChange: (v: string | null) => void }) {
         onPointerMove={(e) => { if (!dibujando.current) return; const [x, y] = punto(e); const g = e.currentTarget.getContext("2d"); g?.lineTo(x, y); g?.stroke(); if (!hay) setHay(true); }}
         onPointerUp={(e) => { dibujando.current = false; if (hay) onChange(e.currentTarget.toDataURL("image/png")); }} />
       <div className="flex items-center justify-between">
-        <span className="text-[12px] text-muted">{hay ? "Firma lista" : "El cliente firma con el dedo"}</span>
+        <span className="text-[13.5px] text-muted">{hay ? "Firma lista" : "El cliente firma con el dedo"}</span>
         <Button size="sm" variant="ghost" icon={Eraser} onClick={limpiar}>Borrar</Button>
       </div>
     </div>
@@ -170,7 +170,7 @@ export function Grabadora({ onListo }: { onListo: (a: { archivo: File; segundos:
         <Button icon={Mic} onClick={() => void empezar()}>{url ? "Grabar de nuevo" : "Grabar audio"}</Button>
       )}
       {url && !grabando && <audio controls src={url} className="w-full" />}
-      {error && <p className="text-[12.5px] text-bad">{error}</p>}
+      {error && <p className="text-[13.5px] text-bad">{error}</p>}
     </div>
   );
 }

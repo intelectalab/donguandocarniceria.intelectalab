@@ -31,7 +31,7 @@ export default function Unidades() {
     c === "par" ? `${x.from_uom} ${x.to_uom}` : c === "inversa" ? `${x.to_uom} ${x.from_uom}` : x.note ?? ""), [datos, ordenC]);
 
   const colUnidades: Column<Unidad>[] = [
-    { key: "code", header: "Código SUNAT", sortable: true, render: (u) => <span className="font-mono text-[12.5px]">{u.code}</span> },
+    { key: "code", header: "Código SUNAT", sortable: true, render: (u) => <span className="font-mono text-[13.5px]">{u.code}</span> },
     { key: "name", header: "Unidad", cardTitle: true, sortable: true, render: (u) => <span className="font-semibold">{u.name}</span> },
     { key: "uom_type", header: "Tipo", sortable: true, render: (u) => TIPO_UNIDAD[u.uom_type] ?? u.uom_type },
     { key: "decimals", header: "Decimales", align: "right", sortable: true },
@@ -39,8 +39,8 @@ export default function Unidades() {
     { key: "sunat_vigente", header: "Catálogo 03", sortable: true, render: (u) => (u.sunat_vigente ? <Badge tone="ok">Vigente</Badge> : <Badge tone="bad">No está</Badge>) },
   ];
   const colConversiones: Column<Conversion>[] = [
-    { key: "par", header: "Conversión", cardTitle: true, sortable: true, render: (c) => <span className="font-mono text-[12.5px]">1 {c.from_uom} = {num(c.factor, 4)} {c.to_uom}</span> },
-    { key: "inversa", header: "Inversa (calculada)", sortable: true, render: (c) => <span className="font-mono text-[12.5px]">1 {c.to_uom} = {num(c.inversa)} {c.from_uom}</span> },
+    { key: "par", header: "Conversión", cardTitle: true, sortable: true, render: (c) => <span className="font-mono text-[13.5px]">1 {c.from_uom} = {num(c.factor, 4)} {c.to_uom}</span> },
+    { key: "inversa", header: "Inversa (calculada)", sortable: true, render: (c) => <span className="font-mono text-[13.5px]">1 {c.to_uom} = {num(c.inversa)} {c.from_uom}</span> },
     { key: "note", header: "Nota", hideOnMobile: true, sortable: true, render: (c) => c.note ?? "—" },
   ];
 
@@ -57,12 +57,12 @@ export default function Unidades() {
         <section className="space-y-3">
           <h2 className="text-[15px] font-semibold">Unidades de medida</h2>
           <DataTable columns={colUnidades} rows={unidades} loading={!datos && !error} empty="No hay unidades." sort={ordenU} onSortChange={setOrdenU} />
-          <p className="text-[12.5px] text-muted">Una cantidad no lleva más decimales de los que admite su unidad: por ejemplo, 1,5 unidades se rechaza.</p>
+          <p className="text-[13.5px] text-muted">Una cantidad no lleva más decimales de los que admite su unidad: por ejemplo, 1,5 unidades se rechaza.</p>
         </section>
         <section className="space-y-3">
           <h2 className="text-[15px] font-semibold">Conversiones</h2>
           <DataTable columns={colConversiones} rows={conversiones} loading={!datos && !error} empty="No hay conversiones." sort={ordenC} onSortChange={setOrdenC} />
-          <p className="text-[12.5px] text-muted">La inversa no se registra aparte: se calcula como 1 ÷ factor. Sin conversión entre dos unidades, la operación se rechaza.</p>
+          <p className="text-[13.5px] text-muted">La inversa no se registra aparte: se calcula como 1 ÷ factor. Sin conversión entre dos unidades, la operación se rechaza.</p>
         </section>
       </div>
 

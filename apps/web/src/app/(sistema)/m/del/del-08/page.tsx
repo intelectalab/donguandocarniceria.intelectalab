@@ -54,12 +54,12 @@ export default function Enlaces() {
       render: (p) => (
         <div>
           <span className="font-semibold text-ink">{p.number}</span>
-          <span className="block text-[12px] text-muted">{p.cliente ?? "—"}</span>
+          <span className="block text-[13.5px] text-muted">{p.cliente ?? "—"}</span>
         </div>
       ),
     },
     { key: "estado", header: "Estado", render: (p) => <StatusBadge status={p.status} labels={PEDIDO} /> },
-    { key: "ruta", header: "Franja / Ruta", render: (p) => <span className="text-[12.5px] text-muted">{p.franja ?? "Sin franja"}{p.ruta ? ` · ${p.ruta.code} (#${p.ruta.seq})` : ""}</span> },
+    { key: "ruta", header: "Franja / Ruta", render: (p) => <span className="text-[13.5px] text-muted">{p.franja ?? "Sin franja"}{p.ruta ? ` · ${p.ruta.code} (#${p.ruta.seq})` : ""}</span> },
     {
       key: "enlace",
       header: "Enlace de seguimiento",
@@ -67,10 +67,10 @@ export default function Enlaces() {
         const e = enlaces[p.id];
         return e ? (
           <div className="max-w-[260px]">
-            <span className="block truncate font-mono text-[11.5px] text-ink">{e.url}</span>
-            <span className="block text-[11px] text-muted">Vence {fechaHora(e.vence)}</span>
+            <span className="block truncate font-mono text-[13px] text-ink">{e.url}</span>
+            <span className="block text-[13px] text-muted">Vence {fechaHora(e.vence)}</span>
           </div>
-        ) : <span className="text-[12px] text-muted">Sin consultar</span>;
+        ) : <span className="text-[13.5px] text-muted">Sin consultar</span>;
       },
     },
     {
@@ -84,7 +84,7 @@ export default function Enlaces() {
             {!e ? <Button size="sm" icon={Link2} onClick={() => void obtener(p)}>Ver enlace</Button> : (
               <>
                 <Button size="sm" icon={Copy} onClick={async () => { await navigator.clipboard?.writeText(e.url); toast.ok("Enlace copiado."); }}>Copiar</Button>
-                <a className="inline-flex h-8 items-center gap-1 rounded-lg border border-line px-2.5 text-[12px] text-ink hover:bg-surface-2" href={e.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} />Abrir</a>
+                <a className="inline-flex h-8 items-center gap-1 rounded-lg border border-line px-2.5 text-[13.5px] text-ink hover:bg-surface-2" href={e.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={13} />Abrir</a>
                 {can("del.route.plan") && <Button size="sm" variant="ghost" onClick={async () => {
                   const c = await confirmAction({ title: "Anular el enlace", message: "El cliente ya no podrá abrirlo. Se genera uno nuevo al pedirlo.", danger: true, confirmLabel: "Anular" });
                   if (!c) return;

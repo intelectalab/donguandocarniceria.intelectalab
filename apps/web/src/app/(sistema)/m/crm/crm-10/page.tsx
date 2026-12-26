@@ -62,8 +62,8 @@ function Respuestas() {
 
   const columnas: Column<Respuesta>[] = [
     { key: "shortcut", sortable: true, header: "Atajo", cardTitle: true, render: (r) => <span className="font-mono font-semibold text-ink">{r.shortcut}</span> },
-    { key: "alcance", sortable: true, header: "Alcance", render: (r) => (r.owner_user_id ? <Badge tone="info">{r.mia ? "Personal (mía)" : r.alcance}</Badge> : <span className="text-[12.5px]">{r.alcance}</span>) },
-    { key: "body", header: "Texto", render: (r) => <span className="line-clamp-2 max-w-[520px] text-[12.5px]">{r.body}</span> },
+    { key: "alcance", sortable: true, header: "Alcance", render: (r) => (r.owner_user_id ? <Badge tone="info">{r.mia ? "Personal (mía)" : r.alcance}</Badge> : <span className="text-[13.5px]">{r.alcance}</span>) },
+    { key: "body", header: "Texto", render: (r) => <span className="line-clamp-2 max-w-[520px] text-[13.5px]">{r.body}</span> },
     { key: "status", sortable: true, header: "Estado", render: (r) => <StatusBadge status={r.status} labels={ESTADOS} /> },
   ];
   return (
@@ -141,8 +141,8 @@ function Catalogo() {
   }
 
   const columnas: Column<Producto>[] = [
-    { key: "brand_name", sortable: true, header: "Marca", render: (p) => <span className="text-[12.5px]">{p.brand_name}</span> },
-    { key: "sku", sortable: true, header: "SKU", render: (p) => <span className="font-mono text-[12px]">{p.sku}</span> },
+    { key: "brand_name", sortable: true, header: "Marca", render: (p) => <span className="text-[13.5px]">{p.brand_name}</span> },
+    { key: "sku", sortable: true, header: "SKU", render: (p) => <span className="font-mono text-[13.5px]">{p.sku}</span> },
     { key: "name", sortable: true, header: "Producto", cardTitle: true, render: (p) => <span className="font-semibold text-ink">{p.name}</span> },
     { key: "precio", sortable: true, header: "Precio WhatsApp", align: "right", render: (p) => (p.precio !== null ? <span className="tabular-nums">{soles(p.precio)} {p.base === "KG" ? "el kg" : "c/u"}</span> : <span className="text-muted">—</span>) },
     { key: "publicado", header: "En el catálogo", render: (p) => (p.publicado ? <Badge tone="ok" dot>Publicado</Badge> : <Badge tone="warn" dot>{p.status !== "ACTIVE" ? "Fuera: inactivo" : "Fuera: sin precio"}</Badge>) },
@@ -150,7 +150,7 @@ function Catalogo() {
   return (
     <>
       {lista && (
-        <p className="text-[12.5px] text-muted">
+        <p className="text-[13.5px] text-muted">
           {numero(lista.cifras.publicados)} productos publicados · {numero(lista.cifras.fuera)} fuera · {lista.sincronizado ? `Última sincronización: ${fechaHora(lista.sincronizado)}` : "Aún no se sincroniza"}
         </p>
       )}

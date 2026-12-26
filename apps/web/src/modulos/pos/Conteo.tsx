@@ -41,7 +41,7 @@ export function Conteo({ denominaciones, valor, onChange, disabled }: {
                 className="flex size-9 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink disabled:cursor-not-allowed disabled:opacity-40">
                 <Plus size={15} />
               </button>
-              <span className="w-[64px] text-right text-[12.5px] text-muted tabular-nums">{q ? soles(Number(d) * q) : ""}</span>
+              <span className="w-[64px] text-right text-[13.5px] text-muted tabular-nums">{q ? soles(Number(d) * q) : ""}</span>
             </div>
           );
         })}

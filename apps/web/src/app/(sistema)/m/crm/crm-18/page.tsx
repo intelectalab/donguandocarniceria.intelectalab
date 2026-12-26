@@ -78,13 +78,13 @@ function Historial({ vuelta, onLista }: { vuelta: number; onLista: (l: Lista) =>
 
   const columnas: Column<Registro>[] = [
     { key: "fecha", sortable: true, header: "Fecha", render: (k) => <span className="whitespace-nowrap">{fechaHora(k.recorded_at)}</span> },
-    { key: "quien", sortable: true, header: "Cliente o contacto", cardTitle: true, render: (k) => <div><p className="font-semibold text-ink">{k.quien}</p>{k.celular && <p className="font-mono text-[12px] text-muted">{k.celular}</p>}</div> },
-    { key: "proposito", sortable: true, header: "Propósito", render: (k) => <span className="text-[12.5px]">{k.proposito}</span> },
+    { key: "quien", sortable: true, header: "Cliente o contacto", cardTitle: true, render: (k) => <div><p className="font-semibold text-ink">{k.quien}</p>{k.celular && <p className="font-mono text-[13.5px] text-muted">{k.celular}</p>}</div> },
+    { key: "proposito", sortable: true, header: "Propósito", render: (k) => <span className="text-[13.5px]">{k.proposito}</span> },
     { key: "status", header: "Estado", render: (k) => k.granted ? <Badge tone="ok">{k.purpose === "RECORDING_NOTICE" ? "Enviado" : "Otorgado"}</Badge> : <Badge tone="bad">Baja</Badge> },
-    { key: "canal", sortable: true, header: "Canal", hideOnMobile: true, render: (k) => <span className="text-[12.5px]">{k.canal}</span> },
-    { key: "marca", sortable: true, header: "Marca", hideOnMobile: true, render: (k) => <span className="text-[12.5px]">{k.marca}</span> },
-    { key: "evidencia", header: "Evidencia", render: (k) => <span className="line-clamp-2 text-[12.5px] text-muted">{k.evidencia ?? (k.evidencia_mensaje ? "Mensaje del cliente" : "—")}</span> },
-    { key: "registro", header: "Registró", hideOnMobile: true, render: (k) => <div className="text-[12.5px]">{k.registro ?? "—"}{k.origen && <p className="text-[11.5px] text-muted">{k.origen}</p>}</div> },
+    { key: "canal", sortable: true, header: "Canal", hideOnMobile: true, render: (k) => <span className="text-[13.5px]">{k.canal}</span> },
+    { key: "marca", sortable: true, header: "Marca", hideOnMobile: true, render: (k) => <span className="text-[13.5px]">{k.marca}</span> },
+    { key: "evidencia", header: "Evidencia", render: (k) => <span className="line-clamp-2 text-[13.5px] text-muted">{k.evidencia ?? (k.evidencia_mensaje ? "Mensaje del cliente" : "—")}</span> },
+    { key: "registro", header: "Registró", hideOnMobile: true, render: (k) => <div className="text-[13.5px]">{k.registro ?? "—"}{k.origen && <p className="text-[13px] text-muted">{k.origen}</p>}</div> },
   ];
   const o = lista?.opciones;
   return (
@@ -111,7 +111,7 @@ function Historial({ vuelta, onLista }: { vuelta: number; onLista: (l: Lista) =>
               <dt className="text-muted">Evidencia</dt><dd>{ver.evidencia ?? "—"}</dd>
               <dt className="text-muted">Registró</dt><dd>{[ver.registro, ver.origen].filter(Boolean).join(" · ") || "—"}</dd>
             </dl>
-            {ver.evidencia_mensaje && <blockquote className="rounded-lg border border-line bg-surface-2 p-3 text-[12.5px] whitespace-pre-line">{ver.evidencia_mensaje}</blockquote>}
+            {ver.evidencia_mensaje && <blockquote className="rounded-lg border border-line bg-surface-2 p-3 text-[13.5px] whitespace-pre-line">{ver.evidencia_mensaje}</blockquote>}
             <div className="flex flex-wrap gap-2">
               {ver.conversation_id && <Link href={`/m/crm/crm-02?id=${ver.conversation_id}`} className="inline-flex items-center rounded-lg border border-line px-3 py-2 text-[13px] font-semibold text-primary hover:bg-surface-2">Abrir el chat</Link>}
               {lista?.puede.ficha && ver.customer_id && <Link href={`/m/crm/crm-04?id=${ver.customer_id}`} className="inline-flex items-center rounded-lg border border-line px-3 py-2 text-[13px] font-semibold text-primary hover:bg-surface-2">Ver ficha 360</Link>}
@@ -134,11 +134,11 @@ function Avisos({ puedeEditar }: { puedeEditar: boolean }) {
   const vistas = (filas ?? []).filter((a) => !t || sinTildes(`${a.nombre} ${a.numero ?? ""} ${a.marca ?? ""} ${a.red} ${a.texto ?? ""}`.toLowerCase()).includes(t));
   const pag = usePaginaLocal(vistas, t);
   const columnas: Column<Aviso>[] = [
-    { key: "nombre", header: "Número o cuenta", cardTitle: true, render: (a) => <div><RedEtiqueta kind={a.kind} nombre={a.nombre} />{a.numero && <p className="mt-0.5 font-mono text-[12px] text-muted">{a.numero}</p>}</div> },
-    { key: "marca", header: "Marca", render: (a) => <span className="text-[12.5px]">{a.marca ?? "—"}</span> },
-    { key: "texto", header: "Texto del aviso", render: (a) => a.texto ? <p className="max-w-[560px] text-[12.5px] whitespace-pre-line">{a.texto}</p>
-      : <span className="text-[12.5px] text-muted">{a.exigido ? <Badge tone="bad">Falta el aviso</Badge> : "Sin aviso"}</span> },
-    { key: "enviados", header: "Avisos enviados", align: "right", render: (a) => <div className="text-right"><span className="tabular-nums">{numero(a.enviados)}</span>{a.ultimo && <p className="text-[11.5px] text-muted">Último {fechaHora(a.ultimo)}</p>}</div> },
+    { key: "nombre", header: "Número o cuenta", cardTitle: true, render: (a) => <div><RedEtiqueta kind={a.kind} nombre={a.nombre} />{a.numero && <p className="mt-0.5 font-mono text-[13.5px] text-muted">{a.numero}</p>}</div> },
+    { key: "marca", header: "Marca", render: (a) => <span className="text-[13.5px]">{a.marca ?? "—"}</span> },
+    { key: "texto", header: "Texto del aviso", render: (a) => a.texto ? <p className="max-w-[560px] text-[13.5px] whitespace-pre-line">{a.texto}</p>
+      : <span className="text-[13.5px] text-muted">{a.exigido ? <Badge tone="bad">Falta el aviso</Badge> : "Sin aviso"}</span> },
+    { key: "enviados", header: "Avisos enviados", align: "right", render: (a) => <div className="text-right"><span className="tabular-nums">{numero(a.enviados)}</span>{a.ultimo && <p className="text-[13px] text-muted">Último {fechaHora(a.ultimo)}</p>}</div> },
   ];
   return (
     <div className="grid gap-3">
@@ -194,12 +194,12 @@ function Registrar({ lista, onClose, onListo }: { lista: Lista; onClose: () => v
             {clientes.map((x) => (
               <li key={x.value}><button type="button" className="w-full cursor-pointer px-3 py-2 text-left text-[13px] hover:bg-surface-2"
                 onClick={() => { setD({ ...d, customer_id: x.value, cliente: x.label }); setBuscar(x.label); setClientes([x]); }}>
-                {x.label}<span className="ml-2 text-[11.5px] text-muted">{x.marketing === null ? "sin registro de marketing" : x.marketing ? "acepta promociones" : "dio de baja"}</span>
+                {x.label}<span className="ml-2 text-[13px] text-muted">{x.marketing === null ? "sin registro de marketing" : x.marketing ? "acepta promociones" : "dio de baja"}</span>
               </button></li>
             ))}
           </ul>
         )}
-        {elegido && <p className="text-[12px] text-muted sm:col-span-2">Hoy: {elegido.marketing === null ? "sin registro de marketing" : elegido.marketing ? "acepta promociones" : "dio de baja las promociones"}.</p>}
+        {elegido && <p className="text-[13.5px] text-muted sm:col-span-2">Hoy: {elegido.marketing === null ? "sin registro de marketing" : elegido.marketing ? "acepta promociones" : "dio de baja las promociones"}.</p>}
         <Field label="Propósito" required error={errores.purpose}><Select value={d.purpose} onChange={(e) => setD({ ...d, purpose: e.target.value })} options={lista.opciones.a_mano} /></Field>
         <Field label="Canal" required error={errores.channel}><Select value={d.channel} onChange={(e) => setD({ ...d, channel: e.target.value })} options={lista.opciones.canales_a_mano} /></Field>
         <Field label="Marca" error={errores.brand_id} hint={lista.opciones.marcas.length > 1 ? "Déjalo vacío para todas las marcas." : undefined}>

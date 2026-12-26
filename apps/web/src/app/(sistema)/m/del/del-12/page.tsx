@@ -73,10 +73,10 @@ export default function Vehiculos() {
       render: (v) => (
         <div>
           <span className="font-semibold text-ink">{v.plate}</span>
-          <span className="block text-[12px] text-muted">
+          <span className="block text-[13.5px] text-muted">
             {op.datos?.tipos_vehiculo[v.vehicle_type] ?? v.vehicle_type} · {PROPIEDAD[v.ownership as keyof typeof PROPIEDAD]}{v.proveedor ? ` (${v.proveedor})` : ""}
           </span>
-          <span className="block text-[11.5px] text-muted">{v.local ?? "—"}{v.capacity_kg ? ` · ${v.capacity_kg} kg` : ""}{v.refrigerated ? " · refrigerado" : ""}</span>
+          <span className="block text-[13px] text-muted">{v.local ?? "—"}{v.capacity_kg ? ` · ${v.capacity_kg} kg` : ""}{v.refrigerated ? " · refrigerado" : ""}</span>
         </div>
       ),
     },
@@ -84,7 +84,7 @@ export default function Vehiculos() {
       key: "docs",
       header: "SOAT / Rev. técnica",
       render: (v) => (
-        <div className="space-y-1 text-[12px]">
+        <div className="space-y-1 text-[13.5px]">
           <span className="block">SOAT: {v.soat_expires_on ? fecha(v.soat_expires_on) : "—"}</span>
           <span className="block">Rev. téc.: {v.tech_inspection_expires_on ? fecha(v.tech_inspection_expires_on) : "—"}</span>
           {v.avisos.length > 0 && <div className="flex flex-wrap gap-1">{v.avisos.map((a) => <Badge key={a.msg} tone={DOC_TONO(a.level)}>{a.msg}</Badge>)}</div>}
@@ -97,7 +97,7 @@ export default function Vehiculos() {
       header: "Mes actual",
       align: "right",
       render: (v) => (
-        <div className="text-right text-[12.5px]">
+        <div className="text-right text-[13.5px]">
           <span className="block text-ink">{v.rutas_mes} ruta(s)</span>
           <span className="block text-muted">Mant. {soles(v.mantenimiento_mes)}</span>
         </div>

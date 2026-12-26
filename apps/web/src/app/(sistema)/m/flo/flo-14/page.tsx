@@ -61,7 +61,7 @@ function Pantalla() {
   const tipos = op?.alertas ?? {};
   const columnas: Column<Alerta>[] = [
     { key: "title", header: "Alerta", cardTitle: true, render: (a) => (
-      <span className="flex flex-col"><span className="font-medium">{a.title}</span><span className="text-[12px] text-muted">{a.number} · {a.tipo}{a.occurrences > 1 ? ` · ${a.occurrences} veces` : ""}</span></span>
+      <span className="flex flex-col"><span className="font-medium">{a.title}</span><span className="text-[13.5px] text-muted">{a.number} · {a.tipo}{a.occurrences > 1 ? ` · ${a.occurrences} veces` : ""}</span></span>
     ) },
     { key: "severity", header: "Gravedad", render: (a) => <Estado s={a.severity} labels={SEVERIDAD} /> },
     { key: "vehiculo", header: "Vehículo", hideOnMobile: true, render: (a) => a.vehiculo ?? a.conductor ?? "—" },
@@ -78,7 +78,7 @@ function Pantalla() {
         <div className="flex flex-wrap gap-2">
           {resumen.map(([k, v]) => (
             <button key={k} type="button" onClick={() => setTipo(tipo === k ? "" : k)}
-              className={`rounded-full border px-3 py-1 text-[12.5px] ${tipo === k ? "border-primary bg-primary text-white" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
+              className={`rounded-lg border px-3 py-1 text-[13.5px] ${tipo === k ? "border-primary bg-primary text-white" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
               {tipos[k] ?? k} · {v.n}{v.graves > 0 && <span className={tipo === k ? "" : "text-bad"}> ({v.graves} graves)</span>}
             </button>
           ))}
@@ -160,7 +160,7 @@ function Detalle({ a, onClose, onCambio }: { a: Alerta; onClose: () => void; onC
                 <li key={o.order_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span className="flex flex-col">
                     <span className="font-medium">{o.number}</span>
-                    {o.decided_by && <span className="text-[12px] text-muted">{o.decided_by} · {fechaHora(o.decided_at)}{o.note ? ` · ${o.note}` : ""}</span>}
+                    {o.decided_by && <span className="text-[13.5px] text-muted">{o.decided_by} · {fechaHora(o.decided_at)}{o.note ? ` · ${o.note}` : ""}</span>}
                   </span>
                   {o.status === "PENDING" ? (
                     <span className="flex gap-1">

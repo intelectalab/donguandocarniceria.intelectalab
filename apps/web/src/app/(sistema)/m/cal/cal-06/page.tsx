@@ -21,10 +21,10 @@ export default function Excursiones() {
   const lista = useListado<Exc>("/v1/cal/excursiones", { orden: "-started_at", filtros: { status: estado, site: local } });
   const [ver, setVer] = useState<string | null>(null);
   const columnas: Column<Exc>[] = [
-    { key: "point_name", header: "Punto", cardTitle: true, render: (x) => <div><p className="font-medium">{x.point_name}</p><p className="text-[12px] text-muted">{TIPO_PUNTO[x.point_type]} · {x.establishment_name}</p></div> },
+    { key: "point_name", header: "Punto", cardTitle: true, render: (x) => <div><p className="font-medium">{x.point_name}</p><p className="text-[13.5px] text-muted">{TIPO_PUNTO[x.point_type]} · {x.establishment_name}</p></div> },
     { key: "started_at", header: "Empezó", sortable: true, render: (x) => fechaHora(x.started_at) },
     { key: "duration", header: "Duración", render: (x) => x.ended_at ? `${numero(Number(x.duration_min) / 60, 1)} h` : <Badge tone="bad">Sigue fuera</Badge> },
-    { key: "max_value_c", header: "Peor lectura", align: "right", render: (x) => <span>{grados(x.max_value_c)} <span className="text-[12px] text-muted">({grados(x.max_deviation_c)} fuera)</span></span> },
+    { key: "max_value_c", header: "Peor lectura", align: "right", render: (x) => <span>{grados(x.max_value_c)} <span className="text-[13.5px] text-muted">({grados(x.max_deviation_c)} fuera)</span></span> },
     { key: "range", header: "Rango", hideOnMobile: true, render: (x) => `${grados(x.min_c)} a ${grados(x.max_c)}` },
     { key: "readings_count", header: "Lecturas", align: "right", hideOnMobile: true },
     { key: "nc_number", header: "No conformidad", render: (x) => x.nc_number ?? "—" },

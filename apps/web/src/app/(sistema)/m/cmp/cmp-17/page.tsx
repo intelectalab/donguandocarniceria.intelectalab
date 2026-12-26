@@ -178,14 +178,14 @@ export default function ConstructorFlujo() {
         <div className="min-w-0 space-y-5">
           {!a && puede && (
             <Panel titulo="Empezar con una plantilla">
-              <p className="mb-3 text-[12.5px] text-muted">Elige una y se llena el formulario. Queda en borrador: revísala, guárdala y actívala cuando esté lista.</p>
+              <p className="mb-3 text-[13.5px] text-muted">Elige una y se llena el formulario. Queda en borrador: revísala, guárdala y actívala cuando esté lista.</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {PLANTILLAS.filter((x) => op.triggers.some((t) => t.value === x.disparador)).map((x) => (
                   <button key={x.clave} type="button"
                     onClick={() => { setF({ ...f, name: x.nombre, trigger_event: x.disparador, reentry_days: x.reingreso }); setPasos(x.pasos.map((p) => ({ ...p }))); setCambios(true); setErrores({}); }}
                     className={`cursor-pointer rounded-xl border p-3 text-left hover:border-primary ${f.name === x.nombre && f.trigger_event === x.disparador ? "border-primary bg-primary/5" : "border-line bg-surface"}`}>
                     <span className="block text-[13.5px] font-semibold text-ink">{x.nombre}</span>
-                    <span className="block text-[12px] text-muted">{x.detalle}</span>
+                    <span className="block text-[13.5px] text-muted">{x.detalle}</span>
                   </button>
                 ))}
               </div>
@@ -232,7 +232,7 @@ export default function ConstructorFlujo() {
               {pasos.map((p, i) => <li key={i}>{resumen(p, op)}</li>)}
               {pasos.length > 0 && pasos[pasos.length - 1].tipo !== "fin" && <li>Termina el flujo.</li>}
             </ol>
-            <div className="mt-4 rounded-lg bg-surface-2 p-3 text-[12.5px] text-muted">
+            <div className="mt-4 rounded-lg bg-surface-2 p-3 text-[13.5px] text-muted">
               Antes de cada mensaje se revisa, como en las campañas: que tenga consentimiento de ese canal para la marca, que no haya recibido ya {op.max_per_week} mensajes
               de marketing esta semana y que su correo no esté en la lista de supresión. Entre las 21:00 y las 8:00 no se manda: queda para las 8.
             </div>
@@ -294,7 +294,7 @@ function EditorPaso({ p, i, pasos, op, brandId, disparador, puede, resultado, ll
             onChange={(e) => onChange({ ...p, ir_al_paso: e.target.value ? Number(e.target.value) : null })} options={destinos} />}
         </div>
       </Field>
-      <p className="text-[12.5px] text-muted sm:col-span-2">{siNo === "saltar"
+      <p className="text-[13.5px] text-muted sm:col-span-2">{siNo === "saltar"
         ? "Así se arman dos caminos: los que cumplen siguen con el paso de abajo y los que no, en el paso elegido. Cierra el primer camino con «Terminar el flujo» para que no sigan al otro."
         : "Si no se cumple, el cliente sale del flujo y no sigue a los pasos de abajo."}</p>
     </div>;
@@ -342,7 +342,7 @@ function EditorPaso({ p, i, pasos, op, brandId, disparador, puede, resultado, ll
   const r = resultado ? Object.entries(resultado).filter(([k]) => k !== "_costo") : [];
   return (
     <li className="rounded-xl border border-line bg-surface p-3">
-      {llegan && llegan.length > 0 && <p className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-info">
+      {llegan && llegan.length > 0 && <p className="mb-2 flex items-center gap-1.5 text-[13.5px] font-medium text-info">
         <CornerDownRight size={13} aria-hidden="true" />Aquí siguen los que no cumplen {llegan.length > 1 ? "los pasos" : "el paso"} {llegan.join(" y ")}.</p>}
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-[13px] font-semibold"><I size={15} className="text-muted" aria-hidden="true" />{i + 1}. {op.step_types[p.tipo]}</p>

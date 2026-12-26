@@ -79,7 +79,7 @@ export default function Notificaciones() {
     { key: "title", sortable: true, header: "Aviso", cardTitle: true, render: (n) => (
       <div className="min-w-0 max-w-[520px]">
         <p className={`text-ink ${n.read || !n.mia ? "font-medium" : "font-semibold"}`}>{n.title}</p>
-        <p className="text-[12.5px] text-muted">{n.body}</p>
+        <p className="text-[13.5px] text-muted">{n.body}</p>
       </div>
     ) },
     { key: "type", sortable: true, header: "Tipo", hideOnMobile: true, render: (n) => n.type_name },
@@ -105,10 +105,10 @@ export default function Notificaciones() {
         <div className="flex items-end justify-between gap-2">
           <div>
             <h1 className="font-display text-[19px] leading-tight font-bold text-ink">Avisos</h1>
-            <p className="text-[12.5px] text-muted">Notificaciones y cola de envío</p>
+            <p className="text-[13.5px] text-muted">Notificaciones y cola de envío</p>
           </div>
           {(c?.sin_leer ?? 0) > 0 && (
-            <button type="button" onClick={todas} className="cursor-pointer text-[12.5px] font-semibold text-primary">
+            <button type="button" onClick={todas} className="cursor-pointer text-[13.5px] font-semibold text-primary">
               Marcar leídas
             </button>
           )}
@@ -150,8 +150,8 @@ export default function Notificaciones() {
                 <span className={`mt-1.5 size-2 shrink-0 rounded-full ${n.read || !n.mia ? "bg-transparent" : "bg-primary"}`} aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className={`block text-[14px] leading-snug text-ink ${n.read ? "font-medium" : "font-bold"}`}>{n.title}</span>
-                  {n.body && <span className="mt-0.5 block text-[12.5px] text-muted">{n.body}</span>}
-                  <span className="mt-1 block text-[11.5px] text-muted">{fechaHora(n.at)}</span>
+                  {n.body && <span className="mt-0.5 block text-[13.5px] text-muted">{n.body}</span>}
+                  <span className="mt-1 block text-[13px] text-muted">{fechaHora(n.at)}</span>
                 </span>
               </button>
             ))

@@ -64,7 +64,7 @@ export function iniciales(n: string): string {
 
 export function RedEtiqueta({ kind, nombre }: { kind: string; nombre: string }) {
   const tono: Record<string, string> = { WHATSAPP: "bg-[#25D366]/15 text-[#1DAA55]", MESSENGER: "bg-[#3B82F6]/15 text-[#3B82F6]", INSTAGRAM: "bg-[#E1306C]/15 text-[#E1306C]", TIKTOK: "bg-ink/10 text-ink" };
-  return <span className={`inline-flex rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${tono[kind] ?? "bg-surface-2 text-ink"}`}>{nombre}</span>;
+  return <span className={`inline-flex rounded-md px-1.5 py-0.5 text-[13px] font-semibold ${tono[kind] ?? "bg-surface-2 text-ink"}`}>{nombre}</span>;
 }
 
 /** Ventana de la red (24 h, 48 h de TikTok) y la de 72 h por anuncio. */
@@ -77,7 +77,7 @@ export function Ventanas({ c }: { c: Ficha }) {
         ? <Badge tone={v.abierta ? ((v.minutos ?? 0) < 240 ? "warn" : "info") : "bad"} dot>{v.abierta ? `TikTok 48 h: quedan ${duracion(v.minutos)} · ${v.tiktok_seguidos}/${v.tiktok_max} seguidos` : "TikTok: ventana de 48 h vencida"}</Badge>
         : <Badge tone={v.abierta ? ((v.minutos ?? 0) < 120 ? "warn" : "ok") : "bad"} dot>{v.abierta ? `Ventana de ${v.horas} h: quedan ${duracion(v.minutos)}` : v.plantillas ? "Fuera de ventana: solo plantilla" : `Ventana de ${v.horas} h vencida`}</Badge>}
       {v.anuncio && <Badge tone="info" dot>Anuncio, 72 h gratis: {duracion(v.anuncio_minutos)}</Badge>}
-      {c.tags.map((t) => <span key={t} className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink">{t}</span>)}
+      {c.tags.map((t) => <span key={t} className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[13px] text-ink">{t}</span>)}
     </div>
   );
 }
@@ -92,17 +92,17 @@ function Cuerpo({ m }: { m: Mensaje }) {
   const media = m.media ?? {};
   return (
     <div className="grid gap-1">
-      {m.template_name && <span className="text-[11px] font-semibold uppercase tracking-wide opacity-75">Plantilla · {m.category_name} · {m.template_name}</span>}
+      {m.template_name && <span className="text-[13px] font-semibold opacity-75">Plantilla · {m.category_name} · {m.template_name}</span>}
       {m.msg_type === "UNSUPPORTED" ? <span className="italic opacity-80">Mensaje no disponible ({m.unsupported_kind === "VIEW_ONCE" ? "«ver una vez»" : m.unsupported_kind === "LIVE_LOCATION" ? "ubicación en vivo" : "temporal"}): WhatsApp no lo entrega con la coexistencia.</span>
-        : m.msg_type === "AUDIO" ? <span>Nota de voz{m.transcript ? <span className="mt-1 block text-[12.5px] italic opacity-85">Transcripción: {m.transcript}</span> : null}</span>
+        : m.msg_type === "AUDIO" ? <span>Nota de voz{m.transcript ? <span className="mt-1 block text-[13.5px] italic opacity-85">Transcripción: {m.transcript}</span> : null}</span>
         : m.msg_type === "LOCATION" ? <span>Ubicación: {String(media.label ?? "")} ({String(media.lat ?? "")}, {String(media.lng ?? "")})</span>
         : m.msg_type === "IMAGE" ? <span>[Foto] {m.body}</span>
         : m.msg_type === "DOCUMENT" ? <span>[Documento] {m.body}</span>
-        : m.msg_type === "PRODUCT" ? <span><b className="block text-[11px] uppercase tracking-wide opacity-75">Producto del catálogo</b>{m.body}</span>
+        : m.msg_type === "PRODUCT" ? <span><b className="block text-[13px] opacity-75">Producto del catálogo</b>{m.body}</span>
         : <span className="whitespace-pre-wrap break-words">{m.body}</span>}
-      {m.referral && <span className="text-[11.5px] opacity-80">Llegó por el anuncio {m.referral.ad_code} {m.referral.headline ? `· ${m.referral.headline}` : ""}</span>}
-      {m.borrado_cliente && <span className="text-[11.5px] font-semibold text-warn">Borrado por el cliente: se conserva el original</span>}
-      {m.borrado_app && <span className="text-[11.5px] font-semibold text-bad">Borrado en la app del celular: se conserva y se alertó a la supervisora</span>}
+      {m.referral && <span className="text-[13px] opacity-80">Llegó por el anuncio {m.referral.ad_code} {m.referral.headline ? `· ${m.referral.headline}` : ""}</span>}
+      {m.borrado_cliente && <span className="text-[13px] font-semibold text-warn">Borrado por el cliente: se conserva el original</span>}
+      {m.borrado_app && <span className="text-[13px] font-semibold text-bad">Borrado en la app del celular: se conserva y se alertó a la supervisora</span>}
     </div>
   );
 }
@@ -117,11 +117,11 @@ export function Hilo({ c, onMensaje }: { c: Ficha; onMensaje: (m: Mensaje) => vo
       {items.length === 0 && <p className="py-10 text-center text-[13px] text-muted">Sin mensajes.</p>}
       {items.map((it, i) => {
         const d = fecha(it.at);
-        const sep = i === 0 || fecha(items[i - 1].at) !== d ? <p key={`d${i}`} className="justify-self-center rounded-full bg-surface px-3 py-0.5 text-[11px] text-muted shadow-card">{d}</p> : null;
+        const sep = i === 0 || fecha(items[i - 1].at) !== d ? <p key={`d${i}`} className="justify-self-center rounded-lg bg-surface px-3 py-0.5 text-[13px] text-muted shadow-card">{d}</p> : null;
         if ("n" in it && it.n) {
           return [sep, (
-            <div key={`n${i}`} className="justify-self-stretch rounded-lg border border-dashed border-warn/50 bg-warn/10 px-3 py-2 text-[12.5px]">
-              <b>Nota interna · {it.n.user_name}:</b> {it.n.text}<span className="ml-2 text-[11px] text-muted">{hora(it.at)} · solo la ve el equipo</span>
+            <div key={`n${i}`} className="justify-self-stretch rounded-lg border border-dashed border-warn/50 bg-warn/10 px-3 py-2 text-[13.5px]">
+              <b>Nota interna · {it.n.user_name}:</b> {it.n.text}<span className="ml-2 text-[13px] text-muted">{hora(it.at)} · solo la ve el equipo</span>
             </div>
           )];
         }
@@ -134,10 +134,10 @@ export function Hilo({ c, onMensaje }: { c: Ficha; onMensaje: (m: Mensaje) => vo
             <Cuerpo m={m} />
             {m.alertas && m.alertas.length > 0 && (
               <span className="mt-1.5 grid gap-1">
-                {m.alertas.map((a) => <span key={a.id} className="rounded-md bg-bad px-2 py-0.5 text-[11px] font-semibold text-white" title={`${a.regla} · ${a.estado}`}>Alerta {a.gravedad.toLowerCase()}: {a.regla} «{a.coincidencia}»</span>)}
+                {m.alertas.map((a) => <span key={a.id} className="rounded-md bg-bad px-2 py-0.5 text-[13px] font-semibold text-white" title={`${a.regla} · ${a.estado}`}>Alerta {a.gravedad.toLowerCase()}: {a.regla} «{a.coincidencia}»</span>)}
               </span>
             )}
-            <span className={`mt-1 flex items-center justify-end gap-1.5 text-[10.5px] ${sale && !sistema ? "opacity-80" : "text-muted"}`}>
+            <span className={`mt-1 flex items-center justify-end gap-1.5 text-[12.5px] ${sale && !sistema ? "opacity-80" : "text-muted"}`}>
               {sistema && <Bot className="size-3" />}
               {hora(m.sent_at)}{sale ? ` · ${m.sender_name ?? m.origin_name}` : ""}
               {m.costo && <span>· {m.costo.amount > 0 ? tarifa(m.costo.amount) : "gratis"}</span>}
@@ -190,7 +190,7 @@ function CajaRespuesta({ c, onCambio }: { c: Ficha; onCambio: (x: Ficha) => void
     return (
       <div className="grid gap-2">
         <Alert tone="warn">{c.assigned_user_id ? `Este chat está asignado a ${c.assigned_name}: solo ella o la supervisora responden.` : "El chat está en cola: la supervisora lo asigna o lo toma."}</Alert>
-        <p className="text-[12px] text-muted">{textoCosto}</p>
+        <p className="text-[13.5px] text-muted">{textoCosto}</p>
       </div>
     );
   }
@@ -212,7 +212,7 @@ function CajaRespuesta({ c, onCambio }: { c: Ficha; onCambio: (x: Ficha) => void
         <Button icon={ShoppingBasket} disabled={!libre} onClick={() => setCatalogo(true)}>Catálogo</Button>
         {c.puede.notas && <Button variant="ghost" icon={StickyNote} onClick={() => setNota(true)}>Nota interna</Button>}
       </div>
-      <p className="text-[12px] text-muted">{textoCosto}</p>
+      <p className="text-[13.5px] text-muted">{textoCosto}</p>
       {nota && <NotaInterna c={c} onClose={() => setNota(false)} onCambio={(x) => { setNota(false); onCambio(x); }} />}
       {plantilla && <EnviarPlantilla c={c} onClose={() => setPlantilla(false)} onCambio={(x) => { setPlantilla(false); onCambio(x); }} />}
       {catalogo && <EnviarProducto c={c} onClose={() => setCatalogo(false)} onCambio={(x) => { setCatalogo(false); onCambio(x); }} />}
@@ -281,9 +281,9 @@ function EnviarPlantilla({ c, onClose, onCambio }: { c: Ficha; onClose: () => vo
             {t?.category === "MARKETING" && !d.puede.marketing && <Alert tone="warn">Tu rol no envía plantillas de marketing.</Alert>}
             {t && (
               <div className="grid gap-1.5">
-                <p className="text-[12.5px] font-semibold text-ink">Vista previa</p>
+                <p className="text-[13.5px] font-semibold text-ink">Vista previa</p>
                 <p className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary px-3 py-2 text-[13px] text-primary-ink">{d.vistas[t.id]}</p>
-                <p className="text-[12px] text-muted">Costo de este envío: {t.costo.amount ? tarifa(t.costo.amount) : "gratis"} ({t.costo.reason}). Las variables del pedido se llenan al enviar.</p>
+                <p className="text-[13.5px] text-muted">Costo de este envío: {t.costo.amount ? tarifa(t.costo.amount) : "gratis"} ({t.costo.reason}). Las variables del pedido se llenan al enviar.</p>
               </div>
             )}
           </>
@@ -381,12 +381,12 @@ function DetalleMensaje({ m, onClose }: { m: Mensaje; onClose: () => void }) {
           { label: "Enviado por", value: m.sender_name ?? (m.direction === "IN" ? "Cliente" : "Sistema") }, { label: "Tipo", value: m.msg_type },
           ...(m.costo ? [{ label: "Costo", value: `${m.costo.amount > 0 ? tarifa(m.costo.amount) : "Gratis"} · ${m.costo.reason}` }] : []),
           ...(m.transcript ? [{ label: "Transcripción", value: m.transcript }] : []),
-          { label: "Id del proveedor", value: <span className="break-all font-mono text-[11.5px]">{m.external_id}</span> },
+          { label: "Id del proveedor", value: <span className="break-all font-mono text-[13px]">{m.external_id}</span> },
         ]} />
         {m.estados.length > 0 && (
           <div className="grid gap-1.5">
             <p className="text-[13px] font-semibold text-ink">Estados</p>
-            {m.estados.map((e, i) => <p key={i} className="text-[12.5px]"><span className="tabular-nums text-muted">{fechaHora(e.at)}</span> · {e.name}</p>)}
+            {m.estados.map((e, i) => <p key={i} className="text-[13.5px]"><span className="tabular-nums text-muted">{fechaHora(e.at)}</span> · {e.name}</p>)}
           </div>
         )}
         <Alert tone="info"><Lock className="mr-1 inline size-3.5" />Los mensajes no se editan ni se borran, tampoco por la API. Si hay que corregir, se envía un mensaje nuevo.</Alert>
@@ -474,7 +474,7 @@ export function Conversacion({ c, onCambio, enLista }: { c: Ficha; onCambio: (x:
             <Badge tone={c.status === "CLOSED" ? "neutral" : "info"}>{c.status_name}</Badge>
             {c.es_cliente ? <Badge tone="ok">Cliente</Badge> : <Badge tone="info">Lead</Badge>}
           </div>
-          <p className="text-[12.5px] text-muted">
+          <p className="text-[13.5px] text-muted">
             <RedEtiqueta kind={c.kind} nombre={c.kind_name} /> {c.channel_name} · {c.numero_cliente} · {c.entry_name}{c.ad_code ? ` ${c.ad_code}` : ""} · {c.assigned_name ? `Atiende ${c.assigned_name}` : "En cola"}
             {c.close_name ? ` · Cerrada: ${c.close_name}` : ""}
           </p>
@@ -486,7 +486,7 @@ export function Conversacion({ c, onCambio, enLista }: { c: Ficha; onCambio: (x:
           {c.status === "CLOSED"
             ? (c.puede.cerrar || c.puede.reasignar) && <Button size="sm" icon={RotateCcw} onClick={reabrir}>Reabrir</Button>
             : c.puede.cerrar && <Button size="sm" icon={X} onClick={() => setAbierto("cerrar")}>Cerrar</Button>}
-          {enLista && <Link href={`/m/crm/crm-02?id=${c.id}`} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-primary hover:underline"><MessageSquareText className="size-3.5" />Abrir</Link>}
+          {enLista && <Link href={`/m/crm/crm-02?id=${c.id}`} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13.5px] font-semibold text-primary hover:underline"><MessageSquareText className="size-3.5" />Abrir</Link>}
           {c.puede.simular && <Button size="sm" variant="ghost" icon={FlaskConical} onClick={() => setAbierto("simular")} title="Entrada de prueba, como si llegara del proveedor">Simular cliente</Button>}
         </div>
       </div>
@@ -518,9 +518,9 @@ export function PanelCliente({ c, onCambio }: { c: Ficha; onCambio?: (x: Ficha) 
           ]} />
           {c.cliente.ultimos.length > 0 && (
             <div className="grid gap-1.5">
-              <p className="text-[12.5px] font-semibold text-ink">Pedidos recientes</p>
+              <p className="text-[13.5px] font-semibold text-ink">Pedidos recientes</p>
               {c.cliente.ultimos.map((o) => (
-                <p key={o.id} className="flex justify-between gap-2 text-[12.5px]"><span className="font-mono">{o.number}</span><span className="text-muted">{fecha(o.at)}</span><span className="tabular-nums">{soles(o.total)}</span></p>
+                <p key={o.id} className="flex justify-between gap-2 text-[13.5px]"><span className="font-mono">{o.number}</span><span className="text-muted">{fecha(o.at)}</span><span className="tabular-nums">{soles(o.total)}</span></p>
               ))}
             </div>
           )}
@@ -533,26 +533,26 @@ export function PanelCliente({ c, onCambio }: { c: Ficha; onCambio?: (x: Ficha) 
             { label: "Estado", value: <Badge tone={LEAD[c.lead.status]?.[1] ?? "neutral"}>{LEAD[c.lead.status]?.[0] ?? c.lead.status}</Badge> },
             { label: "Anuncio", value: c.lead.ad_code ?? "—" }, { label: "Primer contacto", value: fechaHora(c.lead.first_contact_at) },
           ]} />
-          <p className="text-[12px] text-muted">Pasa a cliente con su primer pedido.</p>
+          <p className="text-[13.5px] text-muted">Pasa a cliente con su primer pedido.</p>
         </section>
       )}
       {c.puede.consentimiento && onCambio && (
         <section className="grid gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
           <h3 className="text-[14px] font-semibold text-ink">Promociones</h3>
           <div className="flex flex-wrap items-center justify-between gap-2">{marketing}<Button size="sm" icon={BadgeCheck} onClick={() => setConsentir(true)}>Registrar</Button></div>
-          <p className="text-[12px] text-muted">Las plantillas de marketing solo se envían con el consentimiento vigente.</p>
+          <p className="text-[13.5px] text-muted">Las plantillas de marketing solo se envían con el consentimiento vigente.</p>
           {consentir && <Consentimiento c={c} onClose={() => setConsentir(false)} onCambio={(x) => { setConsentir(false); onCambio(x); }} />}
         </section>
       )}
       <section className="grid gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
         <h3 className="text-[14px] font-semibold text-ink">Pedido de este chat</h3>
         {c.pedidos_chat.map((o) => (
-          <div key={o.id} className="grid gap-1.5 rounded-lg border border-line p-2.5 text-[12.5px]">
+          <div key={o.id} className="grid gap-1.5 rounded-lg border border-line p-2.5 text-[13.5px]">
             <p className="flex justify-between gap-2"><Link href={`/m/ped/ped-02?id=${o.id}`} className="font-mono font-semibold text-primary hover:underline">{o.number}</Link><span className="tabular-nums">{soles(o.total)}</span></p>
             <p className="text-muted">{o.lineas ? `${o.lineas} producto(s)` : "Sin productos todavía"}{o.anuncio ? ` · anuncio ${o.anuncio}` : ""}{o.resumen_enviado ? " · resumen enviado" : ""}</p>
             {onCambio && c.puede.crear_pedido && (
               <div className="flex flex-wrap gap-1.5">
-                <Link href={`/m/ped/ped-02?id=${o.id}`} className="inline-flex items-center rounded-lg border border-line px-2.5 py-1 text-[12px] font-semibold text-ink hover:bg-surface-2">Completar en Pedidos</Link>
+                <Link href={`/m/ped/ped-02?id=${o.id}`} className="inline-flex items-center rounded-lg border border-line px-2.5 py-1 text-[13.5px] font-semibold text-ink hover:bg-surface-2">Completar en Pedidos</Link>
                 <Button size="sm" variant={o.resumen_enviado ? "ghost" : "primary"} disabled={!o.lineas} title={o.lineas ? "Resumen y cobro en un solo mensaje" : "Primero agrega los productos en Pedidos"}
                   onClick={async () => {
                     try { const r = await api<{ conversacion: Ficha }>(`/v1/crm/conversaciones/${c.id}/resumen`, { method: "POST", body: { order_id: o.id } }); toast.ok("Resumen enviado"); onCambio(r.conversacion); } catch (e) { toast.error(mensajeDe(e)); }
@@ -561,16 +561,16 @@ export function PanelCliente({ c, onCambio }: { c: Ficha; onCambio?: (x: Ficha) 
             )}
           </div>
         ))}
-        {c.pedidos_chat.length === 0 && <p className="text-[12.5px] text-muted">Aún no hay pedido vinculado.</p>}
+        {c.pedidos_chat.length === 0 && <p className="text-[13.5px] text-muted">Aún no hay pedido vinculado.</p>}
         {c.puede.crear_pedido && c.status !== "CLOSED" && (
           <Link href={`/m/crm/crm-03?id=${c.id}`} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-[13px] font-semibold text-primary-ink hover:brightness-110"><ShoppingCart className="size-4" />Crear pedido</Link>
         )}
-        {c.customer_id && <Link href={`/m/crm/crm-04?id=${c.customer_id}`} className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-primary hover:underline"><UserRound className="size-3.5" />Ver la ficha 360 del cliente</Link>}
+        {c.customer_id && <Link href={`/m/crm/crm-04?id=${c.customer_id}`} className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-primary hover:underline"><UserRound className="size-3.5" />Ver la ficha 360 del cliente</Link>}
       </section>
       {c.tareas.length > 0 && (
         <section className="grid gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
           <h3 className="text-[14px] font-semibold text-ink">Tareas abiertas</h3>
-          {c.tareas.map((t) => <p key={t.id} className="text-[12.5px]"><b>{TAREA[t.task_type] ?? t.task_type}</b> · vence {fechaHora(t.due_at)}{t.note ? <span className="block text-muted">{t.note}</span> : null}</p>)}
+          {c.tareas.map((t) => <p key={t.id} className="text-[13.5px]"><b>{TAREA[t.task_type] ?? t.task_type}</b> · vence {fechaHora(t.due_at)}{t.note ? <span className="block text-muted">{t.note}</span> : null}</p>)}
         </section>
       )}
     </div>

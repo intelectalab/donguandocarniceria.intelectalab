@@ -11,5 +11,5 @@ export const metadata: Metadata = metaPublica({
 });
 
 export default async function Privacidad() {
-  return <PaginaLegal doc={await documentoLegal("privacidad")} />;
+  return <PaginaLegal doc={await documentoLegal("privacidad")} ruta="/privacidad" />;
 }

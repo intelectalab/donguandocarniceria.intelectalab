@@ -25,7 +25,7 @@ function Pendientes() {
   const lista = useListado<Fila>("/v1/web/bandeja", { filtros: que === "PIN" ? { sin_pin: "1" } : { estado: "ERROR" } });
   const columnas: Column<Fila>[] = [
     { key: "external_order_id", header: "Pedido web", cardTitle: true, render: (b) => (
-      <div className="min-w-0"><div className="font-medium">#{b.external_order_id}</div><div className="text-[12px] text-muted">{cuando(b.received_at)} · {b.tienda}</div></div>
+      <div className="min-w-0"><div className="font-medium">#{b.external_order_id}</div><div className="text-[13.5px] text-muted">{cuando(b.received_at)} · {b.tienda}</div></div>
     ) },
     { key: "customer_name", header: "Cliente", render: (b) => <span className="truncate">{b.customer_name ?? "—"}</span> },
     { key: "total", header: "Total", align: "right", render: (b) => <span className="tabular-nums">{soles(b.total)}</span> },

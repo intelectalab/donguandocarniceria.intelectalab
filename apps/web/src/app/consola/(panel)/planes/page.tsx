@@ -339,7 +339,7 @@ function EditarBorrador({ version, modulos, onClose, onGuardado }: { version: Ve
           <Input type="number" min={0} max={90} value={String(v.trial_days)} onChange={(e) => setV((x) => ({ ...x, trial_days: Number(e.target.value) }))} />
         </Field>
         <fieldset className="grid gap-2">
-          <legend className="mb-1 text-[12px] font-semibold tracking-wide text-muted uppercase">Límites</legend>
+          <legend className="mb-1 text-[12px] font-semibold text-muted">Límites</legend>
           <p className="text-[12px] text-muted">Vacío = sin límite; 0 = no incluido. Usuarios, marcas y locales llevan al menos 1.</p>
           {v.lims.map((l) => (
             <div key={l.clave} className="grid grid-cols-[1fr_110px_150px] items-center gap-2">
@@ -357,7 +357,7 @@ function EditarBorrador({ version, modulos, onClose, onGuardado }: { version: Ve
             <p className="text-[12.5px] text-muted">Módulos del plan. El núcleo (Plataforma, Seguridad, Maestros, Integraciones y Auditoría) va siempre.</p>
             {[1, 2, 3, 4].map((fase) => (
               <fieldset key={fase} className="grid gap-1.5">
-                <legend className="mb-1 text-[12px] font-semibold tracking-wide text-muted uppercase">{FASES[fase]}</legend>
+                <legend className="mb-1 text-[12px] font-semibold text-muted">{FASES[fase]}</legend>
                 <div className="grid gap-1 sm:grid-cols-2">
                   {modulos.filter((m) => m.phase === fase && !m.is_core).map((m) => (
                     <Checkbox key={m.code} checked={elegidos.has(m.code)} onChange={() => alternar(m.code)} label={`${m.code} · ${m.name}`}

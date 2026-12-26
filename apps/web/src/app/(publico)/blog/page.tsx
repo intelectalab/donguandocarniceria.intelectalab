@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { metaPublica } from "@/lib/sitio";
 import Link from "next/link";
-import { Search } from "lucide-react";
 import { MarcoPublico } from "@/components/landing/MarcoPublico";
+import { Banda, ENLACE, Portada, claseBoton } from "@/components/landing/piezas";
 import { Boletin } from "@/components/blog/Boletin";
 import { TarjetaArticulo } from "@/components/blog/Tarjeta";
 import { listaBlog } from "@/modulos/blog/publico";
@@ -37,56 +37,46 @@ export default async function Blog({ searchParams }: { searchParams: Promise<Fil
   return (
     <MarcoPublico actual="blog">
       <main>
-        <section className="bg-gradient-to-b from-primary-soft/60 to-bg">
-          <div className="mx-auto max-w-[1200px] px-4 pt-14 pb-10 sm:px-6">
-            <p className="text-[13px] font-semibold tracking-[.12em] text-primary uppercase">Blog</p>
-            <h1 className="mt-2 max-w-[22ch] font-display text-[36px] font-bold leading-tight text-ink sm:text-[46px]">Ideas para vender más y perder menos en tu negocio de carne</h1>
-            <p className="mt-3 max-w-[60ch] text-[16px] text-muted">Mermas, despiece, reparto, ventas por WhatsApp y facturación electrónica, explicados con ejemplos de carnicerías del Perú.</p>
-            <form action="/blog" method="get" role="search" className="mt-6 flex max-w-xl gap-2">
-              {categoria && <input type="hidden" name="categoria" value={categoria} />}
-              <label htmlFor="buscar-blog" className="sr-only">Buscar en el blog</label>
-              <div className="relative flex-1">
-                <Search size={17} aria-hidden="true" className="absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
-                <input id="buscar-blog" name="q" defaultValue={q} placeholder="Buscar artículos…" maxLength={80}
-                  className="min-h-11 w-full rounded-xl border border-line bg-surface pr-4 pl-10 text-[15px] text-ink outline-none focus:border-primary" />
-              </div>
-              <button type="submit" className="min-h-11 cursor-pointer rounded-xl bg-primary px-5 text-[15px] font-semibold text-primary-ink hover:brightness-110">Buscar</button>
-            </form>
-            {d && d.categorias.length > 0 && (
-              <nav aria-label="Categorías" className="mt-5 flex flex-wrap gap-2">
-                <Link href={enlace({ q })} aria-current={!categoria ? "page" : undefined}
-                  className={`rounded-full px-3.5 py-1.5 text-[13.5px] font-medium ${!categoria ? "bg-primary text-primary-ink" : "border border-line bg-surface text-ink hover:border-primary"}`}>Todas</Link>
-                {d.categorias.map((c) => (
-                  <Link key={c} href={enlace({ q, categoria: c })} aria-current={categoria === c ? "page" : undefined}
-                    className={`rounded-full px-3.5 py-1.5 text-[13.5px] font-medium ${categoria === c ? "bg-primary text-primary-ink" : "border border-line bg-surface text-ink hover:border-primary"}`}>{c}</Link>
-                ))}
-              </nav>
-            )}
-          </div>
-        </section>
+        <Portada titulo="Guías para vender más y perder menos carne" texto="Mermas, despiece, reparto, WhatsApp y facturación, con ejemplos de carnicerías del Perú.">
+          <form action="/blog" method="get" role="search" className="mt-7 flex max-w-[560px] flex-wrap gap-2.5">
+            {categoria && <input type="hidden" name="categoria" value={categoria} />}
+            <label htmlFor="buscar-blog" className="sr-only">Buscar en el blog</label>
+            <input id="buscar-blog" name="q" type="search" defaultValue={q} placeholder="Busca un tema" maxLength={80}
+              className="h-[54px] min-w-0 flex-[1_1_240px] rounded-lg border border-[#fff4e6] bg-surface px-4 text-ink outline-none placeholder:text-muted focus:outline-2 focus:outline-offset-2 focus:outline-gold" />
+            <button type="submit" className={claseBoton("dorado")}>Buscar</button>
+          </form>
+        </Portada>
 
-        <div className="mx-auto grid max-w-[1200px] gap-10 px-4 pb-16 sm:px-6">
-          {!d && <p className="rounded-xl border border-line bg-surface p-6 text-center text-muted">El blog no está disponible en este momento. Vuelve a intentarlo en unos minutos.</p>}
-          {d && !filtrando && d.destacado && <TarjetaArticulo a={d.destacado} grande />}
-          {d && filtrando && (
-            <p className="text-[14px] text-muted">
-              {d.total === 1 ? "1 artículo" : `${d.total} artículos`}{q ? ` para «${q}»` : ""}{categoria ? ` en ${categoria}` : ""}. <Link href="/blog" className="font-semibold text-primary hover:underline">Ver todos</Link>
-            </p>
-          )}
-          {d && lista.length > 0 && <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{lista.map((a) => <TarjetaArticulo key={a.slug} a={a} />)}</div>}
-          {d && d.total === 0 && <p className="rounded-xl border border-line bg-surface p-8 text-center text-muted">{filtrando ? "No encontramos artículos con esa búsqueda." : "Muy pronto publicaremos los primeros artículos."}</p>}
-          {d && d.paginas > 1 && (
-            <nav aria-label="Páginas" className="flex flex-wrap items-center justify-center gap-2">
-              {d.pagina > 1 && <Link href={enlace({ q, categoria, pagina: d.pagina - 1 })} className="rounded-lg border border-line bg-surface px-3 py-2 text-[14px] hover:border-primary">Anterior</Link>}
-              {Array.from({ length: d.paginas }, (_, i) => i + 1).map((n) => (
-                <Link key={n} href={enlace({ q, categoria, pagina: n })} aria-current={n === d.pagina ? "page" : undefined}
-                  className={`grid size-10 place-items-center rounded-lg text-[14px] ${n === d.pagina ? "bg-primary font-semibold text-primary-ink" : "border border-line bg-surface hover:border-primary"}`}>{n}</Link>
+        <Banda className="grid gap-12 py-12">
+          {d && d.categorias.length > 0 && (
+            <nav aria-label="Temas" className="flex flex-wrap gap-x-7 gap-y-1 text-[19px]">
+              {["", ...d.categorias].map((c) => (
+                <Link key={c} href={enlace({ q, categoria: c })} aria-current={categoria === c ? "page" : undefined}
+                  className={`py-2 underline-offset-8 ${categoria === c ? "font-bold text-primary underline decoration-[3px]" : "hover:underline"}`}>{c || "Todos"}</Link>
               ))}
-              {d.pagina < d.paginas && <Link href={enlace({ q, categoria, pagina: d.pagina + 1 })} className="rounded-lg border border-line bg-surface px-3 py-2 text-[14px] hover:border-primary">Siguiente</Link>}
             </nav>
           )}
-          <Boletin origen="blog" oscuro />
-        </div>
+          {!d && <p className="text-[20px] text-muted">El blog no está disponible en este momento. Vuelve a intentarlo en unos minutos.</p>}
+          {d && !filtrando && d.destacado && <TarjetaArticulo a={d.destacado} grande />}
+          {d && filtrando && (
+            <p className="text-muted">
+              {d.total === 1 ? "1 artículo" : `${d.total} artículos`}{q ? ` para «${q}»` : ""}{categoria ? ` en ${categoria}` : ""}. <Link href="/blog" className={ENLACE}>Ver todos</Link>
+            </p>
+          )}
+          {d && lista.length > 0 && <div className="grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{lista.map((a) => <TarjetaArticulo key={a.slug} a={a} />)}</div>}
+          {d && d.total === 0 && <p className="text-[20px] text-muted">{filtrando ? "No encontramos artículos con esa búsqueda." : "Muy pronto publicaremos los primeros artículos."}</p>}
+          {d && d.paginas > 1 && (
+            <nav aria-label="Páginas" className="flex flex-wrap items-center gap-2">
+              {d.pagina > 1 && <Link href={enlace({ q, categoria, pagina: d.pagina - 1 })} className="rounded-lg border border-muted bg-surface px-4 py-2.5 hover:border-primary">Anterior</Link>}
+              {Array.from({ length: d.paginas }, (_, i) => i + 1).map((n) => (
+                <Link key={n} href={enlace({ q, categoria, pagina: n })} aria-current={n === d.pagina ? "page" : undefined}
+                  className={`grid size-12 place-items-center rounded-lg ${n === d.pagina ? "bg-primary font-semibold text-primary-ink" : "border border-muted bg-surface hover:border-primary"}`}>{n}</Link>
+              ))}
+              {d.pagina < d.paginas && <Link href={enlace({ q, categoria, pagina: d.pagina + 1 })} className="rounded-lg border border-muted bg-surface px-4 py-2.5 hover:border-primary">Siguiente</Link>}
+            </nav>
+          )}
+          <Boletin origen="blog" />
+        </Banda>
       </main>
     </MarcoPublico>
   );

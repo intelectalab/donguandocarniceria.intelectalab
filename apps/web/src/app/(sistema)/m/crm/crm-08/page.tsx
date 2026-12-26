@@ -88,11 +88,11 @@ export default function EquiposYTurnos() {
   const puede = Boolean(datos?.puede);
   const columnas: Column<Miembro>[] = [
     { key: "name", sortable: true, header: "Miembro", cardTitle: true, render: (m) => (
-      <div className={`min-w-0 ${m.active ? "" : "opacity-60"}`}><p className="font-semibold text-ink">{m.name}</p><p className="text-[12px] text-muted">{m.email}</p></div>
+      <div className={`min-w-0 ${m.active ? "" : "opacity-60"}`}><p className="font-semibold text-ink">{m.name}</p><p className="text-[13.5px] text-muted">{m.email}</p></div>
     ) },
-    { key: "role", sortable: true, header: "Rol", render: (m) => <span className="text-[12.5px]">{m.role_name}</span> },
+    { key: "role", sortable: true, header: "Rol", render: (m) => <span className="text-[13.5px]">{m.role_name}</span> },
     { key: "estado", sortable: true, header: "Estado", render: (m) => <Badge tone={ESTADO[m.estado][1]} dot>{m.estado_name}</Badge> },
-    { key: "turnos", sortable: true, header: "Turnos", render: (m) => <span className="text-[12.5px]">{m.turnos_texto}</span> },
+    { key: "turnos", sortable: true, header: "Turnos", render: (m) => <span className="text-[13.5px]">{m.turnos_texto}</span> },
     { key: "en_turno", header: "En turno ahora", render: (m) => (m.en_turno ? <Badge tone="ok">Sí</Badge> : <span className="text-muted">No</span>) },
     { key: "abiertos", sortable: true, header: "Abiertos / tope", align: "right", render: (m) => (
       <span className={`tabular-nums ${m.member_role === "AGENT" && m.abiertos >= m.tope ? "font-semibold text-bad" : ""}`}>{m.member_role === "AGENT" ? `${m.abiertos} / ${m.tope}` : numero(m.abiertos)}</span>
@@ -138,7 +138,7 @@ export default function EquiposYTurnos() {
               {puede && <Button icon={UserPlus} onClick={() => setAgregar(true)}>Agregar miembro</Button>}
             </div>
           </div>
-          <p className="text-[12px] text-muted">{canal.brand_name} · {canal.status === "ACTIVE" ? "activo" : "no recibe chats nuevos (no está activo)"}</p>
+          <p className="text-[13.5px] text-muted">{canal.brand_name} · {canal.status === "ACTIVE" ? "activo" : "no recibe chats nuevos (no está activo)"}</p>
         </section>
       )}
 
@@ -203,7 +203,7 @@ function EditarMiembro({ m, canal, onClose, onListo }: { m: Miembro; canal: Cana
               <Input type="time" aria-label={`${DIAS[d]} hasta`} disabled={!dias[d].activo} value={dias[d].to} onChange={(e) => setDias({ ...dias, [d]: { ...dias[d], to: e.target.value } })} />
             </div>
           ))}
-          {ninguno && <p className="text-[12px] text-muted">Sin días marcados vale el horario de atención de la marca.</p>}
+          {ninguno && <p className="text-[13.5px] text-muted">Sin días marcados vale el horario de atención de la marca.</p>}
         </div>
       </div>
     </Modal>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BookOpen, CircleHelp, LogOut, Cloud, Coins, Factory, Gauge, Home, Lock, Megaphone, ShieldCheck, ShoppingCart, Store, Truck } from "lucide-react";
 import { abrirAyuda } from "@/modulos/ayu/componentes";
+import { PrimeraVisita } from "@/modulos/ayu/PrimeraVisita";
 import { PanelAyuda } from "@/modulos/ayu/PanelAyuda";
 import { Ayudante } from "@/modulos/ayu/Ayudante";
 import { pantallaDeRuta, tieneAyuda } from "@/modulos/ayu/manual";
@@ -326,7 +327,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         <main className="relative min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-10">
           {error ? (
             <Aviso titulo="No se pudo cargar tu sesión" texto={`${error} El servidor no respondió.`}>
-              <button onClick={reintentar} className="rounded-[9px] bg-primary px-4 py-2 text-[13px] font-semibold text-primary-ink hover:brightness-110">Reintentar</button>
+              <button onClick={reintentar} className="rounded-lg bg-primary px-4 py-2 text-[13px] font-semibold text-primary-ink hover:brightness-110">Reintentar</button>
             </Aviso>
           ) : !sesion || debeCambiarClave ? (
             <div className="space-y-3">
@@ -337,8 +338,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
               texto={denegado === "apagado"
                 ? "Este módulo está incluido, pero apagado en tu empresa. El administrador del sistema puede encenderlo en Plataforma → Módulos."
                 : "Tu rol no tiene permiso para abrir esta pantalla. Si la necesitas, pídeselo al administrador de tu empresa."}>
-              <Link href="/inicio" className="rounded-[9px] border border-line bg-surface px-4 py-2 text-[13px] font-medium hover:bg-surface-2">Ir al inicio</Link>
-              {denegado === "apagado" && modulesHref && <Link href={modulesHref} className="rounded-[9px] bg-primary px-4 py-2 text-[13px] font-semibold text-primary-ink hover:brightness-110">Ir a Módulos</Link>}
+              <Link href="/inicio" className="rounded-lg border border-line bg-surface px-4 py-2 text-[13px] font-medium hover:bg-surface-2">Ir al inicio</Link>
+              {denegado === "apagado" && modulesHref && <Link href={modulesHref} className="rounded-lg bg-primary px-4 py-2 text-[13px] font-semibold text-primary-ink hover:brightness-110">Ir a Módulos</Link>}
             </Aviso>
           ) : (
             <>
@@ -346,7 +347,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               {/* Título de la pantalla con sus migas, como el prototipo 2.5 (el inicio ya saluda con su propio título). */}
               {pathname !== "/inicio" && (
                 <div className="mb-5 min-w-0">
-                  <nav aria-label="Ruta" className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted">
+                  <nav aria-label="Ruta" className="flex flex-wrap items-center gap-1.5 text-[14.5px] text-muted">
                     {/* La casita lleva de vuelta al inicio. */}
                     <Link href="/inicio" className="flex items-center gap-1 rounded transition-colors hover:text-primary">
                       <Home size={13} aria-hidden="true" />
@@ -360,11 +361,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
                       </span>
                     ))}
                   </nav>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <h1 className="font-display text-[1.7rem] leading-tight font-bold tracking-[-0.01em] text-ink">{currentSection}</h1>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <h1 className="font-display text-[clamp(30px,3vw,40px)] leading-none font-extrabold text-ink">{currentSection}</h1>
                     {conAyuda && (
                       <button type="button" onClick={() => abrirAyuda(pantallaAbierta ?? undefined)} title={`Ver la ayuda de «${currentSection}»`}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[12.5px] font-medium text-muted transition-colors hover:border-primary hover:text-primary">
+                        className="inline-flex cursor-pointer items-center gap-1.5 py-1 text-[15px] font-medium text-primary underline-offset-4 hover:underline">
                         <CircleHelp size={14} aria-hidden="true" />
                         Ayuda
                       </button>
@@ -372,6 +373,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                   </div>
                 </div>
               )}
+              <PrimeraVisita />
               {children}
             </>
           )}

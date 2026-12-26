@@ -31,12 +31,12 @@ export default function Asientos() {
   const sa = useDatos<SinAsiento>(`/v1/cnt/asientos/sin-asiento${qs({ period: mes })}`);
   const recargar = () => { lista.recargar(); c.recargar(); sa.recargar(); };
   const columnas: Column<FilaAsiento>[] = [
-    { key: "number", header: "Número", sortable: true, cardTitle: true, render: (a) => <div className="min-w-[200px]"><p className="font-medium tabular-nums">{a.number ?? "Sin número"}</p><p className="text-[12px] text-muted">{texto(a.description)}</p></div> },
+    { key: "number", header: "Número", sortable: true, cardTitle: true, render: (a) => <div className="min-w-[200px]"><p className="font-medium tabular-nums">{a.number ?? "Sin número"}</p><p className="text-[13.5px] text-muted">{texto(a.description)}</p></div> },
     { key: "entry_date", header: "Fecha", sortable: true, render: (a) => fecha(a.entry_date) },
     { key: "source_type", header: "Origen", sortable: true, render: (a) => <span>{a.source_name}{a.reversal_of && <Badge tone="info">Reversa</Badge>}</span> },
     { key: "brand_name", header: "Marca", hideOnMobile: true, render: (a) => a.brand_name ?? <span className="text-muted">—</span> },
     { key: "total_debit", header: "Importe", sortable: true, align: "right", render: (a) => soles(a.total_debit) },
-    { key: "prepared_by_name", header: "Preparó y aprobó", hideOnMobile: true, render: (a) => <span className="text-[12.5px]">{a.prepared_by_name ?? "Sistema"}<span className="block text-muted">{a.approved_by_name ?? (a.auto_approved ? "Aprobación automática" : "—")}</span></span> },
+    { key: "prepared_by_name", header: "Preparó y aprobó", hideOnMobile: true, render: (a) => <span className="text-[13.5px]">{a.prepared_by_name ?? "Sistema"}<span className="block text-muted">{a.approved_by_name ?? (a.auto_approved ? "Aprobación automática" : "—")}</span></span> },
     { key: "status", header: "Estado", sortable: true, render: (a) => <span className="flex flex-wrap gap-1"><StatusBadge status={a.status} labels={ASIENTO} />{a.blocked && <Badge tone="bad">Bloqueado</Badge>}{a.reversed_by_id && <Badge tone="neutral">Reversado</Badge>}</span> },
   ];
   return (

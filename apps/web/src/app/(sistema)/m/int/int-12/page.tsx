@@ -46,13 +46,13 @@ export default function SaludIntegraciones() {
     { key: "name", header: "Conector", cardTitle: true, render: (c) => <span className="font-semibold text-ink">{c.name}</span> },
     { key: "consecutive_failures", header: "Fallos seguidos", align: "right", render: (c) => `${c.consecutive_failures} de ${datos?.umbral_errores ?? 3}` },
     { key: "last_error", header: "Último error", render: (c) => (
-      <span className="text-[12.5px] text-bad">{c.simulate_down ? "Caída simulada del proveedor. " : ""}{c.last_error ?? ""}{c.last_error_at ? <span className="text-muted"> · {fechaHora(c.last_error_at)}</span> : null}</span>
+      <span className="text-[13.5px] text-bad">{c.simulate_down ? "Caída simulada del proveedor. " : ""}{c.last_error ?? ""}{c.last_error_at ? <span className="text-muted"> · {fechaHora(c.last_error_at)}</span> : null}</span>
     ) },
     { key: "status", header: "Estado", render: (c) => <Badge tone={c.status === "ERROR" ? "bad" : c.status === "ACTIVE" ? "warn" : "neutral"} dot>{c.status_name}</Badge> },
   ];
   const colCredenciales: Column<PorVencer>[] = [
     { key: "connector", header: "Conector", cardTitle: true, render: (x) => <span className="font-semibold text-ink">{x.connector_name}</span> },
-    { key: "name", header: "Credencial", render: (x) => <span className="font-mono text-[12.5px]">{x.name}</span> },
+    { key: "name", header: "Credencial", render: (x) => <span className="font-mono text-[13.5px]">{x.name}</span> },
     { key: "expires_at", header: "Vence", render: (x) => <span className={x.dias < 0 ? "font-semibold text-bad" : x.dias <= 7 ? "font-semibold text-warn" : ""}>{fecha(x.expires_at)} ({venceEn(x.dias)})</span> },
   ];
 
@@ -93,7 +93,7 @@ export default function SaludIntegraciones() {
           <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
             <div>
               <h2 className="text-[14px] font-semibold text-ink">Tiempo de proceso de los webhooks por día</h2>
-              <p className="text-[12px] text-muted">El 95 % se procesó en este tiempo o menos · del {fecha(datos.latencia.desde)} al {fecha(datos.latencia.hasta)}</p>
+              <p className="text-[13.5px] text-muted">El 95 % se procesó en este tiempo o menos · del {fecha(datos.latencia.desde)} al {fecha(datos.latencia.hasta)}</p>
             </div>
             {lat && lat.dias.some((d) => d.p95 !== null)
               ? <LineaPorDia titulo="Tiempo de proceso p95 por día" dias={lat.dias.map((d) => d.dia)} valor={(i) => lat.dias[i].p95} meta={datos.metas.p95} formato={seg} />
@@ -102,7 +102,7 @@ export default function SaludIntegraciones() {
           <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
             <div>
               <h2 className="text-[14px] font-semibold text-ink">Mensajes salientes por día</h2>
-              <p className="text-[12px] text-muted">Según su estado actual · del {fecha(datos.salientes.desde)} al {fecha(datos.salientes.hasta)}</p>
+              <p className="text-[13.5px] text-muted">Según su estado actual · del {fecha(datos.salientes.desde)} al {fecha(datos.salientes.hasta)}</p>
             </div>
             {sal && sal.dias.some((d) => d.enviados + d.reintentando + d.muertos > 0) ? (
               <BarrasApiladas titulo="Mensajes salientes por día" dias={sal.dias.map((d) => d.dia)} series={[

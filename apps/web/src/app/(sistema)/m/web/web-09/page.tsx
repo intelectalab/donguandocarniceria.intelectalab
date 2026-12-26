@@ -107,24 +107,24 @@ export default function ConexionTiendas() {
   }
 
   const colTiendas: Column<Tienda>[] = [
-    { key: "name", header: "Tienda", cardTitle: true, render: (t) => <div><p className="font-semibold text-ink">{t.name}</p><p className="text-[12px] text-muted">{t.url}</p></div> },
-    { key: "marca", header: "Marca", hideOnMobile: true, render: (t) => <span className="text-[12.5px]">{t.marca}</span> },
+    { key: "name", header: "Tienda", cardTitle: true, render: (t) => <div><p className="font-semibold text-ink">{t.name}</p><p className="text-[13.5px] text-muted">{t.url}</p></div> },
+    { key: "marca", header: "Marca", hideOnMobile: true, render: (t) => <span className="text-[13.5px]">{t.marca}</span> },
     { key: "conexion", header: "Conexión", render: (t) => (
       <div className="grid gap-0.5">
         <span><Badge tone={TONO[t.conexion]}>{t.conexion_nombre}</Badge></span>
-        {t.ultimo_error ? <span className="max-w-[260px] text-[11.5px] text-bad">{t.ultimo_error}</span>
-          : t.ultima_respuesta ? <span className="text-[11.5px] text-muted">Última respuesta {fechaHora(t.ultima_respuesta)}</span> : null}
-        {t.status !== "ACTIVE" && <span className="text-[11.5px] text-muted">Tienda: {t.estado_tienda}</span>}
+        {t.ultimo_error ? <span className="max-w-[260px] text-[13px] text-bad">{t.ultimo_error}</span>
+          : t.ultima_respuesta ? <span className="text-[13px] text-muted">Última respuesta {fechaHora(t.ultima_respuesta)}</span> : null}
+        {t.status !== "ACTIVE" && <span className="text-[13px] text-muted">Tienda: {t.estado_tienda}</span>}
       </div>
     ) },
     { key: "webhook", header: "Webhook", hideOnMobile: true, render: (t) => t.webhook_url ? (
       <div className="grid gap-0.5">
         <span>{t.webhook_con_clave ? <Badge tone="ok">Con clave</Badge> : <Badge tone="warn">Sin clave</Badge>}</span>
-        <span className="text-[11.5px] text-muted">{t.webhook_ultimo ? `Último aviso ${fechaHora(t.webhook_ultimo)}` : "Sin avisos aún"}</span>
+        <span className="text-[13px] text-muted">{t.webhook_ultimo ? `Último aviso ${fechaHora(t.webhook_ultimo)}` : "Sin avisos aún"}</span>
       </div>
     ) : <span className="text-muted">—</span> },
-    { key: "ultima_revision", header: "Última revisión de pedidos", hideOnMobile: true, render: (t) => <span className="text-[12.5px]">{t.ultima_revision ? fechaHora(t.ultima_revision) : "—"}</span> },
-    { key: "pedidos", header: "Pedidos recibidos", align: "right", render: (t) => <span className="tabular-nums">{numero(t.pedidos)}{t.pedidos_hoy > 0 && <span className="text-[11.5px] text-muted"> · {numero(t.pedidos_hoy)} hoy</span>}</span> },
+    { key: "ultima_revision", header: "Última revisión de pedidos", hideOnMobile: true, render: (t) => <span className="text-[13.5px]">{t.ultima_revision ? fechaHora(t.ultima_revision) : "—"}</span> },
+    { key: "pedidos", header: "Pedidos recibidos", align: "right", render: (t) => <span className="tabular-nums">{numero(t.pedidos)}{t.pedidos_hoy > 0 && <span className="text-[13px] text-muted"> · {numero(t.pedidos_hoy)} hoy</span>}</span> },
     { key: "acciones", header: "", align: "right", render: (t) => {
       const conectada = ["CONECTADA", "PRUEBA", "CON_ERROR"].includes(t.conexion);
       return (
@@ -139,14 +139,14 @@ export default function ConexionTiendas() {
   ];
 
   const colPedidos: Column<Recibido>[] = [
-    { key: "received_at", header: "Recibido", render: (p) => <span className="text-[12.5px] whitespace-nowrap">{fechaHora(p.received_at)}</span> },
-    { key: "tienda", header: "Tienda", render: (p) => <span className="text-[12.5px]">{p.tienda}</span> },
-    { key: "pedido", header: "Pedido", cardTitle: true, render: (p) => <div><p className="font-semibold text-ink">#{p.pedido}</p><p className="text-[11.5px] text-muted">{p.cliente} · {soles(p.total)}</p></div> },
-    { key: "llego_por", header: "Llegó por", hideOnMobile: true, render: (p) => <span className="text-[12.5px]">{p.llego_por}{p.repetidos > 0 && <span className="text-muted"> (+{p.repetidos} avisos repetidos)</span>}</span> },
-    { key: "en_la_tienda", header: "En la tienda", render: (p) => <span className="text-[12.5px]">{p.en_la_tienda}</span> },
+    { key: "received_at", header: "Recibido", render: (p) => <span className="text-[13.5px] whitespace-nowrap">{fechaHora(p.received_at)}</span> },
+    { key: "tienda", header: "Tienda", render: (p) => <span className="text-[13.5px]">{p.tienda}</span> },
+    { key: "pedido", header: "Pedido", cardTitle: true, render: (p) => <div><p className="font-semibold text-ink">#{p.pedido}</p><p className="text-[13px] text-muted">{p.cliente} · {soles(p.total)}</p></div> },
+    { key: "llego_por", header: "Llegó por", hideOnMobile: true, render: (p) => <span className="text-[13.5px]">{p.llego_por}{p.repetidos > 0 && <span className="text-muted"> (+{p.repetidos} avisos repetidos)</span>}</span> },
+    { key: "en_la_tienda", header: "En la tienda", render: (p) => <span className="text-[13.5px]">{p.en_la_tienda}</span> },
     { key: "estado", header: "Estado", render: (p) => (
       <div className="grid gap-0.5"><span><Badge tone={TONO_PEDIDO[p.status] ?? "neutral"}>{p.status === "PROCESSED" ? "En la bandeja" : p.estado}</Badge></span>
-        {p.error && <span className="text-[11.5px] text-bad">{p.error}</span>}</div>
+        {p.error && <span className="text-[13px] text-bad">{p.error}</span>}</div>
     ) },
   ];
 
@@ -185,7 +185,7 @@ export default function ConexionTiendas() {
             <FiltroSelect etiqueta="Estado" ancho={170} value={estadoP} onChange={setEstadoP}
               options={[{ value: "RECEIVED", label: "Por procesar" }, { value: "PROCESSED", label: "En la bandeja" }, { value: "ERROR", label: "Con error" }, { value: "IGNORED", label: "Ignorados" }]} />
           </>} />
-        <p className="text-[12.5px] text-muted">Cada pedido pasa por la <Link href="/m/web/web-04" className="font-semibold text-accent hover:underline">bandeja de pedidos web</Link> con sus reglas: cliente, dirección, SKU, precios y pago.</p>
+        <p className="text-[13.5px] text-muted">Cada pedido pasa por la <Link href="/m/web/web-04" className="font-semibold text-accent hover:underline">bandeja de pedidos web</Link> con sus reglas: cliente, dirección, SKU, precios y pago.</p>
       </Seccion>
 
       <Seccion titulo="Cómo conectar una tienda WooCommerce">
@@ -205,17 +205,17 @@ export default function ConexionTiendas() {
             <Alert tone="ok">{resultado.r.mensaje}</Alert>
             <p className="text-[13.5px]">Crea en WooCommerce los webhooks «Pedido creado» y «Pedido actualizado» con estos datos:</p>
             <div className="grid gap-1.5">
-              <p className="text-[12.5px] font-semibold text-muted">Dirección de entrega</p>
-              <div className="flex items-start gap-2"><code className="flex-1 rounded-lg bg-surface-2 p-3 font-mono text-[12.5px] break-all text-ink">{resultado.r.webhook_url}</code>
+              <p className="text-[13.5px] font-semibold text-muted">Dirección de entrega</p>
+              <div className="flex items-start gap-2"><code className="flex-1 rounded-lg bg-surface-2 p-3 font-mono text-[13.5px] break-all text-ink">{resultado.r.webhook_url}</code>
                 <Button size="sm" icon={Copy} onClick={() => copiar(resultado.r.webhook_url, "Dirección copiada")}>Copiar</Button></div>
             </div>
             {resultado.r.webhook_secret ? (
               <div className="grid gap-1.5">
-                <p className="text-[12.5px] font-semibold text-muted">Clave secreta (cópiala ahora: no se vuelve a mostrar)</p>
-                <div className="flex items-start gap-2"><code className="flex-1 rounded-lg bg-surface-2 p-3 font-mono text-[12.5px] break-all text-ink">{resultado.r.webhook_secret}</code>
+                <p className="text-[13.5px] font-semibold text-muted">Clave secreta (cópiala ahora: no se vuelve a mostrar)</p>
+                <div className="flex items-start gap-2"><code className="flex-1 rounded-lg bg-surface-2 p-3 font-mono text-[13.5px] break-all text-ink">{resultado.r.webhook_secret}</code>
                   <Button size="sm" icon={Copy} onClick={() => copiar(resultado.r.webhook_secret ?? "", "Clave copiada")}>Copiar</Button></div>
               </div>
-            ) : <p className="text-[12.5px] text-muted">La clave secreta de los webhooks no cambió: usa la que ya tienes en WooCommerce.</p>}
+            ) : <p className="text-[13.5px] text-muted">La clave secreta de los webhooks no cambió: usa la que ya tienes en WooCommerce.</p>}
           </div>
         </Modal>
       )}
@@ -254,8 +254,8 @@ function Conectar({ tienda, onClose, onConectada }: { tienda: Tienda; onClose: (
         {error && <Alert tone="bad">{error}</Alert>}
         {tienda.webhook_url && (
           <Alert tone="info">
-            <span className="grid gap-1"><b>Dirección del webhook</b><code className="font-mono text-[12px] break-all">{tienda.webhook_url}</code>
-              {yaConectada && <span className="text-[12px]">Deja las claves vacías para conservar las que ya están guardadas.</span>}</span>
+            <span className="grid gap-1"><b>Dirección del webhook</b><code className="font-mono text-[13.5px] break-all">{tienda.webhook_url}</code>
+              {yaConectada && <span className="text-[13.5px]">Deja las claves vacías para conservar las que ya están guardadas.</span>}</span>
           </Alert>
         )}
         {tienda.prueba && <Alert tone="info">Esta tienda usa el conector de prueba: no sale a internet y responde con los datos de la demostración.</Alert>}

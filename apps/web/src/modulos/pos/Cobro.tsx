@@ -81,7 +81,7 @@ export function Cobro({ total, medios, marcasTarjeta, saldoCliente, clienteIdent
           );
         })}
       </div>
-      {!clienteIdentificado && <p className="text-[12px] text-muted">El saldo a favor solo se usa con un cliente identificado.</p>}
+      {!clienteIdentificado && <p className="text-[13.5px] text-muted">El saldo a favor solo se usa con un cliente identificado.</p>}
 
       {filas.length === 0 && <p className="text-[13px] text-muted">Elige uno o más medios de pago.</p>}
       <div className="space-y-2">
@@ -119,7 +119,7 @@ export function Cobro({ total, medios, marcasTarjeta, saldoCliente, clienteIdent
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {[r2(total - (suma - (Number(f.amount) || 0))), 20, 50, 100, 200].filter((v, i, a) => v > 0 && a.indexOf(v) === i).map((v) => (
                     <button key={v} type="button" onClick={() => cambiar(f.key, { amount: v.toFixed(2) })}
-                      className="cursor-pointer rounded-full border border-line bg-surface px-3 py-1 text-[12.5px] text-ink hover:bg-surface-2">{soles(v)}</button>
+                      className="cursor-pointer rounded-lg border border-line bg-surface px-3 py-1 text-[13.5px] text-ink hover:bg-surface-2">{soles(v)}</button>
                   ))}
                 </div>
               )}

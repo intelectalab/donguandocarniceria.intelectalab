@@ -76,8 +76,8 @@ export default function NoEntregados() {
             <span className="font-semibold text-ink">{f.pedido}</span>
             <StatusBadge status={f.status} labels={PARADA} />
           </span>
-          <span className="block text-[12px] text-muted">{f.cliente ?? "—"}</span>
-          <span className="block text-[11.5px] text-muted">{[f.direccion, f.distrito].filter(Boolean).join(", ") || "—"}</span>
+          <span className="block text-[13.5px] text-muted">{f.cliente ?? "—"}</span>
+          <span className="block text-[13px] text-muted">{[f.direccion, f.distrito].filter(Boolean).join(", ") || "—"}</span>
         </div>
       ),
     },
@@ -87,7 +87,7 @@ export default function NoEntregados() {
       render: (f) => (
         <div>
           <span className="block font-medium text-bad">{f.motivo ?? "Sin motivo"}</span>
-          {f.nota && <span className="block text-[12px] text-muted">{f.nota}</span>}
+          {f.nota && <span className="block text-[13.5px] text-muted">{f.nota}</span>}
           {f.foto_id && <VerArchivo id={f.foto_id} texto="Ver foto" />}
         </div>
       ),
@@ -96,7 +96,7 @@ export default function NoEntregados() {
       key: "ruta",
       header: "Ruta",
       render: (f) => (
-        <div className="text-[12.5px]">
+        <div className="text-[13.5px]">
           <span className="block text-ink">{f.ruta} · #{f.seq}</span>
           <span className="block text-muted">{f.repartidor ?? "—"} · {fechaHora(f.closed_at)}</span>
         </div>

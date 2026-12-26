@@ -4,7 +4,7 @@ import "./globals.css";
 import { SCRIPT_TEMA } from "@/lib/temaMarca";
 import { MonitorErroresWeb } from "@/components/MonitorErroresWeb";
 
-const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"] });
+const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
 const sourceSans = Source_Sans_3({ variable: "--font-source-sans", subsets: ["latin"] });
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 

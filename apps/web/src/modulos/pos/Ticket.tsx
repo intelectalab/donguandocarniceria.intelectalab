@@ -174,7 +174,7 @@ export function Ticket({ c, onCambio, acciones = true }: { c: Comprobante; onCam
             <div className="flex items-end gap-2">
               <Field label="Celular" className="flex-1"><Input inputMode="tel" value={celular} maxLength={15} onChange={(e) => setCelular(e.target.value.replace(/\D/g, ""))} placeholder="9 dígitos" /></Field>
               {enlaceWa
-                ? <a href={enlaceWa} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-[9px] border border-line bg-surface px-3 text-[13.5px] text-ink hover:bg-surface-2"><MessageCircle size={16} />WhatsApp</a>
+                ? <a href={enlaceWa} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13.5px] text-ink hover:bg-surface-2"><MessageCircle size={16} />WhatsApp</a>
                 : <Button icon={MessageCircle} disabled>WhatsApp</Button>}
             </div>
             <div className="flex items-end gap-2">

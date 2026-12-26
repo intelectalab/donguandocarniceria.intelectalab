@@ -51,12 +51,12 @@ function Listado({ abrir }: { abrir: (id: string) => void }) {
     && (!t || f.full_name.toLowerCase().includes(t) || (f.doc_number ?? "").includes(t) || (f.puesto ?? "").toLowerCase().includes(t)));
   const r = datos?.resumen;
   const columnas: Column<Fila>[] = [
-    { key: "full_name", header: "Trabajador", cardTitle: true, render: (f) => <span className="flex flex-col"><span className="font-medium">{f.full_name}</span><span className="text-[12px] text-muted">{f.doc_number ?? ""}</span></span> },
-    { key: "puesto", header: "Puesto", render: (f) => f.sin_asignacion ? <Badge tone="bad">Sin asignación</Badge> : <span className="flex flex-col"><span>{f.puesto}</span><span className="text-[12px] text-muted">{f.area_nombre}</span></span> },
+    { key: "full_name", header: "Trabajador", cardTitle: true, render: (f) => <span className="flex flex-col"><span className="font-medium">{f.full_name}</span><span className="text-[13.5px] text-muted">{f.doc_number ?? ""}</span></span> },
+    { key: "puesto", header: "Puesto", render: (f) => f.sin_asignacion ? <Badge tone="bad">Sin asignación</Badge> : <span className="flex flex-col"><span>{f.puesto}</span><span className="text-[13.5px] text-muted">{f.area_nombre}</span></span> },
     { key: "local", header: "Local", render: (f) => f.local ?? "—" },
-    { key: "centros", header: "Centros de costo", hideOnMobile: true, render: (f) => <span className="text-[12.5px]">{f.centros || "—"}</span> },
+    { key: "centros", header: "Centros de costo", hideOnMobile: true, render: (f) => <span className="text-[13.5px]">{f.centros || "—"}</span> },
     { key: "supervisor", header: "Supervisor", hideOnMobile: true, render: (f) => f.supervisor ?? "—" },
-    { key: "usuario", header: "Usuario", hideOnMobile: true, render: (f) => f.usuario ? <span className="flex flex-col"><span className="text-[12.5px]">{f.usuario}</span><span className="text-[12px] text-muted">{op?.roles.find((x) => x.code === f.rol)?.name ?? f.rol}</span></span> : <span className="text-muted">Sin usuario</span> },
+    { key: "usuario", header: "Usuario", hideOnMobile: true, render: (f) => f.usuario ? <span className="flex flex-col"><span className="text-[13.5px]">{f.usuario}</span><span className="text-[13.5px] text-muted">{op?.roles.find((x) => x.code === f.rol)?.name ?? f.rol}</span></span> : <span className="text-muted">Sin usuario</span> },
     { key: "status", header: "Estado", render: (f) => <Estado s={f.status} labels={ACTIVO} /> },
   ];
   return (
@@ -89,8 +89,8 @@ function Detalle({ id, volver }: { id: string; volver: () => void }) {
     <li key={x.id} className="flex flex-wrap items-start justify-between gap-2 border-b border-line py-2 last:border-0">
       <span className="flex min-w-0 flex-col">
         <span className="font-medium">{x.puesto} · {x.local} {x.is_primary && <Badge tone="primary">Principal</Badge>}</span>
-        <span className="text-[12.5px] text-muted">{x.centro}{x.supervisor ? ` · supervisa ${x.supervisor}` : ""}</span>
-        <span className="text-[12px] text-muted">Desde {fecha(x.valid_from)}{x.valid_to ? ` hasta ${fecha(x.valid_to)}` : ""}{x.reemplazada ? " · reemplazada" : ""}</span>
+        <span className="text-[13.5px] text-muted">{x.centro}{x.supervisor ? ` · supervisa ${x.supervisor}` : ""}</span>
+        <span className="text-[13.5px] text-muted">Desde {fecha(x.valid_from)}{x.valid_to ? ` hasta ${fecha(x.valid_to)}` : ""}{x.reemplazada ? " · reemplazada" : ""}</span>
       </span>
       <span className="text-[15px] font-semibold tabular-nums">{numero(x.allocation_pct)} %</span>
     </li>

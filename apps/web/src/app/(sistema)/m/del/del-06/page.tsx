@@ -62,21 +62,21 @@ function LiquidacionCampo({ rutaParam }: { rutaParam: string | null }) {
 
       <div>
         <h1 className="font-display text-[19px] leading-tight font-bold text-ink">Liquidación de la ruta</h1>
-        <p className="text-[12.5px] text-muted">{r.code} · {r.route_date.split("-").reverse().join("/")}</p>
+        <p className="text-[13.5px] text-muted">{r.code} · {r.route_date.split("-").reverse().join("/")}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="relative rounded-xl border border-line bg-surface p-3.5 shadow-card">
-          <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">MÍO</span>
-          <p className="min-h-[28px] pr-10 text-[11.5px] font-bold tracking-wider text-muted uppercase">Efectivo esperado</p>
+          <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[13px] font-semibold text-primary">MÍO</span>
+          <p className="min-h-[28px] pr-10 text-[13px] font-boldr text-muted">Efectivo esperado</p>
           <p className="mt-1.5 font-display text-[22px] leading-tight font-bold text-ink tabular-nums">{soles(e.cobrado_efectivo)}</p>
-          <p className="mt-0.5 text-[12px] text-muted">cobros contra entrega</p>
+          <p className="mt-0.5 text-[13.5px] text-muted">cobros contra entrega</p>
         </div>
         <div className="relative rounded-xl border border-line border-l-[3px] border-l-ok bg-surface p-3.5 shadow-card">
-          <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">MÍO</span>
-          <p className="min-h-[28px] pr-10 text-[11.5px] font-bold tracking-wider text-muted uppercase">Digital (Yape y Plin)</p>
+          <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[13px] font-semibold text-primary">MÍO</span>
+          <p className="min-h-[28px] pr-10 text-[13px] font-boldr text-muted">Digital (Yape y Plin)</p>
           <p className="mt-1.5 font-display text-[22px] leading-tight font-bold text-ok tabular-nums">{soles(e.digital)}</p>
-          <p className="mt-0.5 text-[12px] text-muted">validado contra la cuenta</p>
+          <p className="mt-0.5 text-[13.5px] text-muted">validado contra la cuenta</p>
         </div>
       </div>
 
@@ -88,7 +88,7 @@ function LiquidacionCampo({ rutaParam }: { rutaParam: string | null }) {
         <div className="flex items-center justify-between py-3 text-[14px]">
           <div>
             <span className="block font-semibold text-ink">Menos gastos de ruta</span>
-            <span className="text-[12px] text-muted">{e.gastos.length} {e.gastos.length === 1 ? "registro" : "registros"}</span>
+            <span className="text-[13.5px] text-muted">{e.gastos.length} {e.gastos.length === 1 ? "registro" : "registros"}</span>
           </div>
           <span className="font-semibold text-bad tabular-nums">− {soles(e.gastos_ruta)}</span>
         </div>
@@ -120,7 +120,7 @@ function LiquidacionCampo({ rutaParam }: { rutaParam: string | null }) {
           } catch (x) { toast.error(mensajeDe(x)); } finally { setOcupado(false); }
         }}>Llegué al local (habilitar liquidación)</Button>
       ) : (
-        <p className="text-center text-[12.5px] text-muted">
+        <p className="text-center text-[13.5px] text-muted">
           Entrega el efectivo en caja o coordinación; ellos registran el cierre. La diferencia, si la hay, pasa a aprobación.
         </p>
       )}
@@ -166,8 +166,8 @@ function Todas() {
             {porLiq.map((r) => (
               <li key={r.id}>
                 <button type="button" onClick={() => router.push(`${R.liquidacion}?ruta=${r.id}`)} className="flex w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left">
-                  <span><span className="block text-[14px] font-semibold text-ink">{r.code}</span><span className="text-[12.5px] text-muted">{r.repartidor} · volvió {fechaHora(r.returned_at)}</span></span>
-                  <span className="text-right text-[13px]"><b>{soles(r.esperado.efectivo)}</b><span className="block text-[12px] text-muted">efectivo esperado</span></span>
+                  <span><span className="block text-[14px] font-semibold text-ink">{r.code}</span><span className="text-[13.5px] text-muted">{r.repartidor} · volvió {fechaHora(r.returned_at)}</span></span>
+                  <span className="text-right text-[13px]"><b>{soles(r.esperado.efectivo)}</b><span className="block text-[13.5px] text-muted">efectivo esperado</span></span>
                 </button>
               </li>
             ))}

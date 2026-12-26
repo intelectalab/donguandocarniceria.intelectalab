@@ -61,14 +61,14 @@ function TablaReglas() {
   }, [f, b.q, pag.qs]);
   useEffect(() => cargar(), [cargar]);
   const columnas: Column<Regla>[] = [
-    { key: "nombre", sortable: true, header: "Regla", cardTitle: true, render: (x) => <div><p className="font-semibold text-ink">{x.name}</p><p className="font-mono text-[11.5px] text-muted">{x.code}</p></div> },
-    { key: "tipo", sortable: true, header: "Tipo", render: (x) => <div className="text-[12.5px]">{x.tipo}{x.sistema && <p className="text-[11px] text-muted">Señal del sistema</p>}</div> },
+    { key: "nombre", sortable: true, header: "Regla", cardTitle: true, render: (x) => <div><p className="font-semibold text-ink">{x.name}</p><p className="font-mono text-[13px] text-muted">{x.code}</p></div> },
+    { key: "tipo", sortable: true, header: "Tipo", render: (x) => <div className="text-[13.5px]">{x.tipo}{x.sistema && <p className="text-[13px] text-muted">Señal del sistema</p>}</div> },
     { key: "pattern", header: "Frase o término", render: (x) => (
-      <div className="text-[12.5px]">{x.sistema || ["FOREIGN_PHONE", "FOREIGN_ACCOUNT"].includes(x.rule_type) ? <span className="text-muted">{x.pattern}</span> : <b>«{x.pattern}»</b>}
-        {x.en_catalogo && <p className="text-[11px] text-warn">Hoy está en el catálogo: no alerta</p>}</div>) },
+      <div className="text-[13.5px]">{x.sistema || ["FOREIGN_PHONE", "FOREIGN_ACCOUNT"].includes(x.rule_type) ? <span className="text-muted">{x.pattern}</span> : <b>«{x.pattern}»</b>}
+        {x.en_catalogo && <p className="text-[13px] text-warn">Hoy está en el catálogo: no alerta</p>}</div>) },
     { key: "gravedad", sortable: true, header: "Gravedad", render: (x) => <Badge tone={GRAVEDAD[x.severity] ?? "neutral"}>{x.gravedad}</Badge> },
     { key: "status", header: "Estado", render: (x) => x.active ? <Badge tone="ok">Activa</Badge> : <Badge tone="neutral">Apagada</Badge> },
-    { key: "alertas", sortable: true, header: "Alertas", align: "right", render: (x) => <div className="text-right tabular-nums">{numero(x.alertas)}{x.abiertas > 0 && <p className="text-[11px] text-bad">{x.abiertas} abiertas</p>}</div> },
+    { key: "alertas", sortable: true, header: "Alertas", align: "right", render: (x) => <div className="text-right tabular-nums">{numero(x.alertas)}{x.abiertas > 0 && <p className="text-[13px] text-bad">{x.abiertas} abiertas</p>}</div> },
   ];
   return (
     <div className="grid gap-3">
@@ -131,10 +131,10 @@ function TablaIdentificadores() {
   }, [f, b.q, pag.qs]);
   useEffect(() => cargar(), [cargar]);
   const columnas: Column<Ident>[] = [
-    { key: "tipo", sortable: true, header: "Tipo", render: (x) => <span className="text-[12.5px] font-semibold">{x.tipo}</span> },
-    { key: "valor", sortable: true, header: "Valor", cardTitle: true, render: (x) => <span className="font-mono text-[12.5px] text-ink">{x.value}</span> },
-    { key: "descripcion", sortable: true, header: "Descripción", render: (x) => <span className="text-[12.5px]">{x.label}</span> },
-    { key: "marca", sortable: true, header: "Marca", render: (x) => <span className="text-[12.5px]">{x.marca}</span> },
+    { key: "tipo", sortable: true, header: "Tipo", render: (x) => <span className="text-[13.5px] font-semibold">{x.tipo}</span> },
+    { key: "valor", sortable: true, header: "Valor", cardTitle: true, render: (x) => <span className="font-mono text-[13.5px] text-ink">{x.value}</span> },
+    { key: "descripcion", sortable: true, header: "Descripción", render: (x) => <span className="text-[13.5px]">{x.label}</span> },
+    { key: "marca", sortable: true, header: "Marca", render: (x) => <span className="text-[13.5px]">{x.marca}</span> },
     { key: "status", sortable: true, sortKey: "estado", header: "Estado", render: (x) => x.status === "ACTIVE" ? <Badge tone="ok">Activo</Badge> : <Badge tone="neutral">Inactivo</Badge> },
   ];
   return (

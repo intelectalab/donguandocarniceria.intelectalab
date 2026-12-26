@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { jsonBuscadores, metaPublica } from "@/lib/sitio";
-import { PREGUNTAS_PRECIOS } from "@/components/landing/preguntas";
+import { PREGUNTAS_PRECIOS, datosPreguntas } from "@/components/landing/preguntas";
 import PaginaPrecios from "@/components/landing/Precios";
 
 // Precios y planes de GestionCarnica (página pública, como la del prototipo): con o sin sesión.
@@ -12,10 +12,7 @@ export const metadata: Metadata = metaPublica({
 });
 
 // Las preguntas sobre precios y pagos, también para buscadores.
-const PREGUNTAS = {
-  "@context": "https://schema.org", "@type": "FAQPage",
-  mainEntity: PREGUNTAS_PRECIOS.map((q) => ({ "@type": "Question", name: q.p, acceptedAnswer: { "@type": "Answer", text: q.r } })),
-};
+const PREGUNTAS = datosPreguntas(PREGUNTAS_PRECIOS);
 
 export default function Precios() {
   return (

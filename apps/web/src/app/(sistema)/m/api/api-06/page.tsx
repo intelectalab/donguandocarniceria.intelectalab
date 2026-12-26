@@ -76,8 +76,8 @@ function EntregasDeWebhooksVista() {
       render: (d) => (
         <div>
           <Link href={`/m/api/api-07?id=${d.id}`} className="font-mono font-semibold text-ink hover:text-primary">{d.number}</Link>
-          {d.resent_from_number && <p className="text-[11.5px] text-muted">reenvío de {d.resent_from_number}</p>}
-          {d.is_test && <p className="text-[11.5px] text-muted">prueba</p>}
+          {d.resent_from_number && <p className="text-[13px] text-muted">reenvío de {d.resent_from_number}</p>}
+          {d.is_test && <p className="text-[13px] text-muted">prueba</p>}
         </div>
       ),
     },
@@ -87,8 +87,8 @@ function EntregasDeWebhooksVista() {
       key: "event_type", header: "Evento",
       render: (d) => (
         <div>
-          <span className="font-mono text-[12px] text-ink">{d.event_type}</span>
-          <p className="font-mono text-[11px] text-muted">{d.event_id.slice(0, 20)}…</p>
+          <span className="font-mono text-[13.5px] text-ink">{d.event_type}</span>
+          <p className="font-mono text-[13px] text-muted">{d.event_id.slice(0, 20)}…</p>
         </div>
       ),
     },
@@ -98,7 +98,7 @@ function EntregasDeWebhooksVista() {
       render: (d) => d.attempts > 0 ? (
         <div className="grid gap-0.5">
           <div><EstadoHttp s={d.last_http} /></div>
-          {d.last_error && d.status !== "DELIVERED" && <p className="max-w-[240px] truncate text-[11.5px] text-bad" title={d.last_error}>{d.last_error}</p>}
+          {d.last_error && d.status !== "DELIVERED" && <p className="max-w-[240px] truncate text-[13px] text-bad" title={d.last_error}>{d.last_error}</p>}
         </div>
       ) : <span className="text-muted">—</span>,
     },

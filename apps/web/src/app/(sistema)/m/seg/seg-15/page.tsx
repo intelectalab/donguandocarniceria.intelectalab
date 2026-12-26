@@ -56,12 +56,12 @@ export default function SesionesEmpresa() {
     { key: "user_name", header: "Usuario", sortable: true, cardTitle: true, render: (s) => (
       <div className="min-w-0">
         <p className="font-semibold">{s.user_name} {s.actual && <Badge tone="info">Esta sesión</Badge>}</p>
-        <p className="truncate font-mono text-[12px] text-muted">{s.email}</p>
+        <p className="truncate font-mono text-[13.5px] text-muted">{s.email}</p>
       </div>
     ) },
     { key: "client", header: "Cliente", render: (s) => clienteDe(s.client) },
     { key: "device", header: "Dispositivo", hideOnMobile: true, render: (s) => s.device ?? <span className="text-muted">Sin dato</span> },
-    { key: "ip", header: "IP", hideOnMobile: true, render: (s) => s.ip ? <span className="font-mono text-[12.5px]">{s.ip}</span> : <span className="text-muted">—</span> },
+    { key: "ip", header: "IP", hideOnMobile: true, render: (s) => s.ip ? <span className="font-mono text-[13.5px]">{s.ip}</span> : <span className="text-muted">—</span> },
     { key: "created_at", header: "Inicio", sortable: true, hideOnMobile: true, render: (s) => fechaHora(s.created_at) },
     { key: "last_used_at", header: "Última actividad", sortable: true, render: (s) => fechaHora(s.last_used_at) },
     { key: "expires_at", header: "Vence", sortable: true, hideOnMobile: true, render: (s) => s.expires_at ? fechaHora(s.expires_at) : <span className="text-muted">No vence</span> },

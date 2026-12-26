@@ -80,7 +80,7 @@ export function CabeceraTarea({ t, volver, children }: { t: Tarea; volver: strin
         {prepara && <nav className="flex flex-wrap gap-1" aria-label="Pasos del pedido">
           {pasos.map((p) => (
             <Link key={p.ruta} href={`${p.ruta}?id=${t.id}`} aria-current={aqui === p.ruta ? "page" : undefined}
-              className={`rounded-full border px-3 py-1 text-[12.5px] ${aqui === p.ruta ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
+              className={`rounded-lg border px-3 py-1 text-[12.5px] ${aqui === p.ruta ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
               {p.texto}
             </Link>
           ))}
@@ -142,7 +142,7 @@ export function ElegirTarea({ ruta, estados, titulo, vacio }: { ruta: string; es
       <div className="mb-3 flex flex-wrap gap-2">
         <FiltroFecha etiqueta="Fecha de entrega" value={dia} onChange={(v) => setDia(v || hoyLima())} />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pedido, cliente o ruta…" aria-label="Buscar pedido"
-          className="h-9 min-w-0 flex-1 rounded-[9px] border border-line bg-surface px-3 text-[13px] text-ink outline-none focus:border-primary sm:max-w-[260px]" />
+          className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-[13px] text-ink outline-none focus:border-primary sm:max-w-[260px]" />
       </div>
       {cargando ? <Vacio>Cargando…</Vacio> : error ? <Alert tone="bad">{error}</Alert> : filas.length === 0 ? <Vacio>{vacio}</Vacio> : (
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
@@ -152,7 +152,7 @@ export function ElegirTarea({ ruta, estados, titulo, vacio }: { ruta: string; es
                 className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface-2">
                 <span className="min-w-0">
                   <span className="block text-[14px] font-semibold text-ink">{t.pedido} <span className="font-normal text-muted">· {t.cliente}</span>
-                    {ruta === R.verificacion && t.armado_por_mi && <span className="ml-2 rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-semibold text-warn">Armado por ti</span>}</span>
+                    {ruta === R.verificacion && t.armado_por_mi && <span className="ml-2 rounded-lg bg-warn-soft px-2 py-0.5 text-[11px] font-semibold text-warn">Armado por ti</span>}</span>
                   <span className="block text-[12px] text-muted">{t.ola} · {t.franja ?? "sin franja"}{t.ruta ? ` · ruta ${t.ruta}` : ""}{t.parada ? ` · parada ${t.parada}` : ""}</span>
                 </span>
                 <span className="flex w-24 shrink-0 flex-col items-end gap-1">

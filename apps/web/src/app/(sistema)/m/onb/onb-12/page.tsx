@@ -315,7 +315,7 @@ function ContenidoOnb12() {
                   r.errors.length === 0 ? (
                     <span className="text-muted">—</span>
                   ) : (
-                    <div className="space-y-1 text-[12px]">
+                    <div className="space-y-1 text-[13.5px]">
                       {r.errors.map((e, idx) => (
                         <div key={idx} className="flex items-center gap-1.5">
                           <Badge tone={e.level === "ERROR" ? "bad" : "warn"}>{e.col || "fila"}</Badge>

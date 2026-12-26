@@ -113,7 +113,7 @@ function CorteForm({ corte, siguiente, onClose, onGuardado }: { corte: TipoCorte
         <Button type="submit" form="f-corte" variant="primary" loading={guardando}>{corte ? "Guardar cambios" : "Crear corte"}</Button>
       </>}>
       <form id="f-corte" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
-        {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
+        {error && <p role="alert" className="rounded-lg border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         <Field label="Código" required error={errores.code} hint="Ej.: SIN_CABEZA">
           <Input value={v.code} onChange={(e) => setV((x) => ({ ...x, code: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "") }))} maxLength={40} className="font-mono uppercase" />
         </Field>
@@ -131,7 +131,7 @@ function CorteForm({ corte, siguiente, onClose, onGuardado }: { corte: TipoCorte
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {LINEAS.map((l) => <Checkbox key={l.value} checked={v.applies_to_lines.includes(l.value)} onChange={(si) => alternar(l.value, si)} label={l.label} />)}
           </div>
-          {errores.applies_to_lines && <p className="mt-1.5 text-[12.5px] text-bad">{errores.applies_to_lines}</p>}
+          {errores.applies_to_lines && <p className="mt-1.5 text-[13.5px] text-bad">{errores.applies_to_lines}</p>}
         </fieldset>
       </form>
     </Modal>

@@ -24,7 +24,7 @@ export function CamposGasto({ g, onChange, tipo, vehiculo, puedeCrear }: { g: Ga
   const { datos } = useDatos<{ data: Candidato[] }>(g.modo === "ENLAZAR" && vehiculo ? `/v1/flo/gastos-candidatos?tipo=${tipo}&vehiculo=${vehiculo}` : null);
   const pon = (k: keyof GastoForm, v: string) => onChange({ ...g, [k]: v });
   return (
-    <div className="space-y-3 rounded-[9px] border border-line p-3">
+    <div className="space-y-3 rounded-lg border border-line p-3">
       <Field label="Gasto (GAS)" hint="Cada carga o comprobante se registra una sola vez como gasto.">
         <Select value={g.modo} onChange={(e) => pon("modo", e.target.value)} options={[{ value: "", label: "Sin gasto por ahora" }, { value: "ENLAZAR", label: "Enlazar un gasto ya registrado" },
           ...(puedeCrear ? [{ value: "CREAR", label: "Crear el gasto en GAS" }] : [])]} />

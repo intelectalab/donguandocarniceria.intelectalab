@@ -116,7 +116,7 @@ export default function Onb15SalidaProduccionPage() {
                 <div className="flex items-center gap-2">
                   <IconoPaso status={s.status} />
                   <span>{s.name}</span>
-                  {s.is_required && <span className="text-[12px] text-muted">· obligatorio</span>}
+                  {s.is_required && <span className="text-[13.5px] text-muted">· obligatorio</span>}
                 </div>
                 <EstadoPasoBadge status={s.status} />
               </div>

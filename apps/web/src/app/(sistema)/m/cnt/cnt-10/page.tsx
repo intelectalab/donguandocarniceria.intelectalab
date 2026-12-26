@@ -52,8 +52,8 @@ export default function RegimenDelAnio() {
         { key: "uit_value_pen", header: "UIT", align: "right", render: (a) => soles(a.uit_value_pen) },
         { key: "ledger_revenue", header: "Ingresos contabilizados", align: "right", render: (a) => soles(a.ledger_revenue) },
         { key: "regime_result", header: "Resultado", render: (a) => a.regime_result ? REGIMEN[a.regime_result] ?? a.regime_result : <span className="text-muted">Según ingresos</span> },
-        { key: "uit_source", header: "Fuente y confirmación", hideOnMobile: true, render: (a) => <span className="text-[12.5px]">{texto(a.uit_source) || "—"}<span className="block text-muted">{a.confirmed_by_name} · {fechaHora(a.uit_confirmed_at)}</span></span> },
-        { key: "notes", header: "Notas", hideOnMobile: true, render: (a) => <span className="text-[12.5px] text-muted">{texto(a.notes) || "—"}</span> },
+        { key: "uit_source", header: "Fuente y confirmación", hideOnMobile: true, render: (a) => <span className="text-[13.5px]">{texto(a.uit_source) || "—"}<span className="block text-muted">{a.confirmed_by_name} · {fechaHora(a.uit_confirmed_at)}</span></span> },
+        { key: "notes", header: "Notas", hideOnMobile: true, render: (a) => <span className="text-[13.5px] text-muted">{texto(a.notes) || "—"}</span> },
         ...(puedeCargar ? [{ key: "editar", header: "", render: (a: Anio) => <Button size="sm" onClick={(e) => { e.stopPropagation(); setEditar(a); }}>Editar</Button> }] : []),
       ]} />
       {editar && <FormAnio anio={editar === "nuevo" ? null : editar} onClose={() => setEditar(null)} onGuardado={() => { setEditar(null); recargar(); reg.recargar(); }} />}

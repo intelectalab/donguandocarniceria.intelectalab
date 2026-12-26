@@ -86,10 +86,10 @@ export default function AvisoDeMora() {
             {d.pasos.map((p, i) => (
               <li key={p.paso} className="relative grid grid-cols-[24px_1fr] gap-3 pb-4 last:pb-0">
                 {i < d.pasos!.length - 1 && <span aria-hidden="true" className="absolute top-6 left-[11px] h-[calc(100%-18px)] w-px bg-line" />}
-                <span aria-hidden="true" className={`mt-0.5 flex size-6 items-center justify-center rounded-full border text-[11px] font-bold ${p.estado === "HECHO" ? "border-bad bg-bad text-white" : p.estado === "HOY" ? "border-warn bg-warn text-black" : "border-line bg-surface text-muted"}`}>{i + 1}</span>
+                <span aria-hidden="true" className={`mt-0.5 flex size-6 items-center justify-center rounded-full border text-[13px] font-bold ${p.estado === "HECHO" ? "border-bad bg-bad text-white" : p.estado === "HOY" ? "border-warn bg-warn text-black" : "border-line bg-surface text-muted"}`}>{i + 1}</span>
                 <div>
                   <p className="text-[13.5px] font-semibold text-ink">{p.paso} <span className="font-normal text-muted">· {fecha(p.fecha)}{p.estado === "HOY" ? " · hoy" : p.estado === "HECHO" ? " · ya pasó" : ""}</span></p>
-                  <p className="text-[12.5px] text-muted">{p.detalle}</p>
+                  <p className="text-[13.5px] text-muted">{p.detalle}</p>
                 </div>
               </li>
             ))}
@@ -123,12 +123,12 @@ export default function AvisoDeMora() {
               <div key={k} className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-[13px] font-semibold ${tono}`}>
                 <Icono size={16} aria-hidden="true" className="shrink-0" />
                 <span className="min-w-0 flex-1">{d.franjas[k]}</span>
-                <span className="rounded-md bg-black/10 px-2.5 py-1 text-[12.5px]">Pagar</span>
+                <span className="rounded-md bg-black/10 px-2.5 py-1 text-[13.5px]">Pagar</span>
               </div>
             );
           })}
         </div>
-        <p className="text-[12.5px] text-muted">Con deuda, solo lectura y suspendida: la franja aparece arriba de todas las pantallas para quien puede pagar, con el botón de pago.</p>
+        <p className="text-[13.5px] text-muted">Con deuda, solo lectura y suspendida: la franja aparece arriba de todas las pantallas para quien puede pagar, con el botón de pago.</p>
       </section>
     </div>
   );

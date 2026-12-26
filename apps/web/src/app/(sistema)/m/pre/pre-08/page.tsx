@@ -47,7 +47,7 @@ function Rutas() {
                   <span className="text-[15px] font-semibold text-ink">{r.ruta}</span>
                   {r.total > 0 && r.cargadas === r.total && !r.sin_bolsas ? <Badge tone="ok">Cargada</Badge> : <Badge>{r.cargadas} de {r.total}</Badge>}
                 </span>
-                <span className="mt-1 block text-[12.5px] text-muted">{r.pedidos} pedido(s) · {r.total} bolsa(s){r.sin_bolsas ? ` · ${r.sin_bolsas} sin bolsas aún` : ""}</span>
+                <span className="mt-1 block text-[13.5px] text-muted">{r.pedidos} pedido(s) · {r.total} bolsa(s){r.sin_bolsas ? ` · ${r.sin_bolsas} sin bolsas aún` : ""}</span>
                 <span className="mt-2 block"><Avance valor={r.total ? (r.cargadas / r.total) * 100 : 0} /></span>
               </button>
             </li>
@@ -127,7 +127,7 @@ function CargarRuta({ clave }: { clave: string }) {
             <div className="min-w-0">
               <p className={`text-[18px] font-bold ${aviso.ok ? "text-ok" : "text-bad"}`}>{aviso.titulo}</p>
               <p className="text-[14px] text-ink">{aviso.texto}</p>
-              <p className="mt-1 font-mono text-[12px] text-muted">{aviso.codigo}</p>
+              <p className="mt-1 font-mono text-[13.5px] text-muted">{aviso.codigo}</p>
             </div>
           </div>
         </div>
@@ -157,7 +157,7 @@ function CargarRuta({ clave }: { clave: string }) {
                   <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-[13px] font-bold text-ink">{b.stop_seq ?? "—"}</span>
                   <span className="min-w-0">
                     <span className="block text-[13.5px] font-medium text-ink">{b.number} · {nombreBolsa(b.parcel_type).toLowerCase()} {b.parcel_no} de {b.parcel_count}</span>
-                    <span className="block truncate text-[12px] text-muted">{b.cliente} · <span className="font-mono">{b.label_code}</span></span>
+                    <span className="block truncate text-[13.5px] text-muted">{b.cliente} · <span className="font-mono">{b.label_code}</span></span>
                   </span>
                 </span>
                 {b.status === "LOADED" ? <Badge tone="ok">Cargada</Badge> : <StatusBadge status={b.task_status} labels={TAREA} />}

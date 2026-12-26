@@ -54,7 +54,7 @@ export default function Roles() {
     { key: "name", header: "Rol", cardTitle: true, render: (r) => (
       <div className="min-w-0">
         <p className="font-semibold">{r.name}</p>
-        <p className="font-mono text-[12px] text-muted">{r.code}</p>
+        <p className="font-mono text-[13.5px] text-muted">{r.code}</p>
       </div>
     ) },
     { key: "description", header: "Descripción", hideOnMobile: true, render: (r) => r.description ?? <span className="text-muted">—</span> },

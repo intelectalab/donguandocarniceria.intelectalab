@@ -49,7 +49,7 @@ export default function DarseDeBaja({ params }: PageProps<"/baja/[token]">) {
           <span className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-ink"><MailX size={18} aria-hidden="true" /></span>
           <div>
             <h1 className="text-[17px] font-semibold">Dejar de recibir correos</h1>
-            {r?.d?.marca && <p className="text-[12.5px] text-muted">{r.d.marca}</p>}
+            {r?.d?.marca && <p className="text-[13.5px] text-muted">{r.d.marca}</p>}
           </div>
         </header>
         {esPrueba && (

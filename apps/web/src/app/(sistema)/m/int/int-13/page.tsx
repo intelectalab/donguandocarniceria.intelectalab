@@ -67,13 +67,13 @@ export default function Simulador() {
         <div role="radiogroup" aria-label="Ejemplo" className="flex flex-wrap gap-2">
           {(datos?.ejemplos ?? []).map((e) => (
             <button key={e.code} type="button" role="radio" aria-checked={ejemplo === e.code} disabled={!e.disponible} onClick={() => setEjemplo(e.code)}
-              className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${ejemplo === e.code ? "border-primary bg-primary-soft text-primary" : "border-line text-muted hover:text-ink"}`}>
+              className={`cursor-pointer rounded-lg border px-3.5 py-1.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${ejemplo === e.code ? "border-primary bg-primary-soft text-primary" : "border-line text-muted hover:text-ink"}`}>
               {e.name}
             </button>
           ))}
         </div>
         {actual && (
-          <p className="text-[12.5px] text-muted">
+          <p className="text-[13.5px] text-muted">
             {actual.disponible ? <>Se envía a <b className="text-ink">{actual.endpoint}</b>.{!actual.con_secreto && " No tiene secreto de firma: el simulador le genera uno de prueba al disparar."}</>
               : "No hay un endpoint de prueba para este ejemplo."}
           </p>
@@ -96,12 +96,12 @@ export default function Simulador() {
           <DataTable columns={columnas} rows={r.respuestas} rowKey={(x) => String(x.envio)} />
           <DetailList items={[
             { label: "Endpoint", value: r.endpoint },
-            { label: "Clave", value: <span className="font-mono text-[12px] break-all">{r.evento?.event_key ?? "—"}</span> },
+            { label: "Clave", value: <span className="font-mono text-[13.5px] break-all">{r.evento?.event_key ?? "—"}</span> },
             { label: "Repetidos", value: String(r.evento?.duplicates ?? 0) },
             { label: "Resultado", value: r.evento?.last_error ?? r.evento?.result ?? "—" },
-            { label: "Firma enviada", value: <span className="font-mono text-[12px] break-all">{r.firma}</span> },
+            { label: "Firma enviada", value: <span className="font-mono text-[13.5px] break-all">{r.firma}</span> },
           ]} />
-          <pre className="max-h-80 overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-[12px] leading-relaxed text-ink">{legible(r.cuerpo)}</pre>
+          <pre className="max-h-80 overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-[13.5px] leading-relaxed text-ink">{legible(r.cuerpo)}</pre>
         </section>
       )}
     </div>

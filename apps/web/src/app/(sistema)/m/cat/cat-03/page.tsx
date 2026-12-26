@@ -68,7 +68,7 @@ function Pantalla() {
   const columnas: Column<Variante>[] = [
     { key: "sku", header: "SKU", sortable: true, render: (v) => <span className="whitespace-nowrap font-mono font-semibold">{v.sku}</span> },
     { key: "name", header: "Presentación", sortable: true, cardTitle: true,
-      render: (v) => <div className="min-w-[210px]"><div>{v.name}</div><div className="text-[12px] text-muted">{v.cut_name ?? "Sin corte"}{productoId ? "" : ` · ${v.product_name ?? ""}`}</div></div> },
+      render: (v) => <div className="min-w-[210px]"><div>{v.name}</div><div className="text-[13.5px] text-muted">{v.cut_name ?? "Sin corte"}{productoId ? "" : ` · ${v.product_name ?? ""}`}</div></div> },
     ...(productoId ? [] : [{ key: "brand_name", header: "Marca", hideOnMobile: true, render: (v: Variante) => v.brand_name ? <Badge tone="primary">{v.brand_name}</Badge> : "—" }]),
     { key: "sale_mode", header: "Modo de venta", sortable: true, render: (v) => <Badge tone={TONO_MODO[v.sale_mode]}>{etiqueta(MODOS_VENTA, v.sale_mode)}</Badge> },
     { key: "pesos", header: "Nominal · mín–máx", align: "right", hideOnMobile: true, render: (v) => v.sale_mode === "UNIT" ? <span className="text-muted">—</span>
@@ -77,7 +77,7 @@ function Pantalla() {
     { key: "scale_plu", header: "PLU", hideOnMobile: true, render: (v) => v.scale_plu ? <span className="font-mono">{v.scale_plu}</span> : <span className="text-muted">—</span> },
     { key: "minimo", header: "Mín. · múltiplo", align: "right", hideOnMobile: true,
       render: (v) => <span className="tabular-nums">{numero(v.min_order_qty, v.sale_mode === "KG" ? 2 : 0)} · {numero(v.qty_step, v.sale_mode === "KG" ? 2 : 0)}</span> },
-    { key: "precio", header: "Precio WhatsApp", align: "right", render: (v) => !v.sellable ? <span className="text-[12.5px] text-muted">Insumo</span>
+    { key: "precio", header: "Precio WhatsApp", align: "right", render: (v) => !v.sellable ? <span className="text-[13.5px] text-muted">Insumo</span>
       : v.precio_whatsapp ? <span className="whitespace-nowrap tabular-nums">{soles(v.precio_whatsapp.price)}{v.precio_whatsapp.basis === "KG" ? "/kg" : ""}</span>
       : <Badge tone="bad">Sin precio</Badge> },
     { key: "status", header: "Estado", sortable: true, render: (v) => <StatusBadge status={v.status} labels={ESTADOS} /> },

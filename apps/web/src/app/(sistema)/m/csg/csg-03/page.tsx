@@ -32,7 +32,7 @@ export default function Contratos() {
       ? <div>Comisión {numero(c.commission_pct)} %{c.tiers?.length ? <Sub>Escala: {c.tiers.map((t) => `desde ${soles(t.from_amount)} → ${numero(t.pct)} %`).join(" · ")}</Sub> : null}</div> : "Margen" },
     { key: "settlement_frequency_days", header: "Liquida cada", hideOnMobile: true, render: (c) => `${c.settlement_frequency_days} días` },
     { key: "products", header: "Productos", align: "right", render: (c) => numero(c.products ?? 0) },
-    { key: "signed_file_url", header: "Firmado", hideOnMobile: true, render: (c) => c.signed_file_url ? <span className="font-mono text-[12px]">{c.signed_file_url}</span> : <span className="text-warn">Falta el archivo</span> },
+    { key: "signed_file_url", header: "Firmado", hideOnMobile: true, render: (c) => c.signed_file_url ? <span className="font-mono text-[13.5px]">{c.signed_file_url}</span> : <span className="text-warn">Falta el archivo</span> },
     { key: "approved_by_name", header: "Aprobó", hideOnMobile: true, render: (c) => c.approved_by_name ? <div>{c.approved_by_name}<Sub>{fechaHora(c.approved_at)}</Sub></div> : "—" },
     { key: "acciones", header: "", hideInCard: false, render: (c) => (
       <div className="flex flex-wrap gap-1.5" onClick={(e) => e.stopPropagation()}>

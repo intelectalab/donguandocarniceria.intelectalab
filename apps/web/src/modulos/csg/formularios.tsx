@@ -96,7 +96,7 @@ export function FormContrato({ op, pointId, base, onClose, onGuardado }: { op: O
         <Field label="Cómo gana el punto" required error={e.compensation_type}><Select value={f.compensation_type} onChange={cambia("compensation_type")} options={opciones(COMPENSACION)} /></Field>
         {f.compensation_type === "COMMISSION"
           ? <Field label="Comisión" required error={e.commission_pct} hint={`Hasta ${n(op.params.max_commission)} %.`}><Input inputMode="decimal" suffix="%" value={f.commission_pct} onChange={cambia("commission_pct")} /></Field>
-          : <p className="self-end pb-2 text-[12.5px] text-muted">El punto gana la diferencia entre su precio de venta y el precio al punto de cada producto.</p>}
+          : <p className="self-end pb-2 text-[13.5px] text-muted">El punto gana la diferencia entre su precio de venta y el precio al punto de cada producto.</p>}
         <Field label="Liquidar cada (días)" required error={e.settlement_frequency_days}><Input inputMode="numeric" value={f.settlement_frequency_days} onChange={cambia("settlement_frequency_days")} /></Field>
         <Field label="Retirar antes de vencer (días)" required error={e.withdraw_days_before_expiry}><Input inputMode="numeric" value={f.withdraw_days_before_expiry} onChange={cambia("withdraw_days_before_expiry")} /></Field>
         <Field label="Contrato firmado (archivo)" error={e.signed_file_url} className="sm:col-span-2" hint="Ruta del PDF escaneado. Es obligatorio para aprobarlo.">

@@ -170,7 +170,7 @@ function CrearOEditarDestinoVista() {
               <Field label="URL del receptor" required error={errores.url} className="sm:col-span-2">
                 <Input className="font-mono" maxLength={500} placeholder="https://erp.cliente.pe/hooks/gestioncarnica" value={d.url} onChange={(e) => setD({ ...d, url: e.target.value })} />
                 {revUrl && d.url.trim() && d.url.trim() !== "https://" && (
-                  <p className={`mt-1 text-[12px] font-medium ${revUrl.tono === "ok" ? "text-ok" : revUrl.tono === "warn" ? "text-warn" : "text-bad"}`}>
+                  <p className={`mt-1 text-[13.5px] font-medium ${revUrl.tono === "ok" ? "text-ok" : revUrl.tono === "warn" ? "text-warn" : "text-bad"}`}>
                     {revUrl.texto}
                   </p>
                 )}
@@ -190,9 +190,9 @@ function CrearOEditarDestinoVista() {
             <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
               <div>
                 <h2 className="text-[14px] font-semibold text-ink">Eventos suscritos</h2>
-                <p className="text-[12.5px] text-muted">Solo se muestran los eventos vigentes del catálogo; si el módulo dueño está apagado, el evento no se emite.</p>
+                <p className="text-[13.5px] text-muted">Solo se muestran los eventos vigentes del catálogo; si el módulo dueño está apagado, el evento no se emite.</p>
               </div>
-              {errores.events && <p className="text-[12.5px] text-bad">{errores.events}</p>}
+              {errores.events && <p className="text-[13.5px] text-bad">{errores.events}</p>}
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {form.eventos.map((ev) => (
                   <Checkbox
@@ -201,7 +201,7 @@ function CrearOEditarDestinoVista() {
                     onChange={() => alternar(eventos, ev.code, setEventos)}
                     label={
                       <span className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-[12.5px] font-semibold text-ink">{ev.code}</span>
+                        <span className="font-mono text-[13.5px] font-semibold text-ink">{ev.code}</span>
                         <Badge tone="neutral">{ev.modulo}</Badge>
                         {!ev.modulo_encendido && <Badge tone="warn">módulo apagado</Badge>}
                       </span>
@@ -215,7 +215,7 @@ function CrearOEditarDestinoVista() {
             <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
               <div>
                 <h2 className="text-[14px] font-semibold text-ink">Marcas</h2>
-                <p className="text-[12.5px] text-muted">Sin marcar: recibe eventos de todas las marcas de la empresa.</p>
+                <p className="text-[13.5px] text-muted">Sin marcar: recibe eventos de todas las marcas de la empresa.</p>
               </div>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
                 {form.marcas.map((m) => (
@@ -232,11 +232,11 @@ function CrearOEditarDestinoVista() {
                   <h2 className="text-[14px] font-semibold text-ink">Secreto de firma</h2>
                   <DetailList
                     items={[
-                      { label: "Vigente", value: <span className="font-mono text-[12.5px]">v{ep.secret_version} · whsec_••••{ep.secret_last4}</span> },
+                      { label: "Vigente", value: <span className="font-mono text-[13.5px]">v{ep.secret_version} · whsec_••••{ep.secret_last4}</span> },
                       {
                         label: "Anterior (24 h)",
                         value: ep.prev_valid_until ? (
-                          <span className="font-mono text-[12px]">
+                          <span className="font-mono text-[13.5px]">
                             ••••{ep.prev_last4} · {ep.prev_vigente ? "firma también hasta " : "dejó de firmar el "}
                             {fechaHora(ep.prev_valid_until)}
                           </span>
@@ -249,7 +249,7 @@ function CrearOEditarDestinoVista() {
 
                 <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
                   <h2 className="text-[14px] font-semibold text-ink">Envío de prueba</h2>
-                  <p className="text-[12.5px] text-muted">Envía el evento <span className="font-mono">webhook.test</span> firmado y registra la respuesta del receptor.</p>
+                  <p className="text-[13.5px] text-muted">Envía el evento <span className="font-mono">webhook.test</span> firmado y registra la respuesta del receptor.</p>
                   <Button variant="ghost" icon={Send} disabled={!puede || ep.status !== "ACTIVE"} onClick={enviarPrueba}>Enviar prueba</Button>
                 </section>
               </>
@@ -259,7 +259,7 @@ function CrearOEditarDestinoVista() {
               <Button variant="primary" icon={Save} loading={guardando} disabled={!puede || !d.name.trim() || !eventos.size} onClick={guardar}>
                 {ep ? "Guardar cambios" : "Crear destino"}
               </Button>
-              <p className="text-[12px] text-muted">
+              <p className="text-[13.5px] text-muted">
                 Cada entrega incluye la cabecera <span className="font-mono">GestionCarnica-Signature: t=…, v1=…</span> firmada con HMAC-SHA256.
               </p>
             </section>

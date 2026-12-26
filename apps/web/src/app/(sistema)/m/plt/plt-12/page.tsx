@@ -113,20 +113,20 @@ export default function Modulos() {
     { key: "name", header: "Módulo", cardTitle: true, render: (m) => (
       <div className="min-w-[180px]">
         <p className="font-medium">{m.name}</p>
-        {m.description && <p className="line-clamp-1 text-[12px] text-muted" title={m.description}>{m.description}</p>}
+        {m.description && <p className="line-clamp-1 text-[13.5px] text-muted" title={m.description}>{m.description}</p>}
       </div>
     ) },
     { key: "depends_on", header: "Necesita", hideOnMobile: true, render: (m) => m.depends_on.length
-      ? <span className="font-mono text-[12.5px]">{m.depends_on.map((c) => <span key={c} className={encendido(c) ? "" : "text-bad"}>{c} </span>)}</span>
+      ? <span className="font-mono text-[13.5px]">{m.depends_on.map((c) => <span key={c} className={encendido(c) ? "" : "text-bad"}>{c} </span>)}</span>
       : <span className="text-muted">{m.is_core ? "—" : "Solo el núcleo"}</span> },
     { key: "dependientes", header: "Dependen de él", hideOnMobile: true, render: (m) => {
       const on = m.dependientes.filter(encendido);
-      return on.length ? <span className="font-mono text-[12.5px]">{on.join(", ")}</span> : <span className="text-muted">—</span>;
+      return on.length ? <span className="font-mono text-[13.5px]">{on.join(", ")}</span> : <span className="text-muted">—</span>;
     } },
     { key: "status", header: "Estado", render: (m) => m.is_core ? <Badge tone="info">Núcleo</Badge>
       : m.plataforma ? <Badge tone="neutral">Plataforma</Badge> : m.enabled ? <Badge tone="ok" dot>Encendido</Badge> : <Badge tone="warn" dot>Apagado</Badge> },
     { key: "reason", header: "Motivo", hideOnMobile: true, render: (m) => m.reason
-      ? <span className="line-clamp-2 block max-w-[260px] text-[12.5px]" title={m.reason}>{m.reason}</span> : <span className="text-muted">—</span> },
+      ? <span className="line-clamp-2 block max-w-[260px] text-[13.5px]" title={m.reason}>{m.reason}</span> : <span className="text-muted">—</span> },
     ...(puede ? [{ key: "accion", header: "", hideInCard: false, render: (m: Modulo) => {
       if (m.is_core || m.plataforma) return null;
       const motivo = bloqueo(m);
@@ -155,10 +155,10 @@ export default function Modulos() {
         <section className="rounded-xl border border-line bg-surface shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <span aria-hidden="true" className="grid size-9 place-items-center rounded-[10px] bg-primary-soft text-primary"><PhoneCall size={18} /></span>
+              <span aria-hidden="true" className="grid size-9 place-items-center rounded-lg bg-primary-soft text-primary"><PhoneCall size={18} /></span>
               <div>
                 <h2 className="text-[14px] font-semibold">Telefonía: lista de activación</h2>
-                <p className="text-[12.5px] text-muted">Solo se enciende con los pasos 1 a 5 hechos. Necesita {tel.depends_on.join(", ")}.</p>
+                <p className="text-[13.5px] text-muted">Solo se enciende con los pasos 1 a 5 hechos. Necesita {tel.depends_on.join(", ")}.</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -169,20 +169,20 @@ export default function Modulos() {
           <ol className="divide-y divide-line">
             {datos.tel.map((p) => (
               <li key={p.code} className="grid grid-cols-[28px_minmax(0,1fr)] gap-3 px-4 py-3 sm:grid-cols-[28px_minmax(0,1fr)_auto] sm:items-start">
-                <span className={`grid size-7 place-items-center rounded-full text-[12px] font-semibold ${p.done ? "bg-ok-soft text-ok" : "bg-surface-2 text-muted"}`}>
+                <span className={`grid size-7 place-items-center rounded-full text-[13.5px] font-semibold ${p.done ? "bg-ok-soft text-ok" : "bg-surface-2 text-muted"}`}>
                   {p.done ? <CheckCircle2 size={15} aria-label="Hecho" /> : p.no}
                 </span>
                 <div className="min-w-0">
                   <p className="text-[13.5px] font-semibold">{p.nombre}</p>
-                  <p className="text-[12.5px] text-muted">{p.descripcion}</p>
+                  <p className="text-[13.5px] text-muted">{p.descripcion}</p>
                   {p.done && p.code !== "SWITCH_ON" && (
-                    <p className="mt-1 text-[12.5px]">Hecho el {fechaHora(p.done_at)}{p.done_by_name ? ` · ${p.done_by_name}` : ""}{p.notes ? ` · ${sinCodigos(p.notes)}` : ""}</p>
+                    <p className="mt-1 text-[13.5px]">Hecho el {fechaHora(p.done_at)}{p.done_by_name ? ` · ${p.done_by_name}` : ""}{p.notes ? ` · ${sinCodigos(p.notes)}` : ""}</p>
                   )}
-                  {!p.done && p.notes && <p className="mt-1 text-[12.5px] text-warn">{sinCodigos(p.notes)}</p>}
+                  {!p.done && p.notes && <p className="mt-1 text-[13.5px] text-warn">{sinCodigos(p.notes)}</p>}
                 </div>
                 <div className="col-start-2 sm:col-start-auto">
                   {p.code === "SWITCH_ON" ? (
-                    p.done ? <Badge tone="ok">Encendido</Badge> : <span className="text-[12px] text-muted">Al encender</span>
+                    p.done ? <Badge tone="ok">Encendido</Badge> : <span className="text-[13.5px] text-muted">Al encender</span>
                   ) : puede && (p.done
                     ? <Button size="sm" variant="ghost" icon={Undo2} disabled={tel.enabled} title={tel.enabled ? "Con Telefonía encendida la lista no se deshace" : undefined}
                         onClick={() => deshacer(p)}>Deshacer</Button>
@@ -248,7 +248,7 @@ function FichaModulo({ m, encendido, onClose }: { m: Modulo; encendido: (c: stri
               return (
                 <li key={i} className="py-2">
                   <b>{e.event_name === "module.enabled" ? "Encendido" : "Apagado"}</b> · {fechaHora(e.occurred_at)}
-                  {p?.reason && <p className="text-[12.5px] text-muted">{p.reason}</p>}
+                  {p?.reason && <p className="text-[13.5px] text-muted">{p.reason}</p>}
                 </li>
               );
             })}

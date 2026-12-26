@@ -45,7 +45,7 @@ export default function Recetas() {
 
   const columnas: Column<Fila>[] = [
     { key: "code", header: "Código", sortable: true, render: (f) => <span className="font-mono font-semibold">{f.code}</span> },
-    { key: "name", header: "Receta", sortable: true, cardTitle: true, render: (f) => <div className="min-w-[160px]"><p className="font-medium">{f.name}</p><p className="text-[12px] text-muted">{f.product_name}</p></div> },
+    { key: "name", header: "Receta", sortable: true, cardTitle: true, render: (f) => <div className="min-w-[160px]"><p className="font-medium">{f.name}</p><p className="text-[13.5px] text-muted">{f.product_name}</p></div> },
     { key: "brand_name", header: "Marca", sortable: true, hideOnMobile: true, render: (f) => f.brand_name },
     { key: "recipe_type", header: "Tipo", sortable: true, render: (f) => TIPO[f.recipe_type] ?? f.recipe_type },
     { key: "current_version", header: "Vigente", render: (f) => f.current_id ? <span className="whitespace-nowrap">v{f.current_version} <StatusBadge status="APPROVED" labels={VERSION} /></span> : <Badge tone="warn">Sin aprobar</Badge> },
@@ -192,7 +192,7 @@ function NuevaReceta({ op, onClose }: { op: Opciones; onClose: () => void }) {
         </Field>
         <Field label="Línea de producción" error={e.line_code}><Input value={f.line_code} maxLength={20} list="rec-lineas-n" onChange={(x) => setF({ ...f, line_code: x.target.value.toUpperCase() })} /></Field>
         <datalist id="rec-lineas-n">{op.lines.map((l) => <option key={l} value={l} />)}</datalist>
-        {producto && <p className="text-[12.5px] text-muted sm:col-span-2">Vida útil del producto: {producto.shelf_life_days ?? "—"} días · marca {producto.brand_name}.</p>}
+        {producto && <p className="text-[13.5px] text-muted sm:col-span-2">Vida útil del producto: {producto.shelf_life_days ?? "—"} días · marca {producto.brand_name}.</p>}
       </>}
     </Dialogo>
   );

@@ -111,12 +111,12 @@ export default function Planificador() {
             {!p.con_pin && (p.address_id
               ? <button type="button" title="Marcar en el mapa la ubicación de esta dirección del cliente"
                   onClick={() => router.push(`/m/cli/cli-06?direccion=${p.address_id}&volver=${encodeURIComponent(`/m/del/del-01?fecha=${dia}`)}`)}
-                  className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-warn-soft px-2 py-0.5 text-[12px] font-semibold text-warn underline-offset-2 hover:underline">
+                  className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg bg-warn-soft px-2 py-0.5 text-[13.5px] font-semibold text-warn underline-offset-2 hover:underline">
                   <MapPin size={12} aria-hidden /> Poner pin
                 </button>
               : <Badge tone="warn">Sin pin</Badge>)}
           </span>
-          <span className="block text-[12px] text-muted">{p.cliente ?? "—"}</span>
+          <span className="block text-[13.5px] text-muted">{p.cliente ?? "—"}</span>
         </div>
       ),
     },
@@ -125,8 +125,8 @@ export default function Planificador() {
       header: "Zona / Dirección",
       render: (p) => (
         <div className="max-w-[220px]">
-          <span className="block truncate text-[12.5px] text-ink">{p.direccion ?? "Sin dirección"}{p.distrito ? `, ${p.distrito}` : ""}</span>
-          <span className="block text-[12px] text-muted">{p.zona ?? "Sin zona"} · {p.franja ?? "sin franja"}</span>
+          <span className="block truncate text-[13.5px] text-ink">{p.direccion ?? "Sin dirección"}{p.distrito ? `, ${p.distrito}` : ""}</span>
+          <span className="block text-[13.5px] text-muted">{p.zona ?? "Sin zona"} · {p.franja ?? "sin franja"}</span>
         </div>
       ),
     },
@@ -137,14 +137,14 @@ export default function Planificador() {
       render: (p) => (
         <div className="text-right">
           <span className="block font-medium text-ink">{kg(p.kg)}</span>
-          {p.cobrar > 0 && <span className="block text-[12px] text-muted">Cobrar {soles(p.cobrar)}</span>}
+          {p.cobrar > 0 && <span className="block text-[13.5px] text-muted">Cobrar {soles(p.cobrar)}</span>}
         </div>
       ),
     },
     {
       key: "ruta",
       header: "Ruta",
-      render: (p) => p.ruta ? <Badge tone="primary">{p.ruta.code} · #{p.ruta.seq}</Badge> : <span className="text-[12px] text-muted">Sin asignar</span>,
+      render: (p) => p.ruta ? <Badge tone="primary">{p.ruta.code} · #{p.ruta.seq}</Badge> : <span className="text-[13.5px] text-muted">Sin asignar</span>,
     },
   ];
 
@@ -187,7 +187,7 @@ export default function Planificador() {
                 }))}
                 onSelect={(id) => setSel((s) => (s.includes(id) || !libres.some((p) => p.id === id) ? s : [...s, id]))}
               />
-              <p className="mt-2 flex items-center gap-1 text-[12px] text-muted"><MapPin size={13} /> Toca un pin libre para marcarlo (en verde los seleccionados). Cada ruta tiene su color y recorrido.</p>
+              <p className="mt-2 flex items-center gap-1 text-[13.5px] text-muted"><MapPin size={13} /> Toca un pin libre para marcarlo (en verde los seleccionados). Cada ruta tiene su color y recorrido.</p>
             </Seccion>
           )}
           <DataTable
@@ -236,7 +236,7 @@ export default function Planificador() {
                     <div className="space-y-2.5">
                       {cap !== null && capKg !== null ? (
                         <div className="space-y-1">
-                          <div className="flex justify-between text-[11.5px] text-muted">
+                          <div className="flex justify-between text-[13px] text-muted">
                             <span>Capacidad usada</span>
                             <span className={cap > 100 ? "font-semibold text-bad" : ""}>{kg(r.kg)} / {kg(capKg)} ({Math.round(cap)}%)</span>
                           </div>
@@ -247,7 +247,7 @@ export default function Planificador() {
                       ) : null}
 
                       {paradasRuta.length > 0 && (
-                        <ol className="space-y-1.5 text-[12.5px]">
+                        <ol className="space-y-1.5 text-[13.5px]">
                           {paradasRuta.map((p) => (
                             <li key={p.id} className="flex items-center justify-between gap-2">
                               <span className="min-w-0 truncate">

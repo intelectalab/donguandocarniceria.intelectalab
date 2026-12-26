@@ -40,10 +40,10 @@ export default function Documentos() {
   const avisos = op?.parametros.avisos_documentos ?? [30, 15, 7];
   const r = datos?.resumen;
   const columnas: Column<Doc>[] = [
-    { key: "tipo", header: "Documento", cardTitle: true, render: (d) => <span className="flex flex-col"><span className="font-medium">{d.tipo}</span><span className="text-[12px] text-muted">{d.number}{d.license_class ? ` · ${d.license_class}` : ""}</span></span> },
+    { key: "tipo", header: "Documento", cardTitle: true, render: (d) => <span className="flex flex-col"><span className="font-medium">{d.tipo}</span><span className="text-[13.5px] text-muted">{d.number}{d.license_class ? ` · ${d.license_class}` : ""}</span></span> },
     { key: "duenio", header: "De", render: (d) => d.duenio },
     { key: "issuer", header: "Emisor", hideOnMobile: true, render: (d) => d.issuer ?? "—" },
-    { key: "expires_on", header: "Vence", sortable: true, render: (d) => d.expires_on ? <span className="flex flex-col"><span>{fecha(d.expires_on)}</span>{d.dias !== null && <span className={`text-[12px] ${d.dias < 0 ? "text-bad" : d.dias <= 30 ? "text-warn" : "text-muted"}`}>{d.dias < 0 ? `venció hace ${-d.dias} días` : `en ${d.dias} días`}</span>}</span> : "—" },
+    { key: "expires_on", header: "Vence", sortable: true, render: (d) => d.expires_on ? <span className="flex flex-col"><span>{fecha(d.expires_on)}</span>{d.dias !== null && <span className={`text-[13.5px] ${d.dias < 0 ? "text-bad" : d.dias <= 30 ? "text-warn" : "text-muted"}`}>{d.dias < 0 ? `venció hace ${-d.dias} días` : `en ${d.dias} días`}</span>}</span> : "—" },
     { key: "acciones", header: "", render: (d) => (
       <span className="flex flex-wrap justify-end gap-1">
         <VerArchivo id={d.file_id} />
@@ -51,7 +51,7 @@ export default function Documentos() {
         {gestiona && <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); anular(d); }}>Anular</Button>}
       </span>
     ) },
-    { key: "status", header: "Semáforo", render: (d) => <span className="flex flex-col items-end gap-0.5"><Estado s={d.semaforo} labels={SEMAFORO} />{d.bloquea && <span className="text-[11.5px] font-semibold text-bad">no sale</span>}</span> },
+    { key: "status", header: "Semáforo", render: (d) => <span className="flex flex-col items-end gap-0.5"><Estado s={d.semaforo} labels={SEMAFORO} />{d.bloquea && <span className="text-[13px] font-semibold text-bad">no sale</span>}</span> },
   ];
   return (
     <div className="space-y-4">
@@ -128,7 +128,7 @@ function Formulario({ op, base, onClose, onListo }: { op: Opciones; base: Base; 
           <Field label="Vence el" required={def?.vence}><Input type="date" value={v.expires_on} onChange={(e) => pon("expires_on", e.target.value)} /></Field>
         </div>
         <Field label="Archivo (PDF o foto)">
-          <input type="file" accept="application/pdf,image/*" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} className="block w-full text-[13px] file:mr-3 file:cursor-pointer file:rounded-[9px] file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-[13px]" />
+          <input type="file" accept="application/pdf,image/*" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} className="block w-full text-[13px] file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-[13px]" />
         </Field>
         <Field label="Notas"><Textarea value={v.notes} maxLength={1000} onChange={(e) => pon("notes", e.target.value)} /></Field>
       </form>

@@ -28,9 +28,9 @@ export default function Calibraciones() {
   const columnas: Column<Calibracion>[] = [
     { key: "calibrated_on", header: "Fecha", sortable: true, render: (x) => <span className="whitespace-nowrap">{fecha(x.calibrated_on)}</span> },
     { key: "equipment_code", header: "Equipo", sortable: true, cardTitle: true, render: (x) => <div className="min-w-[160px]"><p className="font-mono font-semibold">{x.equipment_code}</p>
-      <p className="text-[12px] text-muted">{x.equipment_name} · {CATEGORIA[x.category ?? ""] ?? x.category}</p></div> },
+      <p className="text-[13.5px] text-muted">{x.equipment_name} · {CATEGORIA[x.category ?? ""] ?? x.category}</p></div> },
     { key: "valid_until", header: "Vigente hasta", sortable: true, render: (x) => <span className="whitespace-nowrap">{fecha(x.valid_until)}</span> },
-    { key: "certificate_number", header: "Certificado", render: (x) => <div><p className="font-mono">{x.certificate_number}</p><p className="max-w-[200px] truncate text-[12px] text-muted" title={x.certificate_url}>{x.certificate_url}</p></div> },
+    { key: "certificate_number", header: "Certificado", render: (x) => <div><p className="font-mono">{x.certificate_number}</p><p className="max-w-[200px] truncate text-[13.5px] text-muted" title={x.certificate_url}>{x.certificate_url}</p></div> },
     { key: "provider_name", header: "Proveedor", hideOnMobile: true, render: (x) => <span className="line-clamp-2 max-w-[220px]">{x.provider_name ?? "—"}</span> },
     { key: "max_error_g", header: "Error máx.", align: "right", render: (x) => x.max_error_g != null ? `${numero(x.max_error_g, 2)} ${x.category === "THERMOMETER" ? "°C" : "g"}` : "—" },
     { key: "result", header: "Resultado", sortable: true, render: (x) => resultado(x.result) },

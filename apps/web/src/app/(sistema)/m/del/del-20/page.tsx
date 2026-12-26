@@ -70,7 +70,7 @@ export default function ApoyoPage() {
       render: (q) => (
         <div>
           <span className="font-semibold text-ink">{q.number} · {q.ruta}</span>
-          <span className="block text-[12px] text-muted">{q.pedido_por ?? "—"} · {fechaHora(q.requested_at)}</span>
+          <span className="block text-[13.5px] text-muted">{q.pedido_por ?? "—"} · {fechaHora(q.requested_at)}</span>
         </div>
       ),
     },
@@ -80,8 +80,8 @@ export default function ApoyoPage() {
       render: (q) => (
         <div>
           <span className="block text-ink">{q.reason}</span>
-          <span className="block text-[12px] text-muted">Paradas: {q.paradas.map((p) => p.seq).join(", ") || "—"}{q.late_min ? ` · ${q.late_min} min atraso` : ""}</span>
-          {q.status !== "REQUESTED" && <span className="block text-[12px] text-muted">{q.ruta_apoyo ? `Apoya ${q.ruta_apoyo} · ` : ""}{q.resuelto_por ?? ""}{q.note ? ` · ${q.note}` : ""}</span>}
+          <span className="block text-[13.5px] text-muted">Paradas: {q.paradas.map((p) => p.seq).join(", ") || "—"}{q.late_min ? ` · ${q.late_min} min atraso` : ""}</span>
+          {q.status !== "REQUESTED" && <span className="block text-[13.5px] text-muted">{q.ruta_apoyo ? `Apoya ${q.ruta_apoyo} · ` : ""}{q.resuelto_por ?? ""}{q.note ? ` · ${q.note}` : ""}</span>}
         </div>
       ),
     },
@@ -101,7 +101,7 @@ export default function ApoyoPage() {
       render: (h) => (
         <div>
           <span className="font-semibold text-ink">{h.pedido}</span>
-          <span className="block text-[12px] text-muted">{h.cliente ?? "—"} · {h.ruta}</span>
+          <span className="block text-[13.5px] text-muted">{h.cliente ?? "—"} · {h.ruta}</span>
         </div>
       ),
     },
@@ -111,7 +111,7 @@ export default function ApoyoPage() {
       render: (h) => (
         <div>
           <span className="block text-ink">{h.courier_name} ({h.plate})</span>
-          <span className="block text-[12px] text-muted">{h.courier_phone ?? "—"} · {fechaHora(h.handed_at)}</span>
+          <span className="block text-[13.5px] text-muted">{h.courier_phone ?? "—"} · {fechaHora(h.handed_at)}</span>
           <span className="mt-0.5 flex flex-wrap gap-2">
             {h.photo_courier && <VerArchivo id={h.photo_courier} texto="Motorizado" />}
             {h.photo_plate && <VerArchivo id={h.photo_plate} texto="Placa" />}

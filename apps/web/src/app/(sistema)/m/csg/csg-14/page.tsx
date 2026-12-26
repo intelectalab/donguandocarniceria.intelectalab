@@ -36,7 +36,7 @@ export default function DetalleLiquidacion() {
   const columnas: Column<Linea>[] = [
     { key: "variant_name", header: "Producto", cardTitle: true, render: (x) => <div>{x.variant_name}<Sub>{x.lot_code ? `Lote ${x.lot_code}` : ""}</Sub></div> },
     { key: "visit_date", header: "Conteo", render: (x) => <div>{fecha(x.visit_date)}<Sub>venta {fecha(x.sale_date)}</Sub></div> },
-    { key: "calc", header: "Había + entregado − contado − dev./ret.", render: (x) => <span className="tabular-nums text-[12.5px]">{numero(x.opening_qty)} + {numero(x.delivered_qty)} − {numero(x.counted_qty)} − {numero(Number(x.returned_qty) + Number(x.expired_qty))}</span> },
+    { key: "calc", header: "Había + entregado − contado − dev./ret.", render: (x) => <span className="tabular-nums text-[13.5px]">{numero(x.opening_qty)} + {numero(x.delivered_qty)} − {numero(x.counted_qty)} − {numero(Number(x.returned_qty) + Number(x.expired_qty))}</span> },
     { key: "qty", header: "Vendido", align: "right", render: (x) => <strong>{numero(x.qty)}</strong> },
     { key: "unit_price", header: "Precio", align: "right", render: (x) => soles(x.unit_price) },
     { key: "amount", header: "Importe", align: "right", render: (x) => soles(x.amount) },

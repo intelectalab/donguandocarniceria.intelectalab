@@ -44,13 +44,13 @@ export default function SeguirPedido({ params }: PageProps<"/s/[token]">) {
           <span className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-ink"><Truck size={18} aria-hidden="true" /></span>
           <div>
             <h1 className="text-[17px] font-semibold">Sigue tu pedido</h1>
-            {d?.marca && <p className="text-[12.5px] text-muted">{d.marca}</p>}
+            {d?.marca && <p className="text-[13.5px] text-muted">{d.marca}</p>}
           </div>
         </header>
         {!x ? <p className="text-[13px] text-muted">Abriendo…</p> : x.error ? <Alert tone="bad" title="No se puede abrir este enlace">{x.error}</Alert> : d && (
           <section className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-card">
             <div>
-              <p className="text-[12.5px] text-muted">Pedido</p>
+              <p className="text-[13.5px] text-muted">Pedido</p>
               <p className="text-[18px] font-bold text-ink">{d.pedido}</p>
               {d.franja && <p className="text-[13px] text-muted">Entrega entre las {d.franja}</p>}
             </div>
@@ -89,7 +89,7 @@ function MapaEnCamino({ u, repartidor }: { u: NonNullable<Seguimiento["ubicacion
   return (
     <div className="space-y-1.5">
       <MapView points={puntos} height={260} />
-      <p className="text-[12px] text-muted">
+      <p className="text-[13.5px] text-muted">
         {u.hace_min < 1 ? "Ubicación de hace un momento" : `Ubicación de hace ${u.hace_min} min`} · se actualiza sola.
       </p>
     </div>

@@ -66,20 +66,20 @@ export default function PoliticasDeRetencion() {
 
   const columnas: Column<Politica>[] = [
     { key: "nombre", sortable: true, header: "Categoría", cardTitle: true, render: (p) => (
-      <div className="min-w-[190px] max-w-[240px]"><p className="font-semibold text-ink">{p.nombre}</p><p className="text-[12px] text-muted">{p.que}</p></div>
+      <div className="min-w-[190px] max-w-[240px]"><p className="font-semibold text-ink">{p.nombre}</p><p className="text-[13.5px] text-muted">{p.que}</p></div>
     ) },
     { key: "plazo", sortable: true, header: "Conservación", render: (p) => (
       <div className="whitespace-nowrap"><p className="font-semibold text-ink">{p.plazo}</p>
-        {p.archive_before_purge ? <Badge tone="ok" dot>Se archiva cifrado</Badge> : <span className="text-[11.5px] text-muted">Sin archivo</span>}</div>
+        {p.archive_before_purge ? <Badge tone="ok" dot>Se archiva cifrado</Badge> : <span className="text-[13px] text-muted">Sin archivo</span>}</div>
     ) },
     { key: "corte", sortable: true, header: "Fecha de corte", render: (p) => (
       <div className="whitespace-nowrap"><p className="tabular-nums" title="Se depura lo anterior a esta fecha">{fecha(p.corte)}</p>
-        <p className="text-[11.5px] text-muted">{p.ultima ? `Última corrida: ${fecha(p.ultima)}` : "Sin corridas"}</p></div>
+        <p className="text-[13px] text-muted">{p.ultima ? `Última corrida: ${fecha(p.ultima)}` : "Sin corridas"}</p></div>
     ) },
     { key: "total", sortable: true, header: "Filas actuales", align: "right", render: (p) => numero(p.total) },
     { key: "para_depurar", sortable: true, header: "Para depurar", align: "right", render: (p) => (p.para_depurar ? <b className="text-warn">{numero(p.para_depurar)}</b> : <span className="text-muted">0</span>) },
     { key: "updated_at", sortable: true, header: "Motivo", hideOnMobile: true, render: (p) => (
-      <div className="min-w-[150px] max-w-[200px] text-[12.5px]"><p>{p.reason}</p><p className="text-[11.5px] text-muted">{p.updated_by}</p>{p.updated_at && <p className="text-[11.5px] text-muted">{fecha(p.updated_at)}</p>}</div>
+      <div className="min-w-[150px] max-w-[200px] text-[13.5px]"><p>{p.reason}</p><p className="text-[13px] text-muted">{p.updated_by}</p>{p.updated_at && <p className="text-[13px] text-muted">{fecha(p.updated_at)}</p>}</div>
     ) },
     ...(datos?.puede && (datos?.data ?? []).some((x) => x.para_depurar > 0) ? [{ key: "acciones", header: "", align: "right" as const, render: (p: Politica) => (
       <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
@@ -111,17 +111,17 @@ export default function PoliticasDeRetencion() {
         <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
           <div>
             <h2 className="text-[14px] font-semibold text-ink">Enmascarado de datos sensibles</h2>
-            <p className="text-[12.5px] text-muted">Las contraseñas, los secretos del segundo factor, las credenciales cifradas y las claves se guardan como *** en la auditoría. El celular, el documento y el correo se muestran enmascarados a quien no tiene permiso de ver datos personales; verlos sin máscara queda en Accesos a datos sensibles. Así queda un registro de ejemplo:</p>
+            <p className="text-[13.5px] text-muted">Las contraseñas, los secretos del segundo factor, las credenciales cifradas y las claves se guardan como *** en la auditoría. El celular, el documento y el correo se muestran enmascarados a quien no tiene permiso de ver datos personales; verlos sin máscara queda en Accesos a datos sensibles. Así queda un registro de ejemplo:</p>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[480px] text-[12.5px]">
-              <thead><tr className="border-b border-line text-left text-[11.5px] uppercase tracking-wide text-muted"><th className="py-2 pr-3 font-semibold">Campo</th><th className="py-2 pr-3 font-semibold">Lo que se escribió</th><th className="py-2 font-semibold">Así queda en la auditoría y en pantalla</th></tr></thead>
+            <table className="w-full min-w-[480px] text-[13.5px]">
+              <thead><tr className="border-b border-line text-left text-[13px] text-muted"><th className="py-2 pr-3 font-semibold">Campo</th><th className="py-2 pr-3 font-semibold">Lo que se escribió</th><th className="py-2 font-semibold">Así queda en la auditoría y en pantalla</th></tr></thead>
               <tbody>
                 {datos.enmascarado.map((m) => (
                   <tr key={m.campo} className="border-b border-line/60 last:border-0">
-                    <td className="py-2 pr-3 text-[12.5px] text-muted">{nombreCampo(m.campo)}</td>
-                    <td className="py-2 pr-3 font-mono text-[12px]">{m.original}</td>
-                    <td className={`py-2 font-mono text-[12px] ${m.en_auditoria === "***" ? "font-semibold text-ok" : "text-ink"}`}>{m.en_auditoria}</td>
+                    <td className="py-2 pr-3 text-[13.5px] text-muted">{nombreCampo(m.campo)}</td>
+                    <td className="py-2 pr-3 font-mono text-[13.5px]">{m.original}</td>
+                    <td className={`py-2 font-mono text-[13.5px] ${m.en_auditoria === "***" ? "font-semibold text-ok" : "text-ink"}`}>{m.en_auditoria}</td>
                   </tr>
                 ))}
               </tbody>
@@ -162,7 +162,7 @@ function EditarPolitica({ p, anios, onClose, onListo }: { p: Politica; anios: nu
           <Field label="Motivo del cambio" required error={errores.reason} hint="Al menos 10 caracteres. Queda en la política y en la auditoría de cambios." className="sm:col-span-2">
             <Textarea rows={3} maxLength={300} value={d.reason} onChange={(e) => setD({ ...d, reason: e.target.value })} />
           </Field>
-          <p className="flex items-center gap-1.5 text-[12px] text-muted sm:col-span-2"><Archive className="size-3.5" />{p.que}</p>
+          <p className="flex items-center gap-1.5 text-[13.5px] text-muted sm:col-span-2"><Archive className="size-3.5" />{p.que}</p>
         </>
       )}
     </Dialogo>

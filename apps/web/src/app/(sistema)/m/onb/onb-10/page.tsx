@@ -119,7 +119,7 @@ export default function Onb10PlantillaRubroPage() {
       <div className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-card">
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[240px] flex-1">
-            <label className="mb-1 block text-[12px] font-medium text-muted">Plantilla publicada</label>
+            <label className="mb-1 block text-[13.5px] font-medium text-muted">Plantilla publicada</label>
             <Select
               value={tplCode}
               onChange={(e) => {
@@ -135,7 +135,7 @@ export default function Onb10PlantillaRubroPage() {
             </Select>
           </div>
           <div className="min-w-[200px]">
-            <label className="mb-1 block text-[12px] font-medium text-muted">Marca destino</label>
+            <label className="mb-1 block text-[13.5px] font-medium text-muted">Marca destino</label>
             <Select value={brandId} onChange={(e) => setBrandId(e.target.value)}>
               {datos?.brands.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -195,7 +195,7 @@ export default function Onb10PlantillaRubroPage() {
             render: (r) =>
               r.requires_module ? (
                 <div className="flex items-center gap-1.5">
-                  <span className="font-mono text-[12px]">{r.requires_module}</span>
+                  <span className="font-mono text-[13.5px]">{r.requires_module}</span>
                   <Badge tone={r.module_enabled ? "ok" : "warn"}>{r.module_enabled ? "Encendido" : "Apagado"}</Badge>
                 </div>
               ) : (

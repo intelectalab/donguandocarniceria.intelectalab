@@ -25,7 +25,7 @@ export default function Rentabilidad() {
     { key: "point_name", header: "Punto", cardTitle: true, render: (f) => <span className="font-medium">{f.point_name}</span> },
     ...((r.datos?.data[0]?.months ?? []).map((m, i) => ({ key: `m${i}`, header: NOMBRE_MES(m.month), align: "right" as const,
       render: (f: Fila) => { const x = f.months[i]; return x ? <div><p className={x.net_margin < 0 ? "text-bad" : ""}>{soles(x.net_margin)}</p><Sub>venta {soles(x.sales)}</Sub></div> : "—"; } }))),
-    { key: "desglose", header: "Último mes", render: (f) => { const x = ultimo(f); return x ? <div className="text-[12.5px]">
+    { key: "desglose", header: "Último mes", render: (f) => { const x = ultimo(f); return x ? <div className="text-[13.5px]">
       <p>Comisión {soles(x.commission)} · mermas {soles(x.expired_cost)} · visitas {soles(x.visit_cost)}</p>
       <Sub>Vendido {porcentaje(x.sold_pct, 0)} de lo entregado · rotación {x.rotation_days != null ? `${numero(x.rotation_days, 0)} d` : "—"}</Sub></div> : "—"; } },
     { key: "net_margin_pct", header: "Margen", align: "right", render: (f) => porcentaje(ultimo(f)?.net_margin_pct, 1) },

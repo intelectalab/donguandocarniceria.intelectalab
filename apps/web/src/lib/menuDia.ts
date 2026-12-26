@@ -48,3 +48,27 @@ export function pantallasDelDia(menu: GrupoDelMenu[], roles: string[], fijadas: 
   }
   return out;
 }
+
+/** Tema de cada módulo para rotular el menú corto con palabras del negocio. Lo que no está aquí cae en «Lo demás». */
+const TEMAS: [string, string[]][] = [
+  ["Ventas", ["PED", "POS", "CRM", "TEL", "CLI", "CAT", "WEB", "CSG", "B2B"]],
+  ["Publicidad", ["ADS", "CMP"]],
+  ["Carne y reparto", ["ALM", "PRE", "DEL", "FLO"]],
+  ["Producción y calidad", ["PRO", "DES", "REC", "CAL", "EQU", "ETQ"]],
+  ["Compras", ["COM", "GRJ"]],
+  ["Dinero", ["CAJ", "GAS", "FAC", "CNT", "PRS", "SUS"]],
+  ["Tableros", ["TAB"]],
+];
+
+/** Las pantallas del día agrupadas por tema. El orden de los temas lo pone la primera pantalla de cada uno, que es la que más usa el puesto. */
+export function agruparPorTema(pantallas: PantallaDelDia[]): { nombre: string; pantallas: PantallaDelDia[] }[] {
+  const grupos = new Map<string, PantallaDelDia[]>();
+  for (const p of pantallas) {
+    const modulo = p.code.split("-")[0];
+    const nombre = TEMAS.find(([, codigos]) => codigos.includes(modulo))?.[0] ?? "Lo demás";
+    grupos.set(nombre, [...(grupos.get(nombre) ?? []), p]);
+  }
+  const demas = grupos.get("Lo demás");
+  if (demas) { grupos.delete("Lo demás"); grupos.set("Lo demás", demas); }
+  return [...grupos].map(([nombre, lista]) => ({ nombre, pantallas: lista }));
+}

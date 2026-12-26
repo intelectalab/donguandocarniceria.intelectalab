@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
-import { BookOpen, Building2, DatabaseBackup, ChevronRight, Layers, Lock, LogOut, Star, UserRound, X } from "lucide-react";
+import { BookOpen, DatabaseBackup, ChevronRight, Layers, Lock, LogOut, Star, UserRound, X } from "lucide-react";
 import { iniciales } from "@/lib/empresa";
-import type { PantallaDelDia } from "@/lib/menuDia";
+import { agruparPorTema, type PantallaDelDia } from "@/lib/menuDia";
 
 type MenuIcon = ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
 
@@ -52,7 +52,6 @@ type SidebarProps = {
   onCambiarMenu?: (corto: boolean) => void;
 };
 
-const DIA = "Lo de todos los días";
 
 // Grupos que la persona dejó plegados (true) o desplegados (false). Se recuerda en su navegador;
 // todas las barras abiertas (escritorio, celular, otra pestaña) leen lo mismo.
@@ -206,7 +205,7 @@ export default function Sidebar({
           role={inFlyout ? "menuitem" : undefined}
           onClick={() => (it.locked ? (setFlyout(null), setApagado(it.label)) : toggleModule(it))}
           aria-expanded={it.locked ? undefined : !collapsed}
-          className={`relative flex w-full cursor-pointer items-center gap-2 py-2 text-left text-[12.8px] transition-colors hover:bg-white/[.07] ${pad} ${
+          className={`relative flex w-full cursor-pointer items-center gap-2 py-2 text-left text-[14px] transition-colors hover:bg-white/[.07] ${pad} ${
             active ? "font-semibold text-white" : it.locked ? "text-white/60 hover:text-white" : "text-white/80 hover:text-white"
           }`}
         >
@@ -223,13 +222,12 @@ export default function Sidebar({
                 <div key={p.href} className="group/pantalla relative">
                   <Link href={p.href} role={inFlyout ? "menuitem" : undefined} title={p.code}
                     onClick={() => { setFlyout(null); onNavigate(); }} aria-current={on ? "page" : undefined}
-                    className={`relative flex items-center gap-2 py-1.5 text-[12.3px] transition-colors ${inFlyout ? "pl-7" : "pl-[64px]"} ${onFijar ? "pr-9" : inFlyout ? "pr-4" : "pr-[18px]"} ${
-                      on ? "bg-[var(--side-active)] font-semibold text-white" : "text-white/70 hover:text-white"
+                    className={`relative flex items-center gap-2 py-1.5 text-[13.5px] transition-colors ${inFlyout ? "pl-7" : "pl-[64px]"} ${onFijar ? "pr-9" : inFlyout ? "pr-4" : "pr-[18px]"} ${
+                      on ? "bg-[var(--side-active)] font-semibold text-[var(--side-active-ink)]" : "text-white/70 hover:text-white"
                     }`}>
-                    {on && <span className="absolute inset-y-0 left-0 w-1 bg-white" />}
                     <span className={WRAP}>{p.label}</span>
                   </Link>
-                  {onFijar && <Estrella code={p.code} label={p.label} on={fijadas.includes(p.code)} onFijar={onFijar} />}
+                  {onFijar && <Estrella code={p.code} label={p.label} on={fijadas.includes(p.code)} onFijar={onFijar} activa={on} />}
                 </div>
               );
             })}
@@ -245,13 +243,12 @@ export default function Sidebar({
     return (
       <div key={p.code} className="group/pantalla relative">
         <Link href={p.href} title={p.code} onClick={onNavigate} aria-current={on ? "page" : undefined}
-          className={`relative block py-2 pl-[22px] transition-colors ${onFijar ? "pr-9" : "pr-[18px]"} ${
-            on ? "bg-[var(--side-active)] text-white" : "text-white/85 hover:bg-white/[.07] hover:text-white"}`}>
-          {on && <span className="absolute inset-y-0 left-0 w-1 bg-white" />}
-          <span className={`block text-[13.5px] font-medium ${WRAP}`}>{p.label}</span>
-          <small className="block text-[11px] font-normal text-white/55">{p.modulo}</small>
+          className={`relative block py-[7px] pl-[22px] transition-colors ${onFijar ? "pr-9" : "pr-[18px]"} ${
+            on ? "bg-[var(--side-active)] text-[var(--side-active-ink)]" : "text-white/85 hover:bg-white/[.07] hover:text-white"}`}>
+          <span className={`block text-[15px] font-medium ${WRAP}`}>{p.label}</span>
+          
         </Link>
-        {onFijar && p.fijada && <Estrella code={p.code} label={p.label} on onFijar={onFijar} />}
+        {onFijar && p.fijada && <Estrella code={p.code} label={p.label} on onFijar={onFijar} activa={on} />}
       </div>
     );
   }
@@ -268,21 +265,24 @@ export default function Sidebar({
       <>
         {inicio && (
           <Link href={inicio.href} onClick={onNavigate} aria-current={enInicio ? "page" : undefined}
-            className={`relative flex w-full items-center gap-3 px-[22px] py-2.5 text-[13.5px] font-medium transition-colors ${enInicio ? "bg-[var(--side-active)] text-white" : "text-white/85 hover:bg-white/[.07] hover:text-white"}`}>
-            {enInicio && <span className="absolute inset-y-0 left-0 w-1 bg-white" />}
+            className={`relative flex w-full items-center gap-3 px-[22px] py-2.5 text-[15px] font-medium transition-colors ${enInicio ? "bg-[var(--side-active)] text-[var(--side-active-ink)]" : "text-white/85 hover:bg-white/[.07] hover:text-white"}`}>
             <InicioIcon size={18} strokeWidth={2} className="shrink-0 opacity-90" />
             <span className={WRAP}>Inicio</span>
           </Link>
         )}
-        <div className="px-[22px] pt-3 pb-1 text-[10.5px] font-semibold tracking-[0.1em] text-white/55 uppercase">{DIA}</div>
-        {delDia.map((p) => enlaceDelDia(p))}
+        {agruparPorTema(delDia).map((g) => (
+          <div key={g.nombre} role="group" aria-label={g.nombre}>
+            <div className="px-[22px] pt-3.5 pb-1 text-[13px] font-semibold text-[var(--side-muted)]">{g.nombre}</div>
+            {g.pantallas.map((p) => enlaceDelDia(p))}
+          </div>
+        ))}
         {onCambiarMenu && (
           <button type="button" onClick={() => onCambiarMenu(false)}
-            className="mx-3.5 mt-3 block w-[calc(100%-28px)] cursor-pointer rounded-lg border border-dashed border-white/25 px-3 py-1.5 text-left text-[12px] text-white/70 transition-colors hover:border-white/50 hover:text-white">
-            Ver todos los módulos →
+            className="mx-3.5 mt-3 block w-[calc(100%-28px)] cursor-pointer rounded-lg border border-white/30 px-3 py-2 text-left text-[14px] text-white/85 transition-colors hover:border-white/50 hover:text-white">
+            Ver todos los módulos
           </button>
         )}
-        <p className="px-[22px] pt-2 pb-1 text-[11px] leading-snug text-white/50">
+        <p className="px-[22px] pt-2 pb-1 text-[12.5px] leading-snug text-white/65">
           Fija más pantallas con la estrella ☆ del menú completo. El buscador de arriba encuentra todo.
         </p>
       </>
@@ -302,35 +302,13 @@ export default function Sidebar({
         )}
         {!compact && (
           <span className="min-w-0">
-            <strong className="block truncate font-display text-[15px] leading-tight">{tenantName ?? "GestionCarnica"}</strong>
-            <small className="block text-[11px] text-white/60">Comercial</small>
+            <strong className="block truncate font-display text-[19px] leading-tight">{tenantName ?? "GestionCarnica"}</strong>
+            {user && <small className="block truncate text-[13px] text-white/75">{user.name}{user.role ? `, ${user.role}` : ""}</small>}
           </span>
         )}
       </div>
 
-      {!compact && user && (
-        <div className="relative mx-3.5 mt-1 mb-2 flex items-center gap-2.5 rounded-[10px] bg-white/[.09] px-3 py-2.5">
-          <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-white/70 bg-white/15 text-[12px] font-semibold">
-            {iniciales(user.name)}
-            <span title="Sesión activa" className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 bg-[#3DDC84]" style={{ borderColor: "var(--side-ring)" }} />
-          </span>
-          <div className="min-w-0">
-            <strong className="block truncate text-[13px] font-semibold">{user.name}</strong>
-            {user.role && <small className="block truncate text-[11.5px] text-white/60">{user.role}</small>}
-          </div>
-        </div>
-      )}
-
-      {!compact && tenantName && (
-        <div title="Empresa de tu usuario: solo ves sus datos" className="mx-4 mb-1.5 flex items-center gap-1.5 text-[11.5px] text-white/60">
-          <Building2 size={13} className="shrink-0" />
-          <span className="truncate">{tenantName}</span>
-        </div>
-      )}
-
       {!compact && context && <div className="mx-3.5 mb-1 grid gap-1.5">{context}</div>}
-
-      {!compact && <div className="px-[22px] pt-2.5 pb-1.5 text-[10.5px] font-semibold tracking-[0.1em] text-white/55 uppercase">Menú</div>}
 
       <nav
         className={`min-h-0 flex-1 overflow-y-auto pb-2.5 [scrollbar-color:rgba(255,255,255,.2)_transparent] [scrollbar-width:thin] ${compact ? "space-y-1 px-2 pt-1" : ""}`}
@@ -386,8 +364,7 @@ export default function Sidebar({
               const active = isActive(it.href);
               return (
                 <Link key={group} href={it.href} onClick={onNavigate} aria-current={active ? "page" : undefined}
-                  className={`relative flex w-full items-center gap-3 px-[22px] py-2.5 text-[13.5px] font-medium transition-colors ${active ? "bg-[var(--side-active)] text-white" : "text-white/85 hover:bg-white/[.07] hover:text-white"}`}>
-                  {active && <span className="absolute inset-y-0 left-0 w-1 bg-white" />}
+                  className={`relative flex w-full items-center gap-3 px-[22px] py-2.5 text-[15px] font-medium transition-colors ${active ? "bg-[var(--side-active)] text-[var(--side-active-ink)]" : "text-white/85 hover:bg-white/[.07] hover:text-white"}`}>
                   <GroupIcon size={18} strokeWidth={2} className="shrink-0 opacity-90" />
                   <span className={WRAP}>{group}</span>
                 </Link>
@@ -400,7 +377,7 @@ export default function Sidebar({
                 <button
                   onClick={() => toggleGroup(group)}
                   aria-expanded={!collapsed}
-                  className={`flex w-full cursor-pointer items-center gap-3 px-[22px] py-2.5 text-left text-[13.5px] font-medium transition-colors hover:bg-white/[.07] hover:text-white ${hasActive ? "text-white" : "text-white/85"}`}
+                  className={`flex w-full cursor-pointer items-center gap-3 px-[22px] py-2.5 text-left text-[15px] font-medium transition-colors hover:bg-white/[.07] hover:text-white ${hasActive ? "text-white" : "text-white/85"}`}
                 >
                   <GroupIcon size={18} strokeWidth={2} className="shrink-0 opacity-90" />
                   <span className={WRAP}>{group}</span>
@@ -411,8 +388,8 @@ export default function Sidebar({
             );
           })()}{group === "Inicio" && !compact && onCambiarMenu && (
             <button type="button" onClick={() => onCambiarMenu(true)}
-              className="mx-3.5 mt-1 mb-1.5 block w-[calc(100%-28px)] cursor-pointer rounded-lg border border-dashed border-white/25 px-3 py-1.5 text-left text-[12px] text-white/70 transition-colors hover:border-white/50 hover:text-white">
-              ← Ver solo lo de todos los días
+              className="mx-3.5 mt-1 mb-1.5 block w-[calc(100%-28px)] cursor-pointer rounded-lg border border-white/30 px-3 py-2 text-left text-[14px] text-white/85 transition-colors hover:border-white/50 hover:text-white">
+              Ver solo lo de todos los días
             </button>
           )}</Fragment>)
         )}
@@ -422,9 +399,9 @@ export default function Sidebar({
 
       {openFlyout && createPortal(
         <div ref={flyoutPanel} role="menu" aria-label={openFlyout.group}
-          className="fixed z-50 flex max-h-[80vh] w-[236px] flex-col overflow-hidden rounded-[10px] text-white shadow-[0_14px_34px_rgba(40,8,18,.35)]"
+          className="fixed z-50 flex max-h-[80vh] w-[236px] flex-col overflow-hidden rounded-lg text-white shadow-[0_14px_34px_rgba(40,8,18,.35)]"
           style={{ left: openFlyout.left, top: openFlyout.top, bottom: openFlyout.bottom, background: "var(--side-flyout)" }}>
-          <div className="px-4 pt-3 pb-1.5 text-[10.5px] font-semibold tracking-[0.1em] text-white/60 uppercase">{openFlyout.group}</div>
+          <div className="px-4 pt-3 pb-1.5 text-[13px] font-semibold text-[var(--side-muted)]">{openFlyout.group}</div>
           <div className="min-h-0 flex-1 overflow-y-auto pb-1.5 [scrollbar-color:rgba(255,255,255,.2)_transparent] [scrollbar-width:thin]">
             {(grouped[openFlyout.group] ?? []).map((it) => itemLink(it, true))}
           </div>
@@ -443,7 +420,6 @@ export default function Sidebar({
               className="absolute top-4 right-4 cursor-pointer rounded-full p-1.5 text-muted hover:bg-surface-2 hover:text-ink">
               <X size={18} />
             </button>
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-primary-soft text-primary"><Lock size={22} /></div>
             <div className="space-y-1.5">
               <h3 className="text-lg font-semibold">Módulo apagado</h3>
               <p className="text-[13px] leading-relaxed text-muted">
@@ -453,12 +429,12 @@ export default function Sidebar({
             </div>
             <div className="flex gap-3 pt-1">
               <button type="button" onClick={() => setApagado(null)}
-                className="flex-1 cursor-pointer rounded-[9px] border border-line bg-surface py-2.5 text-[13px] font-medium hover:border-primary hover:bg-surface-2">
+                className="flex-1 cursor-pointer rounded-lg border border-line bg-surface py-2.5 text-[13px] font-medium hover:border-primary hover:bg-surface-2">
                 Entendido
               </button>
               {modulesHref && (
                 <Link href={modulesHref} onClick={() => { setApagado(null); onNavigate(); }}
-                  className="flex-1 rounded-[9px] bg-primary py-2.5 text-center text-[13px] font-semibold text-primary-ink hover:brightness-110">
+                  className="flex-1 rounded-lg bg-primary py-2.5 text-center text-[13px] font-semibold text-primary-ink hover:brightness-110">
                   Ir a Módulos
                 </Link>
               )}
@@ -469,44 +445,38 @@ export default function Sidebar({
       )}
 
       <div className={`shrink-0 border-t border-white/[0.12] ${compact ? "p-2" : "pt-1 pb-2.5"}`}>
-        {!compact && <div className="px-[22px] pt-2.5 pb-1.5 text-[10.5px] font-semibold tracking-[0.1em] text-white/55 uppercase">Cuenta</div>}
+        {!compact && <div className="px-[22px] pt-2.5 pb-1.5 text-[13px] font-semibold text-[var(--side-muted)]">Cuenta</div>}
         <Link href="/perfil" onClick={onNavigate} aria-label={compact ? "Mi perfil" : undefined} aria-current={isActive("/perfil") ? "page" : undefined}
-          className={`group relative flex w-full items-center text-[13.5px] font-medium transition-colors hover:text-white ${compact ? "h-10 justify-center rounded-lg" : "gap-3 px-[22px] py-2"} ${
-            isActive("/perfil") ? "bg-[var(--side-active)] text-white" : "text-white/85 hover:bg-white/[.07]"}`}>
-          {isActive("/perfil") && !compact && <span className="absolute inset-y-0 left-0 w-1 bg-white" />}
+          className={`group relative flex w-full items-center text-[15px] font-medium transition-colors ${compact ? "h-10 justify-center rounded-lg" : "gap-3 px-[22px] py-2"} ${
+            isActive("/perfil") ? "bg-[var(--side-active)] text-[var(--side-active-ink)]" : "text-white/85 hover:bg-white/[.07] hover:text-white"}`}>
           <UserRound size={18} className="shrink-0 opacity-90" />
           {!compact && "Mi perfil"}
           {compact && <HoverTip>Mi perfil</HoverTip>}
         </Link>
         <Link href="/ayuda" onClick={onNavigate} aria-label={compact ? "Manual y autoayuda" : undefined} aria-current={isActive("/ayuda") ? "page" : undefined}
-          className={`group relative flex w-full items-center text-[13.5px] font-medium transition-colors hover:text-white ${compact ? "h-10 justify-center rounded-lg" : "gap-3 px-[22px] py-2"} ${
-            isActive("/ayuda") ? "bg-[var(--side-active)] text-white" : "text-white/85 hover:bg-white/[.07]"}`}>
-          {isActive("/ayuda") && !compact && <span className="absolute inset-y-0 left-0 w-1 bg-white" />}
+          className={`group relative flex w-full items-center text-[15px] font-medium transition-colors ${compact ? "h-10 justify-center rounded-lg" : "gap-3 px-[22px] py-2"} ${
+            isActive("/ayuda") ? "bg-[var(--side-active)] text-[var(--side-active-ink)]" : "text-white/85 hover:bg-white/[.07] hover:text-white"}`}>
           <BookOpen size={18} className="shrink-0 opacity-90" />
           {!compact && "Manual y autoayuda"}
           {compact && <HoverTip>Manual y autoayuda</HoverTip>}
         </Link>
         {respaldos && (
           <Link href="/respaldos" onClick={onNavigate} aria-label={compact ? "Respaldos y exportaciones" : undefined} aria-current={isActive("/respaldos") ? "page" : undefined}
-            className={`group relative flex w-full items-center text-[13.5px] font-medium transition-colors hover:text-white ${compact ? "h-10 justify-center rounded-lg" : "gap-3 px-[22px] py-2"} ${
-              isActive("/respaldos") ? "bg-[var(--side-active)] text-white" : "text-white/85 hover:bg-white/[.07]"}`}>
-            {isActive("/respaldos") && !compact && <span className="absolute inset-y-0 left-0 w-1 bg-white" />}
+            className={`group relative flex w-full items-center text-[15px] font-medium transition-colors ${compact ? "h-10 justify-center rounded-lg" : "gap-3 px-[22px] py-2"} ${
+              isActive("/respaldos") ? "bg-[var(--side-active)] text-[var(--side-active-ink)]" : "text-white/85 hover:bg-white/[.07] hover:text-white"}`}>
             <DatabaseBackup size={18} className="shrink-0 opacity-90" />
             {!compact && "Respaldos y exportaciones"}
             {compact && <HoverTip>Respaldos y exportaciones</HoverTip>}
           </Link>
         )}
         <button onClick={onLogout} disabled={loggingOut} aria-label={compact ? "Salir" : undefined}
-          className={`group relative flex w-full cursor-pointer items-center text-[13.5px] font-medium text-white/85 transition-colors hover:bg-white/[.07] hover:text-white disabled:opacity-60 ${compact ? "h-10 justify-center rounded-lg" : "gap-3 px-[22px] py-2"}`}>
+          className={`group relative flex w-full cursor-pointer items-center text-[15px] font-medium text-white/85 transition-colors hover:bg-white/[.07] hover:text-white disabled:opacity-60 ${compact ? "h-10 justify-center rounded-lg" : "gap-3 px-[22px] py-2"}`}>
           <LogOut size={18} className="shrink-0 opacity-90" />
           {!compact && (loggingOut ? "Saliendo…" : "Salir")}
           {compact && <HoverTip>Salir</HoverTip>}
         </button>
         {!compact && (
-          <div className="mx-3.5 mt-2 flex items-center justify-center gap-1.5 rounded-lg bg-black/[0.16] px-2.5 py-1.5 text-[10.5px] text-white/70">
-            <span>Powered by</span>
-            <strong className="font-semibold tracking-wide text-white/90">GestionCarnica · Intelectalab</strong>
-          </div>
+          <p className="px-[22px] pt-2 text-[12.5px] text-white/65">GestionCarnica, de Intelectalab</p>
         )}
       </div>
     </div>
@@ -523,13 +493,13 @@ function HoverTip({ children }: { children: ReactNode }) {
 }
 
 /** Estrella para fijar una pantalla en «Lo de todos los días»: se ve al pasar el mouse, o siempre si está fijada. */
-function Estrella({ code, label, on, onFijar }: { code: string; label: string; on: boolean; onFijar: (code: string) => void }) {
+function Estrella({ code, label, on, onFijar, activa }: { code: string; label: string; on: boolean; onFijar: (code: string) => void; activa?: boolean }) {
   const texto = on ? `Quitar «${label}» de lo de todos los días` : `Fijar «${label}» en lo de todos los días`;
   return (
     <button type="button" title={on ? "Quitar de mi menú" : "Fijar en mi menú"} aria-label={texto} aria-pressed={on}
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); onFijar(code); }}
       className={`absolute top-1/2 right-3 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-md transition-opacity hover:bg-white/10 focus-visible:opacity-100 ${
-        on ? "text-gold opacity-100" : "text-white/60 opacity-0 group-hover/pantalla:opacity-100"}`}>
+        activa ? "text-[var(--side-active-ink)] opacity-100" : on ? "text-gold opacity-100" : "text-white/60 opacity-0 group-hover/pantalla:opacity-100"}`}>
       <Star size={13} fill={on ? "currentColor" : "none"} />
     </button>
   );

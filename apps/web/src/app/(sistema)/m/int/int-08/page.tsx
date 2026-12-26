@@ -72,8 +72,8 @@ export default function Corridas() {
     { key: "items_ok", sortable: true, header: "Correctos", align: "right", render: (r) => numero(r.items_ok) },
     { key: "items_failed", sortable: true, header: "Fallidos", align: "right", render: (r) => (r.items_failed ? <span className="font-semibold text-bad">{numero(r.items_failed)}</span> : "0") },
     { key: "status", sortable: true, header: "Resultado", render: (r) => <StatusBadge status={r.status} labels={ESTADOS} /> },
-    { key: "detail", header: "Detalle", render: (r) => <span className={`text-[12.5px] ${r.status === "FAILED" ? "text-bad" : ""}`}>{r.detail}</span> },
-    { key: "triggered_by", sortable: true, header: "Origen", hideOnMobile: true, render: (r) => <span className="text-[12.5px]">{r.triggered_by}</span> },
+    { key: "detail", header: "Detalle", render: (r) => <span className={`text-[13.5px] ${r.status === "FAILED" ? "text-bad" : ""}`}>{r.detail}</span> },
+    { key: "triggered_by", sortable: true, header: "Origen", hideOnMobile: true, render: (r) => <span className="text-[13.5px]">{r.triggered_by}</span> },
   ];
 
   const c = lista?.cifras;
@@ -94,7 +94,7 @@ export default function Corridas() {
         <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
           <div>
             <h2 className="text-[14px] font-semibold text-ink">Ejecutar ahora</h2>
-            <p className="text-[12.5px] text-muted">Corre el proceso en el momento. Los que todavía no están instalados se pueden probar con un conector de prueba.</p>
+            <p className="text-[13.5px] text-muted">Corre el proceso en el momento. Los que todavía no están instalados se pueden probar con un conector de prueba.</p>
           </div>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {procesos.map(([job, nombre]) => {
@@ -118,12 +118,12 @@ export default function Corridas() {
                     </div>
                   )}
                   {noInstalados.length > 0 && (
-                    <p className="text-[12px] text-muted">
+                    <p className="text-[13.5px] text-muted">
                       {noInstalados.map((e) => e.connector_name).join(", ")}: todavía no está instalado; lo trae {nombreModulo(noInstalados[0].owner_module)} cuando se construya.
                     </p>
                   )}
                   {otros.map((e) => (
-                    <p key={e.connector_id} className="text-[12px] text-muted">
+                    <p key={e.connector_id} className="text-[13.5px] text-muted">
                       {e.connector_name}: {e.motivo === "DESACTIVADO" ? "conector desactivado" : `el módulo ${nombreModulo(e.owner_module)} está apagado`}.
                     </p>
                   ))}

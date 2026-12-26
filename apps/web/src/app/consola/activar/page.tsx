@@ -2,10 +2,9 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { CheckCircle2, Copy, Eye, EyeOff, Loader2 } from "lucide-react";
 import qrcode from "qrcode-generator";
-import AuthShell, { authButton, authError, authInput, authLabel, item } from "@/components/auth/AuthShell";
+import AuthShell, { authButton, authError, authInput, authLabel } from "@/components/auth/AuthShell";
 import { mensajeDe } from "@/lib/api";
 import { apiConsola } from "@/lib/consola";
 
@@ -18,7 +17,7 @@ function CampoClave({ id, value, onChange }: { id: string; value: string; onChan
     <div className="relative">
       <input id={id} type={ver ? "text" : "password"} required autoComplete="new-password" value={value} onChange={(e) => onChange(e.target.value)} className={authInput} />
       <button type="button" onClick={() => setVer((v) => !v)} aria-label={ver ? "Ocultar contraseña" : "Mostrar contraseña"}
-        className="absolute top-1/2 right-1 flex size-[34px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted transition-colors hover:text-ink">
+        className="absolute top-1/2 right-1 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted transition-colors hover:text-ink">
         {ver ? <EyeOff size={17} /> : <Eye size={17} />}
       </button>
     </div>
@@ -91,7 +90,7 @@ export default function ActivarCuenta() {
     return (
       <AuthShell empresa={null} title="Cuenta activa" subtitle="Ya puedes ingresar a la consola con tu correo, tu contraseña y el código de tu app.">
         <div className="grid gap-4">
-          <div className="flex items-center gap-2.5 rounded-[9px] border border-ok/25 bg-ok-soft px-3 py-3 text-[13.5px] text-ok">
+          <div className="flex items-center gap-2.5 rounded-lg border border-ok/25 bg-ok-soft px-3 py-3 text-[16px] text-ok">
             <CheckCircle2 size={18} /> Contraseña y segundo factor configurados.
           </div>
           <Link href="/consola/ingreso" className={authButton}>Ir al ingreso de la consola</Link>
@@ -105,35 +104,35 @@ export default function ActivarCuenta() {
       subtitle={preparada ? "Escanea el código con tu app autenticadora y escribe el número que muestra." : "Usa el código que te llegó por correo y crea tu contraseña."}
       footer={<>¿Ya activaste tu cuenta? <Link href="/consola/ingreso" className="font-medium text-primary hover:underline">Ingresar</Link></>}>
       {!preparada ? (
-        <form onSubmit={preparar} noValidate className="grid gap-3.5">
-          <motion.div variants={item}>
+        <form onSubmit={preparar} noValidate className="grid gap-5">
+          <div>
             <label htmlFor="email" className={authLabel}>Correo</label>
             <input id="email" type="email" required autoComplete="username" placeholder="nombre@intelectalab.com" value={email} onChange={(e) => setEmail(e.target.value)} className={authInput} />
-          </motion.div>
-          <motion.div variants={item}>
+          </div>
+          <div>
             <label htmlFor="codigo" className={authLabel}>Código de la invitación</label>
             <input id="codigo" required autoComplete="off" maxLength={12} placeholder="8 caracteres" value={codigo}
               onChange={(e) => setCodigo(e.target.value.toUpperCase())} className={`${authInput} font-mono tracking-[.2em]`} />
-          </motion.div>
-          <motion.div variants={item}>
+          </div>
+          <div>
             <label htmlFor="password" className={authLabel}>Contraseña nueva</label>
             <CampoClave id="password" value={password} onChange={setPassword} />
             <p className="mt-1 text-[12px] text-muted">12 caracteres o más, con mayúsculas, minúsculas y un número, sin tu correo ni tu nombre.</p>
-          </motion.div>
-          <motion.div variants={item}>
+          </div>
+          <div>
             <label htmlFor="confirmar" className={authLabel}>Repite la contraseña</label>
             <CampoClave id="confirmar" value={confirmar} onChange={setConfirmar} />
-          </motion.div>
+          </div>
           {error && <div role="alert" className={authError}>{error}</div>}
-          <motion.button variants={item} type="submit" disabled={cargando || !email || !codigo || !password} aria-busy={cargando} className={authButton}>
+          <button type="submit" disabled={cargando || !email || !codigo || !password} aria-busy={cargando} className={authButton}>
             {cargando ? (<><Loader2 size={16} className="animate-spin" />Revisando…</>) : "Continuar"}
-          </motion.button>
+          </button>
         </form>
       ) : (
-        <form onSubmit={activar} noValidate className="grid gap-3.5">
+        <form onSubmit={activar} noValidate className="grid gap-5">
           <div className="grid justify-items-center gap-2.5">
             <Qr texto={preparada.enlace} />
-            <p className="text-center text-[12.5px] text-muted">
+            <p className="text-center text-[16px] text-muted">
               ¿No puedes escanear? Escribe esta clave en la app:
             </p>
             <button type="button" onClick={() => navigator.clipboard?.writeText(preparada.secreto)}

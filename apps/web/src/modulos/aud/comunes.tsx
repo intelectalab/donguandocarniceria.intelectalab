@@ -44,12 +44,12 @@ export const nombreCampo = (c: string) => CAMPOS[c] ?? c.replace(/_id$/, "").rep
 export function Diferencias({ c, max }: { c: Pick<Cambio, "accion" | "cambios" | "mas_campos">; max?: number }) {
   const filas = max ? c.cambios.slice(0, max) : c.cambios;
   const resto = (max ? Math.max(0, c.cambios.length - max) : 0) + (c.mas_campos ?? 0);
-  if (!filas.length) return <span className="text-[12.5px] text-muted">Sin valores registrados.</span>;
+  if (!filas.length) return <span className="text-[13.5px] text-muted">Sin valores registrados.</span>;
   return (
-    <div className="grid min-w-0 grid-cols-[minmax(90px,auto)_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[12.5px]">
+    <div className="grid min-w-0 grid-cols-[minmax(90px,auto)_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[13.5px]">
       {filas.map((d) => (
         <div key={d.campo} className="contents">
-          <span className="text-[12px] text-muted">{nombreCampo(d.campo)}</span>
+          <span className="text-[13.5px] text-muted">{nombreCampo(d.campo)}</span>
           <span className="min-w-0 break-words">
             {c.accion === "U" ? (
               <><span className="text-muted line-through">{d.antes ?? "—"}</span> <span aria-hidden="true">→</span> <b className="font-semibold text-ink">{d.despues ?? "—"}</b></>
@@ -57,7 +57,7 @@ export function Diferencias({ c, max }: { c: Pick<Cambio, "accion" | "cambios" |
           </span>
         </div>
       ))}
-      {resto > 0 && <span className="col-span-2 text-[12px] text-muted">y {resto} {resto === 1 ? "campo más" : "campos más"}</span>}
+      {resto > 0 && <span className="col-span-2 text-[13.5px] text-muted">y {resto} {resto === 1 ? "campo más" : "campos más"}</span>}
     </div>
   );
 }
@@ -93,17 +93,17 @@ export function HistoriaRegistro({ tabla, id }: { tabla: string; id: string }) {
               <li key={i} className="relative grid gap-1 text-[13px]">
                 <span aria-hidden="true" className={`absolute top-1.5 -left-[21px] size-2.5 rounded-full ${it.tipo === "acceso" ? "bg-warn" : it.accion === "D" ? "bg-bad" : it.accion === "I" ? "bg-ok" : "bg-primary"}`} />
                 <p className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[12px] text-muted tabular-nums">{fechaHoraSeg(it.at)}</span>
+                  <span className="text-[13.5px] text-muted tabular-nums">{fechaHoraSeg(it.at)}</span>
                   {it.tipo === "cambio" ? <Accion c={it} /> : <Badge tone="warn">{it.evento_nombre}</Badge>}
                   <b className="text-ink">{it.usuario}</b>
-                  {it.tipo === "cambio" && it.rol && <span className="text-[12px] text-muted">{it.rol}</span>}
+                  {it.tipo === "cambio" && it.rol && <span className="text-[13.5px] text-muted">{it.rol}</span>}
                 </p>
-                {it.tipo === "cambio" ? <Diferencias c={it} /> : it.detalle && <p className="text-[12.5px] text-muted">{it.detalle}</p>}
+                {it.tipo === "cambio" ? <Diferencias c={it} /> : it.detalle && <p className="text-[13.5px] text-muted">{it.detalle}</p>}
               </li>
             ))}
           </ol>
         )}
-        <p className="text-[12px] text-muted">Hora de Lima. Los secretos se ven siempre como «***»{h.puede_revelar ? "; los datos personales, enmascarados salvo que los muestres." : "."}</p>
+        <p className="text-[13.5px] text-muted">Hora de Lima. Los secretos se ven siempre como «***»{h.puede_revelar ? "; los datos personales, enmascarados salvo que los muestres." : "."}</p>
       </section>
       <section className="grid content-start gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
         <h2 className="text-[14px] font-semibold text-ink">Registro actual</h2>

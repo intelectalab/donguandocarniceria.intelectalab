@@ -86,10 +86,10 @@ function Pantalla() {
   const columnas: Column<Enlace>[] = [
     { key: "cliente", header: "Cliente", sortable: true, cardTitle: true, render: (e) => <Link href={`/m/cli/cli-02?id=${e.customer_id}`} onClick={(x) => x.stopPropagation()} className="font-medium hover:text-primary">{e.cliente}</Link> },
     { key: "phone", header: "Celular", render: (e) => <span className="font-mono whitespace-nowrap">{celular(e.phone)}</span> },
-    { key: "created_at", header: "Creado", sortable: true, render: (e) => <div><div>{fechaHora(e.created_at)}</div><div className="text-[12px] text-muted">{e.created_by ?? ""}</div></div> },
+    { key: "created_at", header: "Creado", sortable: true, render: (e) => <div><div>{fechaHora(e.created_at)}</div><div className="text-[13.5px] text-muted">{e.created_by ?? ""}</div></div> },
     { key: "expires_at", header: "Vence", sortable: true, hideOnMobile: true, render: (e) => fechaHora(e.expires_at) },
     { key: "estado", header: "Estado", render: (e) => <StatusBadge status={e.estado} labels={ESTADOS_ENLACE} /> },
-    { key: "resultado", header: "Dirección marcada", hideOnMobile: true, render: (e) => e.resultado ? <div><div>{e.resultado}</div><div className="text-[12px] text-muted">{fechaHora(e.used_at)}</div></div> : <span className="text-muted">—</span> },
+    { key: "resultado", header: "Dirección marcada", hideOnMobile: true, render: (e) => e.resultado ? <div><div>{e.resultado}</div><div className="text-[13.5px] text-muted">{fechaHora(e.used_at)}</div></div> : <span className="text-muted">—</span> },
     {
       key: "acciones", header: "", align: "right",
       render: (e) => e.estado === "PENDING" && can("cli.customer.manage") ? <Button size="sm" variant="ghost" icon={XCircle} onClick={(x) => { x.stopPropagation(); anular(e); }}>Anular</Button> : null,
@@ -107,7 +107,7 @@ function Pantalla() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <Link href={`/m/cli/cli-02?id=${c.id}`} className="text-[15px] font-semibold hover:text-primary">{c.nombre}</Link>
-                <span className="ml-2 font-mono text-[12.5px] text-muted">{celular(c.phone)}</span>
+                <span className="ml-2 font-mono text-[13.5px] text-muted">{celular(c.phone)}</span>
               </div>
               <Button variant="primary" icon={Link2} loading={creando} disabled={!can("cli.customer.manage") || Boolean(c.merged_into_id)} onClick={crear}>
                 {nuevo ? "Generar otro" : "Generar enlace"}
@@ -115,19 +115,19 @@ function Pantalla() {
             </div>
             {c.merged_into_id && <Alert tone="info">Este cliente fue fusionado: envía el enlace al sobreviviente.</Alert>}
             {nuevo && (
-              <div className="space-y-3 rounded-[9px] border border-ok/30 bg-ok-soft p-3.5">
+              <div className="space-y-3 rounded-lg border border-ok/30 bg-ok-soft p-3.5">
                 <p className="text-[13px]">Enlace listo. Vence el <span className="font-medium">{fechaHora(nuevo.expires_at)}</span>. Si generas otro, este se anula.</p>
-                <p className="rounded-[7px] border border-line bg-surface px-3 py-2 font-mono text-[12.5px] break-all select-all">{nuevo.url}</p>
+                <p className="rounded-lg border border-line bg-surface px-3 py-2 font-mono text-[13.5px] break-all select-all">{nuevo.url}</p>
                 <div className="flex flex-wrap gap-2">
                   {nuevo.phone && (
                     <a href={`https://wa.me/${nuevo.phone.replace(/\D/g, "")}?text=${encodeURIComponent(mensaje)}`} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex h-9 items-center gap-2 rounded-[9px] bg-primary px-3.5 text-[13.5px] font-semibold text-primary-ink hover:opacity-90">
+                      className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-[13.5px] font-semibold text-primary-ink hover:opacity-90">
                       <MessageCircle size={16} aria-hidden="true" /> Enviar por WhatsApp
                     </a>
                   )}
                   <Button icon={Copy} onClick={copiar}>Copiar mensaje</Button>
                 </div>
-                <p className="text-[12px] text-muted">El enlace se muestra solo ahora: no se puede volver a ver, solo generar otro.</p>
+                <p className="text-[13.5px] text-muted">El enlace se muestra solo ahora: no se puede volver a ver, solo generar otro.</p>
               </div>
             )}
           </>}

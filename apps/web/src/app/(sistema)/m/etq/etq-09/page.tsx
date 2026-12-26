@@ -38,7 +38,7 @@ export default function TableroEtq() {
         <Seccion titulo="Reimpresiones por local"><Barras filas={t.by_establishment.map((e) => ({ label: e.establishment_name, value: e.reprint_pct }))} formato={(v) => porcentaje(v, 1)} /></Seccion>
         <Seccion titulo="Retiros en curso">
           <Tabla cabeza={["Retiro", "Iniciado", "Por contactar"]} filas={t.open.map((r) => [<Link key="r" href={`/m/etq/etq-07?id=${r.id}`} className="text-primary hover:underline"><span className="font-mono">{r.number}</span>
-            <span className="block max-w-[260px] truncate text-[12px] text-muted">{r.reason}</span></Link>, fechaHora(r.initiated_at), r.pending])} vacio="No hay retiros en curso." />
+            <span className="block max-w-[260px] truncate text-[13.5px] text-muted">{r.reason}</span></Link>, fechaHora(r.initiated_at), r.pending])} vacio="No hay retiros en curso." />
         </Seccion>
         <Seccion titulo="Impresiones por local" className="lg:col-span-2">
           <Tabla cabeza={["Local", "Impresiones", "Etiquetas", "Reimpresiones", "% reimpresión"]} filas={t.by_establishment.map((e) => [e.establishment_name, numero(e.prints), numero(e.labels), e.reprints, porcentaje(e.reprint_pct, 1)])} />

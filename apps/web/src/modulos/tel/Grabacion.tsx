@@ -137,9 +137,9 @@ function Reproductor({ g, onAcceso }: { g: Detalle; onAcceso: () => void }) {
           {!url && <Button size="sm" variant="primary" icon={sonando ? Pause : Play} loading={pidiendo} onClick={reproducir}>{sonando ? "Pausa" : "Reproducir"}</Button>}
           {g.permisos.descargar && <Button size="sm" variant="ghost" icon={Download} onClick={descargar}>Descargar</Button>}
         </div>
-        {!url && <span className="font-mono text-[12.5px] text-muted">{reloj(pos)} / {reloj(dur)}</span>}
+        {!url && <span className="font-mono text-[13.5px] text-muted">{reloj(pos)} / {reloj(dur)}</span>}
       </div>
-      {prueba && <p className="text-[12px] text-muted">Grabación de prueba: el proveedor de prueba no guarda audio. La escucha igual quedó en la bitácora.</p>}
+      {prueba && <p className="text-[13.5px] text-muted">Grabación de prueba: el proveedor de prueba no guarda audio. La escucha igual quedó en la bitácora.</p>}
     </div>
   );
 }
@@ -199,18 +199,18 @@ export function DetalleGrabacion({ id, onClose, onCambio }: { id: string; onClos
             <section className="grid gap-2 rounded-xl border border-line p-3">
               <h3 className="text-[13.5px] font-semibold text-ink">Reproductor</h3>
               <Reproductor g={g} onAcceso={cargar} />
-              <p className="text-[12px] text-muted">
+              <p className="text-[13.5px] text-muted">
                 {g.status === "AVAILABLE" ? `Se conserva hasta el ${fecha(g.retention_until)}` : `Purgada el ${fecha(g.purged_at)}`}
                 {g.legal_hold && " · en retención legal"} · aviso de grabación: {g.notice_played ? "reproducido" : "no"}
               </p>
-              {g.legal_hold && g.legal_hold_reason && <p className="text-[12px] text-ink">Motivo de la retención: {g.legal_hold_reason}</p>}
+              {g.legal_hold && g.legal_hold_reason && <p className="text-[13.5px] text-ink">Motivo de la retención: {g.legal_hold_reason}</p>}
             </section>
             <section className="grid gap-2 rounded-xl border border-line p-3">
               <h3 className="text-[13.5px] font-semibold text-ink">Transcripción</h3>
               {g.transcripcion ? (
                 <>
                   <Resaltado texto={g.transcripcion.texto} marcas={g.alertas_lista.map((a) => a.coincidencia)} />
-                  <p className="text-[12px] text-muted">{g.transcripcion.proveedor} · español · USD {g.transcripcion.cost_usd.toFixed(4)}{g.transcripcion.created_at ? ` · ${fechaHora(g.transcripcion.created_at)}` : ""}</p>
+                  <p className="text-[13.5px] text-muted">{g.transcripcion.proveedor} · español · USD {g.transcripcion.cost_usd.toFixed(4)}{g.transcripcion.created_at ? ` · ${fechaHora(g.transcripcion.created_at)}` : ""}</p>
                 </>
               ) : <p className="text-[13px] text-muted">{g.permisos.transcribir ? "Sin transcripción. Usa «Transcribir»: el texto pasa por las reglas de control." : "Sin transcripción."}</p>}
             </section>
@@ -227,7 +227,7 @@ export function DetalleGrabacion({ id, onClose, onCambio }: { id: string; onClos
               <h3 className="text-[13.5px] font-semibold text-ink">Alertas encontradas</h3>
               {g.alertas_lista.length === 0 && <p className="text-[13px] text-muted">Sin alertas.</p>}
               {g.alertas_lista.map((a, i) => (
-                <div key={a.id ?? `demo-${i}`} className="grid gap-1 rounded-lg border border-line p-2 text-[12.5px]">
+                <div key={a.id ?? `demo-${i}`} className="grid gap-1 rounded-lg border border-line p-2 text-[13.5px]">
                   <div className="flex flex-wrap items-center gap-1.5"><Badge tone={TONO_GRAVEDAD[a.gravedad] ?? "neutral"}>{GRAVEDAD[a.gravedad] ?? a.gravedad}</Badge><b className="text-ink">{a.regla}</b></div>
                   <span>«{a.coincidencia}»</span>
                   <span className="text-muted">{a.estado}{a.demo ? " · demostración" : ""}</span>
@@ -239,7 +239,7 @@ export function DetalleGrabacion({ id, onClose, onCambio }: { id: string; onClos
               <h3 className="text-[13.5px] font-semibold text-ink">Quién la escuchó</h3>
               {g.accesos.length === 0 && <p className="text-[13px] text-muted">Nadie la escuchó todavía.</p>}
               {g.accesos.map((x, i) => (
-                <p key={i} className="text-[12.5px]"><span className="text-muted">{fechaHora(x.accessed_at)}</span> · {x.quien ?? "—"} · <Badge tone={x.action === "DOWNLOAD" ? "warn" : "neutral"}>{x.accion}</Badge>{x.motivo ? ` · ${x.motivo}` : ""}</p>
+                <p key={i} className="text-[13.5px]"><span className="text-muted">{fechaHora(x.accessed_at)}</span> · {x.quien ?? "—"} · <Badge tone={x.action === "DOWNLOAD" ? "warn" : "neutral"}>{x.accion}</Badge>{x.motivo ? ` · ${x.motivo}` : ""}</p>
               ))}
             </section>
           </div>

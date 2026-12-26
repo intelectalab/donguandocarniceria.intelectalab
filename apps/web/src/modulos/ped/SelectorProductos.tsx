@@ -38,7 +38,7 @@ export function SelectorProductos({ marca, canal, cliente, local, onElegir, eleg
       <div className="relative">
         <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden="true" />
         <input autoFocus value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nombre, SKU o código de barras…" aria-label="Buscar producto"
-          className="h-10 w-full rounded-[9px] border border-line bg-surface pr-3 pl-9 text-[13.5px] text-ink outline-none focus:border-primary" />
+          className="h-10 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-[13.5px] text-ink outline-none focus:border-primary" />
       </div>
       {filas === null ? <p className="text-[13px] text-muted">Buscando…</p> : filas.length === 0 ? (
         <p className="text-[13px] text-muted">No hay productos activos de esta marca con «{texto}». Solo se venden productos del catálogo.</p>
@@ -51,13 +51,13 @@ export function SelectorProductos({ marca, canal, cliente, local, onElegir, eleg
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 bg-surface px-3 py-2.5">
                 <div className="min-w-0 flex-1">
                   <div className="text-[13.5px] font-medium text-ink">{p.name}</div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[13.5px] text-muted">
                     <span className="font-mono">{p.sku}</span>
                     <span>· {MODOS_VENTA[p.sale_mode] ?? p.sale_mode}{p.sale_mode === "UNIT_VARIABLE_WEIGHT" && p.nominal_weight_kg ? ` (~${kg(p.nominal_weight_kg)})` : ""}</span>
                     {p.corte && <span>· {p.corte}</span>}
                   </div>
                 </div>
-                <div className="text-right text-[12.5px]">
+                <div className="text-right text-[13.5px]">
                   <div className="font-medium text-ink">{sinPrecio ? "Sin precio" : `${soles(p.precio)}${p.base === "KG" ? " /kg" : " c/u"}`}</div>
                   <div className={p.disponible > 0 ? "text-muted" : "text-bad"}>Stock {numero(p.disponible, p.sale_mode === "KG" ? 3 : 0)}{p.sale_mode === "KG" ? " kg" : ""}</div>
                 </div>

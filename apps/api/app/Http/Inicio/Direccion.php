@@ -45,7 +45,7 @@ final class Direccion
             ),
             Ayuda::tarjeta(
                 'cobros_vencidos', 'Cobros vencidos', $cobros['monto'], 'soles',
-                $cobros['cantidad'].' comprobante(s) con saldo vencido',
+                Ayuda::cuantos((int) $cobros['cantidad'], 'comprobante con saldo vencido', 'comprobantes con saldo vencido'),
                 '/m/caj/caj-11', $cobros['cantidad'] > 0 ? 'warn' : null
             ),
             Ayuda::tarjeta(
@@ -86,7 +86,7 @@ final class Direccion
             ),
             Ayuda::tarjeta(
                 'cobros_vencidos', 'Cobros vencidos', $cobros['monto'], 'soles',
-                $cobros['cantidad'].' comprobante(s) vencido(s)',
+                Ayuda::cuantos((int) $cobros['cantidad'], 'comprobante vencido', 'comprobantes vencidos'),
                 '/m/caj/caj-11', $cobros['cantidad'] > 0 ? 'warn' : null
             ),
             Ayuda::tarjeta(
@@ -126,7 +126,7 @@ final class Direccion
         $alertas = Ayuda::alertasUsuario($user, $access);
 
         return [
-            Ayuda::tarjeta('bitacora_hoy', 'Movimientos de bitácora de hoy', $bitacoraHoy, 'numero', 'accesos y acciones registradas hoy', '/m/aud/aud-01'),
+            Ayuda::tarjeta('bitacora_hoy', 'Actividad de hoy en el sistema', $bitacoraHoy, 'numero', 'ingresos y cambios registrados hoy', '/m/aud/aud-01'),
             Ayuda::tarjeta('comprobantes_anulados', 'Comprobantes anulados del mes', $anulados, 'numero', 'en el período actual', '/m/fac/fac-12', $anulados > 0 ? 'warn' : null),
             Ayuda::tarjeta('accesos_soporte', 'Accesos de soporte vigentes', $accesosSoporte, 'numero', 'sesiones aprobadas o activas', '/m/ops/ops-14', $accesosSoporte > 0 ? 'warn' : null),
             Ayuda::tarjeta('alertas', 'Alertas', $alertas, 'numero', 'notificaciones sin leer', '/notificaciones', $alertas > 0 ? 'warn' : null),
@@ -150,9 +150,9 @@ final class Direccion
         $alertas = Ayuda::alertasUsuario($user, $access);
 
         return [
-            Ayuda::tarjeta('alta_pendiente', 'Pasos de alta pendientes', $pasosPendientes, 'numero', $pasosPendientes ? 'configuración inicial en curso' : 'alta inicial completada', '/m/onb/onb-02', $pasosPendientes > 0 ? 'warn' : null),
-            Ayuda::tarjeta('integraciones_error', 'Integraciones con error', $conectoresError, 'numero', 'conectores por revisar', '/m/int/int-12', $conectoresError > 0 ? 'bad' : null),
-            Ayuda::tarjeta('usuarios_activos', 'Usuarios activos', $usuariosActivos, 'numero', 'cuentas habilitadas en la empresa', '/m/seg/seg-08'),
+            Ayuda::tarjeta('alta_pendiente', 'Pasos por configurar', $pasosPendientes, 'numero', $pasosPendientes ? 'configuración inicial en curso' : 'alta inicial completada', '/m/onb/onb-02', $pasosPendientes > 0 ? 'warn' : null),
+            Ayuda::tarjeta('integraciones_error', 'Conexiones con problemas', $conectoresError, 'numero', 'WhatsApp, SUNAT o pagos por revisar', '/m/int/int-12', $conectoresError > 0 ? 'bad' : null),
+            Ayuda::tarjeta('usuarios_activos', 'Usuarios activos', $usuariosActivos, 'numero', 'personas que pueden entrar', '/m/seg/seg-08'),
             Ayuda::tarjeta('alertas_sistema', 'Alertas del sistema', $alertas, 'numero', 'notificaciones sin leer', '/notificaciones', $alertas > 0 ? 'warn' : null),
         ];
     }

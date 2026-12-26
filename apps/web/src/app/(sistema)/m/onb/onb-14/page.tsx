@@ -194,7 +194,7 @@ export default function Onb14UsuariosPage() {
         </div>
 
         <div className="space-y-2">
-          <div className="text-[12.5px] font-medium text-muted">Marcas asignadas</div>
+          <div className="text-[13.5px] font-medium text-muted">Marcas asignadas</div>
           <div className="flex flex-wrap gap-4">
             {datos?.brands.map((b) => (
               <Checkbox
@@ -208,7 +208,7 @@ export default function Onb14UsuariosPage() {
         </div>
 
         <div className="space-y-2">
-          <div className="text-[12.5px] font-medium text-muted">Locales asignados</div>
+          <div className="text-[13.5px] font-medium text-muted">Locales asignados</div>
           <div className="flex flex-wrap gap-4">
             {datos?.establishments.map((e) => (
               <Checkbox

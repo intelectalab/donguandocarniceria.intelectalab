@@ -107,7 +107,7 @@ export default function Sep01Proyectos() {
           <span aria-hidden="true" className="size-3 shrink-0 rounded-full border border-line" style={{ background: p.brand_color }} />
           <div>
             <div className="font-medium">{p.brand_name}</div>
-            <div className="text-[11px] text-muted">Código {p.brand_code}</div>
+            <div className="text-[13px] text-muted">Código {p.brand_code}</div>
           </div>
         </div>
       ),
@@ -116,8 +116,8 @@ export default function Sep01Proyectos() {
       key: "dest_type_name", header: "Destino",
       render: (p) => (
         <div>
-          <div className="text-[12.5px] font-medium">{p.dest_type_name}</div>
-          <div className="text-[11.5px] text-muted">{p.dest_display}</div>
+          <div className="text-[13.5px] font-medium">{p.dest_type_name}</div>
+          <div className="text-[13px] text-muted">{p.dest_display}</div>
         </div>
       ),
     },
@@ -125,7 +125,7 @@ export default function Sep01Proyectos() {
       key: "cutoff_date", header: "Corte", sortable: true, sortKey: "s.cutoff_date",
       render: (p) => (
         <div className="space-y-1">
-          <div className="font-mono text-[12.5px]">{fecha(p.cutoff_date)}</div>
+          <div className="font-mono text-[13.5px]">{fecha(p.cutoff_date)}</div>
           <Badge tone={p.period_closed ? "ok" : "warn"}>{p.period_closed ? "Mes cerrado" : "Mes abierto"}</Badge>
         </div>
       ),
@@ -144,7 +144,7 @@ export default function Sep01Proyectos() {
       render: (p) => (
         <div>
           <div>{p.prepared_by_name || "—"}</div>
-          {p.prepared_at && <div className="text-[11px] text-muted">{fechaHora(p.prepared_at)}</div>}
+          {p.prepared_at && <div className="text-[13px] text-muted">{fechaHora(p.prepared_at)}</div>}
         </div>
       ),
     },
@@ -153,7 +153,7 @@ export default function Sep01Proyectos() {
       render: (p) => (
         <div>
           <div>{p.approved_by_name || "—"}</div>
-          {p.approved_at && <div className="text-[11px] text-muted">{fechaHora(p.approved_at)}</div>}
+          {p.approved_at && <div className="text-[13px] text-muted">{fechaHora(p.approved_at)}</div>}
         </div>
       ),
     },
@@ -174,7 +174,7 @@ export default function Sep01Proyectos() {
               style={{ width: `${Math.min(100, Math.max(0, p.progress.pct))}%` }}
             />
           </div>
-          <div className="mt-1 text-[11px] text-muted">
+          <div className="mt-1 text-[13px] text-muted">
             {p.progress.done + p.progress.excluded}/{p.progress.total} resueltos
           </div>
         </div>
@@ -187,14 +187,14 @@ export default function Sep01Proyectos() {
           <Link
             href={`/m/sep/sep-03?id=${p.id}`}
             onClick={() => guardarIdSepActivo(p.id)}
-            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[12px] font-medium hover:bg-surface-alt"
+            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[13.5px] font-medium hover:bg-surface-alt"
           >
             <CheckCircle2 size={13} /> Validaciones
           </Link>
           <Link
             href={`/m/sep/sep-04?id=${p.id}`}
             onClick={() => guardarIdSepActivo(p.id)}
-            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[12px] font-medium hover:bg-surface-alt"
+            className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[13.5px] font-medium hover:bg-surface-alt"
           >
             Alcance <ArrowRight size={12} />
           </Link>
@@ -202,7 +202,7 @@ export default function Sep01Proyectos() {
             <Link
               href={`/m/sep/sep-08?id=${p.id}`}
               onClick={() => guardarIdSepActivo(p.id)}
-              className="inline-flex items-center gap-1 rounded-lg border border-primary/30 bg-primary-soft px-2.5 py-1 text-[12px] font-medium text-primary"
+              className="inline-flex items-center gap-1 rounded-lg border border-primary/30 bg-primary-soft px-2.5 py-1 text-[13.5px] font-medium text-primary"
             >
               <ShieldCheck size={13} /> Usuarios y locales
             </Link>
@@ -211,7 +211,7 @@ export default function Sep01Proyectos() {
             <Link
               href={`/m/sep/sep-09?id=${p.id}`}
               onClick={() => guardarIdSepActivo(p.id)}
-              className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[12px] font-medium text-white"
+              className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[13.5px] font-medium text-white"
             >
               <Play size={13} /> Ejecutar
             </Link>
@@ -220,7 +220,7 @@ export default function Sep01Proyectos() {
             <Link
               href={`/m/sep/sep-11?id=${p.id}`}
               onClick={() => guardarIdSepActivo(p.id)}
-              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[12px] font-medium hover:bg-surface-alt"
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-[13.5px] font-medium hover:bg-surface-alt"
             >
               <FileText size={13} /> Acta
             </Link>
@@ -229,7 +229,7 @@ export default function Sep01Proyectos() {
             <button
               type="button"
               onClick={() => cancelarProyecto(p)}
-              className="inline-flex items-center gap-1 rounded-lg border border-bad/30 px-2 py-1 text-[12px] text-bad hover:bg-bad/10"
+              className="inline-flex items-center gap-1 rounded-lg border border-bad/30 px-2 py-1 text-[13.5px] text-bad hover:bg-bad/10"
               aria-label={`Cancelar ${p.number}`}
               title="Cancelar proyecto"
             >
@@ -297,7 +297,7 @@ export default function Sep01Proyectos() {
       <section>
         <div className="mb-3">
           <h2 className="text-[14.5px] font-semibold">Proyectos de separación de marcas</h2>
-          <p className="mt-0.5 text-[12.5px] text-muted">
+          <p className="mt-0.5 text-[13.5px] text-muted">
             Selecciona un proyecto para revisar sus validaciones, configurar el alcance por área, aprobarlo (4 ojos) y ejecutarlo.
           </p>
         </div>
@@ -371,36 +371,36 @@ export default function Sep01Proyectos() {
         {detalle && (
           <div className="space-y-5">
             <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
-              <div><dt className="text-[11.5px] font-semibold uppercase text-muted">Marca</dt><dd className="mt-0.5 text-[13px]">{detalle.brand_name}</dd></div>
-              <div><dt className="text-[11.5px] font-semibold uppercase text-muted">Estado</dt><dd className="mt-0.5"><BadgeEstadoSep status={detalle.status} label={detalle.status_name} /></dd></div>
-              <div><dt className="text-[11.5px] font-semibold uppercase text-muted">Empresa de origen</dt><dd className="mt-0.5 text-[13px]">{detalle.origin_company_name} · RUC {detalle.origin_ruc}</dd></div>
-              <div><dt className="text-[11.5px] font-semibold uppercase text-muted">Destino</dt><dd className="mt-0.5 text-[13px]">{detalle.dest_type_name} · {detalle.dest_display}</dd></div>
-              <div><dt className="text-[11.5px] font-semibold uppercase text-muted">Fecha de corte</dt><dd className="mt-0.5 text-[13px]">{fecha(detalle.cutoff_date)} · rige desde {fecha(detalle.effective_from)}</dd></div>
-              <div><dt className="text-[11.5px] font-semibold uppercase text-muted">Simulación</dt><dd className="mt-0.5 text-[13px]">{detalle.simulation ? "Sí, sin cambiar datos" : "No"}</dd></div>
-              <div><dt className="text-[11.5px] font-semibold uppercase text-muted">Período del corte</dt><dd className="mt-0.5 text-[13px]">{detalle.period_closed ? "Cerrado" : "Abierto"}</dd></div>
-              <div><dt className="text-[11.5px] font-semibold uppercase text-muted">Cuentas por cobrar</dt><dd className="mt-0.5 text-[13px]">{detalle.receivables_policy === "ASSIGN" ? "Se ceden al destino" : "Quedan en el origen"}</dd></div>
-              <div><dt className="text-[11.5px] font-semibold uppercase text-muted">Elementos</dt><dd className="mt-0.5 text-[13px]">{`${detalle.progress.total} en total · ${detalle.progress.done} hechos · ${detalle.progress.excluded} excluidos · ${detalle.progress.failed} fallidos`}</dd></div>
-              <div><dt className="text-[11.5px] font-semibold uppercase text-muted">Preparó</dt><dd className="mt-0.5 text-[13px]">{detalle.prepared_by_name || "—"}{detalle.prepared_at ? ` · ${fechaHora(detalle.prepared_at)}` : ""}</dd></div>
-              <div><dt className="text-[11.5px] font-semibold uppercase text-muted">Aprobó</dt><dd className="mt-0.5 text-[13px]">{detalle.approved_by_name || "—"}{detalle.approved_at ? ` · ${fechaHora(detalle.approved_at)}` : ""}</dd></div>
-              <div><dt className="text-[11.5px] font-semibold uppercase text-muted">Validaciones</dt><dd className="mt-0.5 text-[13px]">{detalle.checks_run_at ? fechaHora(detalle.checks_run_at) : "Sin ejecutar"}</dd></div>
-              {detalle.export && <div className="sm:col-span-2"><dt className="text-[11.5px] font-semibold uppercase text-muted">Paquete de exportación</dt><dd className="mt-0.5 break-words text-[13px]">{detalle.export.file_name} · SHA-256 {detalle.export.sha256.slice(0, 16)}…</dd></div>}
-              {detalle.act && <div className="sm:col-span-2"><dt className="text-[11.5px] font-semibold uppercase text-muted">Acta</dt><dd className="mt-0.5 text-[13px]">{detalle.act.file_name} · {fechaHora(detalle.act.generated_at)}</dd></div>}
-              {detalle.warn_note && <div className="sm:col-span-2"><dt className="text-[11.5px] font-semibold uppercase text-muted">Nota de advertencias</dt><dd className="mt-0.5 text-[13px]">{detalle.warn_note}</dd></div>}
-              {detalle.approval_note && <div className="sm:col-span-2"><dt className="text-[11.5px] font-semibold uppercase text-muted">Nota de aprobación</dt><dd className="mt-0.5 text-[13px]">{detalle.approval_note}</dd></div>}
-              {detalle.cancel_reason && <div className="sm:col-span-2"><dt className="text-[11.5px] font-semibold uppercase text-muted">Motivo de cancelación</dt><dd className="mt-0.5 text-[13px]">{detalle.cancel_reason}</dd></div>}
-              {detalle.notes && <div className="sm:col-span-2"><dt className="text-[11.5px] font-semibold uppercase text-muted">Notas</dt><dd className="mt-0.5 text-[13px]">{detalle.notes}</dd></div>}
+              <div><dt className="text-[13px] font-semibold uppercase text-muted">Marca</dt><dd className="mt-0.5 text-[13px]">{detalle.brand_name}</dd></div>
+              <div><dt className="text-[13px] font-semibold uppercase text-muted">Estado</dt><dd className="mt-0.5"><BadgeEstadoSep status={detalle.status} label={detalle.status_name} /></dd></div>
+              <div><dt className="text-[13px] font-semibold uppercase text-muted">Empresa de origen</dt><dd className="mt-0.5 text-[13px]">{detalle.origin_company_name} · RUC {detalle.origin_ruc}</dd></div>
+              <div><dt className="text-[13px] font-semibold uppercase text-muted">Destino</dt><dd className="mt-0.5 text-[13px]">{detalle.dest_type_name} · {detalle.dest_display}</dd></div>
+              <div><dt className="text-[13px] font-semibold uppercase text-muted">Fecha de corte</dt><dd className="mt-0.5 text-[13px]">{fecha(detalle.cutoff_date)} · rige desde {fecha(detalle.effective_from)}</dd></div>
+              <div><dt className="text-[13px] font-semibold uppercase text-muted">Simulación</dt><dd className="mt-0.5 text-[13px]">{detalle.simulation ? "Sí, sin cambiar datos" : "No"}</dd></div>
+              <div><dt className="text-[13px] font-semibold uppercase text-muted">Período del corte</dt><dd className="mt-0.5 text-[13px]">{detalle.period_closed ? "Cerrado" : "Abierto"}</dd></div>
+              <div><dt className="text-[13px] font-semibold uppercase text-muted">Cuentas por cobrar</dt><dd className="mt-0.5 text-[13px]">{detalle.receivables_policy === "ASSIGN" ? "Se ceden al destino" : "Quedan en el origen"}</dd></div>
+              <div><dt className="text-[13px] font-semibold uppercase text-muted">Elementos</dt><dd className="mt-0.5 text-[13px]">{`${detalle.progress.total} en total · ${detalle.progress.done} hechos · ${detalle.progress.excluded} excluidos · ${detalle.progress.failed} fallidos`}</dd></div>
+              <div><dt className="text-[13px] font-semibold uppercase text-muted">Preparó</dt><dd className="mt-0.5 text-[13px]">{detalle.prepared_by_name || "—"}{detalle.prepared_at ? ` · ${fechaHora(detalle.prepared_at)}` : ""}</dd></div>
+              <div><dt className="text-[13px] font-semibold uppercase text-muted">Aprobó</dt><dd className="mt-0.5 text-[13px]">{detalle.approved_by_name || "—"}{detalle.approved_at ? ` · ${fechaHora(detalle.approved_at)}` : ""}</dd></div>
+              <div><dt className="text-[13px] font-semibold uppercase text-muted">Validaciones</dt><dd className="mt-0.5 text-[13px]">{detalle.checks_run_at ? fechaHora(detalle.checks_run_at) : "Sin ejecutar"}</dd></div>
+              {detalle.export && <div className="sm:col-span-2"><dt className="text-[13px] font-semibold uppercase text-muted">Paquete de exportación</dt><dd className="mt-0.5 break-words text-[13px]">{detalle.export.file_name} · SHA-256 {detalle.export.sha256.slice(0, 16)}…</dd></div>}
+              {detalle.act && <div className="sm:col-span-2"><dt className="text-[13px] font-semibold uppercase text-muted">Acta</dt><dd className="mt-0.5 text-[13px]">{detalle.act.file_name} · {fechaHora(detalle.act.generated_at)}</dd></div>}
+              {detalle.warn_note && <div className="sm:col-span-2"><dt className="text-[13px] font-semibold uppercase text-muted">Nota de advertencias</dt><dd className="mt-0.5 text-[13px]">{detalle.warn_note}</dd></div>}
+              {detalle.approval_note && <div className="sm:col-span-2"><dt className="text-[13px] font-semibold uppercase text-muted">Nota de aprobación</dt><dd className="mt-0.5 text-[13px]">{detalle.approval_note}</dd></div>}
+              {detalle.cancel_reason && <div className="sm:col-span-2"><dt className="text-[13px] font-semibold uppercase text-muted">Motivo de cancelación</dt><dd className="mt-0.5 text-[13px]">{detalle.cancel_reason}</dd></div>}
+              {detalle.notes && <div className="sm:col-span-2"><dt className="text-[13px] font-semibold uppercase text-muted">Notas</dt><dd className="mt-0.5 text-[13px]">{detalle.notes}</dd></div>}
             </dl>
 
             {detalle.history.length > 0 && (
               <section>
-                <h3 className="mb-2 text-[12px] font-semibold uppercase text-muted">Historial</h3>
+                <h3 className="mb-2 text-[13.5px] font-semibold uppercase text-muted">Historial</h3>
                 <ol className="space-y-3 border-l border-line pl-4">
                   {[...detalle.history].reverse().map((entry, index) => (
                     <li key={`${entry.at}-${index}`} className="relative">
                       <span className="absolute -left-[21px] top-1 size-2 rounded-full bg-primary" />
                       <p className="text-[13px] font-medium">{data?.statuses[entry.status] ?? "Actualización"}</p>
-                      <p className="text-[11.5px] text-muted">{fechaHora(entry.at)}{entry.by_name ? ` · ${entry.by_name}` : ""}</p>
-                      {entry.note && <p className="mt-0.5 text-[12.5px]">{entry.note}</p>}
+                      <p className="text-[13px] text-muted">{fechaHora(entry.at)}{entry.by_name ? ` · ${entry.by_name}` : ""}</p>
+                      {entry.note && <p className="mt-0.5 text-[13.5px]">{entry.note}</p>}
                     </li>
                   ))}
                 </ol>

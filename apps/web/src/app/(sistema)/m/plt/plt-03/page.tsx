@@ -69,7 +69,7 @@ export default function Empresas() {
               <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Marcas que facturan con esta empresa">
                 {e.brands.map((b) => (
                   <li key={b.id} title={b.status === "ACTIVE" ? undefined : "Inactiva"}
-                    className={`inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-[12px] font-medium text-ink ${b.status === "ACTIVE" ? "" : "opacity-55"}`}>
+                    className={`inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 py-1 text-[13.5px] font-medium text-ink ${b.status === "ACTIVE" ? "" : "opacity-55"}`}>
                     {/* El color es un dato de la marca (PLT-06), no del tema. */}
                     <span aria-hidden="true" className="size-3 rounded-[3px] border border-line" style={b.primary_color ? { background: b.primary_color } : undefined} />
                     {b.name}
@@ -91,9 +91,9 @@ export default function Empresas() {
 function Conteo({ href, n, texto, detalle }: { href: string; n: number; texto: string; detalle: string }) {
   return (
     <Link href={href} className="min-w-0 rounded-lg border border-line px-3 py-2 transition-colors hover:border-primary hover:bg-primary-soft/40">
-      <span className="text-[11.5px] font-semibold tracking-wide text-muted uppercase">{texto}</span>
+      <span className="text-[13px] font-semibold text-muted">{texto}</span>
       <span className="block font-display text-[22px] leading-tight font-bold text-ink tabular-nums">{n}</span>
-      <span className="block truncate text-[12px] text-muted" title={detalle}>{detalle}</span>
+      <span className="block truncate text-[13.5px] text-muted" title={detalle}>{detalle}</span>
     </Link>
   );
 }

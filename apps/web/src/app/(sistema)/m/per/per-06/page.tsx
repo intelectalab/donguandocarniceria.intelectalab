@@ -187,12 +187,12 @@ export default function Marcacion() {
           {metodo === "GEO" ? (
             <div className="space-y-2">
               <Button variant="primary" icon={LocateFixed} loading={ocupado} className="h-14 w-full text-[16px]" onClick={conGps}>Marcar {MARCAS[marcaTipo].toLowerCase()}</Button>
-              <p className="text-[12.5px] text-muted">Debes estar a menos de {datos.radio_m ?? 100} m de {datos.local?.short ?? "tu local"}. Fuera del radio la marcación queda registrada pero inválida.</p>
+              <p className="text-[13.5px] text-muted">Debes estar a menos de {datos.radio_m ?? 100} m de {datos.local?.short ?? "tu local"}. Fuera del radio la marcación queda registrada pero inválida.</p>
             </div>
           ) : (
             <div className="space-y-2">
               <Escaner onLeer={conQr} ocupado={ocupado} placeholder="Lee el QR o escribe el código (L1-…)" />
-              <p className="flex items-center gap-1.5 text-[12.5px] text-muted"><QrCode className="h-4 w-4" /> El código cambia cada minuto: uno viejo se rechaza.</p>
+              <p className="flex items-center gap-1.5 text-[13.5px] text-muted"><QrCode className="h-4 w-4" /> El código cambia cada minuto: uno viejo se rechaza.</p>
             </div>
           )}
           <Foto valor={foto} onChange={setFoto} texto="Foto (opcional)" />
@@ -209,22 +209,22 @@ export default function Marcacion() {
           <ul className="space-y-1.5 text-[13.5px]">
             {datos.marcas.map((x) => (
               <li key={x.id} className="flex items-center justify-between gap-2">
-                <span>{x.tipo} <span className="text-[12px] text-muted">· {x.method === "GEO" ? "GPS" : x.method === "QR" ? "QR" : "manual"}{x.synced_late ? " · sin conexión" : ""}</span></span>
+                <span>{x.tipo} <span className="text-[13.5px] text-muted">· {x.method === "GEO" ? "GPS" : x.method === "QR" ? "QR" : "manual"}{x.synced_late ? " · sin conexión" : ""}</span></span>
                 <span className="flex items-center gap-2"><span className="tabular-nums">{hora(x.marked_at)}</span>{!x.is_valid && <Badge tone="bad">inválida</Badge>}</span>
               </li>
             ))}
           </ul>
         ) : <Vacio>Aún no marcas hoy.</Vacio>}
         {datos.dia && datos.dia.late_minutes > 0 && <p className="mt-2 text-[13px] text-warn">Tardanza de {minutos(datos.dia.late_minutes)}.</p>}
-        {cola.length > 0 && <p className="mt-2 flex items-center gap-1.5 text-[12.5px] text-warn"><CloudOff className="h-4 w-4" /> {cola.map((c) => `${MARCAS[c.mark_type]} ${hora(c.marked_at)}`).join(" · ")} por enviar</p>}
+        {cola.length > 0 && <p className="mt-2 flex items-center gap-1.5 text-[13.5px] text-warn"><CloudOff className="h-4 w-4" /> {cola.map((c) => `${MARCAS[c.mark_type]} ${hora(c.marked_at)}`).join(" · ")} por enviar</p>}
       </Seccion>
 
       {m && (
         <Seccion titulo="Este mes">
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div><p className="text-[20px] font-semibold">{m.trabajados}</p><p className="text-[12px] text-muted">días trabajados</p></div>
-            <div><p className="text-[20px] font-semibold">{m.tardanzas}</p><p className="text-[12px] text-muted">tardanzas ({m.min_tardanza} min)</p></div>
-            <div><p className="text-[20px] font-semibold">{m.faltas}</p><p className="text-[12px] text-muted">faltas</p></div>
+            <div><p className="text-[20px] font-semibold">{m.trabajados}</p><p className="text-[13.5px] text-muted">días trabajados</p></div>
+            <div><p className="text-[20px] font-semibold">{m.tardanzas}</p><p className="text-[13.5px] text-muted">tardanzas ({m.min_tardanza} min)</p></div>
+            <div><p className="text-[20px] font-semibold">{m.faltas}</p><p className="text-[13.5px] text-muted">faltas</p></div>
           </div>
         </Seccion>
       )}

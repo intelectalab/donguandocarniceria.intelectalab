@@ -29,13 +29,13 @@ export default function Abonos() {
   const gestiona = can("caj.reconciliation.manage");
 
   const columnas: Column<Abono>[] = [
-    { key: "reference", header: "Abono", cardTitle: true, render: (a) => <div><div className="font-medium">{a.reference}</div><div className="text-[12px] text-muted">{fecha(a.deposit_date)} · {a.kind === "STATEMENT" ? "estado de cuenta" : "liquidación"}</div></div> },
-    { key: "origen", header: "De → a", render: (a) => <div className="text-[13px]">{a.origen}<div className="text-[12px] text-muted">al {a.banco}</div></div> },
+    { key: "reference", header: "Abono", cardTitle: true, render: (a) => <div><div className="font-medium">{a.reference}</div><div className="text-[13.5px] text-muted">{fecha(a.deposit_date)} · {a.kind === "STATEMENT" ? "estado de cuenta" : "liquidación"}</div></div> },
+    { key: "origen", header: "De → a", render: (a) => <div className="text-[13px]">{a.origen}<div className="text-[13.5px] text-muted">al {a.banco}</div></div> },
     { key: "gross_amount", header: "Bruto", align: "right", render: (a) => soles(a.gross_amount) },
     { key: "fee", header: "Comisión + IGV", align: "right", hideOnMobile: true, render: (a) => soles(n(a.fee_amount) + n(a.fee_igv)) },
     { key: "net_amount", header: "Neto al banco", align: "right", render: (a) => <span className="font-semibold">{soles(a.net_amount)}</span> },
     { key: "cobros", header: "Cobros", align: "right", render: (a) => (
-      <div className="text-right">{a.cobros}<div className="text-[11.5px]"><Diferencia valor={r2(n(a.gross_amount) - n(a.suma))} /></div></div>
+      <div className="text-right">{a.cobros}<div className="text-[13px]"><Diferencia valor={r2(n(a.gross_amount) - n(a.suma))} /></div></div>
     ) },
     { key: "status", header: "Estado", render: (a) => <StatusBadge status={a.status} labels={ESTADO_ABONO} /> },
   ];
@@ -51,7 +51,7 @@ export default function Abonos() {
           <FiltroSelect etiqueta="Estado" value={f.estado} onChange={(v) => setF({ ...f, estado: v })} options={Object.entries(ESTADO_ABONO).map(([value, [label]]) => ({ value, label }))} />
           <FiltroSelect etiqueta="Origen" value={f.cuenta} onChange={(v) => setF({ ...f, cuenta: v })} options={(datos?.origenes ?? []).map((o) => ({ value: o.id, label: o.name }))} ancho={200} />
         </>} />
-      {!f.desde && <p className="text-[12.5px] text-muted">Se ven los abonos abiertos y los de los últimos 60 días.</p>}
+      {!f.desde && <p className="text-[13.5px] text-muted">Se ven los abonos abiertos y los de los últimos 60 días.</p>}
       {nuevo && datos && <NuevoAbono op={datos} onClose={() => setNuevo(false)} onCreado={(id) => { setNuevo(false); recargar(); setViendo(id); }} />}
       {viendo && <VerAbono id={viendo} gestiona={gestiona} onClose={() => setViendo(null)} onCambio={recargar} />}
     </div>
@@ -134,7 +134,7 @@ function NuevoAbono({ op, onClose, onCreado }: { op: Respuesta; onClose: () => v
             <Linea t="Neto al banco" v={soles(neto)} fuerte />
           </div>
         </div>
-        <Seccion titulo={`Cobros que incluye (${elegidos.length})`} acciones={bruto !== "" && <span className="text-[12.5px]">Diferencia con el bruto: <Diferencia valor={r2(Number(bruto) - suma)} /></span>}>
+        <Seccion titulo={`Cobros que incluye (${elegidos.length})`} acciones={bruto !== "" && <span className="text-[13.5px]">Diferencia con el bruto: <Diferencia valor={r2(Number(bruto) - suma)} /></span>}>
           {!cand ? <Vacio>Cargando…</Vacio> : !cobros.length ? <Vacio>No hay cobros por conciliar en esta cuenta hasta esa fecha.</Vacio> : (
             <ul className="max-h-80 divide-y divide-line overflow-auto">
               {cobros.map((c) => (
@@ -216,7 +216,7 @@ function VerAbono({ id, gestiona, onClose, onCambio }: { id: string; gestiona: b
                 {a.cobros.map((c) => (
                   <li key={c.id} className="flex items-center gap-3 py-1.5 text-[13px]">
                     <span className="min-w-0 flex-1"><span className="block truncate">{c.number} · {c.cliente ?? "—"}</span>
-                      <span className="block text-[12px] text-muted">{fechaHora(c.paid_at)}{c.reference ? ` · op. ${c.reference}` : ""}</span></span>
+                      <span className="block text-[13.5px] text-muted">{fechaHora(c.paid_at)}{c.reference ? ` · op. ${c.reference}` : ""}</span></span>
                     <span className="shrink-0 tabular-nums">{soles(c.amount)}</span>
                     {abierto && gestiona && (
                       <button type="button" disabled={trabajando} aria-label={`Quitar ${c.number}`} className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-bad"

@@ -49,7 +49,7 @@ export default function Recompra() {
           <FiltroSelect label="Zona" value={zona} onChange={setZona} options={(op?.zones ?? []).map((z) => ({ value: z.id, label: z.name }))} />
           <FiltroSelect label="Estado" value={estado} onChange={setEstado} options={opcionesDe(ESTADO_RECOMPRA)} />
         </>} />
-      {d && d.total > d.data.length && <p className="text-[12.5px] text-muted">Se muestran los {numero(d.data.length)} con más días de atraso, de {numero(d.total)}.</p>}
+      {d && d.total > d.data.length && <p className="text-[13.5px] text-muted">Se muestran los {numero(d.data.length)} con más días de atraso, de {numero(d.total)}.</p>}
     </div>
   );
 }

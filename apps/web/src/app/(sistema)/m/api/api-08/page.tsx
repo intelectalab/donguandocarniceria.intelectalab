@@ -76,7 +76,7 @@ export default function DocumentacionDeLaApi() {
 
   const colErrores: Column<ErrorFila>[] = [
     { key: "http", header: "HTTP", render: (x) => <EstadoHttp s={x.http} /> },
-    { key: "code", header: "Código", render: (x) => <span className="font-mono text-[12px] text-ink">{x.code}</span> },
+    { key: "code", header: "Código", render: (x) => <span className="font-mono text-[13.5px] text-ink">{x.code}</span> },
     { key: "when", header: "Cuándo ocurre", render: (x) => x.when },
   ];
 
@@ -117,18 +117,18 @@ function verificar(cabecera, cuerpoCrudo, secreto, tolerancia = ${tol}) {
               {opActual && (
                 <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`rounded-md px-2 py-0.5 font-mono text-[12px] font-bold ${opActual.method === "POST" ? "bg-warn/20 text-ink" : "bg-info/15 text-info"}`}>
+                    <span className={`rounded-md px-2 py-0.5 font-mono text-[13.5px] font-bold ${opActual.method === "POST" ? "bg-warn/20 text-ink" : "bg-info/15 text-info"}`}>
                       {opActual.method}
                     </span>
                     <h2 className="font-mono text-[14px] font-semibold text-ink">/api/publica/v1{opActual.path}</h2>
                   </div>
                   <div>
                     <p className="text-[13.5px] font-semibold text-ink">{opActual.name}</p>
-                    <p className="text-[12.5px] text-muted">{opActual.description}</p>
+                    <p className="text-[13.5px] text-muted">{opActual.description}</p>
                   </div>
                   <DetailList
                     items={[
-                      { label: "Alcance requerido", value: <span className="font-mono text-[12.5px]">{opActual.scope}</span> },
+                      { label: "Alcance requerido", value: <span className="font-mono text-[13.5px]">{opActual.scope}</span> },
                       {
                         label: "Idempotency-Key",
                         value: opActual.write ? "Obligatoria: repetir la llamada con la misma clave devuelve la respuesta guardada sin duplicar." : "No aplica",
@@ -143,15 +143,15 @@ function verificar(cabecera, cuerpoCrudo, secreto, tolerancia = ${tol}) {
                   />
                   {opActual.ejemplo?.req && (
                     <div>
-                      <p className="mb-1 text-[11.5px] font-semibold text-muted">Ejemplo de petición</p>
-                      <pre className="max-h-60 overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[12px] whitespace-pre-wrap text-ink">
+                      <p className="mb-1 text-[13px] font-semibold text-muted">Ejemplo de petición</p>
+                      <pre className="max-h-60 overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[13.5px] whitespace-pre-wrap text-ink">
                         {JSON.stringify(opActual.ejemplo.req, null, 2)}
                       </pre>
                     </div>
                   )}
                   <div>
-                    <p className="mb-1 text-[11.5px] font-semibold text-muted">Respuesta {opActual.write ? 201 : 200} (ejecutada en el sandbox)</p>
-                    <pre className="max-h-72 overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[12px] whitespace-pre-wrap text-ink">
+                    <p className="mb-1 text-[13px] font-semibold text-muted">Respuesta {opActual.write ? 201 : 200} (ejecutada en el sandbox)</p>
+                    <pre className="max-h-72 overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[13.5px] whitespace-pre-wrap text-ink">
                       {JSON.stringify(opActual.ejemplo?.res ?? {}, null, 2)}
                     </pre>
                   </div>
@@ -162,8 +162,8 @@ function verificar(cabecera, cuerpoCrudo, secreto, tolerancia = ${tol}) {
                 <h2 className="text-[14px] font-semibold text-ink">Códigos de error y formato</h2>
                 <DataTable rowKey={(x) => String(x.http)} columns={colErrores} rows={doc.errores} />
                 <div>
-                  <p className="mb-1 text-[11.5px] font-semibold text-muted">Ejemplo de cuerpo de error</p>
-                  <pre className="rounded-lg border border-line bg-surface-2 p-3 font-mono text-[12px] text-ink">
+                  <p className="mb-1 text-[13px] font-semibold text-muted">Ejemplo de cuerpo de error</p>
+                  <pre className="rounded-lg border border-line bg-surface-2 p-3 font-mono text-[13.5px] text-ink">
                     {`{\n  "code": "RN-PED-01",\n  "message": "Faltan datos obligatorios: DIRECCION_CON_PIN."\n}`}
                   </pre>
                 </div>
@@ -172,7 +172,7 @@ function verificar(cabecera, cuerpoCrudo, secreto, tolerancia = ${tol}) {
               <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
                 <div>
                   <h2 className="text-[14px] font-semibold text-ink">Firma de webhooks</h2>
-                  <p className="text-[12.5px] text-muted">
+                  <p className="text-[13.5px] text-muted">
                     Cada entrega lleva la cabecera <span className="font-mono">GestionCarnica-Signature: t=&lt;segundos Unix&gt;, v1=&lt;HMAC-SHA256 hex de &quot;t.cuerpo&quot;&gt;</span>. Rechaza firmas con más de {tol} s de antigüedad. Al rotar el secreto llegan dos <span className="font-mono">v1</span> durante 24 horas; acepta si alguna coincide. Deduplica por <span className="font-mono">event_id</span> y ordena por <span className="font-mono">occurred_at</span>.
                   </p>
                 </div>
@@ -189,9 +189,9 @@ function verificar(cabecera, cuerpoCrudo, secreto, tolerancia = ${tol}) {
                 </div>
                 <DetailList
                   items={[
-                    { label: "Mensaje firmado", value: <span className="font-mono text-[12px] break-all">{sigRes.message}</span> },
-                    { label: "v1 (HMAC-SHA256)", value: <span className="font-mono text-[12px] break-all">{sigRes.v1}</span> },
-                    { label: "Cabecera enviada", value: <span className="font-mono text-[12px] break-all">{sigRes.header}</span> },
+                    { label: "Mensaje firmado", value: <span className="font-mono text-[13.5px] break-all">{sigRes.message}</span> },
+                    { label: "v1 (HMAC-SHA256)", value: <span className="font-mono text-[13.5px] break-all">{sigRes.v1}</span> },
+                    { label: "Cabecera enviada", value: <span className="font-mono text-[13.5px] break-all">{sigRes.header}</span> },
                   ]}
                 />
                 <Tabs
@@ -202,7 +202,7 @@ function verificar(cabecera, cuerpoCrudo, secreto, tolerancia = ${tol}) {
                     { key: "php", label: "PHP" },
                   ]}
                 />
-                <pre className="overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[12px] whitespace-pre-wrap text-ink">
+                <pre className="overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[13.5px] whitespace-pre-wrap text-ink">
                   {langTab === "node" ? codigoNode : codigoPhp}
                 </pre>
               </section>
@@ -217,15 +217,15 @@ function verificar(cabecera, cuerpoCrudo, secreto, tolerancia = ${tol}) {
               <h2 className="px-2 text-[13px] font-semibold text-ink">Operaciones</h2>
               {porAlcance.map(([scope, items]) => (
                 <div key={scope} className="grid gap-1">
-                  <p className="mt-1.5 px-2 font-mono text-[11px] font-semibold text-muted">{scope}</p>
+                  <p className="mt-1.5 px-2 font-mono text-[13px] font-semibold text-muted">{scope}</p>
                   {items.map(({ idx, op }) => (
                     <button
                       key={idx}
                       type="button"
                       onClick={() => setSel(idx)}
-                      className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12px] transition-colors ${sel === idx ? "bg-primary-soft font-semibold text-ink" : "text-muted hover:bg-surface-2 hover:text-ink"}`}
+                      className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13.5px] transition-colors ${sel === idx ? "bg-primary-soft font-semibold text-ink" : "text-muted hover:bg-surface-2 hover:text-ink"}`}
                     >
-                      <span className="w-10 shrink-0 font-mono text-[11px] font-bold">{op.method}</span>
+                      <span className="w-10 shrink-0 font-mono text-[13px] font-bold">{op.method}</span>
                       <span className="truncate font-mono">{op.path}</span>
                     </button>
                   ))}

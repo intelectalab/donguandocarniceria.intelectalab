@@ -255,7 +255,7 @@ export default function DemoMetaWhatsApp() {
           <section className="rounded-xl border border-line bg-surface p-5 shadow-card space-y-4">
             <div>
               <h3 className="text-[15px] font-semibold text-ink">Enviar mensaje de WhatsApp</h3>
-              <p className="text-[12.5px] text-muted">Remitente: +1 (555) 633-4627 · Phone ID {phoneNumberId}</p>
+              <p className="text-[13.5px] text-muted">Remitente: +1 (555) 633-4627 · Phone ID {phoneNumberId}</p>
             </div>
 
             <Field label="Número de destino (con código de país)" required hint="Ejemplo: 51974549976">
@@ -307,7 +307,7 @@ export default function DemoMetaWhatsApp() {
                 {respEnvio.ok ? (
                   <Alert tone="ok" title={`Mensaje enviado correctamente (HTTP ${respEnvio.status}) · ${respEnvio.at}`}>
                     {wamid && (
-                      <span className="block break-all font-mono text-[12px]">
+                      <span className="block break-all font-mono text-[13.5px]">
                         ID del mensaje: <b>{wamid}</b>
                       </span>
                     )}
@@ -318,9 +318,9 @@ export default function DemoMetaWhatsApp() {
                   </Alert>
                 )}
                 {respEnvio.endpoint && (
-                  <p className="break-all font-mono text-[11.5px] text-muted">POST {respEnvio.endpoint}</p>
+                  <p className="break-all font-mono text-[13px] text-muted">POST {respEnvio.endpoint}</p>
                 )}
-                <pre className="max-h-[300px] overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[12px] text-ink">
+                <pre className="max-h-[300px] overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[13.5px] text-ink">
                   {JSON.stringify(respEnvio.data ?? respEnvio, null, 2)}
                 </pre>
               </>
@@ -335,7 +335,7 @@ export default function DemoMetaWhatsApp() {
             <section className="rounded-xl border border-line bg-surface p-5 shadow-card space-y-3">
               <div>
                 <h3 className="text-[15px] font-semibold text-ink">Nueva plantilla de mensaje</h3>
-                <p className="text-[12.5px] text-muted">Cuenta WABA {wabaId} · Envío directo a aprobación de Meta</p>
+                <p className="text-[13.5px] text-muted">Cuenta WABA {wabaId} · Envío directo a aprobación de Meta</p>
               </div>
 
               <Field label="Nombre de la plantilla" required hint="Solo minúsculas, números y guiones bajos.">
@@ -388,7 +388,7 @@ export default function DemoMetaWhatsApp() {
                 <>
                   {respTpl.ok ? (
                     <Alert tone="ok" title={`Plantilla creada en Meta (HTTP ${respTpl.status}) · ${respTpl.at}`}>
-                      <span className="flex flex-wrap items-center gap-2 font-mono text-[12.5px]">
+                      <span className="flex flex-wrap items-center gap-2 font-mono text-[13.5px]">
                         <CheckCircle2 size={14} /> ID: <b>{tplId ?? "—"}</b> · Estado: <b>{tplStatus ?? "PENDING"}</b>
                       </span>
                     </Alert>
@@ -398,9 +398,9 @@ export default function DemoMetaWhatsApp() {
                     </Alert>
                   )}
                   {respTpl.endpoint && (
-                    <p className="break-all font-mono text-[11.5px] text-muted">POST {respTpl.endpoint}</p>
+                    <p className="break-all font-mono text-[13px] text-muted">POST {respTpl.endpoint}</p>
                   )}
-                  <pre className="max-h-[280px] overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[12px] text-ink">
+                  <pre className="max-h-[280px] overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[13.5px] text-ink">
                     {JSON.stringify(respTpl.data ?? respTpl, null, 2)}
                   </pre>
                 </>
@@ -421,7 +421,7 @@ export default function DemoMetaWhatsApp() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-[13px]">
                   <thead>
-                    <tr className="border-b border-line text-[11.5px] uppercase text-muted">
+                    <tr className="border-b border-line text-[13px] uppercase text-muted">
                       <th className="py-2 pr-3">Nombre</th>
                       <th className="py-2 pr-3">ID de Meta</th>
                       <th className="py-2 pr-3">Categoría</th>
@@ -435,7 +435,7 @@ export default function DemoMetaWhatsApp() {
                       return (
                         <tr key={p.id}>
                           <td className="py-2 pr-3 font-mono font-medium text-ink">{p.name}</td>
-                          <td className="py-2 pr-3 font-mono text-[12px] text-muted">{p.id}</td>
+                          <td className="py-2 pr-3 font-mono text-[13.5px] text-muted">{p.id}</td>
                           <td className="py-2 pr-3">{p.category}</td>
                           <td className="py-2 pr-3 font-mono">{p.language}</td>
                           <td className="py-2"><Badge tone={tono}>{lbl}</Badge></td>

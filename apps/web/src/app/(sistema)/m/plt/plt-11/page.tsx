@@ -40,7 +40,7 @@ export default function HistorialParametros() {
 
   const columnas: Column<CambioParametro>[] = [
     { key: "changed_at", header: "Fecha", sortable: true, render: (c) => <span className="whitespace-nowrap">{fechaHora(c.changed_at)}</span> },
-    { key: "key", header: "Clave", sortable: true, cardTitle: true, render: (c) => <span className="font-mono text-[12.5px]">{c.key}</span> },
+    { key: "key", header: "Clave", sortable: true, cardTitle: true, render: (c) => <span className="font-mono text-[13.5px]">{c.key}</span> },
     { key: "module_code", header: "Módulo", sortable: true, hideOnMobile: true, render: (c) => <span className="font-mono">{c.module_code ?? "—"}</span> },
     { key: "scope", header: "Para", hideOnMobile: true, render: (c) => c.scope === "TENANT" ? "Empresa" : `${AMBITOS_PARAMETRO[c.scope]} ${c.ambito_nombre ?? ""}` },
     { key: "cambio", header: "Cambio", render: (c) => <span className="whitespace-nowrap"><span className="text-muted">{fmt(c, c.old_value)}</span> → <b>{fmt(c, c.new_value)}</b></span> },

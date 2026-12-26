@@ -108,7 +108,7 @@ function Arqueo({ ctx, turnoId }: { ctx: Contexto; turnoId: string }) {
       </Seccion>
       <div className="space-y-4">
         <Seccion titulo={`Turno ${t.number} · ${t.caja.name}`}>
-          <p className="mb-2 text-[12.5px] text-muted">{t.cashier_name} · abierto {fechaHora(t.opened_at)} · {t.tickets} ticket(s) · {soles(t.ventas)} vendidos</p>
+          <p className="mb-2 text-[13.5px] text-muted">{t.cashier_name} · abierto {fechaHora(t.opened_at)} · {t.tickets} ticket(s) · {soles(t.ventas)} vendidos</p>
           <div className="space-y-3">
             {filas.map((f) => (
               <div key={f.code} className="rounded-lg border border-line p-3">
@@ -117,7 +117,7 @@ function Arqueo({ ctx, turnoId }: { ctx: Contexto; turnoId: string }) {
                   <span className="text-muted">esperado <b className="text-ink tabular-nums">{soles(f.esperado)}</b></span>
                 </div>
                 {f.code === "CASH" ? (
-                  <p className="mt-1 text-[12px] text-muted">Fondo {soles(t.esperado.fondo)} + cobros {soles(t.esperado.cobros_efectivo)} + ingresos {soles(t.esperado.ingresos)} − salidas {soles(t.esperado.retiros + t.esperado.depositos + t.esperado.gastos + t.esperado.devoluciones)}. Contado: <b>{soles(efectivo)}</b></p>
+                  <p className="mt-1 text-[13.5px] text-muted">Fondo {soles(t.esperado.fondo)} + cobros {soles(t.esperado.cobros_efectivo)} + ingresos {soles(t.esperado.ingresos)} − salidas {soles(t.esperado.retiros + t.esperado.depositos + t.esperado.gastos + t.esperado.devoluciones)}. Contado: <b>{soles(efectivo)}</b></p>
                 ) : (
                   <div className="mt-2">
                     <Field label="Contado" hint={AYUDA[f.kind]}>
@@ -133,17 +133,17 @@ function Arqueo({ ctx, turnoId }: { ctx: Contexto; turnoId: string }) {
               </div>
             ))}
           </div>
-          {t.esperado.saldo_a_favor > 0 && <p className="mt-2 text-[12px] text-muted">Saldo a favor usado en el turno: {soles(t.esperado.saldo_a_favor)} (no se cuenta: no es dinero en caja).</p>}
+          {t.esperado.saldo_a_favor > 0 && <p className="mt-2 text-[13.5px] text-muted">Saldo a favor usado en el turno: {soles(t.esperado.saldo_a_favor)} (no se cuenta: no es dinero en caja).</p>}
         </Seccion>
         <Seccion>
           <Renglon label="Diferencia total" valor={`${total > 0 ? "+" : total < 0 ? "−" : ""}${soles(Math.abs(total))}`} fuerte tono={Math.abs(total) < 0.005 ? "ok" : "bad"} />
-          {Math.abs(total) > ctx.parametros.diferencia_con_aviso && <p className="mt-1 text-[12px] text-warn">Pasa de {soles(ctx.parametros.diferencia_con_aviso)}: se avisará a la supervisora al cerrar.</p>}
+          {Math.abs(total) > ctx.parametros.diferencia_con_aviso && <p className="mt-1 text-[13.5px] text-warn">Pasa de {soles(ctx.parametros.diferencia_con_aviso)}: se avisará a la supervisora al cerrar.</p>}
           {conDiferencia.length > 0 && (
             <div className="mt-3">
               <Field label="Motivo de la diferencia" required><Textarea rows={2} maxLength={255} value={motivo} onChange={(e) => setMotivo(e.target.value)} /></Field>
             </div>
           )}
-          {faltan.length > 0 && <p className="mt-2 text-[12.5px] text-muted">Falta contar: {faltan.map((f) => f.name).join(", ")} (escribe 0 si no hubo).</p>}
+          {faltan.length > 0 && <p className="mt-2 text-[13.5px] text-muted">Falta contar: {faltan.map((f) => f.name).join(", ")} (escribe 0 si no hubo).</p>}
           <div className="mt-3 flex justify-end"><Button variant="primary" icon={Lock} loading={cerrando} disabled={!listo} onClick={cerrar}>Cerrar turno</Button></div>
         </Seccion>
       </div>

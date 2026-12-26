@@ -61,7 +61,7 @@ export default function PublicacionWeb() {
   const r = datos?.resumen;
   const columnas: Column<ProductoWeb>[] = [
     { key: "name", header: "Producto", cardTitle: true, render: (p) => (
-      <div className="min-w-[200px]"><div>{p.web_title || p.name}</div><div className="text-[12px] text-muted">{p.code} · {p.image_url || "Sin imagen"}</div></div>
+      <div className="min-w-[200px]"><div>{p.web_title || p.name}</div><div className="text-[13.5px] text-muted">{p.code} · {p.image_url || "Sin imagen"}</div></div>
     ) },
     ...(brand ? [] : [{ key: "brand", header: "Tienda", render: (p: ProductoWeb) => p.brand_name ? <Badge tone="primary">{p.brand_name}</Badge> : "—" }]),
     { key: "variantes_web", header: "Variantes web", align: "right", hideOnMobile: true, render: (p) => <span className="tabular-nums">{p.variantes_web} de {p.variantes.length}</span> },
@@ -71,7 +71,7 @@ export default function PublicacionWeb() {
     { key: "web", header: "Publicado", render: (p) => p.web_publishable ? <Badge tone="ok">Sí</Badge> : <span className="text-muted">No</span> },
     { key: "sync", header: "Sincronización", render: (p) => (
       <div className="whitespace-nowrap"><Badge tone={TONO_SYNC[p.web_sync_status ?? "NOT_PUBLISHED"] ?? "neutral"}>{SINCRONIZACION[p.web_sync_status ?? "NOT_PUBLISHED"] ?? p.web_sync_status}</Badge>
-        {p.web_synced_at && <div className="text-[11.5px] text-muted">{fechaHora(p.web_synced_at)}</div>}</div>
+        {p.web_synced_at && <div className="text-[13px] text-muted">{fechaHora(p.web_synced_at)}</div>}</div>
     ) },
     ...(puedeEditar ? [{ key: "acciones", header: "", align: "right" as const, render: (p: ProductoWeb) => (
       <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
@@ -139,7 +139,7 @@ function DatosWeb({ producto: p, puedeEditar, onClose, onHecho }: { producto: Pr
           <div className="grid gap-2">
             {p.variantes.map((x) => (
               <Checkbox key={x.id} checked={Boolean(vars[x.id])} disabled={!puedeEditar || (vencido && !vars[x.id])}
-                onChange={(si) => setVars({ ...vars, [x.id]: si })} label={<><span className="font-mono text-[12px]">{x.sku}</span> · {x.name}</>}
+                onChange={(si) => setVars({ ...vars, [x.id]: si })} label={<><span className="font-mono text-[13.5px]">{x.sku}</span> · {x.name}</>}
                 hint={`Stock publicable: ${numero(x.stock, 1)}`} />
             ))}
             {!p.variantes.length && <p className="text-[13px] text-muted">No tiene variantes activas.</p>}

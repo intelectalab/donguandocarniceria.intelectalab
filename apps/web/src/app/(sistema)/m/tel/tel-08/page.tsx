@@ -43,15 +43,15 @@ export default function Historial() {
   const o = lista?.opciones;
   const columnas: Column<Fila>[] = [
     { key: "inicio", sortable: true, header: "Inicio", render: (x) => <span className="whitespace-nowrap">{fechaHora(x.started_at)}</span> },
-    { key: "direccion", header: "Dirección", render: (x) => <span className="text-[12.5px]">{x.direccion}</span> },
-    { key: "cliente", sortable: true, header: "Cliente o lead", cardTitle: true, render: (x) => <div><p className="font-semibold text-ink">{x.cliente ?? x.lead ?? "—"}</p><p className="font-mono text-[12px] text-muted">{x.numero}</p></div> },
-    { key: "marca", sortable: true, header: "Marca", hideOnMobile: true, render: (x) => <span className="text-[12.5px]">{x.marca ?? "—"}</span> },
-    { key: "vendedora", sortable: true, header: "Vendedora", hideOnMobile: true, render: (x) => <span className="text-[12.5px]">{x.vendedora ?? "—"}</span> },
+    { key: "direccion", header: "Dirección", render: (x) => <span className="text-[13.5px]">{x.direccion}</span> },
+    { key: "cliente", sortable: true, header: "Cliente o lead", cardTitle: true, render: (x) => <div><p className="font-semibold text-ink">{x.cliente ?? x.lead ?? "—"}</p><p className="font-mono text-[13.5px] text-muted">{x.numero}</p></div> },
+    { key: "marca", sortable: true, header: "Marca", hideOnMobile: true, render: (x) => <span className="text-[13.5px]">{x.marca ?? "—"}</span> },
+    { key: "vendedora", sortable: true, header: "Vendedora", hideOnMobile: true, render: (x) => <span className="text-[13.5px]">{x.vendedora ?? "—"}</span> },
     { key: "status", sortable: true, sortKey: "estado", header: "Estado", render: (x) => <Badge tone={TONO_LLAMADA[x.status] ?? "neutral"}>{x.estado}</Badge> },
     { key: "espera", sortable: true, header: "Espera", align: "right", hideOnMobile: true, render: (x) => segundos(x.wait_seconds) },
     { key: "duracion", sortable: true, header: "Duración", align: "right", render: (x) => segundos(x.duration_seconds) },
     { key: "grabacion", header: "Grabación", hideOnMobile: true, render: (x) => x.grabacion === "AVAILABLE" ? <Badge tone="ok">Sí</Badge> : x.grabacion === "PURGED" ? <Badge tone="neutral">Purgada</Badge> : <span className="text-muted">No</span> },
-    { key: "pedido", header: "Pedido", hideOnMobile: true, render: (x) => <span className="font-mono text-[12.5px]">{x.pedido ?? "—"}</span> },
+    { key: "pedido", header: "Pedido", hideOnMobile: true, render: (x) => <span className="font-mono text-[13.5px]">{x.pedido ?? "—"}</span> },
   ];
   return (
     <div className="grid gap-5">

@@ -44,14 +44,14 @@ export default function CuentasPorCobrar() {
   }
 
   const columnas: Column<Fila>[] = [
-    { key: "full_number", header: "Comprobante", cardTitle: true, render: (d) => <div><div className="font-medium">{d.full_number}</div><div className="text-[12px] text-muted">{d.marca ?? ""}{d.payment_terms === "CREDIT" ? " · crédito" : ""}</div></div> },
-    { key: "cliente", header: "Cliente", render: (d) => <div className="min-w-0"><div className="truncate">{d.cliente}</div><div className="text-[12px] text-muted">{d.cliente_doc ?? ""}{d.vendedora ? ` · ${d.vendedora}` : ""}</div></div> },
+    { key: "full_number", header: "Comprobante", cardTitle: true, render: (d) => <div><div className="font-medium">{d.full_number}</div><div className="text-[13.5px] text-muted">{d.marca ?? ""}{d.payment_terms === "CREDIT" ? " · crédito" : ""}</div></div> },
+    { key: "cliente", header: "Cliente", render: (d) => <div className="min-w-0"><div className="truncate">{d.cliente}</div><div className="text-[13.5px] text-muted">{d.cliente_doc ?? ""}{d.vendedora ? ` · ${d.vendedora}` : ""}</div></div> },
     { key: "issue_date", header: "Emisión", sortable: true, render: (d) => fecha(d.issue_date) },
     { key: "due_date", header: "Vence", sortable: true, render: (d) => (
-      <div>{fecha(d.due_date)}{d.dias_vencido > 0 && <div className="text-[11.5px] text-bad">vencido hace {d.dias_vencido} días</div>}</div>
+      <div>{fecha(d.due_date)}{d.dias_vencido > 0 && <div className="text-[13px] text-bad">vencido hace {d.dias_vencido} días</div>}</div>
     ) },
     { key: "dias", header: "Antigüedad", sortable: true, align: "right", render: (d) => <Badge tone={d.tramo === "60+" ? "bad" : d.tramo === "31-60" ? "warn" : "neutral"}>{d.dias} días</Badge> },
-    { key: "balance", header: "Saldo", sortable: true, align: "right", render: (d) => <div className="text-right"><span className="font-semibold tabular-nums">{soles(d.balance)}</span><div className="text-[11.5px] text-muted">de {soles(d.total)}</div></div> },
+    { key: "balance", header: "Saldo", sortable: true, align: "right", render: (d) => <div className="text-right"><span className="font-semibold tabular-nums">{soles(d.balance)}</span><div className="text-[13px] text-muted">de {soles(d.total)}</div></div> },
   ];
 
   return (
@@ -75,7 +75,7 @@ export default function CuentasPorCobrar() {
                 <button type="button" onClick={() => setF({ ...f, cliente: f.cliente === c.customer_id ? "" : c.customer_id })}
                   className={`w-full cursor-pointer rounded-lg border px-3 py-2 text-left transition-colors hover:bg-surface-2 ${f.cliente === c.customer_id ? "border-primary" : "border-line"}`}>
                   <div className="flex items-baseline justify-between gap-2"><span className="truncate text-[13.5px] font-medium">{c.cliente}</span><span className="shrink-0 font-semibold tabular-nums">{soles(c.saldo)}</span></div>
-                  <div className="text-[12px] text-muted">{c.n} comprobantes · el más antiguo de {c.max_dias} días{c.vencido > 0 ? <span className="text-bad"> · vencido {soles(c.vencido)}</span> : null}</div>
+                  <div className="text-[13.5px] text-muted">{c.n} comprobantes · el más antiguo de {c.max_dias} días{c.vencido > 0 ? <span className="text-bad"> · vencido {soles(c.vencido)}</span> : null}</div>
                 </button>
               </li>
             ))}

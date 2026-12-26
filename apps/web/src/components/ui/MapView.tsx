@@ -92,7 +92,7 @@ export function MapView({ points, routes, onSelect, height = 320, esquema = fals
 
   if (fallo) {
     return (
-      <div style={{ height }} className="flex flex-col items-center justify-center gap-2 rounded-[9px] border border-dashed border-line bg-surface-2 px-4 text-center text-[13px] text-muted">
+      <div style={{ height }} className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-surface-2 px-4 text-center text-[13px] text-muted">
         <MapPin size={20} aria-hidden="true" />
         <p>No se pudo cargar el mapa. Revisa la conexión.</p>
         <button type="button" onClick={() => { setFallo(false); setIntento((n) => n + 1); }} className="cursor-pointer font-medium text-primary hover:underline">Reintentar</button>
@@ -102,7 +102,7 @@ export function MapView({ points, routes, onSelect, height = 320, esquema = fals
 
   return (
     <div className="relative isolate">
-      <div ref={holder} style={{ height, ...(calles ? {} : PLANO) }} className="overflow-hidden rounded-[9px] border border-line" role="img"
+      <div ref={holder} style={{ height, ...(calles ? {} : PLANO) }} className="overflow-hidden rounded-lg border border-line" role="img"
         aria-label={`Mapa con ${points.length} ${points.length === 1 ? "punto" : "puntos"}: ${points.map((p) => p.title ?? p.label).join(", ")}`} />
       {esquema && (
         <div className="pointer-events-none absolute inset-x-2 top-2 z-[1000] flex items-start justify-between gap-2">

@@ -81,7 +81,7 @@ export default function NotificationBell({ className, modulosDelDia = [] }: { cl
         aria-label={importantes ? `Notificaciones: ${importantes} importantes sin leer` : "Notificaciones"} title="Notificaciones">
         <Bell size={20} />
         {importantes > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-bad px-1 text-[10.5px] leading-none font-bold text-white">
+          <span className="absolute -top-1.5 -right-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-lg bg-bad px-1 text-[10.5px] leading-none font-bold text-white">
             {importantes > 9 ? "9+" : importantes}
           </span>
         )}
@@ -102,7 +102,7 @@ export default function NotificationBell({ className, modulosDelDia = [] }: { cl
         <div role="tablist" aria-label="Qué notificaciones ver" className="mb-4 flex gap-1">
           {([["importantes", "Importantes", importantes], ["todas", "Todas", unread]] as const).map(([k, label, n]) => (
             <button key={k} type="button" role="tab" aria-selected={vista === k} onClick={() => setVista(k)}
-              className={`cursor-pointer rounded-full px-3 py-1 text-[12.5px] font-medium transition-colors ${vista === k ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-ink"}`}>
+              className={`cursor-pointer rounded-lg px-3 py-1 text-[12.5px] font-medium transition-colors ${vista === k ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-ink"}`}>
               {label}{n > 0 ? ` (${n})` : ""}
             </button>
           ))}
@@ -121,7 +121,7 @@ export default function NotificationBell({ className, modulosDelDia = [] }: { cl
                   {g.items.map((n) => (
                     <li key={n.id}>
                       <button type="button" onClick={() => openItem(n)}
-                        className={`flex w-full cursor-pointer gap-2.5 rounded-[10px] border px-3.5 py-3 text-left transition-colors hover:border-primary ${n.read ? "border-line bg-surface" : n.tone === "bad" ? "border-bad/30 bg-bad-soft" : n.tone === "warn" ? "border-warn/30 bg-warn-soft" : "border-primary/20 bg-primary-soft"}`}>
+                        className={`flex w-full cursor-pointer gap-2.5 rounded-lg border px-3.5 py-3 text-left transition-colors hover:border-primary ${n.read ? "border-line bg-surface" : n.tone === "bad" ? "border-bad/30 bg-bad-soft" : n.tone === "warn" ? "border-warn/30 bg-warn-soft" : "border-primary/20 bg-primary-soft"}`}>
                         <span aria-hidden="true" className={`mt-[6px] size-2 shrink-0 rounded-full ${n.read ? "bg-transparent" : n.tone === "bad" ? "bg-bad" : n.tone === "warn" ? "bg-warn" : "bg-primary"}`} />
                         <span className="min-w-0 flex-1">
                           <strong className={`block text-[13.5px] leading-snug text-ink ${n.read ? "font-medium" : "font-semibold"}`}>{n.title}</strong>

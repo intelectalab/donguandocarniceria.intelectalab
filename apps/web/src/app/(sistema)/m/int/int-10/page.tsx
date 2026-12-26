@@ -66,7 +66,7 @@ function Preferencias() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px] text-[13.5px]">
               <thead>
-                <tr className="border-b border-line text-left text-[11.5px] font-semibold tracking-wide text-muted uppercase">
+                <tr className="border-b border-line text-left text-[13px] font-semibold text-muted">
                   <th scope="col" className="px-4 py-2.5">Tipo de aviso</th>
                   {CANALES.map(([c, nombre]) => <th key={c} scope="col" className="px-4 py-2.5 text-center">{nombre}</th>)}
                 </tr>
@@ -76,7 +76,7 @@ function Preferencias() {
                   <tr key={fila.type} className="border-b border-line last:border-0">
                     <td className="px-4 py-3">
                       <p className="text-ink">{fila.name}</p>
-                      {fila.fijo && <p className="text-[12px] text-muted">Siempre activos</p>}
+                      {fila.fijo && <p className="text-[13.5px] text-muted">Siempre activos</p>}
                     </td>
                     {CANALES.map(([c, nombre]) => (
                       <td key={c} className="px-4 py-3 text-center">

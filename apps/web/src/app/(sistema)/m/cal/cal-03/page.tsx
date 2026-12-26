@@ -81,7 +81,7 @@ function Nueva({ onHecha }: { onHecha: () => void }) {
       {items.length > 0 && <Seccion titulo="Preguntas" acciones={puntaje !== null && <Badge tone={critico || puntaje < Number(op?.min_score_pct ?? 90) ? "bad" : "ok"}>{porcentaje(puntaje, 0)}{critico ? " · crítico no conforme" : ""}</Badge>}>
         <ol className="space-y-3">
           {items.map((it) => { const c = conforme(it); return (
-            <li key={it.id} className={`rounded-[9px] border p-3 ${c === false ? "border-bad/40 bg-bad-soft/40" : "border-line"}`}>
+            <li key={it.id} className={`rounded-lg border p-3 ${c === false ? "border-bad/40 bg-bad-soft/40" : "border-line"}`}>
               <p className="mb-2 text-[14px] font-medium">{it.seq}. {it.question} {it.is_critical && <Badge tone="bad">Crítico</Badge>}</p>
               {it.answer_type === "YES_NO" && <div className="grid grid-cols-2 gap-2">
                 <Button variant={r[it.id]?.si === true ? "primary" : "secondary"} onClick={() => set(it.id, { si: true })}>Sí, conforme</Button>
@@ -119,8 +119,8 @@ function Historial() {
   const { datos: d } = useDatos<Detalle>(ver ? `/v1/cal/inspecciones/${ver}` : null);
   const columnas: Column<Fila>[] = [
     { key: "number", header: "Número", sortable: true, render: (i) => <span className="font-mono font-semibold">{i.number}</span> },
-    { key: "checklist_name", header: "Checklist", cardTitle: true, render: (i) => <div><p className="font-medium">{i.checklist_name}</p><p className="text-[12px] text-muted">{ETAPA[i.stage]}{i.area ? ` · ${i.area}` : ""}</p></div> },
-    { key: "lot_code", header: "Lote u orden", render: (i) => <span className="font-mono text-[12.5px]">{i.lot_code ?? i.production_order_ref ?? "—"}</span> },
+    { key: "checklist_name", header: "Checklist", cardTitle: true, render: (i) => <div><p className="font-medium">{i.checklist_name}</p><p className="text-[13.5px] text-muted">{ETAPA[i.stage]}{i.area ? ` · ${i.area}` : ""}</p></div> },
+    { key: "lot_code", header: "Lote u orden", render: (i) => <span className="font-mono text-[13.5px]">{i.lot_code ?? i.production_order_ref ?? "—"}</span> },
     { key: "inspected_at", header: "Fecha", sortable: true, render: (i) => fechaHora(i.inspected_at) },
     { key: "inspector_name", header: "Inspector", hideOnMobile: true, render: (i) => i.inspector_name ?? "—" },
     { key: "score_pct", header: "Puntaje", align: "right", render: (i) => porcentaje(i.score_pct, 0) },
@@ -133,7 +133,7 @@ function Historial() {
       {ver && d && d.id === ver && <Modal open onClose={() => setVer(null)} size="lg" title={`${d.number} · ${d.checklist_name}`}>
         <div className="space-y-3">
           <p className="text-[13px] text-muted">{fechaHora(d.inspected_at)} · {d.inspector_name} · <StatusBadge status={d.result} labels={RESULTADO} /> {porcentaje(d.score_pct, 0)}</p>
-          <ol className="divide-y divide-line rounded-[9px] border border-line text-[13px]">
+          <ol className="divide-y divide-line rounded-lg border border-line text-[13px]">
             {(d.answers ?? []).map((a, i) => <li key={i} className="flex items-start justify-between gap-3 px-3 py-2">
               <span>{a.question}{a.is_critical && <Badge tone="bad">Crítico</Badge>}</span>
               <span className="text-right">{a.answer_num ?? a.answer_text ?? (a.answer_bool === null ? "" : a.answer_bool ? "Sí" : "No")} {a.is_conforming === false ? <Badge tone="bad">No conforme</Badge> : <Badge tone="ok">Conforme</Badge>}</span>

@@ -40,7 +40,7 @@ export default function Cartera() {
       </Cifras>
       {d && <Panel titulo="Distribución">
         <div className="flex h-4 overflow-hidden rounded-full bg-surface-2">{tramos.map((t, i) => <span key={t} title={`${t}: ${soles(d.totals[t])}`} className={TONO[i]} style={{ width: `${d.total ? (d.totals[t] / d.total) * 100 : 0}%` }} />)}</div>
-        <ul className="mt-3 flex flex-wrap gap-4 text-[12.5px]">{tramos.map((t, i) => <li key={t} className="flex items-center gap-1.5"><span className={`size-2.5 rounded-full ${TONO[i]}`} />{t}: <strong>{soles(d.totals[t])}</strong></li>)}</ul>
+        <ul className="mt-3 flex flex-wrap gap-4 text-[13.5px]">{tramos.map((t, i) => <li key={t} className="flex items-center gap-1.5"><span className={`size-2.5 rounded-full ${TONO[i]}`} />{t}: <strong>{soles(d.totals[t])}</strong></li>)}</ul>
       </Panel>}
       <Tabs value={por} onChange={setPor} tabs={[{ key: "customer", label: "Por cliente" }, { key: "seller", label: "Por vendedora" }, { key: "brand", label: "Por marca" }]} />
       <DataTable columns={columnas} rows={d?.rows ?? []} rowKey={(x) => x.key} loading={r.cargando} error={r.error} empty="Sin saldo por cobrar."

@@ -58,7 +58,7 @@ export default function DominioDeAcceso() {
     { key: "status", header: "Estado", render: (d) => d.status === "ACTIVE" ? <Badge tone="ok" dot>Activo</Badge>
       : d.status === "PENDING_DNS" ? <Badge tone="warn" dot>Pendiente de DNS</Badge> : <Badge dot>Inactivo</Badge> },
     { key: "verificacion", header: "Verificación", render: (d) => d.verified_at ? `Verificado el ${fecha(d.verified_at)}`
-      : d.verify_token ? <span className="font-mono text-[12px]">TXT {d.verify_token}</span> : <span className="text-muted">Asignado por Intelectalab</span> },
+      : d.verify_token ? <span className="font-mono text-[13.5px]">TXT {d.verify_token}</span> : <span className="text-muted">Asignado por Intelectalab</span> },
     ...(puede ? [{ key: "acciones", header: "", render: (d: Dominio) => (
       <span className="flex flex-wrap justify-end gap-2">
         {d.status === "PENDING_DNS" && <Button size="sm" icon={ShieldCheck} onClick={() => setVerificando(d)}>Verificar</Button>}
@@ -157,7 +157,7 @@ function VerificarDominio({ d, cname, prefijo, onClose, onVerificado }: { d: Dom
         <p>Crea estos dos registros en el DNS de tu dominio (en el panel de quien te vende el dominio):</p>
         <Registro n={1} titulo="Para que tu dominio llegue al sistema" tipo="CNAME" nombre={d.hostname} valor={cname ?? "la dirección general del sistema"} copiar={copiar} />
         <Registro n={2} titulo="Para probar que el dominio es tuyo" tipo="TXT" nombre={`${prefijo}.${d.hostname}`} valor={d.verify_token ?? ""} copiar={copiar} />
-        <p className="text-[12.5px] text-muted">
+        <p className="text-[13.5px] text-muted">
           Algunos paneles piden el nombre sin el dominio final (por ejemplo, solo «{d.hostname.split(".")[0]}» y «{prefijo}.{d.hostname.split(".")[0]}»). Los cambios de DNS pueden tardar unas horas. Al verificarse, el candado de seguridad (https) de tu dominio se activa en unos minutos.
         </p>
         <Checkbox checked={principal} onChange={setPrincipal} label="Usarlo como dominio principal al verificarse" />
@@ -170,12 +170,12 @@ function VerificarDominio({ d, cname, prefijo, onClose, onVerificado }: { d: Dom
 function Registro({ n, titulo, tipo, nombre, valor, copiar }: { n: number; titulo: string; tipo: string; nombre: string; valor: string; copiar: (t: string) => void }) {
   return (
     <div className="grid gap-2">
-      <p className="text-[12.5px] font-semibold text-ink">{n}. {titulo}</p>
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-[10px] border border-line bg-surface-2/60 p-3">
-        <dt className="text-[12px] text-muted">Tipo</dt><dd className="font-mono">{tipo}</dd><span />
-        <dt className="text-[12px] text-muted">Nombre</dt><dd className="break-all font-mono">{nombre}</dd>
+      <p className="text-[13.5px] font-semibold text-ink">{n}. {titulo}</p>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-lg border border-line bg-surface-2/60 p-3">
+        <dt className="text-[13.5px] text-muted">Tipo</dt><dd className="font-mono">{tipo}</dd><span />
+        <dt className="text-[13.5px] text-muted">Nombre</dt><dd className="break-all font-mono">{nombre}</dd>
         <button type="button" onClick={() => copiar(nombre)} aria-label={`Copiar el nombre del ${tipo}`} className="cursor-pointer text-muted hover:text-ink"><Copy size={15} /></button>
-        <dt className="text-[12px] text-muted">Valor</dt><dd className="break-all font-mono">{valor}</dd>
+        <dt className="text-[13.5px] text-muted">Valor</dt><dd className="break-all font-mono">{valor}</dd>
         <button type="button" onClick={() => copiar(valor)} aria-label={`Copiar el valor del ${tipo}`} className="cursor-pointer text-muted hover:text-ink"><Copy size={15} /></button>
       </dl>
     </div>

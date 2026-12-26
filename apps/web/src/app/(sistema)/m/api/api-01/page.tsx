@@ -50,13 +50,13 @@ export default function ClavesDeApi() {
 
   const c = lista?.cifras;
   const columnas: Column<Clave>[] = [
-    { key: "nombre", sortable: true, header: "Nombre", cardTitle: true, render: (k) => <div><p className="font-semibold text-ink">{k.name}</p>{k.cliente && <p className="text-[11.5px] text-muted">Cliente: {k.cliente}</p>}</div> },
+    { key: "nombre", sortable: true, header: "Nombre", cardTitle: true, render: (k) => <div><p className="font-semibold text-ink">{k.name}</p>{k.cliente && <p className="text-[13px] text-muted">Cliente: {k.cliente}</p>}</div> },
     { key: "entorno", sortable: true, header: "Entorno", render: (k) => <Entorno e={k.environment} /> },
-    { key: "prefijo", header: "Prefijo", render: (k) => <span className="font-mono text-[12.5px]">{k.prefix}…</span> },
+    { key: "prefijo", header: "Prefijo", render: (k) => <span className="font-mono text-[13.5px]">{k.prefix}…</span> },
     { key: "alcances", header: "Alcances", hideOnMobile: true, render: (k) => <Alcances items={k.alcances} /> },
-    { key: "marcas", header: "Marcas", hideOnMobile: true, render: (k) => <span className="text-[12.5px]">{k.marcas.length ? k.marcas.join(", ") : "Todas"}</span> },
-    { key: "vence", sortable: true, header: "Vence", render: (k) => <div className="whitespace-nowrap"><span className={k.status === "ACTIVE" && k.dias <= 15 ? "font-semibold text-warn" : ""}>{fecha(k.expires_at)}</span>{k.status === "ACTIVE" && <p className="text-[11.5px] text-muted">en {numero(k.dias)} días</p>}</div> },
-    { key: "uso", sortable: true, header: "Último uso", hideOnMobile: true, render: (k) => k.last_used_at ? <div className="text-[12.5px]">{fechaHora(k.last_used_at)}<p className="font-mono text-[11.5px] text-muted">{k.last_ip}</p></div> : <span className="text-muted">Nunca</span> },
+    { key: "marcas", header: "Marcas", hideOnMobile: true, render: (k) => <span className="text-[13.5px]">{k.marcas.length ? k.marcas.join(", ") : "Todas"}</span> },
+    { key: "vence", sortable: true, header: "Vence", render: (k) => <div className="whitespace-nowrap"><span className={k.status === "ACTIVE" && k.dias <= 15 ? "font-semibold text-warn" : ""}>{fecha(k.expires_at)}</span>{k.status === "ACTIVE" && <p className="text-[13px] text-muted">en {numero(k.dias)} días</p>}</div> },
+    { key: "uso", sortable: true, header: "Último uso", hideOnMobile: true, render: (k) => k.last_used_at ? <div className="text-[13.5px]">{fechaHora(k.last_used_at)}<p className="font-mono text-[13px] text-muted">{k.last_ip}</p></div> : <span className="text-muted">Nunca</span> },
     { key: "estado", header: "Estado", render: (k) => <Badge tone={TONO_ESTADO[k.status]}>{k.estado}</Badge> },
     ...(lista?.puede ? [{ key: "acciones", header: "", align: "right" as const, render: (k: Clave) => k.status === "ACTIVE" ? (
       <div onClick={(e) => e.stopPropagation()}><Button size="sm" variant="ghost" icon={Ban} onClick={() => revocar(k)}>Revocar</Button></div>) : null }] : []),

@@ -54,7 +54,7 @@ export default function MediosDePago() {
   }
 
   const columnas: Column<Medio>[] = [
-    { key: "system_code", header: "Código", render: (m) => <span className="font-mono text-[12.5px]">{m.system_code ?? m.code}</span> },
+    { key: "system_code", header: "Código", render: (m) => <span className="font-mono text-[13.5px]">{m.system_code ?? m.code}</span> },
     { key: "name", header: "Medio", cardTitle: true, render: (m) => <span className="font-semibold">{m.name}</span> },
     { key: "kind", header: "Tipo", render: (m) => TIPO_MEDIO[m.kind] ?? m.kind },
     { key: "entidad", header: "Entidad", hideOnMobile: true, render: (m) => m.entidad ?? (m.system_code === "POS_VISA" ? <span className="text-warn">Por definir</span> : "—") },
@@ -103,7 +103,7 @@ export default function MediosDePago() {
               { label: "Estado", value: <StatusBadge status={abierto.status} labels={ESTADOS_MEDIO} /> },
             ]} />
             {!gestiona && <Alert tone="info">Configurar o desactivar un medio exige el permiso de gestionar medios de pago.</Alert>}
-            <p className="text-[12.5px] text-muted">Los medios del sistema no se eliminan ni cambian su código o tipo: se pueden desactivar.</p>
+            <p className="text-[13.5px] text-muted">Los medios del sistema no se eliminan ni cambian su código o tipo: se pueden desactivar.</p>
           </div>
         </Modal>
       )}

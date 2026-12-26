@@ -109,7 +109,7 @@ function Ficha({ id }: { id: string }) {
     <div className="space-y-4">
       <section className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface px-4 py-3 shadow-card">
         <div className="mr-auto min-w-0">
-          <p className="font-semibold">{rol.name} <span className="font-mono text-[12px] text-muted">{rol.code}</span></p>
+          <p className="font-semibold">{rol.name} <span className="font-mono text-[13.5px] text-muted">{rol.code}</span></p>
           {rol.description && <p className="text-[13px] text-muted">{rol.description}</p>}
         </div>
         {rol.is_system ? <Badge tone="info">Rol del sistema</Badge> : <Badge tone="primary">Rol propio</Badge>}
@@ -127,7 +127,7 @@ function Ficha({ id }: { id: string }) {
           return (
             <section key={m.code} className={`min-w-0 rounded-xl border border-line bg-surface shadow-card ${m.enabled ? "" : "opacity-55 grayscale"}`}>
               <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-                <h3 className="text-[13.5px] font-semibold"><span className="font-mono text-[12px] text-muted">{m.code}</span> {nombreModulo(m.code, m.name)}</h3>
+                <h3 className="text-[13.5px] font-semibold"><span className="font-mono text-[13.5px] text-muted">{m.code}</span> {nombreModulo(m.code, m.name)}</h3>
                 {!m.enabled && <Badge tone="warn">Apagado</Badge>}
               </header>
               <div className="space-y-3 px-4 py-3">
@@ -142,7 +142,7 @@ function Ficha({ id }: { id: string }) {
                     {perms.map((p) => (
                       <Checkbox key={p.code} checked={p.granted} disabled={bloqueado || p.everyone || guardando === `p-${p.code}`}
                         onChange={(v) => permiso(p, v)}
-                        label={<span><span className="font-mono text-[12px]">{p.code}</span> · {p.description}{p.everyone && <span className="text-muted"> (lo tienen todos)</span>}</span>} />
+                        label={<span><span className="font-mono text-[13.5px]">{p.code}</span> · {p.description}{p.everyone && <span className="text-muted"> (lo tienen todos)</span>}</span>} />
                     ))}
                   </div>
                 )}

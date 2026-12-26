@@ -49,8 +49,8 @@ export default function Mensajes() {
       render: (m) => (
         <div>
           <span className="font-semibold text-ink">{m.ruta} · {m.de ?? "—"}</span>
-          <span className="block text-[12px] text-muted">Para {m.para} · {fechaHora(m.created_at)}</span>
-          {m.pedido && <span className="block text-[11.5px] text-muted">{m.pedido} (parada {m.seq})</span>}
+          <span className="block text-[13.5px] text-muted">Para {m.para} · {fechaHora(m.created_at)}</span>
+          {m.pedido && <span className="block text-[13px] text-muted">{m.pedido} (parada {m.seq})</span>}
         </div>
       ),
     },
@@ -62,12 +62,12 @@ export default function Mensajes() {
           <span className="block font-medium text-ink">
             {m.kind === "AUDIO" ? `Audio de ${m.audio_sec ?? "?"} s` : m.kind === "CAPTURE" ? `Captura por ${soles(m.amount)}` : "Mensaje de texto"}
           </span>
-          {m.text && <span className="block text-[12.5px] text-muted">{m.text}</span>}
+          {m.text && <span className="block text-[13.5px] text-muted">{m.text}</span>}
           <div className="mt-1 flex flex-wrap items-center gap-3">
             {m.audio_file_id && <ReproductorAudio id={m.audio_file_id} segundos={m.audio_sec} />}
             {m.photo_file_id && <VerArchivo id={m.photo_file_id} texto="Ver captura" />}
           </div>
-          {m.reply && <span className="mt-1 block rounded bg-surface-2 px-2 py-0.5 text-[12px] text-ink">{m.atendido_por ?? "—"}: {m.reply}</span>}
+          {m.reply && <span className="mt-1 block rounded bg-surface-2 px-2 py-0.5 text-[13.5px] text-ink">{m.atendido_por ?? "—"}: {m.reply}</span>}
         </div>
       ),
     },
@@ -160,7 +160,7 @@ function Responder({ m, onClose, onListo }: { m: Mensaje; onClose: () => void; o
       <div className="space-y-3">
         {m.audio_file_id && (
           <div>
-            <p className="text-[12px] font-medium text-muted">Audio del repartidor</p>
+            <p className="text-[13.5px] font-medium text-muted">Audio del repartidor</p>
             <ReproductorAudio id={m.audio_file_id} segundos={m.audio_sec} />
           </div>
         )}

@@ -118,7 +118,7 @@ export function Historial({ items }: { items: Historia[] }) {
     <ol className="space-y-2.5">
       {orden.map((h, i) => (
         <li key={i} className="border-l-2 border-line pl-3 text-[13px]">
-          <div className="text-[12px] text-muted">{cuando(h.at)}{h.user ? ` · ${h.user}` : ""}</div>
+          <div className="text-[13.5px] text-muted">{cuando(h.at)}{h.user ? ` · ${h.user}` : ""}</div>
           <div className="break-words text-ink">{h.detail}</div>
         </li>
       ))}
@@ -142,7 +142,7 @@ export function Crudo({ titulo, valor }: { titulo: string; valor: unknown }) {
         <Icono size={15} aria-hidden="true" />{titulo}
       </button>
       {abierto && (
-        <pre className="mt-2 max-h-[360px] overflow-auto rounded-lg border border-line bg-surface-2 p-3 text-[12px] leading-relaxed text-ink">{texto}</pre>
+        <pre className="mt-2 max-h-[360px] overflow-auto rounded-lg border border-line bg-surface-2 p-3 text-[13.5px] leading-relaxed text-ink">{texto}</pre>
       )}
     </div>
   );

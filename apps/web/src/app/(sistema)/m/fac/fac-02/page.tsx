@@ -48,12 +48,12 @@ function Lista() {
   const columnas: Column<FilaPedido>[] = [
     { key: "number", header: "Pedido", sortable: true, cardTitle: true, render: (o) => (
       <div><div className="flex flex-wrap items-center gap-1.5"><span className="font-medium">{o.number}</span>{o.atrasado && <Badge tone="bad">+24 h sin comprobante</Badge>}</div>
-        <div className="text-[12px] text-muted">{o.brand ?? "—"} · {o.channel}</div></div>
+        <div className="text-[13.5px] text-muted">{o.brand ?? "—"} · {o.channel}</div></div>
     ) },
-    { key: "customer_name", header: "Cliente", sortable: true, render: (o) => <div><div>{o.customer_name}</div><div className="text-[12px] text-muted">{o.customer_doc_type && o.customer_doc_number ? `${o.customer_doc_type} ${o.customer_doc_number}` : "Sin documento"}</div></div> },
+    { key: "customer_name", header: "Cliente", sortable: true, render: (o) => <div><div>{o.customer_name}</div><div className="text-[13.5px] text-muted">{o.customer_doc_type && o.customer_doc_number ? `${o.customer_doc_type} ${o.customer_doc_number}` : "Sin documento"}</div></div> },
     { key: "requested_doc_type", header: "Pidió", render: (o) => PIDIO[o.requested_doc_type] ?? o.requested_doc_type },
     { key: "delivery_date", header: "Entrega", sortable: true, render: (o) => fecha(o.delivery_date) },
-    { key: "status", header: "Estado", sortable: true, render: (o) => <div><StatusBadge status={o.status} labels={ESTADO_PEDIDO} />{o.sin_pesar > 0 && <div className="text-[11.5px] text-warn">{o.sin_pesar} línea(s) sin pesar</div>}</div> },
+    { key: "status", header: "Estado", sortable: true, render: (o) => <div><StatusBadge status={o.status} labels={ESTADO_PEDIDO} />{o.sin_pesar > 0 && <div className="text-[13px] text-warn">{o.sin_pesar} línea(s) sin pesar</div>}</div> },
     { key: "total", header: "Total", sortable: true, align: "right", render: (o) => soles(o.total) },
   ];
   return (

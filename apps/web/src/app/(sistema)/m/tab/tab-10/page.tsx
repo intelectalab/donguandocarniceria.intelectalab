@@ -105,7 +105,7 @@ function Pantalla() {
           <Seccion>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[12px] font-semibold tracking-wide text-muted uppercase">{capital(d.nombre_mes)} · {d.nombre_marca} · {d.nombre_local}</p>
+                <p className="text-[12px] font-semibold text-muted">{capital(d.nombre_mes)} · {d.nombre_marca} · {d.nombre_local}</p>
                 <h2 className="text-[18px] font-semibold text-ink">{x.name}</h2>
                 <p className="mt-1 max-w-3xl text-[13px] text-muted">{x.formula}</p>
               </div>

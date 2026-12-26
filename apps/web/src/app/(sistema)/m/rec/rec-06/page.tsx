@@ -42,7 +42,7 @@ function Lista({ v, costos }: { v: Version; costos: boolean }) {
     { key: "min_value", header: "Rango", render: (c) => <span className="whitespace-nowrap tabular-nums">{numero(c.min_value, 2)} – {numero(c.max_value, 2)} {c.unit}</span> },
     { key: "step_seq", header: "Paso", render: (c) => c.step_seq ? <span title={c.step_description ?? ""}>{c.step_seq}. {(c.step_description ?? "").slice(0, 40)}</span> : <span className="text-muted">Sin paso</span> },
     { key: "is_critical", header: "Crítico", render: (c) => c.is_critical ? <Badge tone="bad">Crítico</Badge> : <span className="text-muted">—</span> },
-    { key: "corrective_action", header: "Acción correctiva", hideOnMobile: true, render: (c) => <span className="block min-w-[200px] text-[12.5px]">{c.corrective_action}</span> },
+    { key: "corrective_action", header: "Acción correctiva", hideOnMobile: true, render: (c) => <span className="block min-w-[200px] text-[13.5px]">{c.corrective_action}</span> },
     ...(edita ? [{ key: "acciones", header: "", align: "right", hideInCard: true, render: (c: Punto) => (
       <span className="inline-flex gap-1" onClick={(e) => e.stopPropagation()}>
         <IconButton icon={Pencil} label={`Editar ${c.code}`} onClick={() => setEditando(c)} />

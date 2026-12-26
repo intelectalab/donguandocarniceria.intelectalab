@@ -56,7 +56,7 @@ function EnlacesDeRastreoVista() {
   const cols: Column<Anuncio>[] = [
     {
       key: "code", header: "Rastreo",
-      render: (a) => <span className="font-mono text-[12px] font-semibold text-ink">{a.tracking_code || a.utm_content || a.code}</span>,
+      render: (a) => <span className="font-mono text-[13.5px] font-semibold text-ink">{a.tracking_code || a.utm_content || a.code}</span>,
     },
     { key: "name", header: "Anuncio", cardTitle: true, render: (a) => a.name },
     { key: "brand_name", header: "Marca", render: (a) => a.brand_name },
@@ -64,7 +64,7 @@ function EnlacesDeRastreoVista() {
     {
       key: "enlace", header: "Enlace generado",
       render: (a) => a.enlace ? (
-        <span className="font-mono text-[11.5px] break-all text-muted">
+        <span className="font-mono text-[13px] break-all text-muted">
           {a.enlace.length > 72 ? `${a.enlace.slice(0, 70)}…` : a.enlace}
         </span>
       ) : (
@@ -111,14 +111,14 @@ function EnlacesDeRastreoVista() {
               </Alert>
             )}
             {sel.enlace ? (
-              <pre className="overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[12.5px] whitespace-pre-wrap break-all text-ink select-all">
+              <pre className="overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[13.5px] whitespace-pre-wrap break-all text-ink select-all">
                 {sel.enlace}
               </pre>
             ) : (
               <p className="text-[13px] text-muted">Este anuncio todavía no tiene enlace generado: asígnale un código de rastreo o parámetros UTM.</p>
             )}
             {sel.wa_link && (
-              <p className="text-[12.5px] text-muted">
+              <p className="text-[13.5px] text-muted">
                 Texto que enviará el cliente: <strong className="text-ink">Hola, vi el anuncio {sel.tracking_code}</strong> · número <span className="font-mono">{sel.whatsapp_number}</span>
               </p>
             )}
@@ -138,7 +138,7 @@ function EnlacesDeRastreoVista() {
             {sel.enlace ? (
               <>
                 <CodigoQr valor={sel.enlace} size={172} />
-                <p className="text-center text-[12.5px] text-muted">Para afiches, empaques y la vitrina del mostrador ({sel.tracking_code || sel.code}).</p>
+                <p className="text-center text-[13.5px] text-muted">Para afiches, empaques y la vitrina del mostrador ({sel.tracking_code || sel.code}).</p>
               </>
             ) : (
               <p className="py-10 text-[13px] text-muted">Sin enlace para generar código QR.</p>

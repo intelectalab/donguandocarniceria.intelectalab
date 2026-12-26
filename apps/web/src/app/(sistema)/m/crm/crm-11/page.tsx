@@ -49,7 +49,7 @@ export default function CostoWhatsApp() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-[220px]"><FiltroSelect etiqueta="Mes" ancho={220} vacio={r ? `Mes: ${r.meses.find((m) => m.value === r.mes)?.label ?? r.mes}` : "Mes"} value={f.mes} onChange={(v) => setF({ ...f, mes: v })} options={r?.meses ?? []} /></div>
         <div className="w-[220px]"><FiltroSelect etiqueta="Marca" todos="todas" ancho={220} value={f.marca} onChange={(v) => setF({ ...f, marca: v })} options={r?.marcas ?? []} /></div>
-        {t && <p className="text-[12px] text-muted">Tarifas de Perú desde el {fecha(t.desde)}: marketing {tarifa(t.marketing)} · utilidad {tarifa(t.utilidad)} · servicio {tarifa(t.servicio)} desde la respuesta {numero(t.cuota + 1)} · autenticación {tarifa(t.autenticacion)} (por confirmar con Meta).</p>}
+        {t && <p className="text-[13.5px] text-muted">Tarifas de Perú desde el {fecha(t.desde)}: marketing {tarifa(t.marketing)} · utilidad {tarifa(t.utilidad)} · servicio {tarifa(t.servicio)} desde la respuesta {numero(t.cuota + 1)} · autenticación {tarifa(t.autenticacion)} (por confirmar con Meta).</p>}
       </div>
       {error && <Alert tone="bad">{error}</Alert>}
       {c && (
@@ -78,10 +78,10 @@ function Desglose({ vista, filas }: { vista: Exclude<Vista, "simulador">; filas:
   const pagina = usePaginaLocal(ord.filas, `${vista}|${buscar}|${ord.orden.sort}`);
   const titulo = { numero: "Número", marca: "Marca", vendedora: "Vendedora", pedido: "Pedido" }[vista];
   const columnas: Column<Fila>[] = [
-    { key: "nombre", sortable: true, header: titulo, cardTitle: true, render: (x) => <div><p className={`font-semibold text-ink ${vista === "pedido" ? "font-mono" : ""}`}>{x.nombre}</p>{x.cliente && <p className="text-[12px] text-muted">{x.cliente}</p>}</div> },
+    { key: "nombre", sortable: true, header: titulo, cardTitle: true, render: (x) => <div><p className={`font-semibold text-ink ${vista === "pedido" ? "font-mono" : ""}`}>{x.nombre}</p>{x.cliente && <p className="text-[13.5px] text-muted">{x.cliente}</p>}</div> },
     ...(vista === "numero" ? [{ key: "usadas", sortable: true, header: "Respuestas gratis usadas", render: (x: Fila) => {
       const pct = Math.min(100, ((x.usadas ?? 0) / Math.max(1, x.cuota ?? 1000)) * 100);
-      return <div className="min-w-[130px]"><p className="text-[12px] tabular-nums">{numero(x.usadas ?? 0)} de {numero(x.cuota ?? 1000)}</p><span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-surface-2"><span className={`block h-full rounded-full ${pct >= 100 ? "bg-bad" : pct >= 80 ? "bg-warn" : "bg-primary"}`} style={{ width: `${pct}%` }} /></span></div>;
+      return <div className="min-w-[130px]"><p className="text-[13.5px] tabular-nums">{numero(x.usadas ?? 0)} de {numero(x.cuota ?? 1000)}</p><span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-surface-2"><span className={`block h-full rounded-full ${pct >= 100 ? "bg-bad" : pct >= 80 ? "bg-warn" : "bg-primary"}`} style={{ width: `${pct}%` }} /></span></div>;
     } }] : []),
     { key: "servicio", sortable: true, header: "Servicio", align: "right", render: (x) => numero(x.servicio) },
     { key: "utilidad", sortable: true, header: "Utilidad", align: "right", render: (x) => numero(x.utilidad) },
@@ -97,7 +97,7 @@ function Desglose({ vista, filas }: { vista: Exclude<Vista, "simulador">; filas:
           {filas.map((x) => {
             const max = Math.max(...filas.map((y) => y.costo), 0.0001);
             return (
-              <div key={x.id} className="grid grid-cols-[minmax(0,160px)_1fr_90px] items-center gap-3 text-[12.5px]">
+              <div key={x.id} className="grid grid-cols-[minmax(0,160px)_1fr_90px] items-center gap-3 text-[13.5px]">
                 <span className="truncate text-ink">{x.nombre}</span>
                 <span className="h-2.5 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full bg-primary" style={{ width: `${(x.costo / max) * 100}%` }} /></span>
                 <span className="text-right tabular-nums">{soles(x.costo)}</span>
@@ -108,7 +108,7 @@ function Desglose({ vista, filas }: { vista: Exclude<Vista, "simulador">; filas:
       )}
       <DataTable {...ord.orden} rowKey={(x) => x.id} columns={columnas} rows={pagina.filas} pagination={pagina.props} empty="Sin mensajes cobrados en este mes."
         search={{ value: buscar, onChange: setBuscar, placeholder: `Buscar ${titulo.toLowerCase()}${vista === "pedido" ? " o cliente" : ""}…` }}
-        toolbar={<span className="text-[12.5px] text-muted">Total: <b className="text-ink">{tarifa(total)}</b></span>} />
+        toolbar={<span className="text-[13.5px] text-muted">Total: <b className="text-ink">{tarifa(total)}</b></span>} />
     </>
   );
 }

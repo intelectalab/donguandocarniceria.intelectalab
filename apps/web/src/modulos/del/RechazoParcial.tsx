@@ -93,11 +93,11 @@ export function RechazoParcial({ p, op, onClose, onListo }: { p: Parada; op: Opc
                 <div key={l.id} className="grid gap-2 p-3">
                   <div>
                     <p className="font-semibold text-ink">{l.name}</p>
-                    <p className="text-[12px] text-muted">Entregado: {numero(l.base, l.uom === "kg" ? 3 : 0)} {l.uom} · {soles(l.unit_price)} por {l.uom}</p>
+                    <p className="text-[13.5px] text-muted">Entregado: {numero(l.base, l.uom === "kg" ? 3 : 0)} {l.uom} · {soles(l.unit_price)} por {l.uom}</p>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <span className="text-[12px] font-semibold text-muted">Cuánto devuelve ({l.uom})</span>
-                    <span className="text-[12px] font-semibold text-muted">Motivo</span>
+                    <span className="text-[13.5px] font-semibold text-muted">Cuánto devuelve ({l.uom})</span>
+                    <span className="text-[13.5px] font-semibold text-muted">Motivo</span>
                     <Input type="number" inputMode="decimal" min={0} max={l.base} step={l.uom === "kg" ? "0.001" : "1"} placeholder={`Rechazado (${l.uom})`}
                       aria-label={`Cantidad rechazada de ${l.name}`} value={m?.qty ?? ""} onChange={(e) => marcar(l.id, "qty", e.target.value)} />
                     <Select aria-label={`Motivo del rechazo de ${l.name}`} value={m?.reason ?? ""} onChange={(e) => marcar(l.id, "reason", e.target.value)} placeholder="Motivo" options={datos.motivos} />

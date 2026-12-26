@@ -26,14 +26,14 @@ export default function Evaluacion() {
     catch (e) { toast.error(mensajeDe(e)); }
   }
   const columnas: Column<Fila>[] = [
-    { key: "supplier_name", header: "Proveedor", cardTitle: true, render: (f) => <div className="min-w-[150px]"><p className="font-medium">{f.supplier_name}</p><p className="text-[12px] text-muted">{TIPO_PROVEEDOR[f.supplier_type] ?? f.supplier_type}</p></div> },
+    { key: "supplier_name", header: "Proveedor", cardTitle: true, render: (f) => <div className="min-w-[150px]"><p className="font-medium">{f.supplier_name}</p><p className="text-[13.5px] text-muted">{TIPO_PROVEEDOR[f.supplier_type] ?? f.supplier_type}</p></div> },
     { key: "receipts", header: "Recepciones", align: "right", render: (f) => numero(f.receipts) },
-    { key: "punctuality", header: "Puntualidad", align: "right", render: (f) => f.punctuality !== null ? <span>{porcentaje(f.punctuality, 1)}<span className="block text-[12px] text-muted">{f.on_time} de {f.with_po}</span></span> : "—" },
+    { key: "punctuality", header: "Puntualidad", align: "right", render: (f) => f.punctuality !== null ? <span>{porcentaje(f.punctuality, 1)}<span className="block text-[13.5px] text-muted">{f.on_time} de {f.with_po}</span></span> : "—" },
     { key: "observed_pct", header: "Observadas", align: "right", render: (f) => <span className={Number(f.observed_pct) > 5 ? "text-bad" : ""}>{porcentaje(f.observed_pct, 1)}</span> },
     { key: "weight_diff_pct", header: "Dif. de peso", align: "right", render: (f) => porcentaje(f.weight_diff_pct, 2) },
     { key: "price_obs_pct", header: "Precio observado", align: "right", hideOnMobile: true, render: (f) => porcentaje(f.price_obs_pct, 1) },
     { key: "score", header: "Puntaje", align: "right", render: (f) => numero(f.score, 1) },
-    { key: "rating", header: "Calificación del mes", render: (f) => <span className="flex items-center gap-2">{estrellas(f.rating)}{f.current_rating !== f.rating && <span className="text-[12px] text-muted">antes {f.current_rating ?? "—"}</span>}</span> },
+    { key: "rating", header: "Calificación del mes", render: (f) => <span className="flex items-center gap-2">{estrellas(f.rating)}{f.current_rating !== f.rating && <span className="text-[13.5px] text-muted">antes {f.current_rating ?? "—"}</span>}</span> },
   ];
   return (
     <div className="space-y-5">

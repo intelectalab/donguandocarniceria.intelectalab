@@ -84,7 +84,7 @@ export default function AsientoManual() {
             <Button size="sm" icon={Plus} onClick={() => setLineas([...lineas, vacia()])}>Agregar línea</Button>
             <p className={`text-[13px] tabular-nums ${cuadra ? "text-ok" : "text-bad"}`}>Debe {soles(debe)} · Haber {soles(haber)}{!cuadra && debe + haber > 0 ? ` · diferencia ${soles(debe - haber)}` : ""}</p>
           </div>
-          {errores.lines && <p className="text-[12.5px] text-bad">{errores.lines}</p>}
+          {errores.lines && <p className="text-[13.5px] text-bad">{errores.lines}</p>}
           <Checkbox checked={f.destination} onChange={(v) => setF({ ...f, destination: v })} label="Generar las líneas de destino (clase 9 contra 79) de los gastos" />
           <div className="flex flex-wrap justify-end gap-2">
             <Button onClick={() => guardar(true)} loading={guardando}>Guardar borrador</Button>
@@ -94,7 +94,7 @@ export default function AsientoManual() {
       </Seccion>
       <Seccion titulo="Mis asientos manuales">
         <DataTable {...mios.tabla} onRowClick={(a) => setAbierto(a.id)} empty="Todavía no registras asientos manuales." columns={[
-          { key: "number", header: "Asiento", cardTitle: true, render: (a) => <div><p className="font-medium tabular-nums">{a.number ?? "Sin número"}</p><p className="text-[12px] text-muted">{texto(a.description)}</p></div> },
+          { key: "number", header: "Asiento", cardTitle: true, render: (a) => <div><p className="font-medium tabular-nums">{a.number ?? "Sin número"}</p><p className="text-[13.5px] text-muted">{texto(a.description)}</p></div> },
           { key: "entry_date", header: "Fecha", render: (a) => fecha(a.entry_date) },
           { key: "total_debit", header: "Importe", align: "right", render: (a) => soles(a.total_debit) },
           { key: "status", header: "Estado", render: (a) => <StatusBadge status={a.status} labels={ASIENTO} /> },

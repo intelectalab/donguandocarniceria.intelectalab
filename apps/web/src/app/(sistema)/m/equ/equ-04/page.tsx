@@ -31,7 +31,7 @@ export default function CalendarioCalibraciones() {
   const registra = Boolean(op?.can.calibrate) && puede("EQU", "C");
 
   const columnas: Column<Fila>[] = [
-    { key: "code", header: "Equipo", cardTitle: true, render: (f) => <div className="min-w-[170px]"><p className="font-mono font-semibold">{f.code}</p><p className="text-[12px] text-muted">{f.name}</p></div> },
+    { key: "code", header: "Equipo", cardTitle: true, render: (f) => <div className="min-w-[170px]"><p className="font-mono font-semibold">{f.code}</p><p className="text-[13.5px] text-muted">{f.name}</p></div> },
     { key: "category", header: "Categoría", render: (f) => CATEGORIA[f.category] ?? f.category },
     { key: "establishment_name", header: "Local", render: (f) => f.establishment_name },
     { key: "state", header: "Calibración", render: (f) => <StatusBadge status={f.state} labels={CALIBRACION} /> },
@@ -63,7 +63,7 @@ export default function CalendarioCalibraciones() {
         toolbar={<div className="flex gap-1.5">
           {[["", "Todos"], ["SCALE", "Balanzas"], ["THERMOMETER", "Termómetros"]].map(([v, l]) => (
             <button key={v} type="button" onClick={() => setCat(v)} aria-pressed={cat === v}
-              className={`cursor-pointer rounded-full px-3 py-1 text-[12.5px] ${cat === v ? "bg-primary-soft font-medium text-primary" : "bg-surface-2 text-muted hover:text-ink"}`}>{l}</button>
+              className={`cursor-pointer rounded-lg px-3 py-1 text-[13.5px] ${cat === v ? "bg-primary-soft font-medium text-primary" : "bg-surface-2 text-muted hover:text-ink"}`}>{l}</button>
           ))}
         </div>} />
       {calibrar && op && <FormCalibracion op={op} equipoId={calibrar} onClose={() => setCalibrar(null)} onGuardado={() => { setCalibrar(null); recargar(); }} />}

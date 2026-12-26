@@ -29,8 +29,8 @@ export default function CierreDiario() {
   const conMovimiento = (c?.cuentas ?? []).filter((x) => x.cobrado || x.revertido || x.entra || x.sale || x.conciliado);
 
   const columnas: Column<Cuenta>[] = [
-    { key: "name", header: "Cuenta", cardTitle: true, render: (x) => <div className="min-w-0"><div className="font-medium">{x.name}</div><div className="text-[12px] text-muted">{x.code} · {x.tipo}</div></div> },
-    { key: "cobrado", header: "Cobrado", align: "right", render: (x) => <div className="text-right tabular-nums">{soles(x.cobrado)}<div className="text-[11.5px] text-muted">{x.n} cobros</div></div> },
+    { key: "name", header: "Cuenta", cardTitle: true, render: (x) => <div className="min-w-0"><div className="font-medium">{x.name}</div><div className="text-[13.5px] text-muted">{x.code} · {x.tipo}</div></div> },
+    { key: "cobrado", header: "Cobrado", align: "right", render: (x) => <div className="text-right tabular-nums">{soles(x.cobrado)}<div className="text-[13px] text-muted">{x.n} cobros</div></div> },
     { key: "revertido", header: "Revertido", align: "right", hideOnMobile: true, render: (x) => <span className={`tabular-nums ${x.revertido ? "text-bad" : "text-muted"}`}>{soles(x.revertido)}</span> },
     { key: "entra", header: "Traslados", align: "right", render: (x) => <div className="text-right text-[13px] tabular-nums"><span className="text-ok">+{soles(x.entra)}</span><div className="text-bad">−{soles(x.sale)}</div></div> },
     { key: "conciliado", header: "Conciliado", align: "right", hideOnMobile: true, render: (x) => <span className="tabular-nums">{soles(x.conciliado)}</span> },
@@ -58,7 +58,7 @@ export default function CierreDiario() {
             <ul className="divide-y divide-line">
               {c.por_medio.map((m) => (
                 <li key={m.medio} className="flex items-baseline justify-between gap-3 py-2 text-[13.5px]">
-                  <span className="min-w-0">{m.nombre}<span className="block text-[12px] text-muted">{m.n} cobros{m.comision ? ` · comisión estimada ${soles(m.comision)}` : ""}</span></span>
+                  <span className="min-w-0">{m.nombre}<span className="block text-[13.5px] text-muted">{m.n} cobros{m.comision ? ` · comisión estimada ${soles(m.comision)}` : ""}</span></span>
                   <span className="shrink-0 font-medium tabular-nums">{soles(m.monto)}</span>
                 </li>
               ))}
@@ -76,8 +76,8 @@ export default function CierreDiario() {
                       <span className="text-muted">{d.tipo}</span>
                       {ESTADO_LIQUIDACION[d.status] && <StatusBadge status={d.status} labels={ESTADO_LIQUIDACION} />}
                     </div>
-                    <div className="text-[12px] text-muted">{[d.quien, d.ruta ? `ruta ${d.ruta}` : null].filter(Boolean).join(" · ")}</div>
-                    {d.motivo && <div className="text-[12px] text-muted">{d.motivo}</div>}
+                    <div className="text-[13.5px] text-muted">{[d.quien, d.ruta ? `ruta ${d.ruta}` : null].filter(Boolean).join(" · ")}</div>
+                    {d.motivo && <div className="text-[13.5px] text-muted">{d.motivo}</div>}
                   </div>
                   <span className="shrink-0"><Diferencia valor={d.monto} /></span>
                 </li>

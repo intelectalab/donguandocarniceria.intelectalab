@@ -1,288 +1,218 @@
 "use client";
 
-import type { ReactNode } from "react";
 import Link from "next/link";
-import {
-  ArrowRight, BarChart3, Bike, CalendarDays, CheckCircle2, Clock, Inbox, MessageCircleWarning, Package, Receipt, Scale,
-  Snowflake, Store, Timer, Truck, type LucideIcon,
-} from "lucide-react";
-import { FUNCIONES } from "./Cabecera";
-import { FormDemo } from "./FormDemo";
 import { UltimosArticulos } from "@/components/blog/Ultimos";
+import { BalanzaDePrueba } from "./BalanzaDePrueba";
 import { MarcoPublico, useMarco } from "./MarcoPublico";
-import { Aparece } from "./Movimiento";
-import { BotonWhatsApp } from "./WhatsApp";
+import { Banda, Boton, ENLACE, Foto, Pregunta, T2, T3, claseBoton } from "./piezas";
 import { Planes } from "./Planes";
-import { VistaBandeja, VistaBoleta, VistaCamara, VistaConsignacion, VistaMostrador, VistaRentabilidad, VistaRepartidor, VistaTablero } from "./Vistas";
 import { PREGUNTAS_INICIO } from "./preguntas";
+import { PosterVideo } from "./VideoCaja";
+import { enlaceWhatsApp } from "./WhatsApp";
 
-// Textos de la página pública del prototipo nuevo, con el nombre de GestionCarnica.
-
-const PROBLEMAS: { icono: LucideIcon; titulo: string; texto: string; costo: string }[] = [
-  { icono: MessageCircleWarning, titulo: "Pedidos perdidos en el chat", texto: "Audios de WhatsApp sin anotar, pedidos duplicados y clientes molestos esperando respuesta mientras atiendes el mostrador a toda prisa.", costo: "Ventas que se pierden" },
-  { icono: Scale, titulo: "Diferencias de peso que nadie cobra", texto: "Cortes que pesan 1.250 kg pero se cobran como 1 kg al ojo, o mermas de hueso y grasa que se van a la basura sin registrar en tu caja.", costo: "Margen que se escapa" },
-  { icono: Snowflake, titulo: "Carne que se vence en la cámara", texto: "Lotes antiguos olvidados al fondo de la conservadora. Nadie sabe qué ingresó primero, y lo que vence se termina botando.", costo: "Producto que se bota" },
-  { icono: Bike, titulo: "Repartidores que no rinden cuentas", texto: "Cobros en efectivo no liquidados, reclamos por entregas tardías y rutas improvisadas que consumen combustible y gastan el tiempo de tu equipo.", costo: "Plata sin rendir" },
+const RAZONES = [
+  ["Está hecho para la carne", "Peso variable, lotes con vencimiento, despiece y merma vienen de fábrica. No adaptas un sistema de bodega."],
+  ["Tu equipo lo entiende rápido", "El cajero ve su caja y el repartidor su ruta. Nadie se pierde entre pantallas que no usa."],
+  ["No cobramos por vender", "Pagas tu plan y nada más. Vendas diez kilos o diez mil, el precio es el mismo."],
+  ["Te vas cuando quieras", "Es mes a mes, sin contrato de permanencia. Subes, bajas o cancelas tú mismo."],
+  ["Tus datos son tuyos", "Hacemos copias todos los días y puedes pedir una exportación completa de tu información."],
+  ["Te responde una persona", "Te ayudamos por WhatsApp a cargar tus precios, probar tu balanza y abrir tu primera caja."],
 ];
 
-const MODULOS: { icono: LucideIcon; antetitulo: string; titulo: string; texto: string; puntos: string[]; vista: ReactNode }[] = [
-  {
-    icono: Inbox, antetitulo: "La vendedora", titulo: "Arma el pedido sin salir de la conversación",
-    texto: "Está en WhatsApp con el cliente y el catálogo al costado. Marca los cortes, el peso o las piezas, y el pedido queda listo para preparar. No lo vuelve a escribir en ningún lado.",
-    puntos: ["Sus ventas del mes y cuánto le falta para su meta.", "Sus pedidos de hoy y cuáles ya están en ruta.", "Los clientes nuevos que todavía no atiende.", "Sus borradores sin confirmar."],
-    vista: <VistaBandeja />,
-  },
-  {
-    icono: Scale, antetitulo: "El cajero del mostrador", titulo: "Cobra por lo que marca la balanza",
-    texto: "Ingresa el peso y el sistema calcula el importe con la lista de precios del local y emite la boleta. Sin cuentas a mano cuando hay cola.",
-    puntos: ["Su turno abierto y desde qué hora.", "Cuánto lleva vendido en su turno.", "La diferencia de su último cierre de caja.", "Los fiados por cobrar."],
-    vista: <VistaMostrador />,
-  },
-  {
-    icono: Truck, antetitulo: "El repartidor", titulo: "Sale con la ruta en el celular y vuelve con las cuentas hechas",
-    texto: "Ve sus paradas del día, va con Google Maps o Waze y registra cómo le pagaron en cada entrega. Al volver, la liquidación ya está armada.",
-    puntos: ["Sus entregas de hoy, hechas y pendientes.", "El efectivo que tiene que rendir.", "Su próxima parada.", "Sus incidencias del día."],
-    vista: <VistaRepartidor />,
-  },
-  {
-    icono: Snowflake, antetitulo: "El almacenero", titulo: "Sabe qué vence antes de que se venza",
-    texto: "Cada lote entra con su fecha. El sistema avisa cuál sale primero y qué está por vencer, para que no se descubra al fondo de la cámara.",
-    puntos: ["Los lotes por vencer.", "El stock bajo el mínimo.", "Las recepciones del día.", "Los traslados por recibir en su local."],
-    vista: <VistaCamara />,
-  },
-  {
-    icono: Receipt, antetitulo: "La administradora", titulo: "Cierra el día sabiendo que la caja cuadra",
-    texto: "Boletas, facturas, notas de crédito y guías salen del mismo pedido. Cada turno cierra su caja y las diferencias pasan a aprobación.",
-    puntos: ["Los gastos esperando su aprobación.", "Los cobros vencidos.", "La caja chica por reponer.", "Las ventas entregadas del mes."],
-    vista: <VistaBoleta />,
-  },
-  {
-    icono: BarChart3, antetitulo: "El dueño", titulo: "Ve el margen, no solo la venta",
-    texto: "Qué corte deja más margen, qué vendedora rinde, qué local crece. Sin IGV y comparado con el mes pasado.",
-    puntos: ["Los pedidos del día: por preparar y en ruta.", "Las ventas entregadas del mes y el ticket promedio.", "Los cobros vencidos.", "Las alertas que piden su atención."],
-    vista: <VistaRentabilidad />,
-  },
-  {
-    icono: Store, antetitulo: "El visitador de consignación", titulo: "Liquida lo vendido sin perder de vista lo que quedó en vitrina",
-    texto: "Si dejas embutidos o piezas en bodegas, minimarkets o restaurantes asociados, cada visita registra lo vendido y lo que sigue en el punto.",
-    puntos: ["Sus visitas de hoy.", "Los puntos que no visitó esta semana.", "Las liquidaciones pendientes.", "Lo que está por vencer en los puntos."],
-    vista: <VistaConsignacion />,
-  },
+const COMPARACION = [
+  ["Cobrar por peso exacto", "A mano", "Suele vender por unidad", "Con la balanza o la etiqueta"],
+  ["Saber qué lote vence primero", "Mirando la cámara", "No siempre", "Aviso por lote y fecha"],
+  ["Costo real de cada corte", "Difícil de sacar", "No siempre", "Se calcula en el despiece"],
+  ["Pedidos de WhatsApp", "Se copian a mano", "Van por separado", "Se arman junto al chat"],
+  ["Cuentas del repartidor", "Al final del día", "No siempre", "Se liquidan con cada entrega"],
+  ["Boletas y facturas", "Aparte", "Sí", "Salen del mismo pedido"],
 ];
 
-const CAMBIOS: { icono: LucideIcon; antetitulo: string; titulo: string; texto: string }[] = [
-  { icono: Scale, antetitulo: "Al gramo", titulo: "Cada venta con su peso real", texto: "El precio se calcula con lo que marca la balanza, sin redondeos a mano." },
-  { icono: Truck, antetitulo: "En ruta", titulo: "Repartos con hora y firma", texto: "Ves qué pedido salió, quién lo lleva y cuándo se entregó." },
-  { icono: Package, antetitulo: "Por lote", titulo: "Vencimientos a la vista", texto: "Primero sale lo que vence primero y las mermas quedan registradas." },
-  { icono: Receipt, antetitulo: "Al día", titulo: "Caja y comprobantes cuadrados", texto: "Boletas, facturas y cierre de caja en el mismo sistema." },
+const RUBROS = [
+  { foto: "tienda", pos: "center 45%", titulo: "Carnicería o puesto", texto: "Mostrador por peso, boletas al toque y fiados bajo control.", alt: "Carnicero atendiendo detrás de su vitrina" },
+  { foto: "avicola", pos: "center 80%", titulo: "Avícola", texto: "Venta por unidad o por kilo, lotes del día y reparto temprano.", alt: "Vitrina con pollos frescos" },
+  { foto: "moto", pos: "center", titulo: "Distribuidora", texto: "Pedidos de restaurantes y bodegas, rutas y cobranza.", alt: "Repartidor en moto con caja de reparto" },
+  { foto: "camara", pos: "center", titulo: "Planta de proceso", texto: "Despiece con costo real, recetas, calidad y trazabilidad.", alt: "Piezas de res colgadas en cámara" },
 ];
 
-const PASOS: { titulo: string; texto: string; icono: LucideIcon; nota: string }[] = [
-  { titulo: "Crea tu cuenta con tu RUC", texto: "Te registras en 2 minutos, sin tarjeta. Eliges si empiezas con datos de ejemplo para explorar o con tu empresa vacía.", icono: Timer, nota: "Sin tarjeta" },
-  { titulo: "Carga tu catálogo", texto: "Creas tus categorías (res, cerdo, pollo, cuy, embutidos) y cargas tus productos; las listas de precios se importan desde un archivo CSV.", icono: Package, nota: "Precios desde CSV" },
-  { titulo: "Empieza a vender y repartir", texto: "Abre la caja en el mostrador y la app en los celulares de tus repartidores. Todo queda registrado al momento en tu panel.", icono: CheckCircle2, nota: "Te acompañamos por WhatsApp" },
+const DIA = [
+  ["5:30", "El almacenero", "Sabe qué vence antes de que se venza"],
+  ["7:15", "La vendedora", "Arma el pedido sin salir del chat"],
+  ["10:00", "El cajero", "Cobra por lo que marca la balanza"],
+  ["11:30", "El repartidor", "Sale con la ruta y vuelve con las cuentas hechas"],
+  ["16:00", "El visitador", "Liquida lo vendido en cada bodega"],
+  ["19:30", "La administradora", "Cierra sabiendo que la caja cuadra"],
+  ["21:00", "El dueño", "Ve cuánto ganó, no solo cuánto vendió"],
 ];
 
-
-function Antetitulo({ children, claro = false }: { children: ReactNode; claro?: boolean }) {
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold tracking-[.08em] uppercase ${claro ? "bg-white/10 text-gold" : "bg-primary-soft text-primary"}`}>
-      {children}
-    </span>
-  );
-}
-
-function Encabezado({ antetitulo, titulo, texto }: { antetitulo: string; titulo: string; texto?: string }) {
-  return (
-    <Aparece className="mx-auto max-w-[760px] text-center">
-      <Antetitulo>{antetitulo}</Antetitulo>
-      <h2 className="mt-4 font-display text-[clamp(1.9rem,3.4vw,2.7rem)] leading-[1.12] font-bold tracking-[-0.02em]">{titulo}</h2>
-      {texto && <p className="mt-3 text-[16px] leading-relaxed text-muted">{texto}</p>}
-    </Aparece>
-  );
-}
+const PASOS = [
+  ["Crea tu cuenta con tu RUC.", "Toma dos minutos. Empiezas con datos de ejemplo para practicar o con tu empresa vacía."],
+  ["Carga tus cortes y precios.", "Res, cerdo, pollo, cuy, embutidos. Si ya tienes la lista en un archivo CSV, la importas."],
+  ["Abre la caja y sal a repartir.", "El mostrador trabaja en la computadora y tus repartidores, en su celular."],
+];
 
 /**
- * Página pública de GestionCarnica, con la distribución y los textos de la página del prototipo: portada con el
- * tablero del día, el costo del desorden, los módulos con su vista, lo que cambia, los 3 pasos, los planes
- * (de la API), las preguntas y el pedido de demo. «Pruébalo gratis» lleva al registro de la empresa (ONB-01) y
- * «Agenda una demo» abre el pedido de demo.
+ * Página de inicio de GestionCarnica: la promesa, una balanza para probar, por qué elegirla, la comparación, los rubros,
+ * un día de trabajo, el video, la empresa piloto, cómo empezar, los planes (de la API), preguntas y lo último del blog.
  */
 export default function Landing() {
-  return <MarcoPublico actual="inicio"><ContenidoLanding /></MarcoPublico>;
+  return <MarcoPublico actual="inicio"><Contenido /></MarcoPublico>;
 }
 
-function ContenidoLanding() {
-  const { planes, pruebaDias: dias, cargando, plan, setPlan, pedirDemo, probar } = useMarco();
-
-  const botonPrueba = (texto = "Pruébalo gratis", grande = false) => (
-    <button type="button" onClick={() => probar()}
-      className={`inline-flex cursor-pointer items-center gap-2 rounded-xl bg-primary font-semibold text-primary-ink shadow-[0_10px_24px_rgba(110,20,35,.25)] transition-[filter] hover:brightness-110 ${grande ? "px-6 py-3.5 text-[15.5px]" : "px-4 py-2 text-[14px]"}`}>
-      {texto}{grande && <ArrowRight size={18} />}
-    </button>
-  );
-
+function Contenido() {
+  const { planes, pruebaDias, cargando, probar } = useMarco();
   return (
-    <>
-      {/* Portada */}
-      <section className="mx-auto grid max-w-[1200px] items-center gap-12 px-4 pt-12 pb-20 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:pt-16 [&>*]:min-w-0">
-        <div>
-          <Aparece><Antetitulo><span className="size-1.5 rounded-full bg-primary" /> Software para el negocio de la carne</Antetitulo></Aparece>
-          <Aparece retraso={0.08}><h1 className="mt-5 font-display text-[clamp(2.1rem,7vw,3.6rem)] leading-[1.06] font-bold tracking-[-0.025em] [overflow-wrap:anywhere]">
-            Vende, reparte y factura tu carne <span className="text-primary">desde un solo lugar</span>
-          </h1></Aparece>
-          <Aparece retraso={0.16}><p className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-muted">
-            Pedidos por WhatsApp, peso variable en el mostrador, rutas de reparto, lotes con vencimiento y boletas SUNAT. Sin instalar nada en tu computadora.
-          </p></Aparece>
-          <Aparece retraso={0.24}><ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[14px] font-medium">
-            {[`${dias} días gratis sin tarjeta`, "Tus datos de ejemplo listos", "Soporte por WhatsApp"].map((t) => (
-              <li key={t} className="flex items-center gap-1.5"><CheckCircle2 size={17} className="text-ok" />{t}</li>
-            ))}
-          </ul></Aparece>
-          <Aparece retraso={0.32} className="mt-8 flex flex-wrap gap-3">
-            {botonPrueba("Pruébalo gratis", true)}
-            <button type="button" onClick={() => pedirDemo()} className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-6 py-3.5 text-[15.5px] font-semibold shadow-card transition-colors hover:bg-surface-2">
-              <CalendarDays size={18} className="text-primary" /> Agenda una demo
-            </button>
-          </Aparece>
+    <main>
+      <section className="grid bg-[var(--cabecera-web)] text-white lg:min-h-[600px] lg:grid-cols-[1.08fr_1fr]">
+        <div className="flex flex-col justify-center px-5 py-12 sm:px-7 lg:py-14 lg:pr-12 lg:pl-[max(28px,calc((100vw-1240px)/2+28px))]">
+          <h1 className="font-display text-[clamp(52px,7.2vw,100px)] leading-[0.95] font-extrabold tracking-[-0.01em]">Lo que pesa,<br />se cobra.<br />Lo que sale,<br />se anota.</h1>
+          <p className="mt-7 max-w-[28em] text-[20px] text-[#fff4e6] sm:text-[21px]">Un sistema para carnicerías, avícolas y distribuidoras del Perú. Toma los pedidos de WhatsApp, cobra por peso en el mostrador, ordena el reparto y emite tus boletas.</p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3.5">
+            <button type="button" onClick={() => probar()} className={claseBoton("dorado")}>Pruébalo gratis {pruebaDias} días</button>
+            <Link href="/videos" className="py-3 text-[19px] font-semibold underline decoration-gold underline-offset-[6px]">Mira cómo funciona</Link>
+          </div>
+          <p className="mt-4 text-[17px] text-[#e3b9c1]">No pedimos tarjeta. Si te trabas, te ayudamos por WhatsApp.</p>
         </div>
-        <Aparece desde="derecha" retraso={0.2}><VistaTablero /></Aparece>
+        <Foto src="corte" alt="Carnicero cortando un costillar sobre una tabla de madera" pos="52% center" pronto className="h-[320px] rounded-none sm:h-[420px] lg:h-full" />
       </section>
 
-      {/* El costo del desorden */}
-      <section className="border-y border-line bg-surface-2/70">
-        <div className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6">
-          <Encabezado antetitulo="El costo del desorden" titulo="¿Te suena familiar?" texto="El cuaderno de apuntes manchado, los mensajes de WhatsApp que se traspapelan y las cuentas que nunca cuadran al final del día." />
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {PROBLEMAS.map(({ icono: Icono, titulo, texto, costo }, i) => (
-              <Aparece key={titulo} retraso={i * 0.09} className="h-full"><article className="flex h-full flex-col rounded-2xl border border-line bg-surface p-6 shadow-card transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(40,8,18,.10)]">
-                <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-bad-soft text-bad"><Icono size={21} /></span>
-                <h3 className="mt-4 text-[16.5px] leading-snug font-semibold">{titulo}</h3>
-                <p className="mt-2 flex-1 text-[14px] leading-relaxed text-muted">{texto}</p>
-                <span className="mt-5 border-t border-line pt-3 text-[12.5px] font-semibold text-bad">{costo}</span>
-              </article></Aparece>
-            ))}
+      <Banda>
+        <div className="grid items-start gap-11 lg:grid-cols-2 lg:gap-[72px]">
+          <div>
+            <h2 className={T2}>Pon un corte en la balanza</h2>
+            <p className="mt-3 max-w-[34em] text-[20px] text-muted">Así cobra tu cajero: elige el corte, el peso llega de la balanza y el total sale solo. Haz la prueba.</p>
+            <Foto src="balanza" alt="Vendedora pesando un pollo en la balanza de su puesto" pos="40% 60%" className="mt-8 h-[260px] sm:h-[340px]" />
+          </div>
+          <BalanzaDePrueba />
+        </div>
+      </Banda>
+
+      <Banda fondo="crema">
+        <div className="grid items-center gap-11 lg:grid-cols-[1fr_2fr] lg:gap-[72px]">
+          <Foto src="carnicero" alt="Carnicero en su mesa de trabajo con varias piezas de carne" pos="center 70%" className="h-[320px] lg:h-[510px]" />
+          <div>
+            <h2 className={T2}>Por qué elegir GestionCarnica</h2>
+            <div className="mt-9 grid gap-x-10 gap-y-8 sm:grid-cols-2">
+              {RAZONES.map(([t, d]) => <div key={t}><h3 className={`${T3} text-primary`}>{t}</h3><p className="mt-2">{d}</p></div>)}
+            </div>
           </div>
         </div>
-      </section>
+      </Banda>
 
-      {/* Módulos */}
-      <section id="funciones" className="mx-auto max-w-[1200px] scroll-mt-24 px-4 py-20 sm:px-6">
-        <Encabezado antetitulo="Para cada puesto" titulo="Cada quien entra y ve lo suyo" texto="Siete puestos de una empresa cárnica, y lo que cada uno encuentra en su pantalla al empezar el día." />
-        <div className="mt-16 space-y-20 lg:space-y-24">
-          {MODULOS.map(({ icono: Icono, antetitulo, titulo, texto, puntos, vista }, i) => (
-            <div key={titulo} id={FUNCIONES[i]?.id} className="grid scroll-mt-28 items-center gap-10 lg:grid-cols-12 lg:gap-12 [&>*]:min-w-0">
-              <Aparece desde={i % 2 ? "derecha" : "izquierda"} className={`lg:col-span-5 ${i % 2 ? "lg:order-2" : ""}`}>
-                <Antetitulo><Icono size={13} /> {antetitulo}</Antetitulo>
-                <h3 className="mt-4 font-display text-[clamp(1.6rem,2.6vw,2.1rem)] leading-[1.15] font-bold tracking-[-0.015em]">{titulo}</h3>
-                <p className="mt-3 text-[16px] leading-relaxed text-muted">{texto}</p>
-                <p className="mt-5 text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">Lo que ve al entrar</p>
-                <ul className="mt-2.5 space-y-2.5">
-                  {puntos.map((p) => <li key={p} className="flex gap-2.5 text-[14.5px]"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-ok" />{p}</li>)}
-                </ul>
-                <button type="button" onClick={() => probar()} className="mt-6 inline-flex cursor-pointer items-center gap-1.5 text-[14.5px] font-semibold text-primary hover:underline">
-                  Pruébalo gratis <ArrowRight size={16} />
-                </button>
-              </Aparece>
-              {/* Como en el prototipo: el ejemplo ocupa 7 de 12 columnas, dentro de un marco beige. */}
-              <Aparece desde={i % 2 ? "izquierda" : "derecha"} retraso={0.1} className={`rounded-[18px] bg-[#F7F2EA] p-4 shadow-sm transition-transform duration-500 hover:-translate-y-1 sm:p-6 lg:col-span-7 ${i % 2 ? "lg:order-1" : ""}`}>{vista}</Aparece>
+      <Banda>
+        <h2 className={`${T2} mb-8`}>Comparado con lo que usas hoy</h2>
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla de comparación">
+          <table className="w-full min-w-[720px] border-separate border-spacing-0 text-left leading-snug">
+            <thead><tr className="align-bottom text-[19px]">
+              {["Lo que necesitas", "Cuaderno y Excel", "Sistema de ventas común", "GestionCarnica"].map((t, i) => (
+                <th key={t} scope="col" className={`border-b-2 border-primary px-4 py-4 font-bold ${i === 3 ? "bg-primary text-primary-ink" : ""}`}>{t}</th>
+              ))}
+            </tr></thead>
+            <tbody>
+              {COMPARACION.map(([que, a, b, c]) => (
+                <tr key={que}>
+                  <th scope="row" className="border-b border-line px-4 py-3 font-semibold">{que}</th>
+                  <td className="border-b border-line px-4 py-3 text-muted">{a}</td><td className="border-b border-line px-4 py-3 text-muted">{b}</td>
+                  <td className="border-b border-line bg-primary-soft px-4 py-3 font-semibold">{c}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Banda>
+
+      <Banda className="pb-16">
+        <h2 className={`${T2} mb-8`}>Hecho para tu tipo de negocio</h2>
+        <div className="grid gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+          {RUBROS.map((r) => (
+            <div key={r.titulo}>
+              <Foto src={r.foto} alt={r.alt} pos={r.pos} className="h-[226px]" />
+              <h3 className={`${T3} mt-4`}>{r.titulo}</h3>
+              <p className="mt-1.5 mb-2.5 text-muted">{r.texto}</p>
+              <Link href="/funciones" className={ENLACE}>Ver lo que incluye</Link>
             </div>
           ))}
         </div>
-      </section>
+      </Banda>
 
-      {/* Lo que cambia */}
-      <section className="border-y border-line bg-surface-2/70">
-        <div className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6">
-          <Encabezado antetitulo="Lo que cambia" titulo="Lo que cambia desde la primera semana" />
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {CAMBIOS.map(({ icono: Icono, antetitulo, titulo, texto }, i) => (
-              <Aparece key={titulo} retraso={i * 0.09} className="h-full"><article className="h-full rounded-2xl border border-line bg-surface p-6 shadow-card transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(40,8,18,.10)]">
-                <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-primary-soft text-primary"><Icono size={21} /></span>
-                <p className="mt-4 text-[12px] font-semibold tracking-[.08em] text-primary uppercase">{antetitulo}</p>
-                <h3 className="mt-1 text-[16.5px] font-semibold">{titulo}</h3>
-                <p className="mt-1.5 text-[14px] leading-relaxed text-muted">{texto}</p>
-              </article></Aparece>
-            ))}
+      <Banda fondo="vino" id="como-funciona">
+        <div className="grid items-center gap-11 lg:grid-cols-[1.5fr_1fr] lg:gap-16">
+          <div>
+            <h2 className={T2}>Un día de trabajo, puesto por puesto</h2>
+            <p className="mt-3 text-[20px] text-[#fff4e6]">Cada persona entra y encuentra lo suyo.</p>
+            <ol className="mt-6">
+              {DIA.map(([hora, quien, que]) => (
+                <li key={hora} className="grid grid-cols-[76px_1fr] items-baseline gap-x-5 border-t border-[#a4606c] py-3 sm:grid-cols-[76px_160px_1fr]">
+                  <span className="font-display text-[30px] leading-tight font-extrabold text-gold">{hora}</span>
+                  <span className="text-[#fff4e6]">{quien}</span>
+                  <strong className="col-start-2 text-[19px] leading-snug font-semibold sm:col-start-3">{que}</strong>
+                </li>
+              ))}
+            </ol>
+            <Link href="/funciones" className="mt-6 inline-block text-[19px] font-semibold text-gold underline underline-offset-[5px]">Ver todas las funciones</Link>
           </div>
+          <Foto src="mostrador" alt="Carnicero cortando carne en el mostrador" pos="62% center" className="h-[320px] lg:h-[540px]" />
         </div>
-      </section>
+      </Banda>
 
-      {/* Cómo funciona */}
-      <section id="como-funciona" className="mx-auto max-w-[1200px] scroll-mt-24 px-4 py-20 sm:px-6">
-        <Encabezado antetitulo="Rápido y práctico" titulo="Empieza en 3 pasos sencillos" texto="Sin comprar servidores caros ni esperar semanas de instalación técnica." />
-        <ol className="mt-12 grid gap-5 md:grid-cols-3">
-          {PASOS.map(({ titulo, texto, icono: Icono, nota }, i) => (
-            <li key={titulo} className="h-full"><Aparece retraso={i * 0.12} className="flex h-full flex-col rounded-2xl border border-line bg-surface p-7 shadow-card">
-              <span className="font-display text-[46px] leading-none font-bold text-primary/20">{String(i + 1).padStart(2, "0")}</span>
-              <h3 className="mt-3 text-[17px] font-semibold">{titulo}</h3>
-              <p className="mt-2 flex-1 text-[14.5px] leading-relaxed text-muted">{texto}</p>
-              <span className="mt-5 inline-flex items-center gap-1.5 self-start rounded-full bg-ok-soft px-3 py-1 text-[12.5px] font-semibold text-ok"><Icono size={14} />{nota}</span>
-            </Aparece></li>
-          ))}
-        </ol>
-      </section>
-
-      {/* Precios */}
-      <section id="precios" className="scroll-mt-24 border-y border-line bg-surface-2/70">
-        <div className="mx-auto max-w-[1200px] px-4 py-20 sm:px-6">
-          <Encabezado antetitulo="Precios claros" titulo="Planes pensados para tu negocio" texto="Sin comisiones sobre lo que vendes ni cobros sorpresa a fin de mes." />
-          <div className="mt-14"><Planes planes={planes} cargando={cargando} pruebaDias={dias} onElegir={probar} /></div>
-          <p className="mt-10 text-center">
-            <Link href="/precios" className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline">
-              Compara todo lo que incluye cada plan <ArrowRight size={16} />
-            </Link>
-          </p>
+      <Banda>
+        <div className="grid items-center gap-9 lg:grid-cols-[1fr_1.7fr] lg:gap-16">
+          <div>
+            <h2 className={T2}>Míralo funcionando</h2>
+            <p className="mt-3 text-[20px] text-muted">Videos cortos, grabados en el sistema real y con subtítulos. Para que veas cómo se usa antes de probarlo.</p>
+            <h3 className={`${T3} mt-6`}>Cómo funciona la caja</h3>
+            <p className="mt-1.5">Cobros, conciliación y cierre del día. Dura tres minutos y medio.</p>
+            <Link href="/videos" className={`${ENLACE} mt-6 inline-block text-[19px]`}>Ver los videos</Link>
+          </div>
+          <PosterVideo />
         </div>
-      </section>
+      </Banda>
 
-      {/* Preguntas */}
+      <Banda fondo="crema">
+        <h2 className={`${T2} max-w-[18em]`}>Se prueba primero en el mostrador de Don Guando</h2>
+        <div className="mt-5 grid gap-x-16 gap-y-3 text-[20px] lg:grid-cols-[1.4fr_1fr]">
+          <p>Agropecuaria Don Guando es nuestra empresa piloto. Tiene cuatro marcas, dos locales, pedidos por WhatsApp y por la web, reparto y producción propia.</p>
+          <p className="font-semibold">Lo que ahí no funciona, no llega a tu negocio.</p>
+        </div>
+      </Banda>
+
+      <Banda>
+        <div className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-[72px]">
+          <h2 className={T2}>Puedes estar vendiendo hoy mismo</h2>
+          <ol className="grid list-decimal gap-5 pl-7 text-[20px]">
+            {PASOS.map(([t, d]) => <li key={t} className="pl-2.5"><strong>{t}</strong> {d}</li>)}
+          </ol>
+        </div>
+      </Banda>
+
+      <Banda id="precios" className="pb-16">
+        <h2 className={T2}>El precio a la vista</h2>
+        <p className="mt-3.5 mb-9 max-w-[36em] text-[20px] text-muted">Al mes, más IGV. No cobramos comisión por lo que vendes y puedes irte cuando quieras.</p>
+        <Planes planes={planes} cargando={cargando} onElegir={probar} />
+        <Link href="/precios" className={`${ENLACE} mt-6 inline-block text-[19px]`}>Compara los planes y calcula cuál te conviene</Link>
+      </Banda>
+
+      <Banda id="preguntas" className="pb-16">
+        <div className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-[72px]">
+          <div><h2 className={T2}>Lo que siempre nos preguntan</h2><Link href="/preguntas" className={`${ENLACE} mt-5 inline-block text-[19px]`}>Ver todas las preguntas</Link></div>
+          <div>{PREGUNTAS_INICIO.map((q) => <Pregunta key={q.p} p={q.p} r={q.r} />)}</div>
+        </div>
+      </Banda>
+
       <UltimosArticulos />
 
-      <section id="preguntas" className="mx-auto max-w-[860px] scroll-mt-24 px-4 py-20 sm:px-6">
-        <Encabezado antetitulo="Respuestas claras" titulo="Preguntas frecuentes" texto="Facturación, balanzas, internet, datos y soporte." />
-        <div className="mt-10 divide-y divide-line rounded-2xl border border-line bg-surface shadow-card">
-          {PREGUNTAS_INICIO.map((q) => (
-            <details key={q.p} className="group px-6 py-4 [&_summary::-webkit-details-marker]:hidden">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15.5px] font-semibold">
-                {q.p}
-                <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft text-[18px] text-primary transition-transform group-open:rotate-45">+</span>
-              </summary>
-              <p className="mt-2.5 text-[14.5px] leading-relaxed text-muted">{q.r}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {/* Cierre y pedido de demo */}
-      <section id="contacto" className="relative isolate scroll-mt-20 overflow-hidden bg-[#6e1423] text-white">
-        <span aria-hidden="true" className="pointer-events-none absolute -top-40 -right-32 -z-10 size-[520px] rounded-full bg-[rgba(245,196,103,.18)] blur-[120px]" />
-        <div className="mx-auto grid max-w-[1200px] gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1fr_1fr] lg:items-center">
+      <Banda fondo="vino" id="contacto">
+        <div className="grid items-center gap-8 lg:grid-cols-[2fr_1fr] lg:gap-20">
           <div>
-            <h2 className="font-display text-[clamp(2rem,3.6vw,3rem)] leading-[1.08] font-bold tracking-[-0.02em]">Ordena tu negocio de carne esta misma semana</h2>
-            <p className="mt-4 max-w-[46ch] text-[17px] leading-relaxed text-white/85">
-              Pruébalo {dias} días con tus productos y tu equipo. Si prefieres, te lo mostramos en una llamada de 20 minutos.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <button type="button" onClick={() => probar()} className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gold px-6 py-3.5 text-[15.5px] font-bold transition-[filter] hover:brightness-105" style={{ color: "var(--franja-base)" }}>
-                Empezar prueba gratis <ArrowRight size={18} />
-              </button>
-              <BotonWhatsApp claro />
-            </div>
-            <ul className="mt-8 space-y-2.5 text-[15px] text-white/85">
-              {["Te escribimos por WhatsApp para coordinar el día y la hora", "La demo es con tus propios cortes y productos", "Sin tarjeta ni contrato de permanencia"].map((t) => (
-                <li key={t} className="flex items-center gap-2.5"><Clock size={16} className="text-gold" />{t}</li>
-              ))}
-            </ul>
+            <h2 className="font-display text-[clamp(40px,5vw,70px)] leading-[1.02] font-extrabold text-balance">Te lo mostramos con tus propios cortes</h2>
+            <p className="mt-5 max-w-[34em] text-[20px] text-[#fff4e6]">Son 20 minutos por videollamada o WhatsApp. Trae tu lista de precios y armamos un pedido, una venta y una ruta contigo.</p>
           </div>
-          <div className="rounded-3xl bg-surface p-6 text-ink shadow-[0_30px_70px_rgba(0,0,0,.3)] sm:p-8">
-            <h3 className="font-display text-[22px] font-bold">Agenda una demo</h3>
-            <p className="mt-1 text-[14px] text-muted">Te escribimos por WhatsApp para coordinar el día y la hora.</p>
-            <div className="mt-5"><FormDemo planes={planes} plan={plan} onPlan={setPlan} /></div>
+          <div className="grid gap-3.5">
+            <Boton href="/contacto">Agenda una demo</Boton>
+            {enlaceWhatsApp && <a href={enlaceWhatsApp} target="_blank" rel="noopener noreferrer" className={claseBoton("linea")}>Escríbenos por WhatsApp</a>}
           </div>
         </div>
-      </section>
-
-    </>
+      </Banda>
+    </main>
   );
 }

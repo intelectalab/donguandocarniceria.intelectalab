@@ -31,10 +31,10 @@ export default function Limpieza() {
   const { datos: d, error, recargar } = useDatos<Limpieza>(`/v1/cal/limpieza${qs({ month: mes, status: estado, site: local })}`);
   const marcar = op?.can.record && puede("CAL", "E");
   const columnas: Column<Tarea>[] = [
-    { key: "task_date", header: "Fecha", render: (t) => <div className="whitespace-nowrap"><p>{fecha(t.task_date)}</p><p className="text-[12px] text-muted">{TURNO[t.shift] ?? t.shift}</p></div> },
-    { key: "area", header: "Área", cardTitle: true, render: (t) => <div><p className="font-medium">{t.area}</p><p className="text-[12px] text-muted">{t.checklist_name} · {t.establishment_name}</p></div> },
+    { key: "task_date", header: "Fecha", render: (t) => <div className="whitespace-nowrap"><p>{fecha(t.task_date)}</p><p className="text-[13.5px] text-muted">{TURNO[t.shift] ?? t.shift}</p></div> },
+    { key: "area", header: "Área", cardTitle: true, render: (t) => <div><p className="font-medium">{t.area}</p><p className="text-[13.5px] text-muted">{t.checklist_name} · {t.establishment_name}</p></div> },
     { key: "frequency", header: "Frecuencia", hideOnMobile: true, render: (t) => FRECUENCIA[t.frequency] ?? t.frequency },
-    { key: "done_by_name", header: "Hecha por", render: (t) => t.done_by_name ? <div><p>{t.done_by_name}</p><p className="text-[12px] text-muted">{fechaHora(t.done_at)}</p></div> : "—" },
+    { key: "done_by_name", header: "Hecha por", render: (t) => t.done_by_name ? <div><p>{t.done_by_name}</p><p className="text-[13.5px] text-muted">{fechaHora(t.done_at)}</p></div> : "—" },
     { key: "inspection_number", header: "Evidencia", hideOnMobile: true, render: (t) => t.inspection_number ? `Inspección ${t.inspection_number}` : t.evidence_url ?? t.notes ?? "—" },
     { key: "status", header: "Estado", render: (t) => <StatusBadge status={t.status} labels={ESTADO_TAREA} /> },
     { key: "acc", header: "", render: (t) => marcar && t.status === "PENDING" ? <Button size="sm" icon={Check} onClick={(e) => { e.stopPropagation(); setHacer(t); }}>Hecha</Button> : null },

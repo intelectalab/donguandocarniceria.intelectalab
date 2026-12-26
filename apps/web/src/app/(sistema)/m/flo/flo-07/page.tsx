@@ -36,21 +36,21 @@ function Pantalla() {
   const gestiona = Boolean(op?.permisos.mantenimiento) && permite("PUT", "/v1/flo/planes/x");
   const cuenta = (e: string[]) => filas.filter((p) => e.includes(p.estado)).length;
   const columnas: Column<Plan>[] = [
-    { key: "task", header: "Tarea", cardTitle: true, render: (p) => <span className="flex flex-col"><span className="font-medium">{p.task}</span><span className="text-[12px] text-muted">{p.code}</span></span> },
+    { key: "task", header: "Tarea", cardTitle: true, render: (p) => <span className="flex flex-col"><span className="font-medium">{p.task}</span><span className="text-[13.5px] text-muted">{p.code}</span></span> },
     { key: "vehiculo", header: "Vehículo", render: (p) => <AlVehiculo id={p.vehicle_id}>{p.vehiculo}</AlVehiculo> },
     { key: "cada", header: "Cada", render: (p) => [p.interval_km ? `${numero(p.interval_km, 0)} km` : null, p.interval_days ? `${p.interval_days} días` : null].filter(Boolean).join(" o ") },
     { key: "ultimo", header: "Último", hideOnMobile: true, render: (p) => p.last_done_on || p.last_done_km ? `${p.last_done_km !== null ? `${numero(p.last_done_km, 0)} km` : ""}${p.last_done_on ? ` · ${fecha(p.last_done_on)}` : ""}` : "—" },
     { key: "proximo", header: "Próximo", render: (p) => (
       <span className="flex flex-col">
         <span>{[p.next_due_km !== null ? `${numero(p.next_due_km, 0)} km` : null, p.next_due_on ? fecha(p.next_due_on) : null].filter(Boolean).join(" o ") || "—"}</span>
-        <span className="text-[12px] text-muted">{[p.km_restante !== null ? `${p.km_restante < 0 ? "pasado por" : "faltan"} ${numero(Math.abs(p.km_restante), 0)} km` : null,
+        <span className="text-[13.5px] text-muted">{[p.km_restante !== null ? `${p.km_restante < 0 ? "pasado por" : "faltan"} ${numero(Math.abs(p.km_restante), 0)} km` : null,
           p.dias_restantes !== null ? `${p.dias_restantes < 0 ? "vencido hace" : "faltan"} ${Math.abs(p.dias_restantes)} días` : null].filter(Boolean).join(" · ")}</span>
       </span>
     ) },
     { key: "aviso", header: "Aviso", hideOnMobile: true, render: (p) => [p.aviso_km !== null ? `${numero(p.aviso_km, 0)} km` : null, p.aviso_fecha ? fecha(p.aviso_fecha) : null].filter(Boolean).join(" o ") || "—" },
     { key: "acciones", header: "", render: (p) => gestiona && p.status === "ACTIVE" && (
       <span className="flex justify-end gap-1">
-        {p.orden_abierta ? <span className="text-[12px] text-muted">Orden {p.orden_abierta}</span>
+        {p.orden_abierta ? <span className="text-[13.5px] text-muted">Orden {p.orden_abierta}</span>
           : <Button size="sm" icon={Wrench} onClick={(e) => { e.stopPropagation(); router.push(`/m/flo/flo-08?nueva=${p.id}&vehiculo=${p.vehicle_id}`); }}>Orden</Button>}
       </span>
     ) },

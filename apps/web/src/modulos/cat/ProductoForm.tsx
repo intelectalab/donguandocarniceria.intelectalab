@@ -88,7 +88,7 @@ export function ProductoForm({ producto, copiarDe, categorias, onClose, onGuarda
       </>}>
       <form id="f-producto" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
         {soloLectura && <p className="text-[13px] text-muted sm:col-span-2">Tu rol puede ver estos datos, pero no editarlos.</p>}
-        {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
+        {error && <p role="alert" className="rounded-lg border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         {conVentas && (
           <div className="sm:col-span-2">
             <Alert tone="info">Este producto tiene ventas: la marca no se cambia y cambiar la afectación del IGV exige el permiso cat.product.tax_change y un motivo.</Alert>
@@ -156,7 +156,7 @@ export function ProductoForm({ producto, copiarDe, categorias, onClose, onGuarda
           <Select value={v.status} onChange={(e) => set("status")(e.target.value)} options={[{ value: "ACTIVE", label: "Activo" }, { value: "INACTIVE", label: "Inactivo" }]} />
         </Field>
         {producto && v.status === "INACTIVE" && producto.status === "ACTIVE" && (
-          <p className="self-end pb-2 text-[12.5px] text-warn">Sus variantes activas también se inactivan y dejan de venderse.</p>
+          <p className="self-end pb-2 text-[13.5px] text-warn">Sus variantes activas también se inactivan y dejan de venderse.</p>
         )}
       </form>
     </Modal>

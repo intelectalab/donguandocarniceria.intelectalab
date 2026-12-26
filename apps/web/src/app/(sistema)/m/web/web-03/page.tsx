@@ -60,15 +60,15 @@ function Pantalla() {
 
   const columnas: Column<Corrida>[] = [
     { key: "number", header: "Corrida", cardTitle: true, render: (c) => (
-      <div className="min-w-0"><div className="font-medium">{c.number} · {TIPO_CORRIDA[c.kind] ?? c.kind}</div><div className="text-[12px] text-muted">{cuando(c.started_at)}</div></div>
+      <div className="min-w-0"><div className="font-medium">{c.number} · {TIPO_CORRIDA[c.kind] ?? c.kind}</div><div className="text-[13.5px] text-muted">{cuando(c.started_at)}</div></div>
     ) },
     { key: "tienda", header: "Tienda", render: (c) => <span className="truncate">{c.tienda}</span> },
     { key: "trigger", header: "Origen", hideOnMobile: true, render: (c) => (
-      <div className="text-[13px]">{ORIGEN_CORRIDA[c.trigger] ?? c.trigger}<div className="text-[12px] text-muted">{c.triggered_by ?? ""}</div></div>
+      <div className="text-[13px]">{ORIGEN_CORRIDA[c.trigger] ?? c.trigger}<div className="text-[13.5px] text-muted">{c.triggered_by ?? ""}</div></div>
     ) },
     { key: "detail", header: "Resultado", render: (c) => (
       <div className="min-w-0 text-[13px]"><div className="line-clamp-2">{c.detail ?? "—"}</div>
-        <div className="text-[12px] text-muted">{c.items_ok} correctos{c.items_failed ? ` · ${c.items_failed} con error` : ""}</div></div>
+        <div className="text-[13.5px] text-muted">{c.items_ok} correctos{c.items_failed ? ` · ${c.items_failed} con error` : ""}</div></div>
     ) },
     { key: "status", header: "Estado", render: (c) => <StatusBadge status={c.status} labels={ESTADO_CORRIDA} /> },
   ];
@@ -89,7 +89,7 @@ function Pantalla() {
                       <li key={t} className="flex items-center justify-between gap-2 py-2 text-[13px]">
                         <div className="min-w-0">
                           <div className="font-medium">{TIPO_CORRIDA[t]}</div>
-                          <div className="truncate text-[12px] text-muted">
+                          <div className="truncate text-[13.5px] text-muted">
                             {!u.activo ? "No se sincroniza" : u.ultima ? `${u.ultima.number} · ${cuando(u.ultima.started_at)}` : "Sin corridas"}
                           </div>
                         </div>
@@ -147,7 +147,7 @@ function FichaCorrida({ id, onClose }: { id: string; onClose: () => void }) {
                   <li key={k} className="flex items-start justify-between gap-3 py-2 text-[13px]">
                     <div className="min-w-0">
                       <div className="font-medium">{i.sku}{i.old !== undefined && i.new !== undefined ? <span className="font-normal text-muted"> · {String(i.old ?? "—")} → {String(i.new)}</span> : null}</div>
-                      <div className="break-words text-[12.5px] text-muted">{i.detail}</div>
+                      <div className="break-words text-[13.5px] text-muted">{i.detail}</div>
                     </div>
                     <StatusBadge status={i.result} labels={RESULTADO_ITEM} />
                   </li>

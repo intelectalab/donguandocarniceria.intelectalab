@@ -41,13 +41,13 @@ export default function ArchivosDeLaEmpresa() {
     { key: "file_name", sortable: true, header: "Archivo", cardTitle: true, render: (a) => (
       <div className="min-w-0">
         <p className="truncate font-semibold text-ink" title={a.file_name}>{a.file_name}</p>
-        <p className="font-mono text-[11.5px] text-muted" title={`SHA-256 ${a.sha256}`}>{a.sha256.slice(0, 16)}…</p>
+        <p className="font-mono text-[13px] text-muted" title={`SHA-256 ${a.sha256}`}>{a.sha256.slice(0, 16)}…</p>
       </div>
     ) },
     { key: "entity", sortable: true, header: "Registro", render: (a) => a.registro },
     { key: "size_bytes", sortable: true, header: "Tamaño", align: "right", render: (a) => tamano(a.size_bytes) },
     { key: "classification", sortable: true, header: "Clasificación", render: (a) => <Clasificacion a={a} /> },
-    { key: "uploaded_at", sortable: true, header: "Subido", hideOnMobile: true, render: (a) => <span className="text-[12.5px]">{[a.uploaded_at ? fechaHora(a.uploaded_at) : null, a.uploaded_by].filter(Boolean).join(" · ") || "—"}</span> },
+    { key: "uploaded_at", sortable: true, header: "Subido", hideOnMobile: true, render: (a) => <span className="text-[13.5px]">{[a.uploaded_at ? fechaHora(a.uploaded_at) : null, a.uploaded_by].filter(Boolean).join(" · ") || "—"}</span> },
     { key: "status", sortable: true, header: "Estado", render: (a) => (a.status === "ACTIVE" ? <Badge tone="ok" dot>Activo</Badge>
       : <span title={a.deleted_reason ? `${a.deleted_reason} · ${a.deleted_by ?? ""}` : ""}><Badge>Eliminado</Badge></span>) },
     { key: "acciones", header: "", align: "right", render: (a) => (a.status === "ACTIVE"

@@ -52,9 +52,9 @@ export default function Metas() {
   }
 
   const columnas: Column<Meta>[] = [
-    { key: "name", header: "Indicador", cardTitle: true, render: (x) => <span className="flex flex-col"><span className="font-medium">{x.name}</span><span className="text-[12px] text-muted">{x.code} · {x.sentido.toLowerCase()}</span></span> },
+    { key: "name", header: "Indicador", cardTitle: true, render: (x) => <span className="flex flex-col"><span className="font-medium">{x.name}</span><span className="text-[13.5px] text-muted">{x.code} · {x.sentido.toLowerCase()}</span></span> },
     { key: "dim", header: "Marca y local", render: (x) => `${x.marca} · ${x.local}` },
-    { key: "target", header: "Meta", align: "right", render: (x) => <span className="flex flex-col items-end"><span className="font-semibold">{valorDe(x.target, x.unit, x.decimals)}</span><span className="text-[11.5px] text-muted">± {x.tolerance_pct} %</span></span> },
+    { key: "target", header: "Meta", align: "right", render: (x) => <span className="flex flex-col items-end"><span className="font-semibold">{valorDe(x.target, x.unit, x.decimals)}</span><span className="text-[13px] text-muted">± {x.tolerance_pct} %</span></span> },
     { key: "vigencia", header: "Vigencia", render: (x) => <span>{fecha(x.valid_from)} – {x.valid_to ? fecha(x.valid_to) : "sin fin"}{!x.vigente && <> <Badge>No vigente</Badge></>}</span> },
     { key: "valor", header: "Este mes", align: "right", render: (x) => (x.oculto ? "Módulo apagado" : x.sin_calculo ? "Sin cálculo" : x.vigente ? valorDe(x.valor, x.unit, x.decimals) : "—") },
     { key: "semaforo", header: "Semáforo", render: (x) => (x.vigente ? <Semaforo luz={x.semaforo} /> : null) },
@@ -88,7 +88,7 @@ export default function Metas() {
             <ul className="divide-y divide-line">
               {propuestas.filas.map((p) => (
                 <li key={p.code} className="flex items-center justify-between gap-3 py-2 text-[13.5px]">
-                  <span className="min-w-0"><span className="block truncate font-medium">{p.name}</span><span className="text-[12px] text-muted">{p.code} · real {valorDe(p.valor, p.unit, p.decimals)}</span></span>
+                  <span className="min-w-0"><span className="block truncate font-medium">{p.name}</span><span className="text-[13.5px] text-muted">{p.code} · real {valorDe(p.valor, p.unit, p.decimals)}</span></span>
                   <Button size="sm" onClick={() => setNueva({ code: p.code, target: String(p.valor) })}>Usar</Button>
                 </li>))}
             </ul>)}
@@ -125,7 +125,7 @@ function Simulador({ tolerancia }: { tolerancia: number }) {
         <Field label="Valor"><Input inputMode="decimal" value={s.valor} onChange={(e) => setS({ ...s, valor: e.target.value })} /></Field>
         <div className="pb-2"><Semaforo luz={luz} /></div>
       </div>
-      <p className="mt-2 text-[12.5px] text-muted">{capital(bandas)}.</p>
+      <p className="mt-2 text-[13.5px] text-muted">{capital(bandas)}.</p>
     </section>
   );
 }

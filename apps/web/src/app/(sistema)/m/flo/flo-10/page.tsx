@@ -43,14 +43,14 @@ export default function Multas() {
   }
   const r = datos?.resumen;
   const columnas: Column<Multa>[] = [
-    { key: "ballot_number", header: "Papeleta", cardTitle: true, render: (m) => <span className="flex flex-col"><span className="font-medium">{m.ballot_number}</span><span className="text-[12px] text-muted">{fecha(m.fine_date)} · {m.entidad}</span></span> },
+    { key: "ballot_number", header: "Papeleta", cardTitle: true, render: (m) => <span className="flex flex-col"><span className="font-medium">{m.ballot_number}</span><span className="text-[13.5px] text-muted">{fecha(m.fine_date)} · {m.entidad}</span></span> },
     { key: "infraction", header: "Infracción", render: (m) => <span className="line-clamp-2">{m.infraction_code ? `${m.infraction_code} · ` : ""}{m.infraction}</span> },
     { key: "vehiculo", header: "Vehículo", render: (m) => <AlVehiculo id={m.vehicle_id}>{m.vehiculo}</AlVehiculo> },
     { key: "conductor", header: "Conductor", hideOnMobile: true, render: (m) => m.conductor ?? "—" },
     { key: "amount", header: "Importe", align: "right", render: (m) => (
       <span className="flex flex-col items-end"><span>{soles(m.amount)}</span>
-        {m.status === "PENDING" && m.a_pagar < Number(m.amount) && <span className="text-[11.5px] text-ok">{soles(m.a_pagar)} hasta {fecha(m.early_discount_until)}</span>}
-        {m.status === "PAID" && <span className="text-[11.5px] text-muted">pagó {soles(m.paid_amount)} el {fecha(m.paid_on)}</span>}</span>
+        {m.status === "PENDING" && m.a_pagar < Number(m.amount) && <span className="text-[13px] text-ok">{soles(m.a_pagar)} hasta {fecha(m.early_discount_until)}</span>}
+        {m.status === "PAID" && <span className="text-[13px] text-muted">pagó {soles(m.paid_amount)} el {fecha(m.paid_on)}</span>}</span>
     ) },
     { key: "cargo", header: "A cargo de", render: (m) => m.charged_to_driver ? <Badge tone="info">Conductor</Badge> : <Badge>Empresa</Badge> },
     { key: "acciones", header: "", render: (m) => (
@@ -175,7 +175,7 @@ function Descontar({ m, onClose, onListo }: { m: Multa; onClose: () => void; onL
         {error && <Alert tone="bad">{error}</Alert>}
         <Alert tone="warn">Se descuenta {soles(m.paid_amount ?? m.a_pagar)} en el pago del personal. Se hace una sola vez y no se puede deshacer aquí.</Alert>
         <Field label="Acta de reconocimiento firmada" required>
-          <input type="file" accept="application/pdf,image/*" onChange={(e) => setActa(e.target.files?.[0] ?? null)} className="block w-full text-[13px] file:mr-3 file:cursor-pointer file:rounded-[9px] file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-[13px]" />
+          <input type="file" accept="application/pdf,image/*" onChange={(e) => setActa(e.target.files?.[0] ?? null)} className="block w-full text-[13px] file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-[13px]" />
         </Field>
       </form>
     </Modal>

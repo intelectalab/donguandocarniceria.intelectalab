@@ -119,15 +119,15 @@ export default function CuentasPublicitarias() {
       ),
     },
     { key: "brand_name", header: "Marca", render: (a) => a.brand_name },
-    { key: "external_id", header: "ID externo", render: (a) => <span className="font-mono text-[12px]">{a.external_id}</span> },
+    { key: "external_id", header: "ID externo", render: (a) => <span className="font-mono text-[13.5px]">{a.external_id}</span> },
     { key: "currency", header: "Moneda", render: (a) => a.currency },
-    { key: "timezone", header: "Zona horaria", hideOnMobile: true, render: (a) => <span className="text-[12px] text-muted">{a.timezone}</span> },
+    { key: "timezone", header: "Zona horaria", hideOnMobile: true, render: (a) => <span className="text-[13.5px] text-muted">{a.timezone}</span> },
     { key: "proveedor", header: "Proveedor (factura)", hideOnMobile: true, render: (a) => a.proveedor },
     { key: "gasto_mes_pen", header: "Inversión mes", align: "right", render: (a) => soles(a.gasto_mes_pen) },
     {
       key: "last_import_at", header: "Última importación",
       render: (a) => a.last_import_at ? (
-        <div className="flex items-center gap-1.5 text-[12px]">
+        <div className="flex items-center gap-1.5 text-[13.5px]">
           <span>{fechaHora(a.last_import_at)}</span>
           {a.ultimo_estado && <Badge tone={TONO_ESTADO[a.ultimo_estado] ?? "neutral"}>{a.ultimo_estado}</Badge>}
         </div>
@@ -205,7 +205,7 @@ export default function CuentasPublicitarias() {
               items={[
                 { label: "Plataforma", value: <InsigniaPlataforma p={detalle.platform} label={detalle.plataforma} /> },
                 { label: "Marca", value: detalle.brand_name },
-                { label: "ID externo", value: <span className="font-mono text-[12.5px]">{detalle.external_id}</span> },
+                { label: "ID externo", value: <span className="font-mono text-[13.5px]">{detalle.external_id}</span> },
                 { label: "Moneda", value: `${detalle.currency}${detalle.currency !== "PEN" && detalle.tc_hoy ? ` (TC venta hoy S/ ${numero(detalle.tc_hoy, 3)})` : ""}` },
                 { label: "Zona horaria", value: `${detalle.timezone} · el gasto se asigna al día de esta zona` },
                 { label: "Proveedor (factura)", value: detalle.proveedor },
@@ -216,10 +216,10 @@ export default function CuentasPublicitarias() {
             />
             {detalle.campanas && detalle.campanas.length > 0 && (
               <div className="grid gap-2">
-                <p className="text-[12.5px] font-semibold text-ink">Campañas de la cuenta</p>
+                <p className="text-[13.5px] font-semibold text-ink">Campañas de la cuenta</p>
                 <div className="divide-y divide-line rounded-lg border border-line">
                   {detalle.campanas.map((c) => (
-                    <div key={c.id} className="flex items-center justify-between gap-2 px-3 py-2 text-[12.5px]">
+                    <div key={c.id} className="flex items-center justify-between gap-2 px-3 py-2 text-[13.5px]">
                       <div>
                         <span className="font-mono font-semibold text-ink">{c.code}</span> · <span>{c.name}</span>
                       </div>

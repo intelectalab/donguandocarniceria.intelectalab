@@ -39,7 +39,7 @@ export default function Recepciones() {
   const columnas: Column<Fila>[] = [
     { key: "number", header: "Número", sortable: true, cardTitle: true, render: (r) => <span className="font-mono font-semibold">{r.number}</span> },
     { key: "received_at", header: "Fecha", sortable: true, render: (r) => fechaHora(r.received_at) },
-    { key: "source_type", header: "Origen", render: (r) => <div><p>{etiqueta(ORIGEN_RECEPCION, r.source_type)}</p>{r.supplier_name && <p className="text-[12px] text-muted">{r.supplier_name}</p>}</div> },
+    { key: "source_type", header: "Origen", render: (r) => <div><p>{etiqueta(ORIGEN_RECEPCION, r.source_type)}</p>{r.supplier_name && <p className="text-[13.5px] text-muted">{r.supplier_name}</p>}</div> },
     { key: "supplier_doc", header: "Comprobante", hideOnMobile: true, render: (r) => r.supplier_doc ?? "—" },
     { key: "warehouse_code", header: "Almacén", hideOnMobile: true, render: (r) => <span className="font-mono" title={r.warehouse_name}>{r.warehouse_code}</span> },
     { key: "vehicle_temp_c", header: "T° vehículo", align: "right", hideOnMobile: true, render: (r) => r.vehicle_temp_c !== null ? `${numero(r.vehicle_temp_c, 1)} °C` : "—" },
@@ -108,7 +108,7 @@ function Ficha({ id, onClose, onCambio, onEditar }: { id: string; onClose: () =>
           </Alert>
         )}
         <DataTable rows={r.lines} columns={[
-          { key: "sku", header: "Producto", cardTitle: true, render: (l) => <div className="min-w-[160px]"><p>{l.variant_name}</p><p className="font-mono text-[12px] text-muted">{l.sku}</p></div> },
+          { key: "sku", header: "Producto", cardTitle: true, render: (l) => <div className="min-w-[160px]"><p>{l.variant_name}</p><p className="font-mono text-[13.5px] text-muted">{l.sku}</p></div> },
           { key: "lot_code", header: "Lote creado", render: (l) => l.lot_id ? <Link href={`/m/alm/alm-06?lote=${l.lot_id}`} className="font-mono text-primary hover:underline">{l.lot_code}</Link> : "—" },
           { key: "qty", header: "Cantidad", align: "right", render: (l) => <Cant v={l.qty} modo={l.sale_mode} /> },
           { key: "unit_cost", header: "Costo", align: "right", render: (l) => soles(l.unit_cost) },

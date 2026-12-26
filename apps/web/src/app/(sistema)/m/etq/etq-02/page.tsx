@@ -52,8 +52,8 @@ export default function Imprimir() {
         <Seccion titulo="Datos de la etiqueta">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Lote" required className="sm:col-span-2">
-              {lote ? <div className="flex items-center justify-between gap-2 rounded-[9px] border border-line px-3 py-2">
-                <span className="min-w-0"><span className="block font-mono font-semibold">{lote.code}</span>{lote.variant_name && <span className="block truncate text-[12px] text-muted">{lote.variant_name} · vence {fecha(lote.expiry_date ?? null)}</span>}</span>
+              {lote ? <div className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2">
+                <span className="min-w-0"><span className="block font-mono font-semibold">{lote.code}</span>{lote.variant_name && <span className="block truncate text-[13.5px] text-muted">{lote.variant_name} · vence {fecha(lote.expiry_date ?? null)}</span>}</span>
                 <span className="flex items-center gap-2">{lote.qc_status && <StatusBadge status={lote.qc_status} labels={ESTADO_LOTE} />}
                   <Button size="sm" variant="ghost" icon={X} aria-label="Cambiar lote" onClick={() => { setLote(null); setPrevia(null); }} /></span>
               </div> : <BuscarLote autoFocus onElegir={(l) => { setLote(l); setPrevia(null); setError(null); }} />}

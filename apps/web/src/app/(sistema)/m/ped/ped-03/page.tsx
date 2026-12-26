@@ -242,7 +242,7 @@ function Ficha({ id }: { id: string }) {
               <li key={h.id} className="relative">
                 <span className="absolute top-1.5 -left-[21px] size-2.5 rounded-full border-2 border-surface bg-primary" />
                 <b className="text-ink">{h.from_status ? `${nombreEstado(h.from_status)} → ${nombreEstado(h.to_status)}` : `Creado en ${nombreEstado(h.to_status).toLowerCase()}`}</b>
-                <span className="block text-[12.5px] text-muted">{fechaHora(h.changed_at)} · {h.changed_by_name}{h.reason ? ` · ${h.reason}` : ""}</span>
+                <span className="block text-[13.5px] text-muted">{fechaHora(h.changed_at)} · {h.changed_by_name}{h.reason ? ` · ${h.reason}` : ""}</span>
               </li>
             ))}
           </ol>
@@ -251,12 +251,12 @@ function Ficha({ id }: { id: string }) {
           <div className="space-y-2.5 text-[13.5px]">
             <p>Reprogramado {o.reschedule_count} de {d.max_reprogramaciones} veces que puede la vendedora.</p>
             {d.reprogramaciones.map((r) => (
-              <p key={r.id} className="text-[12.5px] text-muted">
+              <p key={r.id} className="text-[13.5px] text-muted">
                 {fechaHora(r.at)} · {fecha(r.old_date)} {r.old_slot_from?.slice(0, 5) ?? ""} → {fecha(r.new_date)} {r.new_slot_from?.slice(0, 5)} · {r.reason} · {r.rescheduled_by_name}
               </p>
             ))}
             {d.descuentos.map((x) => (
-              <p key={x.id} className="text-[12.5px]">
+              <p key={x.id} className="text-[13.5px]">
                 Descuento {Number(x.requested_pct) > 0 ? porcentaje(x.requested_pct, 1) : ""} ({soles(x.requested_amount)}) pedido por {x.requested_by_name} · {x.reason} ·{" "}
                 <span className={x.status === "APPROVED" ? "text-ok" : x.status === "REJECTED" ? "text-bad" : "text-warn"}>
                   {x.status === "PENDING" ? "pendiente" : `${x.status === "APPROVED" ? "aprobó" : "rechazó"} ${x.decided_by_name ?? ""}`}
@@ -265,7 +265,7 @@ function Ficha({ id }: { id: string }) {
               </p>
             ))}
             {d.avisos.map((a) => (
-              <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+              <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
                 <span>Aviso de peso {fechaHora(a.sent_at)} por {a.channel === "PHONE" ? "teléfono" : "WhatsApp"} · {conSigno(Number(a.diff_pct))} · {soles(a.estimated_total)} → {soles(a.final_total)}</span>
                 <StatusBadge status={a.customer_response} labels={RESPUESTAS} />
               </div>
@@ -273,9 +273,9 @@ function Ficha({ id }: { id: string }) {
             {d.mensajes?.length ? (
               <ul className="space-y-2 pt-1">
                 {d.mensajes.map((m) => (
-                  <li key={m.id} className="ml-auto max-w-[90%] rounded-[12px] rounded-br-[4px] bg-primary-soft px-3 py-2 text-[13px] whitespace-pre-line text-ink">
+                  <li key={m.id} className="ml-auto max-w-[90%] rounded-lg rounded-br-[4px] bg-primary-soft px-3 py-2 text-[13px] whitespace-pre-line text-ink">
                     {m.body || "(plantilla)"}
-                    <span className="mt-1 block text-right text-[11px] text-muted">
+                    <span className="mt-1 block text-right text-[13px] text-muted">
                       {fechaHora(m.sent_at)} · {Number(m.cost) > 0 ? `plantilla de utilidad ${soles(m.cost)}` : "mensaje gratis"}
                     </span>
                   </li>
@@ -326,7 +326,7 @@ function BarraPasos({ estado }: { estado: string }) {
         const tono = estado === "CANCELLED" ? "bg-surface-2 text-muted"
           : ahora ? "bg-primary-soft text-primary font-semibold" : hecho ? "bg-ok-soft text-ok" : "bg-surface-2 text-muted";
         return (
-          <li key={p} aria-current={ahora ? "step" : undefined} className={`inline-flex items-center gap-1.5 rounded-[9px] px-2.5 py-1.5 text-[13px] ${tono}`}>
+          <li key={p} aria-current={ahora ? "step" : undefined} className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] ${tono}`}>
             {hecho ? <Check size={13} /> : <span className="tabular-nums">{i + 1}</span>}
             {nombreEstado(p)}
           </li>
@@ -346,7 +346,7 @@ function TablaProductos({ d }: { d: Detalle }) {
   const estPesadas = pesadas.reduce((a, l) => a + Number(l.est_weight_kg ?? 0), 0);
   const conFinal = lineas.every((l) => l.final_amount != null);
   const sumaFinal = lineas.reduce((a, l) => a + Number(l.final_amount ?? 0), 0);
-  const th = "px-3 py-2.5 text-[12px] font-semibold tracking-wide whitespace-nowrap text-muted uppercase";
+  const th = "px-3 py-2.5 text-[13.5px] font-semibold whitespace-nowrap text-muted";
   const td = "px-3 py-2.5 align-middle tabular-nums";
 
   return (
@@ -377,7 +377,7 @@ function TablaProductos({ d }: { d: Detalle }) {
                 <tr key={l.id}>
                   <td className="px-3 py-2.5">
                     <div className="font-medium">{l.name}</div>
-                    <div className="text-[12px] text-muted">
+                    <div className="text-[13.5px] text-muted">
                       <span className="font-mono">{l.sku}</span>
                       {l.corte ? ` · ${l.corte}` : ""}{l.cut_notes ? ` · Corte: ${l.cut_notes}` : ""}{reserva.length ? ` · Lote ${reserva.join(", ")}` : ""}
                     </div>
@@ -408,7 +408,7 @@ function TablaProductos({ d }: { d: Detalle }) {
           </tfoot>
         </table>
       </div>
-      <p className="px-4 py-2.5 text-[12.5px] text-muted">
+      <p className="px-4 py-2.5 text-[13.5px] text-muted">
         {lineas.length} {lineas.length === 1 ? "producto" : "productos"} · el descuento del pedido y el delivery van en «Totales».
       </p>
     </section>
@@ -461,9 +461,9 @@ function FormPeso({ d, ocupado, onGuardar }: { d: Detalle; ocupado: boolean; onG
         const fuera = dif != null && Math.abs(dif) > tol;
         const importe = v > 0 ? v * Number(l.unit_price) * (1 - Number(l.discount_pct ?? 0) / 100) : null;
         return (
-          <div key={l.id} className="rounded-[10px] border border-line p-3">
+          <div key={l.id} className="rounded-lg border border-line p-3">
             <div className="font-medium text-ink">{l.name}</div>
-            <div className="text-[12.5px] text-muted">
+            <div className="text-[13.5px] text-muted">
               {numero(l.qty, l.sale_mode === "KG" ? 3 : 0)} {l.sale_mode === "KG" ? "kg pedidos" : "u"} · estimado {kg(est)} · {soles(l.unit_price)}/kg · tolerancia {porcentaje(tol)}
               {l.weighed_kg != null ? ` · ya registrado ${kg(l.weighed_kg)}` : ""}
             </div>
@@ -474,7 +474,7 @@ function FormPeso({ d, ocupado, onGuardar }: { d: Detalle; ocupado: boolean; onG
               </div>
               <span className="text-[13px] text-muted">kg</span>
               {dif != null && (
-                <span className={`text-[12.5px] font-medium ${fuera ? "text-warn" : "text-ok"}`}>
+                <span className={`text-[13.5px] font-medium ${fuera ? "text-warn" : "text-ok"}`}>
                   {conSigno(dif)} · {soles(importe)} · {fuera ? "pasa la tolerancia: habrá que avisar" : "dentro de la tolerancia"}
                 </span>
               )}

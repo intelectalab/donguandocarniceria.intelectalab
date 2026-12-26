@@ -66,7 +66,7 @@ function Pantalla() {
           <div className="space-y-3">
             <ArchivoImportar plantilla="/v1/prs/importar/plantilla" archivo="/v1/prs/importar/archivo" nombre="plantilla-presupuesto.xlsx" onTexto={(t) => { setTexto(t); setRev(null); }} />
             <Field label="O pega las filas (concepto; mes; marca; local; centro de costo; importe; nota)">
-              <Textarea rows={5} value={texto} onChange={(e) => { setTexto(e.target.value); setRev(null); }} placeholder={"PUB-PLA;1;DG;;MKT-DG;6000;Meta y Google\nOCU-ALQ;2;;L1;ADM;4500;"} className="font-mono text-[12.5px]" />
+              <Textarea rows={5} value={texto} onChange={(e) => { setTexto(e.target.value); setRev(null); }} placeholder={"PUB-PLA;1;DG;;MKT-DG;6000;Meta y Google\nOCU-ALQ;2;;L1;ADM;4500;"} className="font-mono text-[13.5px]" />
             </Field>
             <div className="flex flex-wrap gap-2">
               <Button disabled={!texto.trim()} loading={ocupado === "revisar"} onClick={async () => {

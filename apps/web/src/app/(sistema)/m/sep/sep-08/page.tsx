@@ -64,7 +64,7 @@ function BarraParticipacion({ valor }: { valor: number }) {
   const porcentaje = Math.min(100, Math.max(0, valor));
   return (
     <div className="min-w-[130px]">
-      <div className="mb-1 text-right text-[12px]">{porcentaje.toFixed(1)}%</div>
+      <div className="mb-1 text-right text-[13.5px]">{porcentaje.toFixed(1)}%</div>
       <div
         role="progressbar"
         aria-valuenow={porcentaje}

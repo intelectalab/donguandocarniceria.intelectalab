@@ -62,13 +62,13 @@ export default function Kardex() {
         </div>
       ),
     },
-    { key: "sku", header: "Producto", sortable: true, render: (m) => <div className="min-w-[160px]"><p>{m.variant_name}</p><p className="font-mono text-[12px] text-muted">{m.sku}</p></div> },
+    { key: "sku", header: "Producto", sortable: true, render: (m) => <div className="min-w-[160px]"><p>{m.variant_name}</p><p className="font-mono text-[13.5px] text-muted">{m.sku}</p></div> },
     { key: "warehouse_code", header: "Almacén", render: (m) => <span className="font-mono">{m.warehouse_code}</span> },
     { key: "lot_code", header: "Lote", hideOnMobile: true, render: (m) => m.lot_code ? <span className="font-mono">{m.lot_code}</span> : "—" },
-    { key: "source_type", header: "Origen", hideOnMobile: true, render: (m) => <div className="min-w-[140px]"><p>{m.source_type ? ORIGEN[m.source_type] ?? m.source_type : "—"}{m.document && <span className="ml-1 font-mono text-[12px]">{m.document}</span>}</p>{m.reason && <p className="text-[12px] text-muted">{m.reason}</p>}</div> },
+    { key: "source_type", header: "Origen", hideOnMobile: true, render: (m) => <div className="min-w-[140px]"><p>{m.source_type ? ORIGEN[m.source_type] ?? m.source_type : "—"}{m.document && <span className="ml-1 font-mono text-[13.5px]">{m.document}</span>}</p>{m.reason && <p className="text-[13.5px] text-muted">{m.reason}</p>}</div> },
     { key: "qty", header: "Cantidad", sortable: true, align: "right", render: (m) => <span className={Number(m.qty) < 0 ? "text-bad" : "text-ok"}><Cant v={m.qty} modo={m.sale_mode} signo /></span> },
     { key: "weight_kg", header: "Peso", align: "right", hideOnMobile: true, render: (m) => m.weight_kg !== null && m.sale_mode !== "KG" ? kg(m.weight_kg) : "—" },
-    ...(costos ? [{ key: "total_cost", header: "Costo", align: "right", hideOnMobile: true, render: (m: Movimiento) => <div><p>{soles(m.total_cost)}</p><p className="text-[12px] text-muted">{soles(m.unit_cost)} c/u</p></div> }] as Column<Movimiento>[] : []),
+    ...(costos ? [{ key: "total_cost", header: "Costo", align: "right", hideOnMobile: true, render: (m: Movimiento) => <div><p>{soles(m.total_cost)}</p><p className="text-[13.5px] text-muted">{soles(m.unit_cost)} c/u</p></div> }] as Column<Movimiento>[] : []),
     { key: "bal_qty", header: "Saldo", align: "right", hideOnMobile: true, render: (m) => <Cant v={m.bal_qty} modo={m.sale_mode} /> },
     { key: "user_name", header: "Usuario", hideOnMobile: true, render: (m) => m.user_name ?? "—" },
     ...(puedeReversar ? [{

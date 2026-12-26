@@ -81,7 +81,7 @@ export default function AbrirTurno() {
                       <span className="font-semibold text-ink">{c.name}</span>
                       {ocupada ? <Badge tone="warn">Turno {c.turno_abierto} · {c.turno_cajera}</Badge> : <Badge tone="ok">Libre</Badge>}
                     </div>
-                    <div className="mt-1 text-[12.5px] text-muted">{c.local} · {c.almacen} · Boleta {c.serie_boleta ?? "de la marca"} · {MODOS_BALANZA[c.scale_mode]}</div>
+                    <div className="mt-1 text-[13.5px] text-muted">{c.local} · {c.almacen} · Boleta {c.serie_boleta ?? "de la marca"} · {MODOS_BALANZA[c.scale_mode]}</div>
                   </button>
                 );
               })}
@@ -90,7 +90,7 @@ export default function AbrirTurno() {
           <Seccion titulo="2. Fondo inicial">
             <Conteo denominaciones={ctx.denominaciones} valor={conteo} onChange={setConteo} disabled={!elegida} />
             <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-              {sumaConteo(conteo) === 0 && <span className="text-[12.5px] text-muted">Sin fondo: el turno abre en S/ 0.00.</span>}
+              {sumaConteo(conteo) === 0 && <span className="text-[13.5px] text-muted">Sin fondo: el turno abre en S/ 0.00.</span>}
               <Button variant="primary" icon={LockOpen} loading={abriendo} disabled={!elegida} onClick={abrir}>
                 Abrir turno{elegida ? ` en ${elegida.name}` : ""}
               </Button>

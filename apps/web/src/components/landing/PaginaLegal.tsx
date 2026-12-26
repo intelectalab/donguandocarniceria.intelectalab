@@ -1,37 +1,55 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { TriangleAlert } from "lucide-react";
 import { MarcoPublico } from "@/components/landing/MarcoPublico";
 import { fechaLarga } from "@/modulos/blog/publico";
 import type { DocumentoLegal } from "@/modulos/legal/publico";
 import "@/components/blog/articulo.css";
+import { NEGOCIO } from "./datos";
+import { Banda } from "./piezas";
+
+const DOCUMENTOS = [
+  ["/terminos", "Términos del servicio"], ["/privacidad", "Política de privacidad"], ["/cookies", "Política de cookies"],
+  ["/cancelacion", "Cancelación y reembolsos"], ["/derechos-arco", "Tus derechos ARCO"], ["/libro-de-reclamaciones", "Libro de Reclamaciones"],
+];
+
+const texto = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+// Los corchetes que ya tienen su dato en la configuración. Los demás (proveedores, plazos, juez o arbitraje) se
+// dejan a la vista a propósito: los completa el abogado en Consola → Documentos legales.
+const DATOS: [string, string][] = [
+  ["[RAZÓN SOCIAL DEL TITULAR]", texto(NEGOCIO.razonSocial)], ["[RUC]", texto(NEGOCIO.ruc)], ["[DIRECCIÓN], Lima, Perú", texto(NEGOCIO.direccion)], ["[DIRECCIÓN], Lima", texto(NEGOCIO.direccion)],
+  ["[DIRECCIÓN]", texto(NEGOCIO.direccion)], ["[TELÉFONO]", texto(NEGOCIO.telefono)], ["[CORREO DE SOPORTE]", texto(NEGOCIO.correoSoporte)], ["[CORREO DE PRIVACIDAD]", texto(NEGOCIO.correoPrivacidad)],
+  ["[HORARIO]", texto(NEGOCIO.horario.toLowerCase())], ["[ENLACE]", '<a href="/libro-de-reclamaciones">ábrelo aquí</a>'],
+];
+const completar = (html: string) => DATOS.reduce((t, [marca, dato]) => t.replaceAll(marca, dato), html);
 
 /**
- * Términos del servicio o política de privacidad: la versión publicada, con su número y fecha. Mientras no la
- * revise el abogado, lleva el aviso de borrador. El HTML ya viene limpio de la API.
+ * Un documento legal: la versión publicada, con su número y fecha, y el menú de los demás. Con «html» se muestran solo
+ * unos apartados (cookies, cancelación, ARCO). Mientras no lo revise el abogado, lleva el aviso de borrador. El HTML ya
+ * viene limpio de la API.
  */
-export function PaginaLegal({ doc }: { doc: DocumentoLegal | null }) {
-  if (!doc) notFound();
-  const otra = doc.tipo === "terminos" ? { href: "/privacidad", texto: "Política de privacidad" } : { href: "/terminos", texto: "Términos del servicio" };
-
+export function PaginaLegal({ doc, ruta, titulo, html }: { doc: DocumentoLegal | null; ruta: string; titulo?: string; html?: string }) {
+  if (!doc || html === "") notFound();
   return (
     <MarcoPublico actual="legal">
-      <main className="mx-auto max-w-[780px] px-4 pt-10 pb-16 sm:px-6">
-        <nav aria-label="Ruta" className="text-[13px] text-muted">
-          <Link href="/" className="hover:text-primary">Inicio</Link> <span aria-hidden="true">/</span> {doc.titulo}
-        </nav>
-        <h1 className="mt-5 font-display text-[30px] font-bold leading-tight text-ink sm:text-[38px]">{doc.titulo}</h1>
-        <p className="mt-3 text-[14px] text-muted">Versión {doc.version} · publicada el {fechaLarga(doc.publicado)}</p>
-        {!doc.revisado && (
-          <div role="note" className="mt-6 flex gap-3 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-[14px] text-ink">
-            <TriangleAlert size={18} className="mt-0.5 shrink-0 text-warn" aria-hidden="true" />
-            <p><strong className="font-semibold">Borrador pendiente de revisión legal.</strong> Este texto todavía no fue revisado por un abogado y puede cambiar.</p>
+      <main>
+        <Banda>
+          <div className="grid gap-x-[72px] gap-y-8 lg:grid-cols-[230px_1fr]">
+            <nav aria-label="Documentos legales" className="order-last border-t border-line pt-6 lg:order-first lg:border-0 lg:pt-2">
+              {DOCUMENTOS.map(([href, t]) => (
+                <Link key={href} href={href} aria-current={href === ruta ? "page" : undefined}
+                  className={`block py-2.5 text-[19px] leading-snug underline-offset-[6px] ${href === ruta ? "font-bold text-primary underline" : "hover:underline"}`}>{t}</Link>
+              ))}
+            </nav>
+            <div className="min-w-0 max-w-[720px]">
+              <h1 className="font-display text-[clamp(40px,5vw,64px)] leading-none font-extrabold text-balance">{titulo ?? doc.titulo}</h1>
+              <p className="mt-4 text-muted">Versión {doc.version}, publicada el {fechaLarga(doc.publicado)}</p>
+              {!doc.revisado && (
+                <p role="note" className="mt-5 border-l-4 border-warn bg-warn-soft px-4 py-3"><strong>Borrador pendiente de revisión legal.</strong> Este texto todavía no fue revisado por un abogado y puede cambiar.</p>
+              )}
+              <div className="articulo mt-8" dangerouslySetInnerHTML={{ __html: completar(html ?? doc.body_html) }} />
+            </div>
           </div>
-        )}
-        <div className="articulo mt-8" dangerouslySetInnerHTML={{ __html: doc.body_html }} />
-        <p className="mt-12 border-t border-line pt-5 text-[14px] text-muted">
-          Lee también la <Link href={otra.href} className="text-primary underline underline-offset-2">{otra.texto}</Link>.
-        </p>
+        </Banda>
       </main>
     </MarcoPublico>
   );

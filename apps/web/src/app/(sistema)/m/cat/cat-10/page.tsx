@@ -54,7 +54,7 @@ export default function RegistrosSanitarios() {
     { key: "name", header: "Producto", cardTitle: true, render: (p) => <div className="min-w-[170px]">{p.name}</div> },
     ...(brand ? [] : [{ key: "brand", header: "Marca", render: (p: RegistroSanitarioFila) => p.brand_name ? <Badge tone="primary">{p.brand_name}</Badge> : "—" }]),
     { key: "auth", header: "Autoridad", render: (p) => p.sanitary_authority },
-    { key: "reg", header: "Número de registro", hideOnMobile: true, render: (p) => p.sanitary_registry ? <span className="whitespace-nowrap font-mono text-[12.5px]">{p.sanitary_registry}</span> : <span className="text-muted">—</span> },
+    { key: "reg", header: "Número de registro", hideOnMobile: true, render: (p) => p.sanitary_registry ? <span className="whitespace-nowrap font-mono text-[13.5px]">{p.sanitary_registry}</span> : <span className="text-muted">—</span> },
     { key: "exp", header: "Vence", render: (p) => <span className="whitespace-nowrap">{fecha(p.sanitary_registry_expires)}</span> },
     { key: "days", header: "Días", align: "right", hideOnMobile: true, render: (p) => p.sanitario.days === null ? "—" : <span className="tabular-nums">{numero(p.sanitario.days)}</span> },
     { key: "sem", header: "Semáforo", render: (p) => <Badge tone={p.sanitario.tone}>{p.sanitario.label}</Badge> },
@@ -142,7 +142,7 @@ function Registro({ p, puedeEditar, onClose, onHecho }: { p: RegistroSanitarioFi
           </Field>
           <Field label="Certificado" error={errores.certificado} className="sm:col-span-2">
             <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
-              className="block w-full text-[13px] file:mr-3 file:rounded-[8px] file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-[13px]" />
+              className="block w-full text-[13px] file:mr-3 file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-[13px]" />
           </Field>
           {p.status !== "ACTIVE" && <div className="sm:col-span-2"><Checkbox checked={v.activar} onChange={(si) => setV({ ...v, activar: si })} label="Activar el producto" /></div>}
         </>}

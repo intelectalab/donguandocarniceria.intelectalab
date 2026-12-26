@@ -248,7 +248,7 @@ export function FichaOrden({ id, op, onClose, onCambio }: { id: string; op: Opci
         ]} />
         {(o.status === "DONE" || (o.parts?.length ?? 0) > 0) && <section className="space-y-2">
           <h2 className="text-[14px] font-semibold">Costo</h2>
-          {(o.parts?.length ?? 0) > 0 && <ul className="divide-y divide-line rounded-[9px] border border-line text-[13px]">
+          {(o.parts?.length ?? 0) > 0 && <ul className="divide-y divide-line rounded-lg border border-line text-[13px]">
             {o.parts!.map((p, i) => <li key={i} className="flex items-center justify-between gap-3 px-3 py-2">
               <span className="min-w-0 flex-1">{p.description}</span><span className="tabular-nums text-muted">{numero(p.qty)} × {soles(p.unit_cost)}</span>
               <span className="w-24 text-right tabular-nums">{soles(p.qty * p.unit_cost)}</span>

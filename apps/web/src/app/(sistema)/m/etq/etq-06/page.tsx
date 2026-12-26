@@ -55,7 +55,7 @@ export default function NuevoRetiro() {
             <Field label="Lotes" required>
               <BuscarLote onElegir={(l) => { if (lotes.some((x) => x.id === l.id)) return; const n = [...lotes, { id: l.id, code: l.code }]; setLotes(n); void calcular(n.map((x) => x.id), f.include_descendants); }} />
             </Field>
-            {lotes.length > 0 && <div className="flex flex-wrap gap-1.5">{lotes.map((l) => <span key={l.id} className="inline-flex items-center gap-1 rounded-lg border border-line py-0.5 pr-1 pl-2 font-mono text-[12.5px]">
+            {lotes.length > 0 && <div className="flex flex-wrap gap-1.5">{lotes.map((l) => <span key={l.id} className="inline-flex items-center gap-1 rounded-lg border border-line py-0.5 pr-1 pl-2 font-mono text-[13.5px]">
               {l.code || "…"}<button type="button" aria-label={`Quitar ${l.code}`} onClick={() => quitar(l.id)} className="rounded p-0.5 hover:bg-surface-2"><X className="size-3.5" /></button></span>)}</div>}
             <Checkbox checked={f.include_descendants} onChange={(v) => { setF((x) => ({ ...x, include_descendants: v })); void calcular(lotes.map((l) => l.id), v); }}
               label="Incluir lotes derivados" hint="Los producidos con estos lotes como insumo" />

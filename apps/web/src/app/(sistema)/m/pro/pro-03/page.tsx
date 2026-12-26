@@ -18,13 +18,13 @@ export default function Requerimiento() {
   const { datos: r, error } = useDatos<Req>(`/v1/pro/requerimiento${qs({ from: desde, to: hasta, site: local })}`);
   const u = (f: Fila) => (f.sale_mode === "KG" ? "kg" : "u");
   const columnas: Column<Fila>[] = [
-    { key: "name", header: "Insumo", cardTitle: true, render: (f) => <div className="min-w-[170px]"><p className="font-medium">{f.name}</p><p className="font-mono text-[12px] text-muted">{f.sku}{f.packaging ? " · empaque" : ""}</p></div> },
-    { key: "warehouse_code", header: "Almacén", render: (f) => <span className="font-mono text-[12.5px]">{f.warehouse_code ?? "—"}</span> },
+    { key: "name", header: "Insumo", cardTitle: true, render: (f) => <div className="min-w-[170px]"><p className="font-medium">{f.name}</p><p className="font-mono text-[13.5px] text-muted">{f.sku}{f.packaging ? " · empaque" : ""}</p></div> },
+    { key: "warehouse_code", header: "Almacén", render: (f) => <span className="font-mono text-[13.5px]">{f.warehouse_code ?? "—"}</span> },
     { key: "required", header: "Necesario", align: "right", render: (f) => `${numero(f.required, 3)} ${u(f)}` },
     { key: "released_stock", header: "Stock liberado", align: "right", render: (f) => `${numero(f.released_stock, 3)} ${u(f)}` },
     { key: "shortage", header: "Falta", align: "right", render: (f) => Number(f.shortage) > 0 ? <Badge tone="bad">{numero(f.shortage, 3)} {u(f)}</Badge> : <Badge tone="ok">Cubierto</Badge> },
     { key: "estimated_cost", header: "Costo estimado", align: "right", render: (f) => Number(f.estimated_cost) ? soles(f.estimated_cost) : "—" },
-    { key: "orders", header: "Órdenes", hideOnMobile: true, render: (f) => <span className="font-mono text-[12px]">{f.orders.join(", ")}</span> },
+    { key: "orders", header: "Órdenes", hideOnMobile: true, render: (f) => <span className="font-mono text-[13.5px]">{f.orders.join(", ")}</span> },
   ];
   return (
     <div className="space-y-5">

@@ -116,15 +116,15 @@ export function PropuestaRutas({ dia, local, onClose, onListo }: { dia: string; 
                       <div className="flex items-start justify-between gap-2">
                         <Checkbox checked={incluida} onChange={(v) => setFuera((f) => (v ? f.filter((x) => x !== r.clave) : [...f, r.clave]))}
                           label={<span className="inline-flex items-center gap-2 font-semibold"><span aria-hidden className="size-3 rounded-full" style={{ background: r.color }} />Ruta {r.numero}</span>} />
-                        <span className="text-right text-[12px] text-muted">{r.paradas} parada(s) · {kg(r.kg)} · {r.km.toLocaleString("es-PE")} km aprox.</span>
+                        <span className="text-right text-[13.5px] text-muted">{r.paradas} parada(s) · {kg(r.kg)} · {r.km.toLocaleString("es-PE")} km aprox.</span>
                       </div>
-                      <p className="mt-1 text-[12.5px] text-muted">{r.zonas.length ? r.zonas.join(", ") : "Sin zona"}</p>
+                      <p className="mt-1 text-[13.5px] text-muted">{r.zonas.length ? r.zonas.join(", ") : "Sin zona"}</p>
                       {r.vehiculo ? (
-                        <p className="mt-1.5 inline-flex items-center gap-1.5 text-[12.5px] text-ink">
+                        <p className="mt-1.5 inline-flex items-center gap-1.5 text-[13.5px] text-ink">
                           <Truck size={14} aria-hidden /> Sugerido: <strong>{r.vehiculo.plate}</strong> ({r.vehiculo.tipo}, carga hasta {Math.round(r.vehiculo.capacity_kg).toLocaleString("es-PE")} kg)
                         </p>
-                      ) : r.aviso ? <p className="mt-1.5 text-[12.5px] text-warn">{r.aviso}</p> : null}
-                      <details className="mt-1.5 text-[12.5px]">
+                      ) : r.aviso ? <p className="mt-1.5 text-[13.5px] text-warn">{r.aviso}</p> : null}
+                      <details className="mt-1.5 text-[13.5px]">
                         <summary className="cursor-pointer text-primary">Ver pedidos en orden</summary>
                         <ol className="mt-1 space-y-0.5">
                           {r.pedidos.map((p, i) => (
@@ -141,7 +141,7 @@ export function PropuestaRutas({ dia, local, onClose, onListo }: { dia: string; 
               </div>
             </section>
           ))}
-          <p className="text-[12px] text-muted">El vehículo sugerido es solo una ayuda: el vehículo y el repartidor se asignan después en «Asignar», como siempre. Los pedidos sin pin se ubican por su zona, así que su lugar en la ruta es aproximado.</p>
+          <p className="text-[13.5px] text-muted">El vehículo sugerido es solo una ayuda: el vehículo y el repartidor se asignan después en «Asignar», como siempre. Los pedidos sin pin se ubican por su zona, así que su lugar en la ruta es aproximado.</p>
         </div>
       )}
     </Modal>

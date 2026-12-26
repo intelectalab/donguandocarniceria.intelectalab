@@ -25,7 +25,7 @@ export default function Plantillas() {
       <div className="flex gap-1.5 overflow-x-auto pb-1">
         {d.marcas.map((x) => (
           <button key={x.id} type="button" onClick={() => setElegida(x.id)} aria-pressed={x.id === m?.id}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-[13px] ${x.id === m?.id ? "border-primary bg-primary-soft font-semibold text-primary" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
+            className={`shrink-0 rounded-lg border px-3 py-1.5 text-[13px] ${x.id === m?.id ? "border-primary bg-primary-soft font-semibold text-primary" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
             {x.name}
           </button>
         ))}

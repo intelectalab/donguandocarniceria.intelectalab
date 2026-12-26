@@ -65,7 +65,7 @@ export function ResultadoDePrueba({ llamada, onClose, onListo }: { llamada: Llam
     <Modal open onClose={onClose} title={`Llamando a ${llamada.cliente ?? llamada.lead ?? llamada.to_e164}`} description={`Sale con el número ${llamada.from_e164}: el cliente no ve tu celular.`}
       footer={<><Button variant="ghost" onClick={onClose}>Más tarde</Button><Button variant="primary" loading={enviando} onClick={guardar}>Registrar</Button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <p className="text-[12px] text-muted sm:col-span-2">Entorno de prueba: el proveedor todavía no está contratado, así que eliges cómo terminó la llamada.</p>
+        <p className="text-[13.5px] text-muted sm:col-span-2">Entorno de prueba: el proveedor todavía no está contratado, así que eliges cómo terminó la llamada.</p>
         <Field label="Resultado"><Select value={d.estado} onChange={(e) => setD({ ...d, estado: e.target.value })}
           options={[{ value: "COMPLETED", label: "Atendió" }, { value: "NO_ANSWER", label: "No contestó" }, { value: "BUSY", label: "Ocupado" }, { value: "FAILED", label: "Falló" }]} /></Field>
         {d.estado === "COMPLETED" && <Field label="Duración (segundos)"><Input type="number" min={1} max={7200} value={d.segundos} onChange={(e) => setD({ ...d, segundos: e.target.value })} /></Field>}

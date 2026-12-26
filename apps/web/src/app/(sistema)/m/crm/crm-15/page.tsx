@@ -79,21 +79,21 @@ export default function RecompraPagina() {
   const c = lista?.cifras;
   const r = lista?.reglas;
   const columnas: Column<Perfil>[] = [
-    { key: "cliente", sortable: true, header: "Cliente", cardTitle: true, render: (p) => <div><p className="font-semibold text-ink">{p.cliente}</p>{p.celular && <p className="font-mono text-[12px] text-muted">{p.celular}</p>}</div> },
-    { key: "marca", sortable: true, header: "Marca", render: (p) => <span className="text-[12.5px]">{p.marca}</span> },
+    { key: "cliente", sortable: true, header: "Cliente", cardTitle: true, render: (p) => <div><p className="font-semibold text-ink">{p.cliente}</p>{p.celular && <p className="font-mono text-[13.5px] text-muted">{p.celular}</p>}</div> },
+    { key: "marca", sortable: true, header: "Marca", render: (p) => <span className="text-[13.5px]">{p.marca}</span> },
     { key: "pedidos", sortable: true, header: "Pedidos", align: "right", render: (p) => <span className="tabular-nums">{p.pedidos}</span> },
     { key: "frecuencia", sortable: true, header: "Frecuencia", align: "right", render: (p) => <span className="whitespace-nowrap tabular-nums">{p.frecuencia === null ? "—" : `${dias(p.frecuencia)} días`}</span> },
     { key: "ultimo", sortable: true, header: "Último pedido", render: (p) => <span className="whitespace-nowrap">{fecha(p.ultimo)}</span> },
     { key: "esperado", sortable: true, header: "Esperado", render: (p) => <span className="whitespace-nowrap font-semibold">{fecha(p.esperado)}</span> },
     { key: "status", header: "Estado", render: (p) => <Badge tone={TONO[p.status] ?? "neutral"}>{p.estado}</Badge> },
-    { key: "tarea", sortable: true, header: "Tarea", hideOnMobile: true, render: (p) => p.tarea ? <div className="text-[12.5px]">{p.tarea.quien ?? "Sin responsable"}<p className="text-[11.5px] text-muted">vence {fechaHora(p.tarea.vence)}</p></div> : <span className="text-muted">—</span> },
+    { key: "tarea", sortable: true, header: "Tarea", hideOnMobile: true, render: (p) => p.tarea ? <div className="text-[13.5px]">{p.tarea.quien ?? "Sin responsable"}<p className="text-[13px] text-muted">vence {fechaHora(p.tarea.vence)}</p></div> : <span className="text-muted">—</span> },
     { key: "marketing", header: "Promociones", hideOnMobile: true, render: (p) => p.marketing === true ? <Badge tone="ok">Acepta</Badge> : p.marketing === false ? <Badge tone="bad">Dio de baja</Badge> : <Badge tone="neutral">Sin registro</Badge> },
     { key: "acciones", header: "", align: "right", render: (p) => (
       <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
         {lista?.puede.plantilla && (p.marketing === true
           ? <Button size="sm" loading={ocupado === p.id} onClick={() => plantilla(p)}>Plantilla de recompra</Button>
           : <span title="Sin consentimiento de marketing vigente: regístralo con evidencia en Consentimientos."><Button size="sm" disabled>Plantilla de recompra</Button></span>)}
-        {lista?.puede.ficha && <Link href={`/m/crm/crm-04?id=${p.customer_id}`} className="inline-flex h-8 items-center whitespace-nowrap rounded-lg px-2.5 text-[12.5px] font-semibold text-primary hover:bg-surface-2">Ficha</Link>}
+        {lista?.puede.ficha && <Link href={`/m/crm/crm-04?id=${p.customer_id}`} className="inline-flex h-8 items-center whitespace-nowrap rounded-lg px-2.5 text-[13.5px] font-semibold text-primary hover:bg-surface-2">Ficha</Link>}
       </div>) },
   ];
   const o = lista?.opciones;
@@ -102,7 +102,7 @@ export default function RecompraPagina() {
     <div className="grid gap-5">
       <PageHeader description={r ? `Cada cliente con al menos ${r.min} pedidos entregados de una marca tiene su frecuencia: la mediana de días entre sus pedidos. La tarea de recompra se crea ${r.aviso} días antes de la fecha esperada; pasa a «en riesgo» al superar ${dias(r.riesgo)} veces su frecuencia sin comprar y a «perdido» al superar ${dias(r.perdido)} veces.` : "Clientes por avisar, en riesgo y perdidos según su frecuencia de compra."}
         actions={lista?.puede.recalcular ? <Button icon={RefreshCw} loading={ocupado === "recalcular"} onClick={recalcular}>Recalcular</Button> : undefined} />
-      {lista?.calculado && <p className="-mt-2 text-[12px] text-muted">Calculado el {fechaHora(lista.calculado)}. Se recalcula solo cada mañana.</p>}
+      {lista?.calculado && <p className="-mt-2 text-[13.5px] text-muted">Calculado el {fechaHora(lista.calculado)}. Se recalcula solo cada mañana.</p>}
       {error && <Alert tone="bad">{error}</Alert>}
       {c && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">

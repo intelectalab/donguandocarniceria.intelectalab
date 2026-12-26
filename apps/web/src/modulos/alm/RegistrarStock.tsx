@@ -61,7 +61,7 @@ export function RegistrarStock({ localInicial = "" }: { localInicial?: string })
   const columnas: Column<Producto>[] = [
     { key: "name", header: "Producto", cardTitle: true, render: (p) => (
       <div className="min-w-[150px]"><p className="font-medium">{p.name}</p>
-        <p className="font-mono text-[12px] text-muted">{p.sku}{p.brand_name ? ` · ${p.brand_name}` : ""}{p.requires_lot ? " · con lote" : ""}</p></div>
+        <p className="font-mono text-[13.5px] text-muted">{p.sku}{p.brand_name ? ` · ${p.brand_name}` : ""}{p.requires_lot ? " · con lote" : ""}</p></div>
     ) },
     { key: "actual", header: "Hay ahora", align: "right", render: (p) => <Cant v={p.actual} modo={p.sale_mode} /> },
     { key: "conteo", header: "Cantidad que hay", align: "right", render: (p) => (
@@ -69,7 +69,7 @@ export function RegistrarStock({ localInicial = "" }: { localInicial?: string })
         <Input type="number" inputMode="decimal" min="0" step={p.sale_mode === "KG" ? "0.001" : "1"} aria-label={`Cantidad de ${p.name}`}
           className="h-11 w-[110px] text-right tabular-nums" placeholder={String(Number(p.actual ?? 0))} disabled={!puedeRegistrar}
           value={conteo[p.variant_id] ?? ""} onChange={(e) => setConteo((c) => ({ ...c, [p.variant_id]: e.target.value }))} />
-        <span className="w-6 text-[12px] text-muted">{unidad(p.sale_mode)}</span>
+        <span className="w-6 text-[13.5px] text-muted">{unidad(p.sale_mode)}</span>
       </span>
     ) },
   ];

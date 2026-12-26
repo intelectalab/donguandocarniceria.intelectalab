@@ -49,7 +49,7 @@ function Registros() {
     { key: "channel", header: "Canal", render: (x) => x.channel ? CANAL_CAMPANA[x.channel] ?? x.channel : "Todos" },
     { key: "granted", header: "Promociones", render: (x) => x.granted ? <Badge tone="ok">Acepta</Badge> : <Badge tone="bad">No acepta</Badge> },
     { key: "source", header: "Origen", render: (x) => <div>{FUENTE_CONSENTIMIENTO[x.source] ?? x.source}<Sub>{fechaHora(x.recorded_at)}</Sub></div> },
-    { key: "evidence_text", header: "Evidencia", hideOnMobile: true, render: (x) => <span className="block max-w-[340px] text-[12.5px]">{x.evidence_text ?? "—"}</span> },
+    { key: "evidence_text", header: "Evidencia", hideOnMobile: true, render: (x) => <span className="block max-w-[340px] text-[13.5px]">{x.evidence_text ?? "—"}</span> },
   ];
 
   return (
@@ -81,13 +81,13 @@ function Registros() {
             <ul className="space-y-2.5">
               {r.datos!.by_campaign.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-3">
-                  <div className="min-w-0"><p className="font-mono text-[12.5px]">{c.code}</p><Sub>{c.name}</Sub></div>
+                  <div className="min-w-0"><p className="font-mono text-[13.5px]">{c.code}</p><Sub>{c.name}</Sub></div>
                   <Badge tone={c.optouts ? "warn" : "neutral"}>{numero(c.optouts)}</Badge>
                 </li>
               ))}
             </ul>
           )}
-          {op && <p className="mt-4 text-[12.5px] text-muted">Palabras de baja: {op.params.optout_keywords.join(", ")}.</p>}
+          {op && <p className="mt-4 text-[13.5px] text-muted">Palabras de baja: {op.params.optout_keywords.join(", ")}.</p>}
         </Panel>
       </div>
       {dialogo === "registrar" && op && <Registrar op={op} onClose={() => setDialogo(null)} onHecho={() => { setDialogo(null); r.recargar(); }} />}
@@ -155,7 +155,7 @@ function Supresiones() {
     { key: "email", header: "Correo", cardTitle: true, render: (x) => <div><p className="font-semibold break-all">{x.email}</p><Sub>{x.customer_name ?? "Sin cliente asociado"}</Sub></div> },
     { key: "brand_name", header: "Marca" },
     { key: "reason", header: "Motivo", render: (x) => <div className="flex flex-wrap gap-1"><StatusBadge status={x.reason} labels={MOTIVO_SUPRESION} />{!x.active && <Badge tone="neutral">{x.soft_bounces ? `${x.soft_bounces} de ${limite} rebotes` : "Reactivado"}</Badge>}</div> },
-    { key: "detail", header: "Detalle", hideOnMobile: true, render: (x) => <div className="max-w-[320px] text-[12.5px]">{x.detail ?? "—"}{x.campaign_code && <Sub>Campaña {x.campaign_code}</Sub>}</div> },
+    { key: "detail", header: "Detalle", hideOnMobile: true, render: (x) => <div className="max-w-[320px] text-[13.5px]">{x.detail ?? "—"}{x.campaign_code && <Sub>Campaña {x.campaign_code}</Sub>}</div> },
     { key: "updated_at", header: "Actualizado", render: (x) => fechaHora(x.updated_at) },
     { key: "id", header: "", align: "right", render: (x) => gestiona && x.active && ["HARD_BOUNCE", "SOFT_BOUNCE", "MANUAL"].includes(x.reason)
       ? <Button size="sm" variant="ghost" icon={RotateCcw} onClick={() => accion({ title: `¿Volver a enviar correos a ${x.email}?`, message: "Úsalo solo si el problema ya se arregló (por ejemplo, el buzón tenía espacio lleno).", confirmLabel: "Reactivar", reason: { min: 5 } },

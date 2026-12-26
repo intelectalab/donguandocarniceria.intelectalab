@@ -22,7 +22,7 @@ export default function Anulacion() {
   const anula = Boolean(op?.can.void) && puede("PRO", "A");
   const columnas: Column<Fila>[] = [
     { key: "number", header: "Orden", render: (o) => <span className="font-mono font-semibold">{o.number}</span> },
-    { key: "product_name", header: "Producto", cardTitle: true, render: (o) => <div><p className="font-medium">{o.product_name ?? "—"}</p><p className="text-[12px] text-muted">{TIPO_ORDEN[o.order_type]}</p></div> },
+    { key: "product_name", header: "Producto", cardTitle: true, render: (o) => <div><p className="font-medium">{o.product_name ?? "—"}</p><p className="text-[13.5px] text-muted">{TIPO_ORDEN[o.order_type]}</p></div> },
     { key: "line_code", header: "Línea", render: (o) => `${o.line_code} · ${o.establishment_name}` },
     { key: "planned_date", header: "Fecha", render: (o) => fecha(o.planned_date) },
     { key: "planned_output_kg", header: "Kg", align: "right", render: (o) => kg(o.planned_output_kg) },

@@ -51,7 +51,7 @@ export function FormCancelar({ d, onListo }: { d: Detalle; onListo: (r: Detalle)
       <Field label="Nota" required={Boolean(m?.requires_note)} hint={m?.requires_note ? "Este motivo exige explicar qué pasó." : "Opcional."}>
         <Textarea value={nota} onChange={(e) => setNota(e.target.value)} rows={3} maxLength={255} />
       </Field>
-      {!noEntrega && o.status !== "DRAFT" && <p className="text-[12.5px] text-muted">Al cancelar se liberan las reservas de stock del pedido.</p>}
+      {!noEntrega && o.status !== "DRAFT" && <p className="text-[13.5px] text-muted">Al cancelar se liberan las reservas de stock del pedido.</p>}
       <Button variant="danger" loading={enviando} disabled={!codigo || (m?.requires_note && nota.trim() === "") || sinPermiso} onClick={enviar}>
         {noEntrega ? "Registrar no entrega" : "Cancelar pedido"}
       </Button>
@@ -112,9 +112,9 @@ export function FormReprogramar({ d, onListo }: { d: Detalle; onListo: (r: Detal
           {franjas.length === 0 && <p className="text-[13px] text-muted">No hay franjas para ese día.</p>}
           {franjas.map((f) => (
             <button key={f.id} type="button" onClick={() => setFranja(f.id)} disabled={f.paso_corte}
-              className={`cursor-pointer rounded-[9px] border px-3 py-2 text-left text-[13px] disabled:cursor-not-allowed disabled:opacity-50 ${franja === f.id ? "border-primary bg-primary-soft" : "border-line bg-surface hover:bg-surface-2"}`}>
+              className={`cursor-pointer rounded-lg border px-3 py-2 text-left text-[13px] disabled:cursor-not-allowed disabled:opacity-50 ${franja === f.id ? "border-primary bg-primary-soft" : "border-line bg-surface hover:bg-surface-2"}`}>
               <span className="block font-medium text-ink">{f.slot_from}–{f.slot_to}</span>
-              <span className={`block text-[12px] ${f.llena ? "text-bad" : "text-muted"}`}>{f.ocupados} de {f.capacity}{f.llena ? " · llena" : ""}{f.paso_corte ? " · pasó el corte" : ` · corte ${f.cutoff}`}</span>
+              <span className={`block text-[13.5px] ${f.llena ? "text-bad" : "text-muted"}`}>{f.ocupados} de {f.capacity}{f.llena ? " · llena" : ""}{f.paso_corte ? " · pasó el corte" : ` · corte ${f.cutoff}`}</span>
             </button>
           ))}
         </div>
@@ -181,7 +181,7 @@ export function FormSaldo({ d, onListo, maxCondonar }: { d: Detalle; onListo: (r
       {d.siguientes.includes("CLOSED") && (
         <div className="border-t border-line pt-4">
           <Button variant="primary" loading={enviando} disabled={s.tipo !== "CUADRA" && !o.balance_mode} onClick={() => enviar("cerrar", undefined, "Pedido cerrado")}>Cerrar pedido</Button>
-          {s.tipo !== "CUADRA" && !o.balance_mode && <p className="mt-2 text-[12.5px] text-muted">Para cerrar, primero decide qué se hace con el saldo.</p>}
+          {s.tipo !== "CUADRA" && !o.balance_mode && <p className="mt-2 text-[13.5px] text-muted">Para cerrar, primero decide qué se hace con el saldo.</p>}
         </div>
       )}
     </div>
@@ -190,8 +190,8 @@ export function FormSaldo({ d, onListo, maxCondonar }: { d: Detalle; onListo: (r
 
 function Dato({ titulo, valor, tono = "text-ink" }: { titulo: string; valor: string; tono?: string }) {
   return (
-    <div className="rounded-[10px] border border-line bg-surface-2 px-2 py-2.5">
-      <div className="text-[11.5px] text-muted">{titulo}</div>
+    <div className="rounded-lg border border-line bg-surface-2 px-2 py-2.5">
+      <div className="text-[13px] text-muted">{titulo}</div>
       <div className={`text-[15px] font-semibold ${tono}`}>{valor}</div>
     </div>
   );

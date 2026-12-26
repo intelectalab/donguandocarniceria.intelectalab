@@ -91,13 +91,13 @@ export function FichaSaliente({ id, gestiona, onClose, onCambio }: { id: string;
           {m.status === "DEAD" && !gestiona && <Alert tone="info">Solo quien tiene el permiso de la cola de mensajes puede reintentarlo o cancelarlo.</Alert>}
           <DetailList items={[
             { label: "Conector", value: m.connector_name }, { label: "Módulo", value: nombreModulo(m.module) },
-            { label: "Evento", value: m.event ? <span className="font-mono text-[12.5px]">{m.event}</span> : "—" }, { label: "Tipo", value: m.kind_name },
+            { label: "Evento", value: m.event ? <span className="font-mono text-[13.5px]">{m.event}</span> : "—" }, { label: "Tipo", value: m.kind_name },
             { label: "Referencia", value: m.ref ? <span className="font-mono">{m.ref}</span> : "—" },
-            { label: "Clave de idempotencia", value: <span className="font-mono text-[12px] break-all">{m.idempotency_key}</span> },
+            { label: "Clave de idempotencia", value: <span className="font-mono text-[13.5px] break-all">{m.idempotency_key}</span> },
             { label: "Estado", value: <EstadoSaliente status={m.status} /> }, { label: "Intentos", value: `${m.attempts} de ${m.max_intentos}` },
             { label: "Próximo intento", value: espera && m.next_attempt_at ? fechaHora(m.next_attempt_at) : "—" },
             { label: "Enviado", value: m.sent_at ? fechaHora(m.sent_at) : "—" },
-            { label: "Respuesta del proveedor", value: m.provider_ref ? <span className="font-mono text-[12.5px]">{m.provider_ref}</span> : "—" },
+            { label: "Respuesta del proveedor", value: m.provider_ref ? <span className="font-mono text-[13.5px]">{m.provider_ref}</span> : "—" },
             { label: "Creado", value: fechaHora(m.created_at) },
             ...(m.dead_at ? [{ label: "Cayó en la cola muerta", value: fechaHora(m.dead_at) }] : []),
             ...(m.last_error ? [{ label: "Último error", value: <span className="text-bad">{m.last_error}</span> }] : []),
@@ -126,7 +126,7 @@ export function FichaSaliente({ id, gestiona, onClose, onCambio }: { id: string;
 
           <section className="grid gap-2">
             <h3 className="text-[14px] font-semibold text-ink">Contenido</h3>
-            <pre className="max-h-72 overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-[12px] leading-relaxed text-ink">{JSON.stringify(m.payload, null, 2)}</pre>
+            <pre className="max-h-72 overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-[13.5px] leading-relaxed text-ink">{JSON.stringify(m.payload, null, 2)}</pre>
           </section>
         </div>
       )}

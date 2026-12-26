@@ -54,11 +54,11 @@ export default function AccesosSensibles() {
   const columnas: Column<Acceso>[] = [
     { key: "at", sortable: true, header: "Fecha y hora (Lima)", render: (x) => <span className="whitespace-nowrap tabular-nums">{fechaHoraSeg(x.at)}</span> },
     { key: "user_name", sortable: true, header: "Usuario", cardTitle: true, render: (x) => (
-      <div className="min-w-0"><p className="font-semibold text-ink">{x.user_name}</p>{x.rol && <p className="text-[12px] text-muted">{x.rol}</p>}</div>
+      <div className="min-w-0"><p className="font-semibold text-ink">{x.user_name}</p>{x.rol && <p className="text-[13.5px] text-muted">{x.rol}</p>}</div>
     ) },
     { key: "event", sortable: true, header: "Tipo", render: (x) => <Badge tone="warn" dot>{x.event_name}</Badge> },
-    { key: "detalle", header: "Qué", render: (x) => <span className="text-[12.5px]">{x.detalle ?? "—"}</span> },
-    { key: "ip", sortable: true, header: "IP", hideOnMobile: true, render: (x) => <span className="font-mono text-[12px]">{x.ip}</span> },
+    { key: "detalle", header: "Qué", render: (x) => <span className="text-[13.5px]">{x.detalle ?? "—"}</span> },
+    { key: "ip", sortable: true, header: "IP", hideOnMobile: true, render: (x) => <span className="font-mono text-[13.5px]">{x.ip}</span> },
   ];
   const max = Math.max(1, ...(lista?.por_usuario ?? []).map((u) => u.n));
 
@@ -86,14 +86,14 @@ export default function AccesosSensibles() {
         <section className="grid content-start gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
           <div>
             <h2 className="text-[14px] font-semibold text-ink">Por usuario</h2>
-            <p className="text-[12px] text-muted">Quién accede más a datos sensibles. Más de 3 se marca para revisar.</p>
+            <p className="text-[13.5px] text-muted">Quién accede más a datos sensibles. Más de 3 se marca para revisar.</p>
           </div>
           {lista && lista.por_usuario.length === 0 && <p className="text-[13px] text-muted">Nadie en este filtro.</p>}
           <ul className="grid gap-2">
             {(lista?.por_usuario ?? []).map((u) => (
               <li key={u.user_id ?? u.usuario}>
                 <button type="button" onClick={() => setF({ ...f, usuario: u.user_id ?? "" })} title={`Ver solo los de ${u.usuario}`}
-                  className="grid w-full cursor-pointer grid-cols-[minmax(0,140px)_1fr_32px] items-center gap-2 text-left text-[12.5px] hover:opacity-80">
+                  className="grid w-full cursor-pointer grid-cols-[minmax(0,140px)_1fr_32px] items-center gap-2 text-left text-[13.5px] hover:opacity-80">
                   <span className="truncate text-ink">{u.usuario}</span>
                   <span className="h-2.5 overflow-hidden rounded-full bg-surface-2"><span className={`block h-full rounded-full ${u.n > 3 ? "bg-warn" : "bg-primary"}`} style={{ width: `${(u.n / max) * 100}%` }} /></span>
                   <span className="text-right text-ink tabular-nums">{u.n}</span>

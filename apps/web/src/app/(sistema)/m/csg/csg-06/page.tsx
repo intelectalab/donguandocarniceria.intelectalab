@@ -109,7 +109,7 @@ function NuevaEntrega({ op, punto, onClose, onCreada }: { op: Opciones; punto: s
                   <Input aria-label="Cantidad" inputMode="numeric" value={l.qty} onChange={(x) => set(i, "qty", x.target.value)} placeholder="Cant." />
                   <Button variant="ghost" icon={Trash2} aria-label="Quitar línea" onClick={() => setLineas(lineas.length > 1 ? lineas.filter((_, j) => j !== i) : [{ variant_id: "", lot_id: "", qty: "" }])} />
                 </div>
-                {info && <p className="mt-1.5 text-[12px] text-muted">Sale de {info.warehouse_name}. En el punto hay {numero(info.at_point)} de un máximo de {numero(info.max_qty)}.
+                {info && <p className="mt-1.5 text-[13.5px] text-muted">Sale de {info.warehouse_name}. En el punto hay {numero(info.at_point)} de un máximo de {numero(info.max_qty)}.
                   {!info.requires_lot && (info.free_without_lot ?? 0) > 0 && <> Sin lote: {numero(info.free_without_lot ?? 0)} libres.</>}
                   {info.requires_lot !== false && info.lots.every((t) => !t.eligible) && <span className="text-bad"> Ningún lote cumple los {op.params.min_shelf_days} días de vida útil.</span>}
                   {info.requires_lot === false && !info.lots.some((t) => t.eligible) && !(info.free_without_lot ?? 0) && <span className="text-bad"> No hay stock libre en {info.warehouse_name}.</span>}</p>}

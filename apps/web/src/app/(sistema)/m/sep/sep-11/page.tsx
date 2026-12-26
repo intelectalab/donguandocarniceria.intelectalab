@@ -176,40 +176,40 @@ export default function Sep11ActaSeparacion() {
 
             <div className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-surface-alt p-4 sm:grid-cols-2">
               <div>
-                <div className="text-[11px] font-semibold uppercase text-muted">Empresa de origen</div>
+                <div className="text-[13px] font-semibold uppercase text-muted">Empresa de origen</div>
                 <div className="mt-1 text-[13px] font-semibold">{s.origin_company_name} · RUC {s.origin_ruc}</div>
               </div>
               <div>
-                <div className="text-[11px] font-semibold uppercase text-muted">Destino</div>
+                <div className="text-[13px] font-semibold uppercase text-muted">Destino</div>
                 <div className="mt-1 text-[13px] font-semibold">{s.dest_type_name} · {destino}</div>
               </div>
               <div>
-                <div className="text-[11px] font-semibold uppercase text-muted">Fecha de corte</div>
+                <div className="text-[13px] font-semibold uppercase text-muted">Fecha de corte</div>
                 <div className="mt-1 text-[13px] font-semibold">{s.cutoff_date}</div>
               </div>
               <div>
-                <div className="text-[11px] font-semibold uppercase text-muted">Stock traspasado</div>
+                <div className="text-[13px] font-semibold uppercase text-muted">Stock traspasado</div>
                 <div className="mt-1 text-[13px] font-semibold">
                   {stock.length} lotes · {stock.reduce((total, item) => total + item.qty, 0).toLocaleString("es-PE", { maximumFractionDigits: 3 })} enviados ·{" "}
                   {stock.reduce((total, item) => total + (item.received_qty ?? 0), 0).toLocaleString("es-PE", { maximumFractionDigits: 3 })} recibidos
                 </div>
               </div>
               <div>
-                <div className="text-[11px] font-semibold uppercase text-muted">Valor del traspaso</div>
+                <div className="text-[13px] font-semibold uppercase text-muted">Valor del traspaso</div>
                 <div className="mt-1 text-[13px] font-semibold">{soles(stockValue)} · IGV de comprobantes {soles(transferTax)}</div>
               </div>
               <div>
-                <div className="text-[11px] font-semibold uppercase text-muted">Cuentas por cobrar</div>
+                <div className="text-[13px] font-semibold uppercase text-muted">Cuentas por cobrar</div>
                 <div className="mt-1 text-[13px] font-semibold">
                   Quedan en el origen {soles(receivablesKept)} · cedidas {soles(receivablesAssigned)}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] font-semibold uppercase text-muted">Pedidos abiertos</div>
+                <div className="text-[13px] font-semibold uppercase text-muted">Pedidos abiertos</div>
                 <div className="mt-1 text-[13px] font-semibold">{orders.length} · {resolvedOrders} resueltos</div>
               </div>
               <div>
-                <div className="text-[11px] font-semibold uppercase text-muted">Paquete de exportación</div>
+                <div className="text-[13px] font-semibold uppercase text-muted">Paquete de exportación</div>
                 <div className="mt-1 break-all text-[13px] font-semibold">
                   {act?.export_number
                     ? `${act.export_number} · SHA-256 ${act.export_sha256}`
@@ -247,11 +247,11 @@ export default function Sep11ActaSeparacion() {
             <div className="grid grid-cols-1 gap-5 pt-4 sm:grid-cols-2">
               <div className="border-t border-line pt-2">
                 <div className="text-[13px] font-semibold">{act?.prepared_by_name || s.prepared_by_name || "Pendiente"}</div>
-                <div className="text-[12px] text-muted">Preparó · {act?.prepared_at || s.prepared_at || "—"}</div>
+                <div className="text-[13.5px] text-muted">Preparó · {act?.prepared_at || s.prepared_at || "—"}</div>
               </div>
               <div className="border-t border-line pt-2">
                 <div className="text-[13px] font-semibold">{act?.approved_by_name || s.approved_by_name || "Pendiente de aprobación"}</div>
-                <div className="text-[12px] text-muted">Aprobó · {act?.approved_at || s.approved_at || "—"}</div>
+                <div className="text-[13.5px] text-muted">Aprobó · {act?.approved_at || s.approved_at || "—"}</div>
               </div>
             </div>
           </CardBody>

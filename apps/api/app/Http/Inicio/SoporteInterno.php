@@ -34,7 +34,7 @@ final class SoporteInterno
         $atrasadas = (int) ($ordenes->atrasadas ?? 0);
 
         return [
-            Ayuda::tarjeta('req_atender', 'Requerimientos por atender', $reqPendientes, 'numero', 'sin orden de compra aún', '/m/com/com-03', $reqPendientes > 0 ? 'warn' : null),
+            Ayuda::tarjeta('req_atender', 'Pedidos de compra por atender', $reqPendientes, 'numero', 'sin orden de compra aún', '/m/com/com-03', $reqPendientes > 0 ? 'warn' : null),
             Ayuda::tarjeta('oc_por_aprobar', 'Órdenes por aprobar', $porAprobar, 'numero', 'esperando aprobación', '/m/com/com-04', $porAprobar > 0 ? 'warn' : null),
             Ayuda::tarjeta('recepciones_compra_hoy', 'Recepciones de hoy', $recepcionesHoy, 'numero', 'ingresos de proveedores hoy', '/m/com/com-06'),
             Ayuda::tarjeta('oc_atrasadas', 'Órdenes atrasadas', $atrasadas, 'numero', 'fecha esperada vencida', '/m/com/com-04', $atrasadas > 0 ? 'bad' : null),
@@ -59,9 +59,9 @@ final class SoporteInterno
         $diasCierre = max(0, (int) now('America/Lima')->diffInDays(now('America/Lima')->endOfMonth(), false));
 
         return [
-            Ayuda::tarjeta('docs_clasificar', 'Documentos por clasificar', $porClasificar, 'numero', 'en bandeja contable', '/m/cnt/cnt-05', $porClasificar > 0 ? 'warn' : null),
+            Ayuda::tarjeta('docs_clasificar', 'Documentos por clasificar', $porClasificar, 'numero', 'el sistema no pudo registrarlos solo', '/m/cnt/cnt-05', $porClasificar > 0 ? 'warn' : null),
             Ayuda::tarjeta('gastos_sin_revisar', 'Gastos sin revisar', $gastosSinRevisar, 'numero', 'pendientes de revisión contable', '/m/gas/gas-09', $gastosSinRevisar > 0 ? 'warn' : null),
-            Ayuda::tarjeta('rechazados_sunat', 'Comprobantes rechazados por SUNAT', $rechazadosSunat, 'numero', 'requieren corrección o reemisión', '/m/fac/fac-12', $rechazadosSunat > 0 ? 'bad' : null),
+            Ayuda::tarjeta('rechazados_sunat', 'Comprobantes rechazados por SUNAT', $rechazadosSunat, 'numero', 'hay que corregirlos y volver a enviarlos', '/m/fac/fac-12', $rechazadosSunat > 0 ? 'bad' : null),
             Ayuda::tarjeta('dias_cierre', 'Días para el cierre del mes', $diasCierre, 'numero', 'días calendario restantes', '/m/cnt/cnt-12', $diasCierre <= 3 ? 'warn' : null),
         ];
     }
@@ -120,10 +120,10 @@ final class SoporteInterno
             ->count());
 
         return [
-            Ayuda::tarjeta('personal_activo', 'Personal activo', $personalActivo, 'numero', 'colaboradores vigentes', '/m/per/per-05'),
+            Ayuda::tarjeta('personal_activo', 'Personal activo', $personalActivo, 'numero', 'personas trabajando', '/m/per/per-05'),
             Ayuda::tarjeta('solicitudes_pendientes', 'Solicitudes pendientes', $solicitudes, 'numero', 'permisos y vacaciones por aprobar', '/m/per/per-08', $solicitudes > 0 ? 'warn' : null),
             Ayuda::tarjeta('planilla_mes', 'Planilla del mes', $planilla, 'numero', $planilla ? 'intercambios registrados este mes' : 'pendiente de generar este mes', '/m/per/per-11'),
-            Ayuda::tarjeta('bajas_mes', 'Ceses del mes', $bajasRecientes, 'numero', 'registrados en el mes actual', '/m/per/per-12'),
+            Ayuda::tarjeta('bajas_mes', 'Personas que salieron este mes', $bajasRecientes, 'numero', 'registrados en el mes actual', '/m/per/per-12'),
         ];
     }
 }

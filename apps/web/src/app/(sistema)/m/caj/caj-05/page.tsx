@@ -78,7 +78,7 @@ export default function MensajePago() {
             <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2">
               <div className="min-w-0">
                 <div className="text-[13.5px] font-medium">{pedido.number} · {pedido.cliente}</div>
-                <div className="text-[12px] text-muted">Falta pagar {soles(pedido.pendiente)}{pedido.delivery_date ? ` · entrega ${fecha(pedido.delivery_date)}` : ""}</div>
+                <div className="text-[13.5px] text-muted">Falta pagar {soles(pedido.pendiente)}{pedido.delivery_date ? ` · entrega ${fecha(pedido.delivery_date)}` : ""}</div>
               </div>
               <Button variant="ghost" onClick={() => { setPedido(null); setMsg(null); }}>Cambiar</Button>
             </div>
@@ -93,7 +93,7 @@ export default function MensajePago() {
                   {pedidos.map((p) => (
                     <li key={p.id}>
                       <button type="button" onClick={() => elegirPedido(p)} className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left hover:bg-surface-2">
-                        <span className="min-w-0"><span className="block text-[13.5px] font-medium">{p.number}</span><span className="block truncate text-[12px] text-muted">{p.cliente}</span></span>
+                        <span className="min-w-0"><span className="block text-[13.5px] font-medium">{p.number}</span><span className="block truncate text-[13.5px] text-muted">{p.cliente}</span></span>
                         <span className="shrink-0 text-[13.5px] tabular-nums">{soles(p.pendiente)}</span>
                       </button>
                     </li>
@@ -130,12 +130,12 @@ export default function MensajePago() {
                     className={buttonClass("secondary")}>
                     <MessageCircle size={16} aria-hidden="true" /> Abrir WhatsApp
                   </a>
-                ) : <span className="self-center text-[12.5px] text-muted">El cliente no tiene celular registrado.</span>}
+                ) : <span className="self-center text-[13.5px] text-muted">El cliente no tiene celular registrado.</span>}
               </div>
               {msg.cuenta.qr_payload && (
                 <div className="flex flex-wrap items-center gap-4 rounded-lg border border-line p-3">
                   <Qr texto={msg.cuenta.qr_payload} tamano={168} />
-                  <p className="min-w-0 flex-1 basis-40 text-[12.5px] text-muted">QR oficial de {msg.cuenta.name}. Haz una captura y envíala junto con el mensaje.</p>
+                  <p className="min-w-0 flex-1 basis-40 text-[13.5px] text-muted">QR oficial de {msg.cuenta.name}. Haz una captura y envíala junto con el mensaje.</p>
                 </div>
               )}
             </div>

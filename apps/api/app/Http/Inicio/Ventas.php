@@ -42,8 +42,8 @@ final class Ventas
         return [
             Ayuda::tarjeta('pedidos_equipo_hoy', 'Pedidos del equipo hoy', $pedidosHoy, 'numero', 'activos para entrega hoy', '/m/ped/ped-01'),
             Ayuda::tarjeta('ventas_equipo_mes', 'Ventas del equipo del mes', $totalMes, 'soles', ((int) ($ventasMes->cantidad ?? 0)).' pedidos entregados', '/m/tab/tab-03', ($meta && $totalMes < $meta * 0.7) ? 'warn' : null, $meta),
-            Ayuda::tarjeta('leads_sin_asignar', 'Leads sin asignar', $leadsSinAsignar, 'numero', 'esperando vendedora', '/m/crm/crm-05', $leadsSinAsignar > 0 ? 'warn' : null),
-            Ayuda::tarjeta('conv_sin_responder', 'Conversaciones sin responder', $convSinResponder, 'numero', 'clientes esperando respuesta', '/m/crm/crm-01', $convSinResponder > 0 ? 'bad' : null),
+            Ayuda::tarjeta('leads_sin_asignar', 'Interesados sin vendedora', $leadsSinAsignar, 'numero', 'preguntaron y nadie los atiende aún', '/m/crm/crm-05', $leadsSinAsignar > 0 ? 'warn' : null),
+            Ayuda::tarjeta('conv_sin_responder', 'Chats sin responder', $convSinResponder, 'numero', 'clientes esperando respuesta', '/m/crm/crm-01', $convSinResponder > 0 ? 'bad' : null),
         ];
     }
 
@@ -81,7 +81,7 @@ final class Ventas
         return [
             Ayuda::tarjeta('mis_ventas_mes', 'Mis ventas del mes', $totalMes, 'soles', "{$cantMes} pedidos · ticket S/ ".number_format($ticket, 2), '/m/tab/tab-02', null, $meta),
             Ayuda::tarjeta('mis_pedidos_hoy', 'Mis pedidos de hoy', (int) ($hoyFilas->total ?? 0), 'numero', ((int) ($hoyFilas->en_ruta ?? 0)).' en ruta', '/m/ped/ped-01'),
-            Ayuda::tarjeta('mis_leads', 'Mis leads sin atender', $misLeads, 'numero', 'prospectos asignados a ti', '/m/crm/crm-05', $misLeads > 0 ? 'warn' : null),
+            Ayuda::tarjeta('mis_leads', 'Mis interesados sin atender', $misLeads, 'numero', 'preguntaron y esperan tu respuesta', '/m/crm/crm-05', $misLeads > 0 ? 'warn' : null),
             Ayuda::tarjeta('mis_borradores', 'Mis borradores', $misBorradores, 'numero', 'sin confirmar todavía', '/m/ped/ped-01', $misBorradores > 0 ? 'warn' : null),
         ];
     }
@@ -162,10 +162,10 @@ final class Ventas
                     '/m/pos/pos-01', $deOtroDia ? 'bad' : 'ok')
                 : Ayuda::tarjeta('mi_turno', 'Mi turno', 'Sin turno abierto', 'texto', 'Abre tu turno para empezar a cobrar', '/m/pos/pos-01', 'warn'),
             Ayuda::tarjeta('vendido_turno', 'Vendido en mi turno', $vendidoTurno, 'soles',
-                $turnoAbierto ? "{$compTurno} comprobante(s)" : 'abre tu turno primero', '/m/pos/pos-10'),
+                $turnoAbierto ? Ayuda::cuantos((int) $compTurno, 'comprobante', 'comprobantes') : 'abre tu turno primero', '/m/pos/pos-10'),
             Ayuda::tarjeta('diferencia_cierre', 'Diferencia de mi último cierre', $difCierre, 'soles',
                 $cerrado ? "turno cerrado el {$cerrado}" : 'sin cierres registrados', '/m/pos/pos-01', abs($difCierre) > 0.01 ? 'warn' : null),
-            Ayuda::tarjeta('fiados_cobrar', 'Fiados por cobrar', $cobros['monto'], 'soles', $cobros['cantidad'].' comprobante(s) con saldo', '/m/caj/caj-11', $cobros['cantidad'] > 0 ? 'warn' : null),
+            Ayuda::tarjeta('fiados_cobrar', 'Fiados por cobrar', $cobros['monto'], 'soles', Ayuda::cuantos((int) $cobros['cantidad'], 'comprobante con saldo', 'comprobantes con saldo'), '/m/caj/caj-11', $cobros['cantidad'] > 0 ? 'warn' : null),
         ];
     }
 
@@ -193,9 +193,9 @@ final class Ventas
 
         return [
             Ayuda::tarjeta('inversion_mes', 'Inversión del mes', round($inversion, 2), 'soles', 'gasto en anuncios del mes', '/m/ads/ads-05'),
-            Ayuda::tarjeta('leads_mes', 'Leads del mes', $leadsMes, 'numero', 'atribuidos a campañas', '/m/crm/crm-05'),
-            Ayuda::tarjeta('costo_por_lead', 'Costo por lead', $cpl, 'soles', $leadsMes ? 'promedio del mes' : 'sin leads atribuidos aún', '/m/tab/tab-06'),
-            Ayuda::tarjeta('campanas_activas', 'Campañas activas', $campanas, 'numero', 'en circulación', '/m/cmp/cmp-03'),
+            Ayuda::tarjeta('leads_mes', 'Interesados del mes', $leadsMes, 'numero', 'llegaron por tus campañas', '/m/crm/crm-05'),
+            Ayuda::tarjeta('costo_por_lead', 'Costo por cada interesado', $cpl, 'soles', $leadsMes ? 'promedio del mes' : 'sin leads atribuidos aún', '/m/tab/tab-06'),
+            Ayuda::tarjeta('campanas_activas', 'Campañas activas', $campanas, 'numero', 'enviándose ahora', '/m/cmp/cmp-03'),
         ];
     }
 
@@ -233,10 +233,10 @@ final class Ventas
             fn ($s) => $s->days_left !== null && $s->days_left <= $dias));
 
         return [
-            Ayuda::tarjeta('mis_visitas_hoy', 'Mis visitas de hoy', (int) ($visitasHoy->total ?? 0), 'numero', ((int) ($visitasHoy->hechas ?? 0)).' hecha(s)', '/m/csg/csg-08'),
+            Ayuda::tarjeta('mis_visitas_hoy', 'Mis visitas de hoy', (int) ($visitasHoy->total ?? 0), 'numero', Ayuda::cuantos((int) ($visitasHoy->hechas ?? 0), 'hecha', 'hechas'), '/m/csg/csg-08'),
             Ayuda::tarjeta('puntos_sin_visitar', 'Mis puntos sin visitar esta semana', $puntosSinVisitar, 'numero', 'de tus puntos activos', '/m/csg/csg-08', $puntosSinVisitar > 0 ? 'warn' : null),
             Ayuda::tarjeta('liq_pendientes', 'Liquidaciones pendientes', $liqPendientes, 'numero', 'por aprobar o facturar', '/m/csg/csg-13', $liqPendientes > 0 ? 'warn' : null),
-            Ayuda::tarjeta('productos_vencer_punto', 'Lotes por retirar', $porVencer, 'numero', "vencen en {$dias} día(s) o menos", '/m/csg/csg-17', $porVencer > 0 ? 'bad' : null),
+            Ayuda::tarjeta('productos_vencer_punto', 'Lotes por retirar', $porVencer, 'numero', 'vencen en '.Ayuda::cuantos((int) $dias, 'día', 'días').' o menos', '/m/csg/csg-17', $porVencer > 0 ? 'bad' : null),
         ];
     }
 
@@ -264,7 +264,7 @@ final class Ventas
 
             return [
                 'id' => $v->id, 'titulo' => $v->punto,
-                'detalle' => ($v->urgent ? 'Urgente · ' : '').($dias === null ? 'sin visitas anteriores' : ($dias === 0 ? 'última visita hoy' : "última visita hace {$dias} día(s)")),
+                'detalle' => ($v->urgent ? 'Urgente · ' : '').($dias === null ? 'sin visitas anteriores' : ($dias === 0 ? 'última visita hoy' : 'última visita hace '.Ayuda::cuantos((int) $dias, 'día', 'días'))),
                 'estado_nombre' => $nombre, 'tono' => $tono,
                 'url' => '/m/csg/csg-09?id='.$v->id,
             ];

@@ -94,14 +94,14 @@ export function CabeceraPaso({ step, secondStep }: { step?: PasoAlta | null; sec
               <Building2 size={16} aria-hidden="true" />
             </span>
             <div>
-              <div className="text-[11.5px] font-medium text-muted">Empresa en alta</div>
+              <div className="text-[13px] font-medium text-muted">Empresa en alta</div>
               <div className="text-[14px] font-semibold text-ink">{resumen.run.tenant_name}</div>
             </div>
           </div>
 
           <div className="flex flex-1 flex-wrap items-center gap-4 sm:justify-end">
             <div className="min-w-[180px]">
-              <div className="flex items-center justify-between gap-2 text-[12px]">
+              <div className="flex items-center justify-between gap-2 text-[13.5px]">
                 <span className="text-muted">
                   Avance {resumen.progress.done} de {resumen.progress.req} obligatorios
                 </span>
@@ -185,12 +185,12 @@ export function ElegirLogo({ vista, onArchivo, hint, cargando = false, alt = "Lo
   return (
     <Field label="Logo" error={aviso || undefined} hint={hint ?? "PNG, JPG o WEBP de hasta 1 MB. Mejor con fondo transparente."}>
       <div className="flex items-center gap-3">
-        <div className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-[9px] border border-line bg-surface-2/60">
+        <div className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-surface-2/60">
           {vista ? (
             // eslint-disable-next-line @next/next/no-img-element -- imagen local (blob) del logo.
             <img src={vista} alt={alt} className="max-h-14 max-w-24 object-contain" />
           ) : (
-            <span className="text-[12px] text-muted">Sin logo</span>
+            <span className="text-[13.5px] text-muted">Sin logo</span>
           )}
         </div>
         <input ref={entrada} type="file" accept={TIPOS_LOGO.join(",")} className="sr-only" tabIndex={-1} aria-hidden="true"

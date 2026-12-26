@@ -46,11 +46,11 @@ export default function Perdidas() {
   const c = lista?.cifras;
   const columnas: Column<Tarea>[] = [
     { key: "vence", sortable: true, header: "Vence", render: (t) => <div className="whitespace-nowrap"><span className={t.vencida ? "font-semibold text-bad" : ""}>{fechaHora(t.due_at)}</span>{t.vencida && <span className="ml-1.5"><Badge tone="bad">Vencida</Badge></span>}</div> },
-    { key: "cliente", sortable: true, header: "Cliente o lead", cardTitle: true, render: (t) => <div><p className="font-semibold text-ink">{t.cliente ?? "—"}</p><p className="font-mono text-[12px] text-muted">{t.numero ?? "—"}</p></div> },
-    { key: "marca", sortable: true, header: "Marca", hideOnMobile: true, render: (t) => <span className="text-[12.5px]">{t.marca ?? "—"}</span> },
-    { key: "responsable", sortable: true, header: "Responsable", render: (t) => <span className="text-[12.5px]">{t.responsable ?? "Sin responsable"}</span> },
+    { key: "cliente", sortable: true, header: "Cliente o lead", cardTitle: true, render: (t) => <div><p className="font-semibold text-ink">{t.cliente ?? "—"}</p><p className="font-mono text-[13.5px] text-muted">{t.numero ?? "—"}</p></div> },
+    { key: "marca", sortable: true, header: "Marca", hideOnMobile: true, render: (t) => <span className="text-[13.5px]">{t.marca ?? "—"}</span> },
+    { key: "responsable", sortable: true, header: "Responsable", render: (t) => <span className="text-[13.5px]">{t.responsable ?? "Sin responsable"}</span> },
     { key: "status", sortable: true, sortKey: "estado", header: "Estado", render: (t) => t.status === "OPEN" ? <Badge tone="warn">Abierta</Badge> : <Badge tone={t.a_tiempo ? "ok" : "neutral"}>{t.a_tiempo ? "Hecha a tiempo" : "Hecha tarde"}</Badge> },
-    { key: "hecha", header: "Hecha", hideOnMobile: true, render: (t) => t.done_at ? <div className="text-[12.5px]">{fechaHora(t.done_at)}{t.result && <p className="line-clamp-1 max-w-[260px] text-[11.5px] text-muted">{t.result}</p>}</div> : <span className="text-muted">—</span> },
+    { key: "hecha", header: "Hecha", hideOnMobile: true, render: (t) => t.done_at ? <div className="text-[13.5px]">{fechaHora(t.done_at)}{t.result && <p className="line-clamp-1 max-w-[260px] text-[13px] text-muted">{t.result}</p>}</div> : <span className="text-muted">—</span> },
     { key: "acciones", header: "", align: "right", render: (t) => t.puede && (t.customer_id || t.lead_id) ? (
       <div onClick={(e) => e.stopPropagation()}><BotonLlamar etiqueta="Devolver" ref_={{ customer_id: t.customer_id, lead_id: t.customer_id ? null : t.lead_id }} onListo={() => cargar()} /></div>) : null },
   ];

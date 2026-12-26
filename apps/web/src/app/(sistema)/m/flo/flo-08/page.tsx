@@ -53,12 +53,12 @@ function Pantalla() {
   }
   const hechas = filas.filter((o) => o.status === "DONE");
   const columnas: Column<Orden>[] = [
-    { key: "number", header: "Orden", cardTitle: true, render: (o) => <span className="flex flex-col"><span className="font-medium">{o.number} · {o.kind === "PREVENTIVE" ? "Preventivo" : "Correctivo"}</span><span className="line-clamp-1 text-[12px] text-muted">{o.description}</span></span> },
+    { key: "number", header: "Orden", cardTitle: true, render: (o) => <span className="flex flex-col"><span className="font-medium">{o.number} · {o.kind === "PREVENTIVE" ? "Preventivo" : "Correctivo"}</span><span className="line-clamp-1 text-[13.5px] text-muted">{o.description}</span></span> },
     { key: "vehiculo", header: "Vehículo", render: (o) => <AlVehiculo id={o.vehicle_id}>{o.vehiculo}</AlVehiculo> },
     { key: "workshop_name", header: "Taller", hideOnMobile: true, render: (o) => o.workshop_name ?? "—" },
-    { key: "fechas", header: "Fechas", render: (o) => <span className="flex flex-col"><span>{fecha(o.opened_on)}{o.done_on ? ` → ${fecha(o.done_on)}` : ""}</span>{o.days_out_of_service ? <span className="text-[12px] text-muted">{o.days_out_of_service} días fuera de servicio</span> : o.in_workshop && o.status === "IN_PROGRESS" ? <span className="text-[12px] text-bad">en el taller</span> : null}</span> },
+    { key: "fechas", header: "Fechas", render: (o) => <span className="flex flex-col"><span>{fecha(o.opened_on)}{o.done_on ? ` → ${fecha(o.done_on)}` : ""}</span>{o.days_out_of_service ? <span className="text-[13.5px] text-muted">{o.days_out_of_service} días fuera de servicio</span> : o.in_workshop && o.status === "IN_PROGRESS" ? <span className="text-[13.5px] text-bad">en el taller</span> : null}</span> },
     { key: "odometer_km", header: "Odómetro", align: "right", hideOnMobile: true, render: (o) => numero(o.odometer_km, 1) },
-    { key: "total_amount", header: "Total", align: "right", render: (o) => <span>{soles(o.total_amount)}<span className="block text-[11.5px] text-muted">rep. {soles(o.parts_amount)} · m.o. {soles(o.labor_amount)}</span></span> },
+    { key: "total_amount", header: "Total", align: "right", render: (o) => <span>{soles(o.total_amount)}<span className="block text-[13px] text-muted">rep. {soles(o.parts_amount)} · m.o. {soles(o.labor_amount)}</span></span> },
     { key: "a_tiempo", header: "A tiempo", hideOnMobile: true, render: (o) => o.on_time === null ? "—" : o.on_time ? <Badge tone="ok">Sí</Badge> : <Badge tone="warn">Tarde</Badge> },
     { key: "acciones", header: "", render: (o) => (
       <span className="flex flex-wrap justify-end gap-1">
@@ -178,7 +178,7 @@ function Cerrar({ op, o, onClose, onListo }: { op: Opciones; o: Orden; onClose: 
           <Field label="Días fuera de servicio" hint="Vacío: se calcula desde que se abrió."><Input type="number" value={v.days_out_of_service} onChange={(e) => pon("days_out_of_service", e.target.value)} /></Field>
         </div>
         <div className="space-y-2">
-          <p className="text-[12.5px] font-medium text-muted">Repuestos</p>
+          <p className="text-[13.5px] font-medium text-muted">Repuestos</p>
           {ps.map((p, i) => (
             <div key={i} className="grid grid-cols-[minmax(0,1fr)_64px_88px_auto] items-end gap-2">
               <Input aria-label="Repuesto" value={p.description} placeholder="Repuesto" onChange={(e) => setPs(ps.map((x, k) => (k === i ? { ...x, description: e.target.value } : x)))} />

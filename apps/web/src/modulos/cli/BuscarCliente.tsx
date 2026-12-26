@@ -45,19 +45,19 @@ export function BuscarCliente({ onElegir, placeholder = "Buscar otro cliente: ce
       <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden="true" />
       <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={placeholder} aria-label="Buscar cliente"
         onKeyDown={(e) => { if (e.key === "Escape") setTexto(""); }}
-        className="h-9 w-full rounded-[9px] border border-line bg-surface pr-3 pl-9 text-[13.5px] text-ink outline-none focus:border-primary" />
+        className="h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-[13.5px] text-ink outline-none focus:border-primary" />
       {filas.length > 0 && pos && createPortal(
         <ul ref={lista} role="listbox" aria-label="Clientes encontrados" style={{ top: pos.top, left: pos.left, width: pos.width }}
-          className="fixed z-[1000] max-h-80 overflow-auto rounded-[9px] border border-line bg-surface py-1 shadow-card">
+          className="fixed z-[1000] max-h-80 overflow-auto rounded-lg border border-line bg-surface py-1 shadow-card">
           {filas.map((c) => (
             <li key={c.id}>
               <button type="button" onClick={() => { setTexto(""); onElegir(c.id); }}
                 className="flex w-full cursor-pointer items-start justify-between gap-3 px-3 py-2 text-left text-[13px] text-ink hover:bg-surface-2">
                 <span className="min-w-0">
                   <span className="block font-medium">{c.trade_name || c.full_name}</span>
-                  {c.trade_name && <span className="block text-[12px] text-muted">{c.full_name}</span>}
+                  {c.trade_name && <span className="block text-[13.5px] text-muted">{c.full_name}</span>}
                 </span>
-                <span className="shrink-0 font-mono text-[12px] whitespace-nowrap text-muted">{celular(c.phone)}</span>
+                <span className="shrink-0 font-mono text-[13.5px] whitespace-nowrap text-muted">{celular(c.phone)}</span>
               </button>
             </li>
           ))}

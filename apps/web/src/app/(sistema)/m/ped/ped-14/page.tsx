@@ -58,7 +58,7 @@ function DelDia() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <Input type="date" aria-label="Fecha" value={dia} onChange={(e) => e.target.value && setDia(e.target.value)} className="w-[160px]" />
-        {actual?.es_hoy && <span className="text-[12.5px] text-muted">Actualizado a las {actual.hora} · se refresca cada minuto</span>}
+        {actual?.es_hoy && <span className="text-[13.5px] text-muted">Actualizado a las {actual.hora} · se refresca cada minuto</span>}
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra titulo="Pedidos del día" icono={ShoppingBag} destacada valor={actual ? numero(activos) : undefined} detalle={actual ? `${numero(pe.DRAFT ?? 0)} borradores aparte` : ""} />
@@ -69,7 +69,7 @@ function DelDia() {
 
       {actual && (
         <div className="flex flex-wrap gap-1.5">
-          {ORDEN_ESTADOS.filter((s) => pe[s]).map((s) => <span key={s} className="rounded-full border border-line bg-surface px-3 py-1 text-[12.5px] text-ink">{ESTADOS[s][0]} <b>{pe[s]}</b></span>)}
+          {ORDEN_ESTADOS.filter((s) => pe[s]).map((s) => <span key={s} className="rounded-lg border border-line bg-surface px-3 py-1 text-[13.5px] text-ink">{ESTADOS[s][0]} <b>{pe[s]}</b></span>)}
         </div>
       )}
 
@@ -79,17 +79,17 @@ function DelDia() {
             {actual.por_franja.map((f) => {
               const pct = f.cupo ? Math.min(100, Math.round((f.ocupados / f.cupo) * 100)) : 0;
               return (
-                <div key={f.id} className="rounded-[10px] border border-line bg-surface-2 p-3">
+                <div key={f.id} className="rounded-lg border border-line bg-surface-2 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-ink">{f.franja}</span>
-                    <span className="text-[12px] text-muted">{f.ocupados}/{f.cupo}</span>
+                    <span className="text-[13.5px] text-muted">{f.ocupados}/{f.cupo}</span>
                   </div>
-                  <div className="text-[12px] text-muted">{f.local}{f.zona ? ` · ${f.zona}` : ""} · corte {f.corte} {f.paso_corte && <Badge tone="warn">pasó el corte</Badge>}</div>
+                  <div className="text-[13.5px] text-muted">{f.local}{f.zona ? ` · ${f.zona}` : ""} · corte {f.corte} {f.paso_corte && <Badge tone="warn">pasó el corte</Badge>}</div>
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={`${pct}% del cupo`}>
                     <div className={`h-full ${pct >= 100 ? "bg-bad" : pct >= 80 ? "bg-warn" : "bg-ok"}`} style={{ width: `${pct}%` }} />
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1">
-                    {ORDEN_ESTADOS.filter((s) => f.estados[s]).map((s) => <span key={s} className="text-[11.5px] text-muted">{ESTADOS[s][0]} {f.estados[s]} ·</span>)}
+                    {ORDEN_ESTADOS.filter((s) => f.estados[s]).map((s) => <span key={s} className="text-[13px] text-muted">{ESTADOS[s][0]} {f.estados[s]} ·</span>)}
                   </div>
                 </div>
               );
@@ -120,7 +120,7 @@ function Lista<T extends Corto>({ filas, vacio, onAbrir, extra }: { filas?: T[];
           <button type="button" onClick={() => onAbrir(o.id)} className="flex w-full cursor-pointer items-center justify-between gap-2 py-2.5 text-left hover:bg-surface-2">
             <span className="min-w-0">
               <span className="block text-[13.5px] font-medium text-ink">{o.number} · {o.cliente}</span>
-              <span className="block text-[12px] text-muted">{franjaTexto(o.slot_from, o.slot_to)} · {o.zona ?? "—"} · {extra(o)}</span>
+              <span className="block text-[13.5px] text-muted">{franjaTexto(o.slot_from, o.slot_to)} · {o.zona ?? "—"} · {extra(o)}</span>
             </span>
             <StatusBadge status={o.status} labels={ESTADOS} />
           </button>
@@ -155,7 +155,7 @@ function DelMes() {
         <Cifra titulo="Descuentos" icono={Percent} valor={v ? porcentaje(v.descuentos_pct, 1) : undefined} detalle="Sobre la venta bruta" />
         <Cifra titulo="Peso real vs estimado" icono={Scale} valor={v ? `${v.peso_pct > 0 ? "+" : ""}${porcentaje(v.peso_pct, 1)}` : undefined} detalle={v ? `Avisos de peso en ${porcentaje(v.avisos_pct, 1)} de los pesados` : ""} />
       </div>
-      {v && v.incompletos_pct > 0 && <p className="text-[12.5px] text-warn">{porcentaje(v.incompletos_pct, 1)} de los confirmados son importados con datos incompletos.</p>}
+      {v && v.incompletos_pct > 0 && <p className="text-[13.5px] text-warn">{porcentaje(v.incompletos_pct, 1)} de los confirmados son importados con datos incompletos.</p>}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Seccion titulo="Ventas por canal">

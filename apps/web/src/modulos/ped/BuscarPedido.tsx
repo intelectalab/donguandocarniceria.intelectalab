@@ -32,7 +32,7 @@ export function BuscarPedido({ estados, onElegir, vacio = "No hay pedidos en ese
       <div className="relative w-full sm:max-w-[380px]">
         <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden="true" />
         <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Número de pedido, cliente o celular…" aria-label="Buscar pedido"
-          className="h-10 w-full rounded-[9px] border border-line bg-surface pr-3 pl-9 text-[13.5px] text-ink outline-none focus:border-primary" />
+          className="h-10 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-[13.5px] text-ink outline-none focus:border-primary" />
       </div>
       {filas === null ? <p className="text-[13px] text-muted">Cargando…</p> : filas.length === 0 ? <p className="text-[13px] text-muted">{vacio}</p> : (
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
@@ -41,7 +41,7 @@ export function BuscarPedido({ estados, onElegir, vacio = "No hay pedidos en ese
               <button type="button" onClick={() => onElegir(o.id)} className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-3 text-left hover:bg-surface-2">
                 <span className="min-w-0">
                   <span className="block text-[13.5px] font-medium text-ink">{o.number} · {o.cliente}</span>
-                  <span className="block text-[12px] text-muted">{o.marca} · {fecha(o.delivery_date)} {franjaTexto(o.slot_from, o.slot_to)} · {o.zona ?? "sin zona"}</span>
+                  <span className="block text-[13.5px] text-muted">{o.marca} · {fecha(o.delivery_date)} {franjaTexto(o.slot_from, o.slot_to)} · {o.zona ?? "sin zona"}</span>
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="text-[13px] text-ink">{soles(o.final_total ?? o.estimated_total)}</span>

@@ -61,7 +61,7 @@ export function Tabla({ cabeza, filas, vacio = "Sin registros." }: { cabeza: Rea
   return (
     <div className="-mx-4 overflow-x-auto px-4">
       <table className="w-full min-w-[520px] text-[13px]">
-        <thead><tr className="border-b border-line text-left text-[12px] text-muted">{cabeza.map((c, i) => <th key={i} className="py-2 pr-3 font-medium">{c}</th>)}</tr></thead>
+        <thead><tr className="border-b border-line text-left text-[13.5px] text-muted">{cabeza.map((c, i) => <th key={i} className="py-2 pr-3 font-medium">{c}</th>)}</tr></thead>
         <tbody>{filas.map((f, i) => <tr key={i} className="border-b border-line/60 last:border-0">{f.map((c, j) => <td key={j} className="py-2 pr-3 align-top">{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
@@ -111,7 +111,7 @@ export function CabeceraOrden({ f }: { f: Ficha }) {
       <Link href={`/m/pro/pro-11?id=${o.id}`} className="font-mono text-[15px] font-semibold text-primary hover:underline">{o.number}</Link>
       <StatusBadge status={o.status} labels={ESTADO_ORDEN} />
       <span className="text-[13.5px] font-medium">{o.order_type === "CUTTING" ? `${o.template_name ?? "Despiece"} (v${o.template_version})` : o.output_variant_name ?? o.product_name}</span>
-      <span className="text-[12.5px] text-muted">{o.line_code} · {o.establishment_name} · {fecha(o.planned_date)} · {kg(o.planned_output_kg)} planificados</span>
+      <span className="text-[13.5px] text-muted">{o.line_code} · {o.establishment_name} · {fecha(o.planned_date)} · {kg(o.planned_output_kg)} planificados</span>
       {o.critical_deviation && <Badge tone="bad">Desvío crítico en un punto de control</Badge>}
     </div>
   );
@@ -150,9 +150,9 @@ export function PanelConsumo({ f, onCambio }: { f: Ficha; onCambio: () => void }
       <Seccion titulo="Consumo teórico y real">
         <Tabla cabeza={["Insumo", "Tipo", "Teórico", "Consumido", "Diferencia", "Lote sugerido (FEFO)"]}
           filas={f.theoretical.map((r) => [
-            <span key="a"><b className="font-mono text-[12.5px]">{r.sku}</b> {r.name}</span>, ROL_INSUMO[r.role] ?? r.role, kg(r.theoretical_kg), kg(r.consumed_kg),
+            <span key="a"><b className="font-mono text-[13.5px]">{r.sku}</b> {r.name}</span>, ROL_INSUMO[r.role] ?? r.role, kg(r.theoretical_kg), kg(r.consumed_kg),
             <span key="d" className={r.tolerance_kg !== null && Math.abs(Number(r.difference_kg)) > Number(r.tolerance_kg) ? "font-medium text-warn" : ""}>{r.difference_kg === null ? "—" : kg(r.difference_kg)}</span>,
-            r.fefo ? <span key="f" className="font-mono text-[12.5px]">{r.fefo.lot_code} <span className="font-sans text-muted">vence {fecha(r.fefo.expiry_date)}</span></span> : "—",
+            r.fefo ? <span key="f" className="font-mono text-[13.5px]">{r.fefo.lot_code} <span className="font-sans text-muted">vence {fecha(r.fefo.expiry_date)}</span></span> : "—",
           ])} vacio="La orden no tiene insumos teóricos." />
       </Seccion>
       {puede && <Seccion titulo="Registrar consumo">
@@ -180,8 +180,8 @@ export function PanelConsumo({ f, onCambio }: { f: Ficha; onCambio: () => void }
       </Seccion>}
       <Seccion titulo="Consumos registrados">
         <Tabla cabeza={["Hora", "Insumo", "Lote", "Cantidad", ...(f.can.cost ? ["Costo"] : []), "Registró"]}
-          filas={f.consumptions.map((c) => [fechaHora(c.consumed_at), <span key="i"><b className="font-mono text-[12.5px]">{c.sku}</b> {c.variant_name}</span>,
-            <span key="l" className="font-mono text-[12.5px]">{c.lot_code ?? "—"}{c.fefo_override_reason && <span className="block font-sans text-[11.5px] text-warn">Fuera de FEFO: {c.fefo_override_reason}</span>}</span>,
+          filas={f.consumptions.map((c) => [fechaHora(c.consumed_at), <span key="i"><b className="font-mono text-[13.5px]">{c.sku}</b> {c.variant_name}</span>,
+            <span key="l" className="font-mono text-[13.5px]">{c.lot_code ?? "—"}{c.fefo_override_reason && <span className="block font-sans text-[13px] text-warn">Fuera de FEFO: {c.fefo_override_reason}</span>}</span>,
             kg(c.weight_kg ?? c.qty), ...(f.can.cost ? [soles(c.total_cost)] : []), c.recorded_by_name ?? "—"])} vacio="Aún no se registran consumos." />
       </Seccion>
     </div>
@@ -223,7 +223,7 @@ export function PanelControl({ f, onCambio }: { f: Ficha; onCambio: () => void }
         <Tabla cabeza={["Hora", "Punto", "Valor", "Rango", "Resultado", "Leyó"]}
           filas={f.readings.map((r) => [fechaHora(r.read_at), `${r.code} · ${VARIABLE[r.variable] ?? r.variable}${r.is_critical ? " (crítico)" : ""}`, `${numero(r.value, 1)} ${r.unit ?? ""}`,
             `${numero(r.min_value)} a ${numero(r.max_value)}`, <span key="r">{r.in_range ? <Badge tone="ok">En rango</Badge> : <Badge tone="bad">Fuera</Badge>}
-              {r.corrective_action && <span className="block text-[11.5px] text-muted">{r.corrective_action}</span>}</span>, r.reader_name ?? "—"])}
+              {r.corrective_action && <span className="block text-[13px] text-muted">{r.corrective_action}</span>}</span>, r.reader_name ?? "—"])}
           vacio={f.control_points.length ? "Aún no hay lecturas." : "La receta no tiene puntos de control."} />
       </Seccion>
     </div>
@@ -276,8 +276,8 @@ export function PanelProduccion({ f, onCambio }: { f: Ficha; onCambio: () => voi
       <Seccion titulo="Producción registrada">
         <Tabla cabeza={["Hora", "Tipo", "Producto", "Lote", "Peso", "Registró"]}
           filas={f.outputs.map((s) => [fechaHora(s.at), ROL_SALIDA[s.output_role] ?? s.output_role,
-            <span key="p">{s.sku ? <b className="font-mono text-[12.5px]">{s.sku} </b> : null}{s.variant_name ?? s.waste_reason ?? "—"}</span>,
-            s.lot_code ? <span key="l" className="font-mono text-[12.5px]">{s.lot_code}{s.qc_status && <> <StatusBadge status={s.qc_status} labels={ESTADO_LOTE} /></>}</span> : "—",
+            <span key="p">{s.sku ? <b className="font-mono text-[13.5px]">{s.sku} </b> : null}{s.variant_name ?? s.waste_reason ?? "—"}</span>,
+            s.lot_code ? <span key="l" className="font-mono text-[13.5px]">{s.lot_code}{s.qc_status && <> <StatusBadge status={s.qc_status} labels={ESTADO_LOTE} /></>}</span> : "—",
             kg(s.weight_kg ?? s.qty), s.recorded_by_name ?? "—"])} vacio="Aún no hay producción registrada." />
       </Seccion>
       <ResumenKg r={f.summary} />
@@ -390,7 +390,7 @@ export function TablaCosteo({ c }: { c: Costeo }) {
     <div className="space-y-3">
       {c.errors.map((e) => <Alert key={e} tone="bad">{e}</Alert>)}
       <Tabla cabeza={["Corte", "Lote", "Peso", "Rend. real", "Estándar", "Precio ref.", "Valor de mercado", "Costo asignado", "Costo por kg"]}
-        filas={c.rows.map((r) => [<span key="c">{r.cut}<span className="block font-mono text-[11.5px] text-muted">{r.sku}</span></span>, r.lot_code ?? "—", kg(r.weight_kg),
+        filas={c.rows.map((r) => [<span key="c">{r.cut}<span className="block font-mono text-[13px] text-muted">{r.sku}</span></span>, r.lot_code ?? "—", kg(r.weight_kg),
           porcentaje(r.actual_yield_pct, 2), porcentaje(r.standard_yield_pct, 1), r.price_per_kg !== null ? `${soles(r.price_per_kg)}/kg` : r.nrv !== null ? `VNR ${soles(r.nrv)}` : "—",
           soles(r.market_value), soles(r.allocated_cost), r.cost_per_kg !== null ? soles(r.cost_per_kg) : "—"])} vacio="Aún no hay cortes pesados." />
       <DetailList items={[

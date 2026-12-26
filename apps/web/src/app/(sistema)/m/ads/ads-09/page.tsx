@@ -111,7 +111,7 @@ export default function ComparativoDePlataformas() {
               <h2 className="text-[14px] font-semibold text-ink">Inversión y cobrado por plataforma</h2>
               <div className="grid gap-4">
                 {res.plataformas.map((p) => (
-                  <div key={p.platform} className="grid gap-1.5 text-[12.5px]">
+                  <div key={p.platform} className="grid gap-1.5 text-[13.5px]">
                     <div className="flex justify-between font-medium text-ink">
                       <span>{p.name}</span>
                       <span>Inversión {soles(p.spend)} · Cobrado {soles(p.collected)}</span>
@@ -126,7 +126,7 @@ export default function ComparativoDePlataformas() {
                     </div>
                   </div>
                 ))}
-                <div className="flex gap-4 text-[12px] text-muted">
+                <div className="flex gap-4 text-[13.5px] text-muted">
                   <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full bg-warn" /> Inversión</span>
                   <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full bg-ok" /> Cobrado atribuido</span>
                 </div>

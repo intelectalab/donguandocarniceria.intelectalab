@@ -52,7 +52,7 @@ export default function FichaOrden() {
           </Seccion>
           <Seccion titulo="Historial">
             <ol className="space-y-2 text-[13px]">
-              {(o.history ?? []).map((h, i) => <li key={i} className="border-l-2 border-line pl-3"><p><b>{h.action}</b> · {h.detail}</p><p className="text-[12px] text-muted">{fechaHora(h.at)} · {h.user}</p></li>)}
+              {(o.history ?? []).map((h, i) => <li key={i} className="border-l-2 border-line pl-3"><p><b>{h.action}</b> · {h.detail}</p><p className="text-[13.5px] text-muted">{fechaHora(h.at)} · {h.user}</p></li>)}
             </ol>
           </Seccion>
         </div>}

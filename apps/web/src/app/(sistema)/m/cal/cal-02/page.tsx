@@ -23,8 +23,8 @@ export default function Programacion() {
   const [editar, setEditar] = useState<Prog | null | undefined>(undefined);
   const gestiona = Boolean(op?.can.checklist) && puede("CAL", "C");
   const columnas: Column<Prog>[] = [
-    { key: "area", header: "Área", cardTitle: true, render: (p) => <div><p className="font-medium">{p.area}</p><p className="text-[12px] text-muted">{p.establishment_name}</p></div> },
-    { key: "checklist_name", header: "Checklist", render: (p) => <span><b className="font-mono text-[12.5px]">{p.checklist_code}</b> {p.checklist_name}</span> },
+    { key: "area", header: "Área", cardTitle: true, render: (p) => <div><p className="font-medium">{p.area}</p><p className="text-[13.5px] text-muted">{p.establishment_name}</p></div> },
+    { key: "checklist_name", header: "Checklist", render: (p) => <span><b className="font-mono text-[13.5px]">{p.checklist_code}</b> {p.checklist_name}</span> },
     { key: "stage", header: "Etapa", hideOnMobile: true, render: (p) => ETAPA[p.stage] ?? p.stage },
     { key: "frequency", header: "Frecuencia", render: (p) => `${FRECUENCIA[p.frequency]}${p.frequency === "WEEKLY" && p.weekday != null ? ` · ${DIAS[p.weekday]}` : ""}` },
     { key: "role_name", header: "Responsable", render: (p) => p.role_name ?? p.responsible_role },
@@ -62,7 +62,7 @@ function FormProg({ p, op, onClose, onGuardado }: { p: Prog | null; op: Opciones
         <Field label="Responsable" required error={err.responsible_role}><Select value={f.responsible_role} options={op.roles.map((r) => ({ value: r.code, label: r.name }))} onChange={(e) => set("responsible_role", e.target.value)} /></Field>
         <Field label="Desde" error={err.active_from}><Input type="date" value={f.active_from} onChange={(e) => set("active_from", e.target.value)} /></Field>
         <Field label="Estado" error={err.status}><Select value={f.status} options={[{ value: "ACTIVE", label: "Activa" }, { value: "INACTIVE", label: "Inactiva" }]} onChange={(e) => set("status", e.target.value)} /></Field>
-        {p?.active_from && <p className="text-[12px] text-muted sm:col-span-2">Vigente desde {fecha(p.active_from)}</p>}
+        {p?.active_from && <p className="text-[13.5px] text-muted sm:col-span-2">Vigente desde {fecha(p.active_from)}</p>}
       </>}
     </Dialogo>
   );

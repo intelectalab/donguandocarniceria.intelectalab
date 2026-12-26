@@ -48,7 +48,7 @@ export default function Libros() {
       <Seccion titulo="Libros del año">
         <ul className="divide-y divide-line">{libros.map((l) => (
           <li key={l.code} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <span className="text-[13.5px]"><span className="font-medium">{l.name}</span> <Badge tone={l.via === "SIRE" ? "info" : "neutral"}>{l.via === "SIRE" ? "Por SIRE" : "PLE"}</Badge>{" "}{l.required ? <Badge tone="ok">Se lleva</Badge> : <span className="text-[12px] text-muted">No lo exige el régimen</span>}</span>
+            <span className="text-[13.5px]"><span className="font-medium">{l.name}</span> <Badge tone={l.via === "SIRE" ? "info" : "neutral"}>{l.via === "SIRE" ? "Por SIRE" : "PLE"}</Badge>{" "}{l.required ? <Badge tone="ok">Se lleva</Badge> : <span className="text-[13.5px] text-muted">No lo exige el régimen</span>}</span>
             <span className="flex gap-2"><Button size="sm" onClick={() => setLibro(l.code)}>Ver</Button>{l.required && <Button size="sm" icon={FileDown} onClick={() => setGenerar(l)}>Generar</Button>}</span>
           </li>))}</ul>
       </Seccion>
@@ -57,16 +57,16 @@ export default function Libros() {
         <div className="mt-3">
           <DataTable rows={(vista.datos?.rows ?? []).map((f, i) => ({ f, i }))} rowKey={(x) => String(x.i)} loading={vista.cargando} empty="El libro no tiene movimientos en el mes."
             columns={cols.map((h, j) => ({ key: String(j), header: h, align: NUMERICAS.includes(h) ? "right" as const : undefined, cardTitle: j === 0, hideOnMobile: cols.length > 5 && j > 1 && j < cols.length - 2,
-              render: (x: { f: string[] }) => <span className={NUMERICAS.includes(h) ? "tabular-nums" : j === 2 || h === "Glosa" ? "text-[12.5px]" : ""}>{texto(x.f[j])}</span> }))} />
-          {vista.datos && vista.datos.count > vista.datos.rows.length && <p className="mt-2 text-[12.5px] text-muted">Se muestran las primeras {vista.datos.rows.length} filas; el archivo generado las trae todas.</p>}
+              render: (x: { f: string[] }) => <span className={NUMERICAS.includes(h) ? "tabular-nums" : j === 2 || h === "Glosa" ? "text-[13.5px]" : ""}>{texto(x.f[j])}</span> }))} />
+          {vista.datos && vista.datos.count > vista.datos.rows.length && <p className="mt-2 text-[13.5px] text-muted">Se muestran las primeras {vista.datos.rows.length} filas; el archivo generado las trae todas.</p>}
         </div>
       </Seccion>
       <Seccion titulo="Archivos generados">
         <DataTable rows={(r?.exports ?? []).slice(0, 30)} rowKey={(e) => e.id} empty="Todavía no se generan archivos." columns={[
-          { key: "book_name", header: "Libro", cardTitle: true, render: (e) => <div><p className="font-medium">{e.book_name}</p><p className="text-[12px] text-muted">{nombreMes(e.period)} · {FORMATO[e.format] ?? e.format}</p></div> },
-          { key: "file_name", header: "Archivo", hideOnMobile: true, render: (e) => <span className="text-[12.5px]">{e.file_name}<span className="block truncate text-muted" title={e.hash}>Huella {e.hash.slice(0, 16)}…</span></span> },
+          { key: "book_name", header: "Libro", cardTitle: true, render: (e) => <div><p className="font-medium">{e.book_name}</p><p className="text-[13.5px] text-muted">{nombreMes(e.period)} · {FORMATO[e.format] ?? e.format}</p></div> },
+          { key: "file_name", header: "Archivo", hideOnMobile: true, render: (e) => <span className="text-[13.5px]">{e.file_name}<span className="block truncate text-muted" title={e.hash}>Huella {e.hash.slice(0, 16)}…</span></span> },
           { key: "row_count", header: "Filas", align: "right", render: (e) => numero(e.row_count) },
-          { key: "generated_at", header: "Generado", render: (e) => <span className="text-[12.5px]">{fechaHora(e.generated_at)}<span className="block text-muted">{e.generated_by_name}</span></span> },
+          { key: "generated_at", header: "Generado", render: (e) => <span className="text-[13.5px]">{fechaHora(e.generated_at)}<span className="block text-muted">{e.generated_by_name}</span></span> },
         ]} />
       </Seccion>
       {generar && <Generar libro={generar} mes={mes} onClose={() => setGenerar(null)} onListo={() => { setGenerar(null); recargar(); }} />}
@@ -87,7 +87,7 @@ function Generar({ libro, mes, onClose, onListo }: { libro: Libro; mes: string; 
       footer={<><Button onClick={onClose}>Cancelar</Button><Button variant="primary" onClick={enviar}>Generar</Button></>}>
       <Select aria-label="Formato" value={formato} onChange={(e) => setFormato(e.target.value)}
         options={Object.entries(FORMATO).map(([value, label]) => ({ value, label, disabled: value === "TXT" && libro.via === "SIRE" }))} />
-      {libro.via === "SIRE" && <p className="mt-2 text-[12.5px] text-muted">Este registro se lleva en SIRE: no se exporta al PLE.</p>}
+      {libro.via === "SIRE" && <p className="mt-2 text-[13.5px] text-muted">Este registro se lleva en SIRE: no se exporta al PLE.</p>}
     </Modal>
   );
 }

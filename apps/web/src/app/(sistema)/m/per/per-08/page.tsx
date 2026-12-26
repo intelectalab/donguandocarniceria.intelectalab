@@ -82,13 +82,13 @@ function PorDia({ op }: { op: Opciones | null }) {
   }
   const dias = (datos?.dias ?? []).filter((d) => !estado || d.status === estado);
   const columnas: Column<Dia>[] = [
-    { key: "trabajador", header: "Trabajador", cardTitle: true, render: (d) => <span className="flex flex-col"><span className="font-medium">{d.trabajador}</span><span className="text-[12px] text-muted">{d.turno ?? "sin turno"}</span></span> },
+    { key: "trabajador", header: "Trabajador", cardTitle: true, render: (d) => <span className="flex flex-col"><span className="font-medium">{d.trabajador}</span><span className="text-[13.5px] text-muted">{d.turno ?? "sin turno"}</span></span> },
     { key: "first_in", header: "Entrada", render: (d) => hora(d.first_in) },
     { key: "last_out", header: "Salida", render: (d) => hora(d.last_out) },
     { key: "worked_minutes", header: "Trabajado", align: "right", render: (d) => minutos(d.worked_minutes) },
     { key: "late_minutes", header: "Tardanza", align: "right", render: (d) => d.late_minutes ? <span className="text-warn">{minutos(d.late_minutes)}</span> : "—" },
-    { key: "overtime_minutes", header: "Extra", align: "right", hideOnMobile: true, render: (d) => <span className="flex flex-col items-end">{minutos(d.overtime_minutes)}{d.unauthorized_minutes > 0 && <span className="text-[11.5px] text-muted">{minutos(d.unauthorized_minutes)} sin autorizar</span>}</span> },
-    { key: "status", header: "Estado", render: (d) => <span className="flex flex-col items-end gap-0.5"><Estado s={d.status} labels={ESTADO_DIA} />{d.justification_approved && <span className="text-[11.5px] text-ok">justificada</span>}</span> },
+    { key: "overtime_minutes", header: "Extra", align: "right", hideOnMobile: true, render: (d) => <span className="flex flex-col items-end">{minutos(d.overtime_minutes)}{d.unauthorized_minutes > 0 && <span className="text-[13px] text-muted">{minutos(d.unauthorized_minutes)} sin autorizar</span>}</span> },
+    { key: "status", header: "Estado", render: (d) => <span className="flex flex-col items-end gap-0.5"><Estado s={d.status} labels={ESTADO_DIA} />{d.justification_approved && <span className="text-[13px] text-ok">justificada</span>}</span> },
     ...(aprueba ? [{ key: "acc", header: "", render: (d: Dia) => ["LATE", "ABSENT"].includes(d.status) && !d.justification_approved && <Button size="sm" onClick={(e) => { e.stopPropagation(); justificar(d); }}>Justificar</Button> }] : []),
   ];
   const invalidas = (datos?.marcas ?? []).filter((m) => !m.is_valid || m.method === "MANUAL" || m.synced_late);
@@ -119,7 +119,7 @@ function PorDia({ op }: { op: Opciones | null }) {
             {invalidas.map((m) => (
               <li key={m.id} className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-2 last:border-0">
                 <span className="min-w-0"><span className="font-medium">{m.trabajador}</span> · {m.tipo} {hora(m.marked_at)}
-                  <span className="block text-[12px] text-muted">{m.invalid_reason ?? (m.method === "MANUAL" ? `Manual: ${m.manual_reason ?? ""}${m.aprobo ? ` · registró ${m.aprobo}` : ""}` : "Enviada sin conexión")}</span>
+                  <span className="block text-[13.5px] text-muted">{m.invalid_reason ?? (m.method === "MANUAL" ? `Manual: ${m.manual_reason ?? ""}${m.aprobo ? ` · registró ${m.aprobo}` : ""}` : "Enviada sin conexión")}</span>
                 </span>
                 {!m.is_valid && m.synced_late && aprueba
                   ? <Button size="sm" loading={confirmando === m.id} disabled={Boolean(confirmando)} onClick={() => confirmar(m)}>Confirmar</Button>
@@ -222,9 +222,9 @@ function Permisos({ op }: { op: Opciones | null }) {
   const columnas: Column<Permiso>[] = [
     { key: "trabajador", header: "Trabajador", cardTitle: true, render: (p) => <span className="font-medium">{p.trabajador}</span> },
     { key: "tipo", header: "Tipo", render: (p) => p.tipo },
-    { key: "date_from", header: "Fechas", render: (p) => <span className="flex flex-col"><span>{fecha(p.date_from)} – {fecha(p.date_to)}</span><span className="text-[12px] text-muted">{p.days} días</span></span> },
-    { key: "reason", header: "Motivo", hideOnMobile: true, render: (p) => <span className="text-[12.5px]">{p.reason}{p.decision_note ? <span className="block text-muted">Nota: {p.decision_note}</span> : null}</span> },
-    { key: "status", header: "Estado", render: (p) => <span className="flex flex-col items-end gap-0.5"><Estado s={p.status} labels={ESTADO_PERMISO} />{p.aprobo && <span className="text-[11.5px] text-muted">{p.aprobo}</span>}</span> },
+    { key: "date_from", header: "Fechas", render: (p) => <span className="flex flex-col"><span>{fecha(p.date_from)} – {fecha(p.date_to)}</span><span className="text-[13.5px] text-muted">{p.days} días</span></span> },
+    { key: "reason", header: "Motivo", hideOnMobile: true, render: (p) => <span className="text-[13.5px]">{p.reason}{p.decision_note ? <span className="block text-muted">Nota: {p.decision_note}</span> : null}</span> },
+    { key: "status", header: "Estado", render: (p) => <span className="flex flex-col items-end gap-0.5"><Estado s={p.status} labels={ESTADO_PERMISO} />{p.aprobo && <span className="text-[13px] text-muted">{p.aprobo}</span>}</span> },
     { key: "acc", header: "", render: (p) => p.status === "REQUESTED" && p.puede_decidir && (
       <span className="flex justify-end gap-1">
         <Button size="sm" variant="primary" onClick={(e) => { e.stopPropagation(); decidir(p, true); }}>Aprobar</Button>

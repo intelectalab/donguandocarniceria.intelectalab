@@ -25,7 +25,7 @@ export default function Conceptos() {
     { key: "name", header: "Concepto", cardTitle: true, render: (c) => (
       <span className={`flex flex-col ${c.is_group ? "" : "pl-4"}`}>
         <span className={c.is_group ? "font-semibold" : "font-medium"}>{c.name}</span>
-        <span className="text-[12px] text-muted">{c.code}{c.status !== "ACTIVE" ? " · inactivo" : ""}</span>
+        <span className="text-[13.5px] text-muted">{c.code}{c.status !== "ACTIVE" ? " · inactivo" : ""}</span>
       </span>) },
     { key: "tipo", header: "Tipo", render: (c) => op?.tipos[c.concept_type] ?? c.concept_type },
     { key: "behavior", header: "Comportamiento", render: (c) => c.is_group ? "—" : c.behavior === "FIXED" ? <Badge tone="info">Fijo</Badge> : "Variable" },
@@ -128,7 +128,7 @@ function Editor({ op, c, grupos, puede, onClose, onCambio }: { op: Opciones; c: 
             <ul className="space-y-1.5">
               {mapeos.map((x) => (
                 <li key={x.id} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2 text-[13px]">
-                  <span>{x.etiqueta}{x.note && <span className="block text-[12px] text-muted">{x.note}</span>}</span>
+                  <span>{x.etiqueta}{x.note && <span className="block text-[13.5px] text-muted">{x.note}</span>}</span>
                   {puede && <IconButton icon={Trash2} label="Quitar mapeo" onClick={() => quitar(x)} />}
                 </li>))}
             </ul>) : <Alert tone="warn">Sin mapeo: su real no se calcula{c.necesita_mapeo ? " y una versión que lo use no se envía" : ""}.</Alert>}
@@ -143,7 +143,7 @@ function Editor({ op, c, grupos, puede, onClose, onCambio }: { op: Opciones; c: 
               {["SALES", "COST_OF_SALES"].includes(m.source) && <div />}
               <Button onClick={mapear} icon={Plus}>Agregar</Button>
             </div>)}
-          <p className="text-[12px] text-muted">Cada fuente cuenta una sola vez. Las cuentas contables aportan cuando la contabilidad (CNT) esté instalada.</p>
+          <p className="text-[13.5px] text-muted">Cada fuente cuenta una sola vez. Las cuentas contables aportan cuando la contabilidad (CNT) esté instalada.</p>
         </div>)}
     </Modal>
   );

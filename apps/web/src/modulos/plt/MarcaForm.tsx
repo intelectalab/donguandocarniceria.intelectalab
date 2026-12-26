@@ -85,7 +85,7 @@ export function MarcaForm({ marca, empresas, siguienteOrden, onClose, onGuardada
         <Button type="submit" form="f-marca" variant="primary" loading={guardando}>{marca ? "Guardar cambios" : "Crear marca"}</Button>
       </>}>
       <form id="f-marca" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
-        {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
+        {error && <p role="alert" className="rounded-lg border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         <Field label="Código" required error={errores.code}
           hint={marca ? "No cambia: lo usan las series, los productos y los reportes." : "De 2 a 6 letras o números. No cambia después."}>
           <Input value={v.code} onChange={(e) => set("code")(e.target.value.toUpperCase())} maxLength={6} disabled={Boolean(marca)}
@@ -108,7 +108,7 @@ export function MarcaForm({ marca, empresas, siguienteOrden, onClose, onGuardada
           <div className="flex items-center gap-2">
             <input type="color" aria-label="Elegir color" value={/^#[0-9a-f]{6}$/i.test(v.primary_color) ? v.primary_color : "#6E1423"}
               onChange={(e) => set("primary_color")(e.target.value.toUpperCase())}
-              className="h-10 w-12 shrink-0 cursor-pointer rounded-[9px] border border-line bg-surface p-1" />
+              className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-1" />
             <Input value={v.primary_color} onChange={(e) => set("primary_color")(e.target.value.toUpperCase())} maxLength={7} className="font-mono uppercase" />
           </div>
         </Field>
@@ -139,7 +139,7 @@ export function MarcaForm({ marca, empresas, siguienteOrden, onClose, onGuardada
           <Checkbox checked={v.print_show_logo} onChange={set("print_show_logo")} label="Logo en el comprobante impreso" />
         </div>
         {v.status !== "ACTIVE" && (
-          <p className="text-[12.5px] text-muted sm:col-span-2">
+          <p className="text-[13.5px] text-muted sm:col-span-2">
             Una marca {separada ? "separada" : "inactiva"} no aparece en los selectores ni admite documentos nuevos. Sus documentos anteriores se siguen consultando.
           </p>
         )}
@@ -197,12 +197,12 @@ function Logo({ marca, cambio, onCambio, editable }:
     <Field label="Logo" error={aviso || undefined} className="sm:col-span-2"
       hint={!editable ? undefined : cambio.archivo ? "Se guarda al guardar la marca." : cambio.quitar ? "Se quita al guardar la marca." : "PNG, JPG o WEBP de hasta 1 MB. Mejor con fondo transparente."}>
       <div className="flex items-center gap-3">
-        <div className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-[9px] border border-line bg-surface-2/60">
+        <div className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-surface-2/60">
           {vista ? (
             // eslint-disable-next-line @next/next/no-img-element -- imagen local (blob) del logo subido.
             <img src={vista} alt="Logo de la marca" className="max-h-14 max-w-24 object-contain" />
           ) : (
-            <span className="text-[12px] text-muted">{tiene ? "…" : "Sin logo"}</span>
+            <span className="text-[13.5px] text-muted">{tiene ? "…" : "Sin logo"}</span>
           )}
         </div>
         {editable && <div className="flex flex-wrap gap-2">

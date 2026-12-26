@@ -30,7 +30,7 @@ export function Dialogo({ titulo, boton, aviso, deshabilitado, onClose, enviar, 
       footer={<><Button onClick={onClose} disabled={guardando}>Cancelar</Button><Button type="submit" form="f-dialogo" variant="primary" loading={guardando} disabled={deshabilitado}>{boton}</Button></>}>
       <form id="f-dialogo" onSubmit={enviarForm} noValidate className="grid gap-4 sm:grid-cols-2">
         {aviso && <div className="sm:col-span-2"><Alert tone="info">{aviso}</Alert></div>}
-        {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
+        {error && <p role="alert" className="rounded-lg border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         {children(errores)}
       </form>
     </Modal>

@@ -37,10 +37,10 @@ export function useVista(clave: string, inicial: Vista): [Vista, (v: Vista) => v
 export function VistaToggle({ value, onChange }: { value: Vista; onChange: (v: Vista) => void }) {
   const opciones = [{ v: "tarjetas" as const, nombre: "Tarjetas", Icono: LayoutGrid }, { v: "tabla" as const, nombre: "Tabla", Icono: Table2 }];
   return (
-    <div role="group" aria-label="Ver como" className="inline-flex shrink-0 rounded-[9px] border border-line bg-surface p-0.5">
+    <div role="group" aria-label="Ver como" className="inline-flex shrink-0 rounded-lg border border-line bg-surface p-0.5">
       {opciones.map(({ v, nombre, Icono }) => (
         <button key={v} type="button" aria-pressed={value === v} title={`Ver en ${nombre.toLowerCase()}`} onClick={() => onChange(v)}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[7px] px-2.5 py-1.5 text-[12.5px] font-semibold transition-colors ${value === v
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold transition-colors ${value === v
             ? "bg-primary text-white" : "text-muted hover:bg-surface-2 hover:text-ink"}`}>
           <Icono size={14} aria-hidden="true" />{nombre}
         </button>

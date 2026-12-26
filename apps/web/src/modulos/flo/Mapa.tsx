@@ -65,7 +65,7 @@ export function MapaFlota({ puntos, trazos = [], onSelect, height = 380, encuadr
 
   if (fallo) {
     return (
-      <div style={{ height }} className="flex flex-col items-center justify-center gap-2 rounded-[9px] border border-dashed border-line bg-surface-2 px-4 text-center text-[13px] text-muted">
+      <div style={{ height }} className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-surface-2 px-4 text-center text-[13px] text-muted">
         <MapPin size={20} aria-hidden="true" />
         <p>No se pudo cargar el mapa. Revisa la conexión.</p>
         <button type="button" onClick={() => { setFallo(false); setIntento((n) => n + 1); }} className="cursor-pointer font-medium text-primary hover:underline">Reintentar</button>
@@ -74,7 +74,7 @@ export function MapaFlota({ puntos, trazos = [], onSelect, height = 380, encuadr
   }
   return (
     <div className="isolate">
-      <div ref={holder} style={{ height }} className="overflow-hidden rounded-[9px] border border-line" role="img"
+      <div ref={holder} style={{ height }} className="overflow-hidden rounded-lg border border-line" role="img"
         aria-label={`Mapa con ${puntos.length} ${puntos.length === 1 ? "punto" : "puntos"}${trazos.length ? " y su recorrido" : ""}`} />
     </div>
   );
@@ -127,15 +127,15 @@ export function SerieTiempo({ puntos, min, max, limite, unidad, alto = 180, titu
           <span key={i} aria-hidden="true" className="absolute size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-bad" style={{ left: `${x(ts[i])}%`, top: y(p.v) }} />
         ))}
         {foco !== null && (
-          <span className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-md border border-line bg-surface px-1.5 py-0.5 text-[11.5px] whitespace-nowrap text-ink shadow-card"
+          <span className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-md border border-line bg-surface px-1.5 py-0.5 text-[13px] whitespace-nowrap text-ink shadow-card"
             style={{ left: `${Math.min(92, Math.max(8, x(ts[foco])))}%`, top: Math.max(0, y(puntos[foco].v) - 30) }}>
             {horaDe(foco)} · {puntos[foco].v.toLocaleString("es-PE", { maximumFractionDigits: 1 })} {unidad}
           </span>
         )}
-        <span className="absolute top-0 left-0 text-[10.5px] text-muted">{hi.toFixed(0)} {unidad}</span>
-        <span className="absolute bottom-0 left-0 text-[10.5px] text-muted">{lo.toFixed(0)} {unidad}</span>
+        <span className="absolute top-0 left-0 text-[12.5px] text-muted">{hi.toFixed(0)} {unidad}</span>
+        <span className="absolute bottom-0 left-0 text-[12.5px] text-muted">{lo.toFixed(0)} {unidad}</span>
       </div>
-      <div className="flex justify-between text-[10.5px] text-muted tabular-nums">
+      <div className="flex justify-between text-[12.5px] text-muted tabular-nums">
         {marcas.map((m) => <span key={m}>{new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", hour: "2-digit", minute: "2-digit", hour12: false }).format(m)}</span>)}
       </div>
     </figure>

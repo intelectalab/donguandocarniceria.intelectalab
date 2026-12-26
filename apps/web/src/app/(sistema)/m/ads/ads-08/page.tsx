@@ -90,7 +90,7 @@ export default function CreadoresDeContenido() {
     { key: "number", header: "Gasto", cardTitle: true, render: (e) => <span className="font-mono font-semibold text-ink">{e.number}</span> },
     { key: "issue_date", header: "Fecha", render: (e) => fecha(e.issue_date) },
     { key: "creador", header: "Creador", render: (e) => e.creador },
-    { key: "doc", header: "Recibo por honorarios", render: (e) => <span className="font-mono text-[12px]">{e.doc}</span> },
+    { key: "doc", header: "Recibo por honorarios", render: (e) => <span className="font-mono text-[13.5px]">{e.doc}</span> },
     { key: "campaign_name", header: "Campaña", render: (e) => e.campaign_name },
     { key: "description", header: "Detalle", render: (e) => e.description },
     { key: "amount_pen", header: "Monto", align: "right", render: (e) => soles(e.amount_pen) },

@@ -24,14 +24,14 @@ export default function Rendimiento() {
   const colV: Column<FilaV>[] = [
     { key: "vehiculo", header: "Vehículo", cardTitle: true, render: (x) => <Link href={`/m/flo/flo-05?vehiculo=${x.vehicle_id}`} className="font-medium text-primary hover:underline">{x.vehiculo}</Link> },
     { key: "kmpg", header: "km/gal real", align: "right", render: (x) => <span className={x.bajo ? "font-semibold text-bad" : "font-semibold"}>{numero(x.kmpg, 1)}</span> },
-    { key: "esperado", header: "Esperado", align: "right", render: (x) => <span>{numero(x.esperado, 1)}<span className="block text-[11.5px] text-muted">mín. {numero(x.minimo, 1)}</span></span> },
+    { key: "esperado", header: "Esperado", align: "right", render: (x) => <span>{numero(x.esperado, 1)}<span className="block text-[13px] text-muted">mín. {numero(x.minimo, 1)}</span></span> },
     { key: "desvio_pct", header: "Desvío", align: "right", render: desvio },
     { key: "km", header: "Km", align: "right", hideOnMobile: true, render: (x) => numero(x.km, 1) },
     { key: "gal", header: "Galones", align: "right", hideOnMobile: true, render: (x) => numero(x.gal, 3) },
     { key: "n", header: "Cargas llenas", align: "right", render: (x) => <span>{x.n}{x.bajas > 0 && <Badge tone="bad">{x.bajas} bajas</Badge>}</span> },
   ];
   const colC: Column<FilaC>[] = [
-    { key: "conductor", header: "Conductor", cardTitle: true, render: (x) => <span className="flex flex-col"><span className="font-medium">{x.conductor}</span><span className="text-[12px] text-muted">{x.vehiculo}</span></span> },
+    { key: "conductor", header: "Conductor", cardTitle: true, render: (x) => <span className="flex flex-col"><span className="font-medium">{x.conductor}</span><span className="text-[13.5px] text-muted">{x.vehiculo}</span></span> },
     { key: "kmpg", header: "km/gal", align: "right", render: (x) => <span className={x.bajo ? "font-semibold text-bad" : ""}>{numero(x.kmpg, 1)}</span> },
     { key: "esperado", header: "Esperado", align: "right", render: (x) => numero(x.esperado, 1) },
     { key: "desvio_pct", header: "Desvío", align: "right", render: desvio },
@@ -56,7 +56,7 @@ export default function Rendimiento() {
         {(datos?.vehiculos ?? []).filter((x) => x.serie.length > 1).map((x) => (
           <Seccion key={x.vehicle_id} titulo={`Tendencia · ${x.vehiculo}`}>
             <SerieTiempo puntos={x.serie.map((s) => ({ t: s.t, v: s.kmpg }))} min={x.minimo} unidad="km/gal" alto={130} titulo={`Rendimiento de ${x.vehiculo}`} />
-            <p className="mt-1 text-[12px] text-muted">La línea punteada es el mínimo ({numero(x.minimo, 1)} km/gal); los puntos rojos quedaron debajo.</p>
+            <p className="mt-1 text-[13.5px] text-muted">La línea punteada es el mínimo ({numero(x.minimo, 1)} km/gal); los puntos rojos quedaron debajo.</p>
           </Seccion>
         ))}
       </div>

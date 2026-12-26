@@ -46,7 +46,7 @@ export default function TableroCalidad() {
       {t && <div className="grid gap-4 lg:grid-cols-2">
         <Seccion titulo="Lecturas fuera de rango por punto"><Barras filas={t.by_point.map((p) => ({ label: p.name, value: p.out_of_range_pct }))} formato={(v) => porcentaje(v, 1)} /></Seccion>
         <Seccion titulo="Puntos sin lectura a tiempo">
-          <Tabla cabeza={["Punto", "Cada", "Última lectura"]} filas={t.overdue_points.map((p) => [<div key="p"><p>{p.name}</p><p className="text-[12px] text-muted">{p.code}</p></div>,
+          <Tabla cabeza={["Punto", "Cada", "Última lectura"]} filas={t.overdue_points.map((p) => [<div key="p"><p>{p.name}</p><p className="text-[13.5px] text-muted">{p.code}</p></div>,
             `${numero(Number(p.reading_frequency_min ?? 0) / 60)} h`, p.last ? <Badge key="l" tone="warn">{fechaHora(p.last)}</Badge> : <Badge key="l" tone="bad">Nunca</Badge>])} vacio="Todos los puntos tienen su lectura al día." />
         </Seccion>
         {t.digesa_products.length > 0 && <Seccion titulo="Productos DIGESA sin registro vigente" className="lg:col-span-2">

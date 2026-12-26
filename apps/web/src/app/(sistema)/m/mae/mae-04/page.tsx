@@ -214,7 +214,7 @@ function ComisionEfectiva() {
       <DataTable columns={columnasEfectiva} rows={datos?.filas ?? []} rowKey={(r) => r.medio} loading={!datos && !error}
         empty={datos ? `Sin cobros confirmados en ${nombreMes(datos.mes)}.` : "Cargando…"} />
       {t && t.cobros > 0 && (
-        <p className="text-[12.5px] text-muted">
+        <p className="text-[13.5px] text-muted">
           Total: {numero(t.cobros)} cobros por {soles(t.cobrado)}; comisión {soles(t.comision)} ({pct(t.pct)} del total cobrado).
         </p>
       )}

@@ -30,11 +30,11 @@ export default function Ordenes() {
   const abiertas = useDatos<{ total: number }>(`/v1/pro/ordenes${qs({ abiertas: "SI", site: local, per_page: 1 })}`).datos;
   const columnas: Column<Fila>[] = [
     { key: "number", header: "Orden", sortable: true, render: (o) => <span className="font-mono font-semibold whitespace-nowrap">{o.number}</span> },
-    { key: "product_name", header: "Producto", cardTitle: true, render: (o) => <div className="min-w-[160px]"><p className="font-medium">{o.product_name ?? "—"}</p><p className="text-[12px] text-muted">{TIPO_ORDEN[o.order_type]} · {o.brand_name ?? ""}</p></div> },
+    { key: "product_name", header: "Producto", cardTitle: true, render: (o) => <div className="min-w-[160px]"><p className="font-medium">{o.product_name ?? "—"}</p><p className="text-[13.5px] text-muted">{TIPO_ORDEN[o.order_type]} · {o.brand_name ?? ""}</p></div> },
     { key: "line_code", header: "Línea", render: (o) => <span className="whitespace-nowrap">{o.line_code}<span className="text-muted"> · {o.establishment_name}</span></span> },
     { key: "planned_date", header: "Fecha", sortable: true, render: (o) => fecha(o.close_date ?? o.planned_date) },
-    { key: "planned_output_kg", header: "Plan / real", align: "right", sortable: true, render: (o) => <span className="whitespace-nowrap">{kg(o.planned_output_kg)}<span className="block text-[11.5px] text-muted">{o.main_kg !== null ? kg(o.main_kg) : ""}</span></span> },
-    { key: "actual_yield_pct", header: "Rendimiento", align: "right", sortable: true, render: (o) => o.actual_yield_pct === null ? "—" : <Semaforo luz={o.yield_light}>{porcentaje(o.actual_yield_pct, 1)} <span className="text-[11.5px] text-muted">{pp(o.yield_deviation_pp)}</span></Semaforo> },
+    { key: "planned_output_kg", header: "Plan / real", align: "right", sortable: true, render: (o) => <span className="whitespace-nowrap">{kg(o.planned_output_kg)}<span className="block text-[13px] text-muted">{o.main_kg !== null ? kg(o.main_kg) : ""}</span></span> },
+    { key: "actual_yield_pct", header: "Rendimiento", align: "right", sortable: true, render: (o) => o.actual_yield_pct === null ? "—" : <Semaforo luz={o.yield_light}>{porcentaje(o.actual_yield_pct, 1)} <span className="text-[13px] text-muted">{pp(o.yield_deviation_pp)}</span></Semaforo> },
     { key: "waste_pct", header: "Merma", align: "right", hideOnMobile: true, render: (o) => porcentaje(o.waste_pct, 1) },
     ...(op?.can.cost ? [{ key: "cost_per_kg", header: "Costo por kg", align: "right" as const, sortable: true, render: (o: Fila) => o.cost_per_kg === null ? "—" : <Semaforo luz={o.cost_light}>{soles(o.cost_per_kg)}</Semaforo> }] : []),
     { key: "status", header: "Estado", sortable: true, render: (o) => <span className="flex flex-wrap gap-1"><StatusBadge status={o.status} labels={ESTADO_ORDEN} />{o.critical_deviation && <StatusBadge status="CCP" labels={{ CCP: ["Desvío crítico", "bad"] }} />}</span> },

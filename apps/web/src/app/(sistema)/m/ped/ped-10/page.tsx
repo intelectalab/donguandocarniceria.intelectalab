@@ -74,19 +74,19 @@ export default function Aprobaciones() {
                       <StatusBadge status={s.status} labels={ESTADO_SOL} />
                       {s.propia && <Badge>Lo pediste tú</Badge>}
                     </div>
-                    <p className="text-[12.5px] text-muted">{s.cliente} · {s.marca} · pidió {s.requested_by_name}{s.requested_role ? ` (${s.requested_role})` : ""} · {fechaHora(s.requested_at)}</p>
+                    <p className="text-[13.5px] text-muted">{s.cliente} · {s.marca} · pidió {s.requested_by_name}{s.requested_role ? ` (${s.requested_role})` : ""} · {fechaHora(s.requested_at)}</p>
                   </div>
                   <div className="text-right">
                     <div className="text-[16px] font-semibold text-ink">{Number(s.requested_pct) > 0 ? porcentaje(s.requested_pct, 1) : soles(s.requested_amount)}</div>
-                    <div className="text-[12px] text-muted">−{soles(monto)}{base ? ` sobre ${soles(base)}` : ""}</div>
+                    <div className="text-[13.5px] text-muted">−{soles(monto)}{base ? ` sobre ${soles(base)}` : ""}</div>
                   </div>
                 </div>
                 <p className="mt-2 text-[13px] text-ink">Motivo: {s.reason}</p>
                 {s.status !== "PENDING" && (
-                  <p className="mt-1 text-[12.5px] text-muted">{s.status === "APPROVED" ? "Aprobó" : "Rechazó"} {s.decided_by_name} · {fechaHora(s.decided_at)}{s.decision_note ? ` · ${s.decision_note}` : ""}</p>
+                  <p className="mt-1 text-[13.5px] text-muted">{s.status === "APPROVED" ? "Aprobó" : "Rechazó"} {s.decided_by_name} · {fechaHora(s.decided_at)}{s.decision_note ? ` · ${s.decision_note}` : ""}</p>
                 )}
                 {s.status === "PENDING" && decide && (
-                  s.propia ? <p className="mt-2 text-[12.5px] text-muted">Otra persona con permiso debe decidir este descuento.</p> : (
+                  s.propia ? <p className="mt-2 text-[13.5px] text-muted">Otra persona con permiso debe decidir este descuento.</p> : (
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button size="sm" variant="primary" icon={Check} loading={ocupado === s.id} onClick={() => decidir(s, true)}>Aprobar</Button>
                       <Button size="sm" variant="danger" icon={X} disabled={ocupado === s.id} onClick={() => decidir(s, false)}>Rechazar</Button>

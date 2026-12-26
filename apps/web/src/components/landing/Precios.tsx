@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Calculator, Check, Minus, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Minus, Plus } from "lucide-react";
 import { MarcoPublico, useMarco } from "./MarcoPublico";
-import { Planes, type PlanPublico } from "./Planes";
+import { Banda, ENLACE, Portada, Pregunta, T2, claseBoton } from "./piezas";
+import { Planes, soles, type PlanPublico } from "./Planes";
 import { PREGUNTAS_PRECIOS } from "./preguntas";
 
 // Página de precios, como la del prototipo: los planes, «¿Qué plan necesitas?», la tabla para comparar y
@@ -58,185 +60,127 @@ const TABLA: { grupo: string; filas: { texto: string; modulos: string[] }[] }[] 
 
 
 const tiene = (p: PlanPublico, modulos: string[]) => modulos.every((m) => p.modulos.some((x) => x.code === m));
-const soles = (n: number) => `S/ ${n.toLocaleString("es-PE", { maximumFractionDigits: 0 })}`;
 
 export default function PaginaPrecios() {
   return <MarcoPublico actual="precios"><Contenido /></MarcoPublico>;
 }
 
 function Contenido() {
-  const { planes, pruebaDias, cargando, pedirDemo, probar } = useMarco();
+  const { planes, pruebaDias, cargando, probar } = useMarco();
+  const router = useRouter();
   return (
-    <>
-      <section className="mx-auto max-w-[1200px] px-4 pt-14 pb-16 sm:px-6">
-        <div className="mx-auto max-w-[760px] text-center">
-          <span className="rounded-full bg-primary-soft px-3 py-1 text-[11.5px] font-semibold tracking-[.08em] text-primary uppercase">Precios</span>
-          <h1 className="mt-4 font-display text-[clamp(2.1rem,4vw,3.2rem)] leading-[1.08] font-bold tracking-[-0.025em]">Un plan para cada tamaño de negocio</h1>
-          <p className="mt-4 text-[17px] leading-relaxed text-muted">
-            Prueba {pruebaDias} días gratis con todos los módulos. Sin tarjeta, sin contrato de permanencia y sin comisiones por venta.
-          </p>
-        </div>
-        <div className="mt-14"><Planes planes={planes} cargando={cargando} pruebaDias={pruebaDias} onElegir={probar} /></div>
-        <p className="mt-8 text-center text-[13.5px] text-muted">Precios en soles, sin IGV. El cobro es recurrente y lo puedes cancelar cuando quieras.</p>
-      </section>
+    <main>
+      <Portada titulo="Un plan para cada tamaño de negocio" texto={`Pruebas ${pruebaDias} días con todos los módulos. Sin tarjeta, sin contrato de permanencia y sin comisión por venta.`} />
+      <Banda>
+        <Planes planes={planes} cargando={cargando} onElegir={probar} />
+        <p className="mt-6 text-muted">Precios al mes en soles, más IGV. El cobro es automático y lo cancelas cuando quieras.</p>
+      </Banda>
 
-      {planes.length > 0 && <Calculadora planes={planes} onProbar={(codigo) => (codigo ? probar(codigo) : pedirDemo())} />}
+      {planes.length > 0 && <Calculadora planes={planes} onProbar={(codigo) => (codigo ? probar(codigo) : router.push("/contacto"))} />}
       {planes.length > 0 && <Comparar planes={planes} />}
 
-      <section className="mx-auto max-w-[860px] px-4 py-20 sm:px-6">
-        <div className="text-center">
-          <span className="rounded-full bg-primary-soft px-3 py-1 text-[11.5px] font-semibold tracking-[.08em] text-primary uppercase">Pagos</span>
-          <h2 className="mt-4 font-display text-[clamp(1.8rem,3vw,2.4rem)] font-bold tracking-[-0.02em]">Preguntas sobre precios y pagos</h2>
+      <Banda className="pb-20">
+        <div className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-[72px]">
+          <div><h2 className={T2}>Sobre pagos y precios</h2><Link href="/preguntas" className={`${ENLACE} mt-5 inline-block text-[19px]`}>Ver todas las preguntas</Link></div>
+          <div>{PREGUNTAS_PRECIOS.map((q) => <Pregunta key={q.p} p={q.p} r={q.r} />)}</div>
         </div>
-        <div className="mt-10 divide-y divide-line rounded-2xl border border-line bg-surface shadow-card">
-          {PREGUNTAS_PRECIOS.map((q) => (
-            <details key={q.p} className="group px-6 py-4 [&_summary::-webkit-details-marker]:hidden">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[15.5px] font-semibold">
-                {q.p}
-                <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft text-[18px] text-primary transition-transform group-open:rotate-45">+</span>
-              </summary>
-              <p className="mt-2.5 text-[14.5px] leading-relaxed text-muted">{q.r}</p>
-            </details>
-          ))}
-        </div>
-        <p className="mt-10 text-center">
-          <Link href="/#preguntas" className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline">Más preguntas frecuentes <ArrowRight size={16} /></Link>
-        </p>
-      </section>
-    </>
+      </Banda>
+    </main>
   );
 }
 
-function Contador({ etiqueta, ayuda, valor, onCambio, min = 1, max = 99 }: { etiqueta: string; ayuda?: string; valor: number; onCambio: (v: number) => void; min?: number; max?: number }) {
+const MAS_MENOS = "grid size-[46px] cursor-pointer place-items-center rounded-lg border border-primary bg-surface text-primary hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-40";
+
+function Contador({ etiqueta, valor, onCambio, max }: { etiqueta: string; valor: number; onCambio: (v: number) => void; max: number }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-4">
-      <div><strong className="block text-[14.5px]">{etiqueta}</strong>{ayuda && <span className="text-[12.5px] text-muted">{ayuda}</span>}</div>
-      <div className="flex items-center gap-2">
-        <button type="button" aria-label={`Menos ${etiqueta.toLowerCase()}`} disabled={valor <= min} onClick={() => onCambio(Math.max(min, valor - 1))}
-          className="grid size-9 cursor-pointer place-items-center rounded-full border border-line hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"><Minus size={16} /></button>
-        <output aria-live="polite" className="w-8 text-center font-display text-[20px] font-bold">{valor}</output>
-        <button type="button" aria-label={`Más ${etiqueta.toLowerCase()}`} disabled={valor >= max} onClick={() => onCambio(Math.min(max, valor + 1))}
-          className="grid size-9 cursor-pointer place-items-center rounded-full border border-line hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"><Plus size={16} /></button>
-      </div>
+    <div className="flex items-center justify-between gap-4 border-t border-muted/50 py-3.5">
+      <strong className="text-[19px]">{etiqueta}</strong>
+      <span className="flex shrink-0 items-center gap-1.5">
+        <button type="button" aria-label={`Menos: ${etiqueta}`} disabled={valor <= 1} onClick={() => onCambio(valor - 1)} className={MAS_MENOS}><Minus size={20} /></button>
+        <output aria-live="polite" className="min-w-12 text-center font-display text-[32px] leading-none font-extrabold tabular-nums">{valor}</output>
+        <button type="button" aria-label={`Más: ${etiqueta}`} disabled={valor >= max} onClick={() => onCambio(valor + 1)} className={MAS_MENOS}><Plus size={20} /></button>
+      </span>
     </div>
   );
 }
 
-function Interruptor({ etiqueta, ayuda, valor, onCambio }: { etiqueta: string; ayuda: string; valor: boolean; onCambio: (v: boolean) => void }) {
+function Opcion({ etiqueta, ayuda, valor, onCambio }: { etiqueta: string; ayuda: string; valor: boolean; onCambio: (v: boolean) => void }) {
   return (
-    <button type="button" role="switch" aria-checked={valor} onClick={() => onCambio(!valor)}
-      className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-4 text-left">
-      <span><strong className="block text-[14.5px]">{etiqueta}</strong><span className="text-[12.5px] text-muted">{ayuda}</span></span>
-      <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${valor ? "bg-primary" : "bg-line"}`}>
-        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left] ${valor ? "left-[22px]" : "left-0.5"}`} />
-      </span>
-    </button>
+    <label className="flex cursor-pointer items-start gap-3.5 border-t border-muted/50 py-4">
+      <input type="checkbox" checked={valor} onChange={(e) => onCambio(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-[var(--primary)]" />
+      <span><strong className="block text-[19px] leading-snug">{etiqueta}</strong><span className="text-muted">{ayuda}</span></span>
+    </label>
   );
 }
 
 /** «¿Qué plan necesitas?»: el plan más económico que cubre locales, personas, marcas y lo que se necesita. */
 function Calculadora({ planes, onProbar }: { planes: PlanPublico[]; onProbar: (plan: string) => void }) {
   const [locales, setLocales] = useState(1);
-  const [personas, setPersonas] = useState(3);
+  const [personas, setPersonas] = useState(4);
   const [marcas, setMarcas] = useState(1);
   const [canales, setCanales] = useState(false);
   const [avanzado, setAvanzado] = useState(false);
 
-  const ordenados = [...planes].sort((a, b) => a.price_pen - b.price_pen);
-  const elegido = ordenados.find((p) => p.sites_max >= locales && p.users_max >= personas && p.brands_max >= marcas
+  const e = [...planes].sort((a, b) => a.price_pen - b.price_pen).find((p) => p.sites_max >= locales && p.users_max >= personas && p.brands_max >= marcas
     && (!canales || tiene(p, ["CRM", "WEB", "B2B", "CSG"])) && (!avanzado || tiene(p, ["API", "TEL", "FLO"])));
 
   return (
-    <section className="border-y border-line bg-surface-2/70">
-      <div className="mx-auto grid max-w-[1100px] gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:items-center">
+    <Banda fondo="crema">
+      <div className="grid items-center gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-[72px]">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-[11.5px] font-semibold tracking-[.08em] text-primary uppercase"><Calculator size={13} /> ¿Qué plan necesitas?</span>
-          <h2 className="mt-4 font-display text-[clamp(1.8rem,3vw,2.4rem)] font-bold tracking-[-0.02em]">Encuentra tu plan en 30 segundos</h2>
-          <p className="mt-2 text-[15.5px] text-muted">Responde y te mostramos el plan más económico que cubre tu negocio.</p>
-          <div className="mt-6 grid gap-3">
-            <Contador etiqueta="Locales o puntos de venta" valor={locales} onCambio={setLocales} max={20} />
-            <Contador etiqueta="Personas que usarán el sistema" ayuda="Cajeros, vendedoras, repartidores, almacén…" valor={personas} onCambio={setPersonas} max={200} />
-            <Contador etiqueta="Marcas" ayuda="Si vendes con más de un nombre comercial" valor={marcas} onCambio={setMarcas} max={20} />
-            <Interruptor etiqueta="Vendo por la web, a negocios o en consignación" ayuda="CRM, WooCommerce, B2B, consignación, compras, producción" valor={canales} onCambio={setCanales} />
-            <Interruptor etiqueta="Necesito API, telefonía con grabación o flota avanzada" ayuda="Integraciones propias y operación grande" valor={avanzado} onCambio={setAvanzado} />
-          </div>
+          <h2 className={T2}>¿Qué plan necesitas?</h2>
+          <p className="mt-3 mb-6 text-[20px] text-muted">Cuéntanos cómo es tu negocio y te decimos el más económico que lo cubre.</p>
+          <Contador etiqueta="Locales o puntos de venta" valor={locales} onCambio={setLocales} max={20} />
+          <Contador etiqueta="Personas que lo usarán" valor={personas} onCambio={setPersonas} max={200} />
+          <Contador etiqueta="Marcas" valor={marcas} onCambio={setMarcas} max={20} />
+          <Opcion etiqueta="Vendo por la web, a negocios o en consignación" ayuda="También producción, compras y contabilidad" valor={canales} onCambio={setCanales} />
+          <Opcion etiqueta="Necesito API, telefonía o flota avanzada" ayuda="Para operaciones grandes" valor={avanzado} onCambio={setAvanzado} />
         </div>
-        <div aria-live="polite" className="rounded-3xl bg-[#6e1423] p-8 text-white shadow-[0_30px_70px_rgba(110,20,35,.3)]">
-          <p className="text-[12px] font-semibold tracking-[.08em] text-gold uppercase">Te recomendamos</p>
-          {elegido ? (
-            <>
-              <h3 className="mt-2 font-display text-[32px] font-bold">Plan {elegido.name}</h3>
-              <p className="mt-1 text-[16px] text-white/85">{soles(elegido.price_pen)} al mes, más IGV</p>
-              <ul className="mt-5 space-y-2 text-[15px]">
-                <li className="flex gap-2"><Check size={18} className="text-gold" />Hasta {elegido.users_max} usuarios</li>
-                <li className="flex gap-2"><Check size={18} className="text-gold" />{elegido.sites_max} {elegido.sites_max === 1 ? "local" : "locales"} y {elegido.brands_max} {elegido.brands_max === 1 ? "marca" : "marcas"}</li>
-              </ul>
-              <button type="button" onClick={() => onProbar(elegido.code)}
-                className="mt-7 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gold py-3.5 text-[15px] font-bold hover:brightness-105" style={{ color: "var(--franja-base)" }}>
-                Probar el plan {elegido.name} gratis <ArrowRight size={17} />
-              </button>
-            </>
-          ) : (
-            <>
-              <h3 className="mt-2 font-display text-[28px] font-bold">Un plan a tu medida</h3>
-              <p className="mt-2 text-[15.5px] text-white/85">Tu operación es más grande que nuestros planes. Escríbenos y armamos uno para ti.</p>
-              <button type="button" onClick={() => onProbar("")}
-                className="mt-7 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gold py-3.5 text-[15px] font-bold hover:brightness-105" style={{ color: "var(--franja-base)" }}>
-                Hablar con nosotros <ArrowRight size={17} />
-              </button>
-            </>
-          )}
+        <div aria-live="polite" className="rounded-lg bg-[var(--cabecera-web)] p-7 text-white sm:p-9">
+          <p className="text-[19px] text-[#fff4e6]">Te conviene</p>
+          <p className="font-display text-[clamp(44px,4.4vw,56px)] leading-[1.02] font-extrabold text-gold">{e ? `Plan ${e.name}` : "Un plan a tu medida"}</p>
+          <p className="mt-3.5 text-[22px] font-semibold">{e ? `${soles(e.price_pen)} al mes, más IGV` : "Lo armamos contigo"}</p>
+          <p className="mt-2.5 mb-6 text-[#fff4e6]">
+            {e ? `Cubre hasta ${e.users_max} personas, ${e.brands_max} ${e.brands_max === 1 ? "marca" : "marcas"} y ${e.sites_max} ${e.sites_max === 1 ? "local" : "locales"}.`
+              : "Tu operación es más grande que nuestros planes. Escríbenos y lo vemos."}
+          </p>
+          <button type="button" onClick={() => onProbar(e?.code ?? "")} className={claseBoton("dorado", "w-full")}>{e ? `Probar ${e.name} gratis` : "Hablar con nosotros"}</button>
         </div>
       </div>
-    </section>
+    </Banda>
   );
 }
 
 /** «Compara todo lo que incluye»: los límites de cada plan y lo que incluye, desde sus módulos. */
 function Comparar({ planes }: { planes: PlanPublico[] }) {
-  const marca = (si: boolean) => si
-    ? <Check size={18} className="mx-auto text-ok" aria-label="Incluido" />
-    : <span className="text-muted" aria-label="No incluido">—</span>;
+  const grupos: { grupo: string; filas: { texto: string; valores: string[] }[] }[] = [
+    { grupo: "Capacidad", filas: ([["Usuarios", "users_max"], ["Marcas", "brands_max"], ["Locales", "sites_max"]] as const).map(([texto, k]) => ({ texto, valores: planes.map((p) => String(p[k])) })) },
+    ...TABLA.map((g) => ({ grupo: g.grupo, filas: g.filas.map((f) => ({ texto: f.texto, valores: planes.map((p) => (tiene(p, f.modulos) ? "Sí" : "No")) })) })),
+  ];
   return (
-    <section className="mx-auto max-w-[1100px] px-4 py-20 sm:px-6">
-      <h2 className="text-center font-display text-[clamp(1.8rem,3vw,2.4rem)] font-bold tracking-[-0.02em]">Compara todo lo que incluye</h2>
-      <div className="mt-10 overflow-x-auto rounded-2xl border border-line bg-surface shadow-card">
-        <table className="w-full min-w-[640px] border-collapse text-[14px]">
-          <thead className="sticky top-0">
-            <tr className="bg-surface-2">
-              <th scope="col" className="px-5 py-4 text-left text-[13px] font-semibold text-muted">Módulo</th>
-              {planes.map((p) => <th key={p.code} scope="col" className={`px-4 py-4 text-center text-[15px] font-bold ${p.is_featured ? "text-primary" : ""}`}>{p.name}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {[["Usuarios", "users_max"], ["Marcas", "brands_max"], ["Locales", "sites_max"]].map(([t, k]) => (
-              <tr key={t} className="border-t border-line">
-                <th scope="row" className="px-5 py-3 text-left font-medium">{t}</th>
-                {planes.map((p) => <td key={p.code} className="px-4 py-3 text-center font-semibold">{p[k as "users_max"]}</td>)}
-              </tr>
-            ))}
-            {TABLA.map((g) => (
-              <FilasGrupo key={g.grupo} grupo={g.grupo} filas={g.filas} planes={planes} marca={marca} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
-function FilasGrupo({ grupo, filas, planes, marca }: { grupo: string; filas: { texto: string; modulos: string[] }[]; planes: PlanPublico[]; marca: (si: boolean) => React.ReactNode }) {
-  return (
-    <>
-      <tr className="border-t border-line bg-primary-soft/50">
-        <th scope="colgroup" colSpan={planes.length + 1} className="px-5 py-2.5 text-left text-[12px] font-bold tracking-[.1em] text-primary uppercase">{grupo}</th>
-      </tr>
-      {filas.map((f) => (
-        <tr key={f.texto} className="border-t border-line">
-          <th scope="row" className="px-5 py-3 text-left font-normal">{f.texto}</th>
-          {planes.map((p) => <td key={p.code} className="px-4 py-3 text-center">{marca(tiene(p, f.modulos))}</td>)}
-        </tr>
+    <Banda>
+      <h2 className={T2}>Compara todo lo que incluye</h2>
+      {grupos.map((g) => (
+        <div key={g.grupo}>
+          <h3 className="mt-11 mb-1 font-display text-[30px] font-bold">{g.grupo}</h3>
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Comparación: ${g.grupo}`}>
+            <table className="w-full min-w-[500px] table-fixed text-[16px] sm:text-[18px] border-separate border-spacing-0 text-left leading-snug">
+              <thead><tr>
+                <th scope="col" className="sticky left-0 w-[38%] border-b-2 border-primary bg-bg py-3 pr-3 text-[17px] sm:w-[46%] sm:px-4 sm:text-[19px] font-bold">{g.grupo === "Capacidad" ? "Límite" : "Módulo"}</th>
+                {planes.map((p) => <th key={p.code} scope="col" className={`border-b-2 border-primary px-2.5 py-3 text-[16px] sm:px-4 sm:text-[19px] font-bold ${p.is_featured ? "bg-primary text-primary-ink" : ""}`}>{p.name}</th>)}
+              </tr></thead>
+              <tbody>
+                {g.filas.map((f) => (
+                  <tr key={f.texto}>
+                    <th scope="row" className="sticky left-0 border-b border-line bg-bg py-3 pr-3 font-semibold sm:px-4">{f.texto}</th>
+                    {f.valores.map((v, i) => <td key={planes[i].code} className={`border-b border-line px-2.5 py-3 sm:px-4 ${planes[i].is_featured ? "bg-primary-soft" : ""} ${v === "No" ? "text-muted" : "font-semibold"}`}>{v}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       ))}
-    </>
+    </Banda>
   );
 }

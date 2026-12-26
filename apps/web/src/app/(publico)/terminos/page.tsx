@@ -11,5 +11,5 @@ export const metadata: Metadata = metaPublica({
 });
 
 export default async function Terminos() {
-  return <PaginaLegal doc={await documentoLegal("terminos")} />;
+  return <PaginaLegal doc={await documentoLegal("terminos")} ruta="/terminos" />;
 }

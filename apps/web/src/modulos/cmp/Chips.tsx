@@ -8,7 +8,7 @@ export function Chips({ opciones, valor, onChange, etiqueta }: { opciones: { val
         const on = valor.includes(o.value);
         return (
           <button key={o.value} type="button" aria-pressed={on} onClick={() => onChange(on ? valor.filter((x) => x !== o.value) : [...valor, o.value])}
-            className={`min-h-8 cursor-pointer rounded-full border px-3 text-[12.5px] font-medium ${on ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-muted hover:text-ink"}`}>
+            className={`min-h-8 cursor-pointer rounded-lg border px-3 text-[13.5px] font-medium ${on ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-muted hover:text-ink"}`}>
             {o.label}
           </button>
         );

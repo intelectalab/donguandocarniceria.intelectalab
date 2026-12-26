@@ -44,7 +44,7 @@ function Lista({ onAbrir }: { onAbrir: (id: string) => void }) {
   const porAprobar = todas.filter((r) => r.status === "SUBMITTED");
   const porReponer = todas.filter((r) => r.status === "APPROVED");
   const columnas: Column<Fila>[] = [
-    { key: "number", header: "Rendición", cardTitle: true, render: (r) => <span className="flex flex-col"><span className="font-medium text-ink">{r.number}</span><span className="text-[12px] text-muted">{r.local}</span></span> },
+    { key: "number", header: "Rendición", cardTitle: true, render: (r) => <span className="flex flex-col"><span className="font-medium text-ink">{r.number}</span><span className="text-[13.5px] text-muted">{r.local}</span></span> },
     { key: "period_from", header: "Periodo", render: (r) => `${fecha(r.period_from)} al ${fecha(r.period_to)}` },
     { key: "total", header: "Gastos", align: "right", render: (r) => soles(r.total) },
     { key: "replenishment_amount", header: "Reposición", align: "right", hideOnMobile: true, render: (r) => (r.replenishment_amount !== null ? soles(r.replenishment_amount) : "—") },
@@ -121,7 +121,7 @@ function Rendicion({ id, onVolver }: { id: string; onVolver: () => void }) {
             {p.reponer && !reponer && <Button variant="primary" icon={Wallet} onClick={() => setReponer(true)}>Registrar reposición</Button>}
           </div>
         )}
-        {p.enviar && r.gastos.length === r.pendientes && <p className="mt-2 text-[12.5px] text-muted">Se envía cuando tiene al menos un gasto aprobado.</p>}
+        {p.enviar && r.gastos.length === r.pendientes && <p className="mt-2 text-[13.5px] text-muted">Se envía cuando tiene al menos un gasto aprobado.</p>}
         {reponer && <Reponer monto={r.replenishment_amount ?? r.total} ocupado={ocupado === "reponer"} onCancelar={() => setReponer(false)} onReponer={(c) => accion("reponer", { cash_account_id: c }, "Reposición registrada.")} />}
       </Seccion>
       <Seccion titulo="Gastos de la rendición">

@@ -54,11 +54,11 @@ export function FichaOrden({ id, op, onClose, onCambio }: { id: string; op: Opci
           { label: "Creada por", value: o.created_by_name }, { label: "Aprobada", value: o.auto_approved ? "Automática (bajo el umbral)" : o.approved_at ? `${fechaHora(o.approved_at)} · ${o.approved_by_name ?? ""}` : "—" },
         ]} />
         <DataTable rows={o.lines} rowKey={(l) => l.id} columns={[
-          { key: "variant_name", header: "Producto", cardTitle: true, render: (l) => <div><p className="font-medium">{l.variant_name}</p><p className="font-mono text-[12px] text-muted">{l.sku}</p></div> },
+          { key: "variant_name", header: "Producto", cardTitle: true, render: (l) => <div><p className="font-medium">{l.variant_name}</p><p className="font-mono text-[13.5px] text-muted">{l.sku}</p></div> },
           { key: "qty", header: "Pedido", align: "right", render: (l) => `${numero(l.qty)}${l.price_basis === "KG" && l.sale_mode !== "KG" ? ` · ${numero(l.est_weight_kg, 1)} kg` : ""}` },
           { key: "unit_price", header: "Precio", align: "right", render: (l) => `${soles(l.unit_price)} / ${l.price_basis === "KG" ? "kg" : "und"}` },
           { key: "subtotal", header: "Subtotal", align: "right", render: (l) => soles(l.subtotal) },
-          { key: "received", header: "Recibido", align: "right", render: (l) => <span>{numero(l.received, 2)}{Number(l.pending) > 0 && <span className="block text-[12px] text-warn">faltan {numero(l.pending, 2)}</span>}</span> },
+          { key: "received", header: "Recibido", align: "right", render: (l) => <span>{numero(l.received, 2)}{Number(l.pending) > 0 && <span className="block text-[13.5px] text-warn">faltan {numero(l.pending, 2)}</span>}</span> },
         ]} />
         <div className="ml-auto w-full max-w-xs space-y-1 text-[13.5px]">
           <p className="flex justify-between"><span className="text-muted">Subtotal</span><span>{soles(o.subtotal)}</span></p>
@@ -149,7 +149,7 @@ export function FormOrden({ op, orden, inicial, onClose, onGuardado }: { op: Opc
           <p className="flex justify-between"><span className="text-muted">Subtotal</span><span>{soles(subtotal)}</span></p>
           <p className="flex justify-between"><span className="text-muted">IGV{prov?.no_igv ? " (no aplica a este proveedor)" : ""}</span><span>{soles(igv)}</span></p>
           <p className="flex justify-between font-semibold"><span>Total</span><span>{soles(subtotal + igv)}</span></p>
-          {subtotal + igv > (op.params.com_po_approval_threshold_pen ?? 2000) && <p className="text-[12.5px] text-warn">Supera {soles(op.params.com_po_approval_threshold_pen)}: la aprueba Administración.</p>}
+          {subtotal + igv > (op.params.com_po_approval_threshold_pen ?? 2000) && <p className="text-[13.5px] text-warn">Supera {soles(op.params.com_po_approval_threshold_pen)}: la aprueba Administración.</p>}
         </div>
       </div>
     </Modal>
@@ -163,7 +163,7 @@ export type FilaOrden = {
 
 export const columnasOrden: Column<FilaOrden>[] = [
   { key: "number", header: "Orden", sortable: true, render: (f) => <span className="font-mono">{f.number}</span> },
-  { key: "supplier_name", header: "Proveedor", sortable: true, cardTitle: true, render: (f) => <div className="min-w-[150px]"><p className="font-medium">{f.supplier_name}</p><p className="text-[12px] text-muted">{f.line_count} línea(s) · {f.created_by_name}</p></div> },
+  { key: "supplier_name", header: "Proveedor", sortable: true, cardTitle: true, render: (f) => <div className="min-w-[150px]"><p className="font-medium">{f.supplier_name}</p><p className="text-[13.5px] text-muted">{f.line_count} línea(s) · {f.created_by_name}</p></div> },
   { key: "order_date", header: "Fecha", sortable: true, hideOnMobile: true, render: (f) => fecha(f.order_date) },
   { key: "expected_date", header: "Entrega", sortable: true, render: (f) => <span className={["APPROVED", "PARTIALLY_RECEIVED"].includes(f.status) && f.expected_date < hoyLima() ? "font-semibold text-bad" : ""}>{fecha(f.expected_date)}</span> },
   { key: "warehouse_code", header: "Destino", hideOnMobile: true, render: (f) => f.warehouse_code },

@@ -88,14 +88,14 @@ function Mensaje({ id }: { id: string }) {
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <Seccion titulo="Mensaje para el cliente" acciones={texto !== null && <Button size="sm" variant="ghost" onClick={() => setTexto(null)}>Volver al original</Button>}>
           <textarea value={mensaje} onChange={(e) => setTexto(e.target.value)} rows={18} aria-label="Mensaje"
-            className="w-full rounded-[9px] border border-line bg-surface-2 p-3 font-mono text-[13px] leading-relaxed text-ink outline-none focus:border-primary" />
+            className="w-full rounded-lg border border-line bg-surface-2 p-3 font-mono text-[13px] leading-relaxed text-ink outline-none focus:border-primary" />
           <div className="mt-3 flex flex-wrap gap-2">
             <Button icon={Copy} onClick={copiar}>Copiar</Button>
             {wa ? (
-              <a href={wa} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-[9px] bg-primary px-4 text-[13.5px] font-semibold text-primary-ink hover:brightness-110">
+              <a href={wa} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[13.5px] font-semibold text-primary-ink hover:brightness-110">
                 <ExternalLink size={16} aria-hidden="true" /> Abrir en WhatsApp
               </a>
-            ) : <span className="self-center text-[12.5px] text-muted">El cliente no tiene un celular válido para WhatsApp.</span>}
+            ) : <span className="self-center text-[13.5px] text-muted">El cliente no tiene un celular válido para WhatsApp.</span>}
           </div>
         </Seccion>
         <Seccion titulo="¿Confirmó el cliente?">

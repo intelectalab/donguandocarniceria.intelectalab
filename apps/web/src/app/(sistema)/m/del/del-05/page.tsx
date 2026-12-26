@@ -172,7 +172,7 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
           </div>
           <span className="flex shrink-0 flex-col items-end gap-0.5">
             <StatusBadge status={p.status} labels={PARADA} />
-            {horaDelEstado(p) && <span className="text-[12px] text-muted tabular-nums">{hora(horaDelEstado(p))}</span>}
+            {horaDelEstado(p) && <span className="text-[13.5px] text-muted tabular-nums">{hora(horaDelEstado(p))}</span>}
           </span>
         </div>
         <p className="mt-2 flex items-start gap-1.5 text-[16px] font-medium text-ink"><MapPin size={18} className="mt-0.5 shrink-0 text-primary" />{p.direccion}{p.distrito ? `, ${p.distrito}` : ""}</p>
@@ -285,7 +285,7 @@ function Detalle({ id, ruta }: { id: string; ruta: string }) {
         <button type="button" onClick={() => setOtrasAbiertas((v) => !v)}
           className="flex min-h-[52px] w-full cursor-pointer items-center justify-between px-4 text-[15px] font-semibold text-muted hover:text-ink">
           <span className="flex items-center gap-2">{otrasAbiertas ? <ChevronDown size={18} /> : <ChevronRight size={18} />} Otras opciones</span>
-          <span className="text-right text-[12.5px]">Rechazo parcial, incidencia, derivar a externo</span>
+          <span className="text-right text-[13.5px]">Rechazo parcial, incidencia, derivar a externo</span>
         </button>
         {otrasAbiertas && (
           <div className="grid gap-2 border-t border-line p-3">
@@ -326,8 +326,8 @@ function HistorialParada({ eventos }: { eventos: Hoja["eventos"] }) {
             <span className="w-11 shrink-0 text-[13px] font-semibold text-ink tabular-nums">{hora(e.occurred_at)}</span>
             <span className="min-w-0 flex-1">
               <span className={`block text-[13.5px] font-semibold ${e.event_type === "INCIDENT" ? "text-warn" : "text-ink"}`}>{EVENTOS_RUTA[e.event_type] ?? e.event_type}</span>
-              {e.notes && <span className="block text-[12.5px] break-words text-muted">{e.notes}</span>}
-              {e.usuario && <span className="block text-[11.5px] text-muted">{e.usuario}</span>}
+              {e.notes && <span className="block text-[13.5px] break-words text-muted">{e.notes}</span>}
+              {e.usuario && <span className="block text-[13px] text-muted">{e.usuario}</span>}
             </span>
           </li>
         ))}
@@ -362,7 +362,7 @@ function Cobro({ p, op, onClose, onListo }: { p: Parada; op: Opciones; onClose: 
         {pideRef && <Field label="N.º de operación" required><Input inputMode="numeric" value={ref} onChange={(e) => setRef(e.target.value)} /></Field>}
         {medio === "CARD" && <Field label="N.º de operación del voucher (opcional)"><Input inputMode="numeric" value={ref} onChange={(e) => setRef(e.target.value)} /></Field>}
         {medio === "CARD" && <Field label="4 últimos dígitos de la tarjeta (opcional)"><Input inputMode="numeric" maxLength={4} value={tarjeta} onChange={(e) => setTarjeta(e.target.value.replace(/\D/g, ""))} /></Field>}
-        {medio === "CASH" && <p className="text-[12.5px] text-muted">El efectivo queda en tu caja de repartidor y se liquida al volver.</p>}
+        {medio === "CASH" && <p className="text-[13.5px] text-muted">El efectivo queda en tu caja de repartidor y se liquida al volver.</p>}
       </div>
     </Modal>
   );
@@ -515,7 +515,7 @@ function Derivar({ p, op, onClose, onListo }: { p: Parada; op: Opciones; onClose
     }>
       <div className="space-y-3">
         {p.pendiente > 0 && <Badge tone="warn">Cobro pendiente {soles(p.pendiente)}: lo confirma control al cerrar la derivación.</Badge>}
-        {falta.length > 0 && <p className="text-[12.5px] text-muted">Para derivar falta: {falta.join(", ")}.</p>}
+        {falta.length > 0 && <p className="text-[13.5px] text-muted">Para derivar falta: {falta.join(", ")}.</p>}
         <Field label="Nombre del motorizado" required><Input value={d.courier_name} onChange={(e) => setD({ ...d, courier_name: e.target.value })} /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Placa" required><Input value={d.plate} onChange={(e) => setD({ ...d, plate: e.target.value.toUpperCase() })} placeholder="1234-AB" /></Field>

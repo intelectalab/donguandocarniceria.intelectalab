@@ -65,7 +65,7 @@ export default function ParametrosPlataforma() {
       {lista && total === 0 && <p className="text-[13.5px] text-muted">Ningún parámetro coincide con «{buscar}».</p>}
       {grupos.map((g) => (
       <div key={g.nombre} className="grid gap-3">
-        <p className="text-[12px] font-semibold tracking-wide text-muted uppercase">{g.nombre}</p>
+        <p className="text-[12px] font-semibold text-muted">{g.nombre}</p>
         {g.items.map((p) => (
           <section key={p.key} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-5 py-4 shadow-card">
             <div className="min-w-0 flex-1">
@@ -85,7 +85,7 @@ export default function ParametrosPlataforma() {
       ))}
       {lista && (
         <div className="grid gap-2">
-          <p className="text-[12px] font-semibold tracking-wide text-muted uppercase">Historial de cambios</p>
+          <p className="text-[12px] font-semibold text-muted">Historial de cambios</p>
           <DataTable rows={cambios} rowKey={(c) => `${c.key}-${c.changed_at}`} empty="Sin cambios: todos los parámetros tienen su valor inicial." columns={[
             { key: "changed_at", header: "Fecha", render: (c) => <span className="whitespace-nowrap">{fechaHora(c.changed_at)}</span> },
             { key: "key", header: "Parámetro", cardTitle: true, render: (c) => <span className="text-[12.5px]">{lista.find((x) => x.key === c.key)?.description ?? c.key}</span> },

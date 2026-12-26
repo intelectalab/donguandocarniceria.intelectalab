@@ -172,7 +172,7 @@ function FichaConector() {
           {c.webhooks.length > 0 && (
             <Tarjeta titulo="Webhooks de entrada">
               <ul className="grid gap-1.5 text-[13px]">
-                {c.webhooks.map((w) => <li key={w.id}><p className="text-ink">{w.name}</p><p className="font-mono text-[12px] break-all text-muted">{w.url}</p></li>)}
+                {c.webhooks.map((w) => <li key={w.id}><p className="text-ink">{w.name}</p><p className="font-mono text-[13.5px] break-all text-muted">{w.url}</p></li>)}
               </ul>
             </Tarjeta>
           )}

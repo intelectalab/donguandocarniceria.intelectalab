@@ -74,9 +74,9 @@ export default function CostoPersonal() {
           <div className="grid grid-cols-6 items-end gap-2" style={{ height: 160 }}>
             {datos.tendencia.map((x) => (
               <div key={x.mes} className="flex h-full flex-col items-center justify-end gap-1" title={`${nombreMes(x.mes)}: ${soles(x.total)}`}>
-                <span className="text-[10.5px] tabular-nums text-muted">{Math.round(x.total / 1000)} mil</span>
+                <span className="text-[12.5px] tabular-nums text-muted">{Math.round(x.total / 1000)} mil</span>
                 <span className={`w-full max-w-[44px] rounded-t ${x.mes === mes ? "bg-primary" : "bg-primary-soft"}`} style={{ height: `${(x.total / maxT) * 110}px` }} />
-                <span className="text-[11px] text-muted">{nombreMes(x.mes).slice(0, 3)}</span>
+                <span className="text-[13px] text-muted">{nombreMes(x.mes).slice(0, 3)}</span>
               </div>
             ))}
           </div>

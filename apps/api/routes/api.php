@@ -62,6 +62,8 @@ Route::prefix('v1/publico')->group(function () {
     Route::get('/lotes/{token}', [\App\Modulos\Etq\Http\Controllers\PublicoController::class, 'show'])->middleware('throttle:60,1,publico-lotes-token-get')->where('token', '[A-Za-z0-9]{8,64}');
     // Términos del servicio y política de privacidad: la versión publicada (sin sesión).
     Route::get('/legal/{pagina}', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'publico'])->middleware('throttle:120,1,publico-legal')->where('pagina', 'terminos|privacidad');
+    // Libro de Reclamaciones virtual: la hoja se registra sin sesión, con límite por IP y trampa contra robots.
+    Route::post('/reclamaciones', [\App\Modulos\Ops\Http\Controllers\ReclamacionController::class, 'registrar'])->middleware('throttle:5,10,publico-reclamaciones-post');
     // Blog de la página y boletín (sin sesión): solo lo publicado; la suscripción con límite por IP y trampa contra robots.
     Route::get('/blog',[\App\Modulos\Ops\Http\Controllers\BlogController::class, 'publicados'])->middleware('throttle:120,1,blog-leer');
     Route::get('/blog/articulos/{slug}', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'articulo'])->middleware('throttle:120,1,blog-leer')->where('slug', '[a-z0-9-]{1,120}');
@@ -203,6 +205,9 @@ Route::prefix('v1/consola')->group(function () {
         Route::post('/legales/versiones/{id}/revisado', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'revisado'])->whereUuid('id');
         Route::delete('/legales/versiones/{id}', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'destroy'])->whereUuid('id');
         // Blog de la página (escribir y publicar: PLATFORM_ADMIN; lo valida el servicio)
+        // Libro de Reclamaciones: ver las hojas y responderlas (soporte y administración; lo valida el servicio)
+        Route::get('/reclamaciones', [\App\Modulos\Ops\Http\Controllers\ReclamacionController::class, 'index']);
+        Route::post('/reclamaciones/{id}/responder', [\App\Modulos\Ops\Http\Controllers\ReclamacionController::class, 'responder'])->middleware('throttle:20,1,consola-reclamaciones-responder')->whereUuid('id');
         Route::get('/blog', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'index']);
         Route::get('/blog/suscriptores', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'suscriptores']);
         Route::post('/blog/imagenes', [\App\Modulos\Ops\Http\Controllers\BlogController::class, 'imagen'])->middleware('throttle:30,1,consola-blog-imagen');

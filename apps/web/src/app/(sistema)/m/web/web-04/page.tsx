@@ -50,7 +50,7 @@ function Pantalla() {
     { key: "external_order_id", header: "Pedido web", sortable: true, cardTitle: true, render: (b) => (
       <div className="min-w-0">
         <div className="font-medium">#{b.external_order_id}</div>
-        <div className="text-[12px] text-muted">{cuando(b.received_at)} · {ORIGEN_BANDEJA[b.source] ?? b.source}{(r?.tiendas.length ?? 0) > 1 ? ` · ${b.tienda}` : ""}</div>
+        <div className="text-[13.5px] text-muted">{cuando(b.received_at)} · {ORIGEN_BANDEJA[b.source] ?? b.source}{(r?.tiendas.length ?? 0) > 1 ? ` · ${b.tienda}` : ""}</div>
       </div>
     ) },
     { key: "customer_name", header: "Cliente", sortable: true, render: (b) => <span className="truncate">{b.customer_name ?? "—"}</span> },
@@ -58,7 +58,7 @@ function Pantalla() {
     { key: "pedidos", header: "Pedido creado", render: (b) => b.pedidos
       ? <span className="text-[13px]">{b.pedidos}</span>
       : <span className="text-[13px] text-muted">{b.status === "IGNORED" ? "Ignorado" : "Ninguno"}</span> },
-    { key: "pago", header: "Pago", hideOnMobile: true, render: (b) => b.pago ? <StatusBadge status={b.pago} labels={ESTADO_PAGO} /> : <span className="text-[12.5px] text-muted">Sin pago</span> },
+    { key: "pago", header: "Pago", hideOnMobile: true, render: (b) => b.pago ? <StatusBadge status={b.pago} labels={ESTADO_PAGO} /> : <span className="text-[13.5px] text-muted">Sin pago</span> },
     { key: "status", header: "Estado", sortable: true, render: (b) => (
       <div className="flex flex-wrap items-center gap-1">
         <StatusBadge status={b.status} labels={ESTADO_BANDEJA} />
@@ -181,7 +181,7 @@ function Simulador({ tiendas, plantillas, onClose, onListo }: { tiendas: TiendaC
           {d.payload ? "Generar otro ejemplo" : "Generar ejemplo"}
         </Button>
         <Field label="Cuerpo del webhook (JSON)" required error={errores.payload} hint="Puedes editarlo antes de enviarlo.">
-          <Textarea value={d.payload} onChange={(e) => setD((x) => ({ ...x, payload: e.target.value }))} rows={9} className="font-mono text-[12px]" spellCheck={false} />
+          <Textarea value={d.payload} onChange={(e) => setD((x) => ({ ...x, payload: e.target.value }))} rows={9} className="font-mono text-[13.5px]" spellCheck={false} />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Envíos" hint="WooCommerce reintenta si no respondemos; 0 = el webhook se perdió y lo encuentra la consulta de respaldo." error={errores.veces}>

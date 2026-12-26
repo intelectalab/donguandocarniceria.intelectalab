@@ -3,9 +3,8 @@
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
-import { ArrowLeft, Check, Eye, EyeOff, Loader2, ShieldCheck, Users } from "lucide-react";
-import AuthShell, { authButton, authError, authInput, authInputIcon, authLabel, item } from "./AuthShell";
+import { ArrowLeft, Check, Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
+import AuthShell, { authButton, authError, authInput, authInputIcon, authLabel } from "./AuthShell";
 import { ApiError, api } from "@/lib/api";
 import { setToken } from "@/lib/auth";
 import { borrarDispositivoPin, leerDispositivoPin, type DispositivoPin } from "@/lib/pinDispositivo";
@@ -33,7 +32,7 @@ export function mensajeDe(err: unknown, porDefecto: string) {
  * Con el segundo factor activo, después de la contraseña se pide el código de la app o uno de recuperación (SEG-02);
  * si es obligatorio para su rol y no lo tiene, se activa aquí mismo (SEG-03) antes de entrar.
  */
-export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: { inicioUrl?: string; planesUrl?: string }) {
+export default function LoginForm({ inicioUrl = "/", planesUrl = "/precios" }: { inicioUrl?: string; planesUrl?: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const volver = params.get("volver");
@@ -186,7 +185,7 @@ export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: 
           error={error}
           onCompletar={ingresarConPin}
           pie={
-            <div className="flex flex-col items-center gap-2 text-[13.5px]">
+            <div className="flex flex-col items-center gap-2 text-[16px]">
               <button
                 type="button"
                 onClick={() => { setEmail(dispositivoPin.user_email); setPaso("login"); setError(""); }}
@@ -219,9 +218,9 @@ export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: 
         {paso === "codigos" && sesion?.codigos ? (
           <CodigosRecuperacion codigos={sesion.codigos} cuenta={email} boton="Ya los guardé, entrar" onListo={() => entrar(sesion)} />
         ) : (
-          <form onSubmit={enviarCodigo} noValidate className="grid gap-3.5">
+          <form onSubmit={enviarCodigo} noValidate className="grid gap-[22px]">
             {paso === "activar" && qr ? <PasoQr p={qr} codigo={codigo} onCodigo={setCodigo} /> : (
-              <motion.div variants={item}>
+              <div>
                 <label htmlFor="codigo" className={authLabel}>{recuperacion ? "Código de recuperación" : "Código de la app"}</label>
                 <div className="relative">
                   <input id="codigo" required autoFocus autoComplete="one-time-code" inputMode={recuperacion ? "text" : "numeric"}
@@ -230,11 +229,11 @@ export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: 
                     className={`${authInput} font-mono tracking-[0.3em]`} />
                   <ShieldCheck size={17} className={authInputIcon} />
                 </div>
-              </motion.div>
+              </div>
             )}
             {paso === "verificar" && (
               <button type="button" onClick={() => { setRecuperacion((r) => !r); setCodigo(""); setError(""); }}
-                className="cursor-pointer justify-self-start text-[12.5px] font-medium text-primary hover:underline">
+                className="cursor-pointer justify-self-start text-left text-[16px] font-medium text-primary hover:underline">
                 {recuperacion ? "Usar el código de la app" : "¿No tienes tu celular? Usa un código de recuperación"}
               </button>
             )}
@@ -242,7 +241,7 @@ export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: 
             <button type="submit" disabled={loading || (recuperacion ? codigo.replace(/[^A-Z0-9]/g, "").length < 8 : codigo.length !== 6)} aria-busy={loading} className={authButton}>
               {loading ? (<><Loader2 size={16} className="animate-spin" />Verificando…</>) : paso === "activar" ? "Activar y continuar" : "Verificar"}
             </button>
-            <button type="button" onClick={() => volverAlIngreso()} className="flex cursor-pointer items-center justify-center gap-1.5 text-[12.5px] text-muted hover:text-ink">
+            <button type="button" onClick={() => volverAlIngreso()} className="flex cursor-pointer items-center justify-center gap-1.5 text-[16px] text-muted hover:text-ink">
               <ArrowLeft size={14} aria-hidden="true" />Volver al ingreso
             </button>
           </form>
@@ -252,53 +251,50 @@ export default function LoginForm({ inicioUrl = "/", planesUrl = "/#precios" }: 
   }
 
   return (
-    <AuthShell empresa={empresa} pending={!listo} title="Iniciar sesión" subtitle="Hola de nuevo. Ingresa con el correo que te registró tu empresa."
+    <AuthShell empresa={empresa} pending={!listo} title="Ingresa a tu cuenta" subtitle="Usa el correo que registró tu empresa."
       volver={deEmpresa || !listo ? undefined : { href: inicioUrl, label: "Volver al inicio" }}
-      footer={deEmpresa || !listo ? undefined : <>¿Aún no tienes cuenta? <a href={planesUrl} className="font-medium text-primary hover:underline">Ver planes</a></>}>
-      <form onSubmit={handleSubmit} noValidate className="grid gap-3.5">
+      footer={deEmpresa || !listo ? undefined : <>¿Todavía no tienes cuenta? <a href={planesUrl} className="font-semibold text-primary underline underline-offset-4 hover:text-ink">Mira los planes</a></>}>
+      <form onSubmit={handleSubmit} noValidate className="grid gap-[22px]">
         {errorEmpresa && <div role="alert" className={authError}>{errorEmpresa}</div>}
 
-        <motion.div variants={item}>
+        <div>
           <label htmlFor="email" className={authLabel}>Correo</label>
           <div className="relative">
             <input id="email" type="email" required autoComplete="username" placeholder="nombre@empresa.pe"
               value={email} onChange={(e) => setEmail(e.target.value)} className={authInput} />
-            <Users size={17} className={authInputIcon} />
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div variants={item}>
+        <div>
           <label htmlFor="password" className={authLabel}>Contraseña</label>
           <div className="relative">
             <input id="password" type={showPassword ? "text" : "password"} required autoComplete="current-password"
               value={password} onChange={(e) => setPassword(e.target.value)} className={authInput} />
             <button type="button" onClick={() => setShowPassword((s) => !s)}
               aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-              className="absolute top-1/2 right-1 flex size-[34px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted transition-colors hover:text-ink">
+              className="absolute top-1/2 right-1 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted transition-colors hover:text-ink">
               {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div variants={item} className="flex flex-wrap items-center justify-between gap-2.5 text-[12.5px]">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 text-[16px]">
           <button type="button" role="checkbox" aria-checked={remember} onClick={() => setRemember((r) => !r)} className="flex cursor-pointer items-center gap-2">
-            <span className={`flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${remember ? "border-primary bg-primary" : "border-line bg-transparent"}`}>
+            <span className={`flex size-5 shrink-0 items-center justify-center rounded-sm border ${remember ? "border-primary bg-primary" : "border-muted bg-transparent"}`}>
               {remember && <Check size={12} className="text-primary-ink" strokeWidth={3} />}
             </span>
-            <span className="text-muted">Recordarme</span>
+            <span className="text-ink">Recordarme</span>
           </button>
-          <Link href="/forgot-password" className="font-medium text-primary hover:underline">¿Olvidaste tu contraseña?</Link>
-        </motion.div>
+          <Link href="/forgot-password" className="text-primary underline underline-offset-4 hover:text-ink">Olvidé mi contraseña</Link>
+        </div>
 
         {error && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} role="alert" className={authError}>
-            {error}
-          </motion.div>
+          <div role="alert" className={authError}>{error}</div>
         )}
 
-        <motion.button variants={item} type="submit" disabled={loading || Boolean(errorEmpresa)} aria-busy={loading} className={authButton}>
+        <button type="submit" disabled={loading || Boolean(errorEmpresa)} aria-busy={loading} className={authButton}>
           {loading ? (<><Loader2 size={16} className="animate-spin" />Ingresando…</>) : "Ingresar"}
-        </motion.button>
+        </button>
       </form>
     </AuthShell>
   );

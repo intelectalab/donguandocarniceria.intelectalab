@@ -43,7 +43,7 @@ type HeaderProps = {
 
 // Botón de ícono de la barra, como el prototipo 2.5: cuadrado con borde, sobre la superficie.
 const ICON_BUTTON =
-  "relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[9px] border border-line bg-surface text-ink transition-colors hover:bg-surface-2 active:scale-95";
+  "relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink hover:bg-surface-2";
 
 /** Fecha de hoy en Lima (dd/mm/aaaa), calculada en el navegador para no desfasar con el servidor. */
 const sinCambios = () => () => {};
@@ -91,14 +91,14 @@ export default function Header({ open, onToggle, user, onLogout, tenantName, scr
       {/* Contexto como el prototipo 2.5: empresa, marca y local con su rótulo arriba (en pantallas angostas van en el menú). */}
       <div className="mr-auto flex min-w-0 items-center gap-5 overflow-x-auto [scrollbar-width:none]">
         <div className="hidden min-w-0 shrink-0 lg:block">
-          <span className="block text-[10px] leading-tight tracking-[.08em] text-muted uppercase">Empresa</span>
-          <span className="block max-w-[200px] truncate text-[14px] leading-tight font-semibold text-ink">{tenantName ?? "GestionCarnica"}</span>
+          <span className="block text-[13px] leading-tight text-muted">Empresa</span>
+          <span className="block max-w-[200px] truncate text-[16px] leading-tight font-semibold text-ink">{tenantName ?? "GestionCarnica"}</span>
         </div>
         {ready && <div className="hidden items-center gap-5 lg:flex"><ContextSelectors variant="header" /></div>}
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        {hoy && <span className="hidden rounded-md border border-dashed border-line px-2 py-[3px] font-mono text-[11.5px] whitespace-nowrap text-muted xl:inline">Hoy: {hoy}</span>}
+        {hoy && <span className="hidden text-[14.5px] whitespace-nowrap text-muted 2xl:inline">{hoy}</span>}
 
         {ready && <GlobalSearch screens={screens} />}
 
@@ -121,11 +121,11 @@ export default function Header({ open, onToggle, user, onLogout, tenantName, scr
 
         {ready && (
           <button onClick={() => setMenuOpen(true)} aria-haspopup="dialog" aria-expanded={menuOpen} title="Mi cuenta"
-            className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-surface p-[3px] transition-colors hover:bg-surface-2 md:pr-3.5">
+            className="flex cursor-pointer items-center gap-2 rounded-lg p-1 transition-colors hover:bg-surface-2 md:max-lg:pr-3.5 min-[1360px]:pr-3.5">
             {avatar}
-            <span className="hidden min-w-0 text-left md:grid">
-              <strong className="max-w-[180px] truncate text-[13px] leading-tight font-semibold text-ink">{userName}</strong>
-              <small className="max-w-[180px] truncate text-[11.5px] leading-tight text-muted">{userRole}</small>
+            <span className="hidden min-w-0 text-left md:max-lg:grid min-[1360px]:grid">
+              <strong className="max-w-[180px] truncate text-[15px] leading-tight font-semibold text-ink">{userName}</strong>
+              <small className="max-w-[180px] truncate text-[13px] leading-tight text-muted">{userRole}</small>
             </span>
           </button>
         )}
@@ -149,7 +149,7 @@ export default function Header({ open, onToggle, user, onLogout, tenantName, scr
             { label: "Marcas", value: marcas.length ? marcas.join(", ") : "Todas" },
             { label: "Locales", value: locales.length ? locales.join(", ") : "Todos" },
           ]} />
-          <nav aria-label="Mi cuenta" className="grid overflow-hidden rounded-[10px] border border-line">
+          <nav aria-label="Mi cuenta" className="grid overflow-hidden rounded-lg border border-line">
             <Link href="/perfil" onClick={() => setMenuOpen(false)} className={menuItem}>
               <UserIcon size={16} className="shrink-0" />
               Mi perfil y seguridad

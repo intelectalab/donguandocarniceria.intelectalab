@@ -52,18 +52,18 @@ export default function TableroEquipos() {
           {t.availability_by_equipment.length
             ? <Barras filas={t.availability_by_equipment.map((x) => ({ label: x.code, value: x.pct }))} formato={(v) => porcentaje(v, 1)} />
             : <p className="text-[13px] text-muted">Sin paradas en el mes.</p>}
-          {t.availability_by_equipment.length > 0 && <p className="mt-2 text-[12px] text-muted">{t.availability_by_equipment.map((x) => `${x.code}: ${numero(x.down, 1)} h`).join(" · ")}</p>}
+          {t.availability_by_equipment.length > 0 && <p className="mt-2 text-[13.5px] text-muted">{t.availability_by_equipment.map((x) => `${x.code}: ${numero(x.down, 1)} h`).join(" · ")}</p>}
         </section>
         <section className="rounded-xl border border-line bg-surface p-4 shadow-card">
           <h2 className="mb-3 text-[14px] font-semibold">Costo de mantenimiento del mes</h2>
-          <p className="mb-1 text-[12.5px] text-muted">Por local</p>
+          <p className="mb-1 text-[13.5px] text-muted">Por local</p>
           <Barras filas={t.cost_by_site} formato={soles} />
-          <p className="mt-4 mb-1 text-[12.5px] text-muted">Por equipo</p>
+          <p className="mt-4 mb-1 text-[13.5px] text-muted">Por equipo</p>
           <Barras filas={t.cost_by_equipment} formato={soles} />
         </section>
         <section className="rounded-xl border border-line bg-surface p-4 shadow-card">
           <h2 className="mb-1 text-[14px] font-semibold">Costo de mantenimiento por mes</h2>
-          <p className="mb-3 flex gap-3 text-[12px] text-muted">
+          <p className="mb-3 flex gap-3 text-[13.5px] text-muted">
             <span className="inline-flex items-center gap-1"><span className="size-2.5 rounded-sm bg-primary" aria-hidden="true" />Preventivo</span>
             <span className="inline-flex items-center gap-1"><span className="size-2.5 rounded-sm bg-warn" aria-hidden="true" />Correctivo</span>
           </p>
@@ -72,12 +72,12 @@ export default function TableroEquipos() {
               const p = Number(m.preventive), c = Number(m.corrective);
               return (
                 <div key={m.month} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-                  <span className="text-[11px] tabular-nums text-muted">{p + c ? soles(p + c).replace(".00", "") : ""}</span>
+                  <span className="text-[13px] tabular-nums text-muted">{p + c ? soles(p + c).replace(".00", "") : ""}</span>
                   <div className="flex w-full max-w-[44px] flex-col justify-end overflow-hidden rounded-t-md" style={{ height: `${((p + c) / maxMes) * 75}%` }} title={`Preventivo ${soles(p)} · correctivo ${soles(c)}`}>
                     <div className="bg-warn" style={{ height: `${p + c ? (c / (p + c)) * 100 : 0}%` }} />
                     <div className="bg-primary" style={{ height: `${p + c ? (p / (p + c)) * 100 : 0}%` }} />
                   </div>
-                  <span className="text-[11.5px] text-muted">{MESES[Number(m.month.slice(5)) - 1]}</span>
+                  <span className="text-[13px] text-muted">{MESES[Number(m.month.slice(5)) - 1]}</span>
                 </div>
               );
             })}
@@ -86,7 +86,7 @@ export default function TableroEquipos() {
         <section className="min-w-0 space-y-2">
           <h2 className="text-[14px] font-semibold">Balanzas</h2>
           <DataTable rows={t.scales_list} rowKey={(b) => b.id} onRowClick={(b) => router.push(`/m/equ/equ-02?id=${b.id}`)} columns={[
-            { key: "code", header: "Balanza", cardTitle: true, render: (b) => <span><span className="font-mono font-semibold">{b.code}</span><span className="block text-[12px] text-muted">{b.name}</span></span> },
+            { key: "code", header: "Balanza", cardTitle: true, render: (b) => <span><span className="font-mono font-semibold">{b.code}</span><span className="block text-[13.5px] text-muted">{b.name}</span></span> },
             { key: "establishment_name", header: "Local", render: (b) => b.establishment_name },
             { key: "valid_until", header: "Vigente hasta", render: (b) => fecha(b.valid_until) },
             { key: "usable", header: "Pesa ventas", render: (b) => b.usable ? <Badge tone="ok">Sí</Badge> : <Badge tone="bad">No</Badge> },

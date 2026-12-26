@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Clock, Share2 } from "lucide-react";
 import { MarcoPublico } from "@/components/landing/MarcoPublico";
+import { Banda, Boton, ENLACE, Pregunta } from "@/components/landing/piezas";
 import { Boletin } from "@/components/blog/Boletin";
 import { TarjetaArticulo } from "@/components/blog/Tarjeta";
 import { articulo, conIndice, fechaLarga } from "@/modulos/blog/publico";
@@ -53,83 +53,65 @@ export default async function PaginaArticulo({ params }: Params) {
   return (
     <MarcoPublico actual="blog">
       {datos.map((x, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld(x) }} />)}
-      <main className="mx-auto max-w-[1200px] px-4 pt-10 pb-16 sm:px-6">
-        <nav aria-label="Ruta" className="text-[13px] text-muted">
-          <Link href="/" className="hover:text-primary">Inicio</Link> <span aria-hidden="true">/</span> <Link href="/blog" className="hover:text-primary">Blog</Link>
-          {a.category && <> <span aria-hidden="true">/</span> <Link href={`/blog?categoria=${encodeURIComponent(a.category)}`} className="hover:text-primary">{a.category}</Link></>}
-        </nav>
-        <header className="mx-auto mt-6 max-w-[780px] text-center">
-          {a.category && <span className="rounded-full bg-primary-soft px-3 py-1 text-[12.5px] font-semibold text-primary">{a.category}</span>}
-          <h1 className="mt-4 font-display text-[32px] font-bold leading-tight text-ink sm:text-[44px]">{a.title}</h1>
-          <p className="mt-4 text-[17px] text-muted">{a.excerpt}</p>
-          <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13.5px] text-muted">
-            {a.author && <span><strong className="font-semibold text-ink">{a.author}</strong>{a.author_role ? ` · ${a.author_role}` : ""}</span>}
-            <span>{fechaLarga(a.published_at)}</span>
-            <span className="inline-flex items-center gap-1"><Clock size={14} aria-hidden="true" /> {a.reading_minutes} min de lectura</span>
+      <main>
+        <header className="mx-auto max-w-[820px] px-5 pt-11 sm:px-7">
+          <nav aria-label="Ruta" className="mb-4">
+            <Link href="/blog" className={ENLACE}>Blog</Link>
+            {a.category && <span className="text-muted"> / <Link href={`/blog?categoria=${encodeURIComponent(a.category)}`} className="underline-offset-4 hover:underline">{a.category}</Link></span>}
+          </nav>
+          <h1 className="font-display text-[clamp(40px,5vw,66px)] leading-none font-extrabold text-balance">{a.title}</h1>
+          <p className="mt-4 text-[20px] text-muted">{a.excerpt}</p>
+          <p className="mt-4 text-muted">
+            {a.author && <><strong className="font-semibold text-ink">{a.author}</strong>{a.author_role ? `, ${a.author_role}` : ""}. </>}
+            {fechaLarga(a.published_at)}, {a.reading_minutes} {a.reading_minutes === 1 ? "minuto" : "minutos"} de lectura
           </p>
         </header>
         {a.cover && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={a.cover} alt={a.cover_alt ?? ""} className="mx-auto mt-8 aspect-[16/8] w-full max-w-[1000px] rounded-2xl object-cover" />
+          <div className="mx-auto mt-8 max-w-[1100px] px-5 sm:px-7">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={a.cover} alt={a.cover_alt ?? ""} className="block h-[260px] w-full rounded-lg object-cover sm:h-[460px]" />
+          </div>
         )}
 
-        <div className={`mx-auto mt-10 grid max-w-[1000px] gap-10 ${indice.length >= 2 ? "lg:grid-cols-[220px_minmax(0,1fr)]" : ""}`}>
+        <article className="mx-auto max-w-[776px] px-5 pt-10 pb-16 sm:px-7">
           {indice.length >= 2 && (
-            <aside className="lg:sticky lg:top-28 lg:self-start">
-              <nav aria-label="En este artículo" className="rounded-xl border border-line bg-surface p-4">
-                <p className="text-[12px] font-semibold tracking-[.08em] text-muted uppercase">En este artículo</p>
-                <ol className="mt-3 grid gap-2 text-[14px]">
-                  {indice.map((x) => <li key={x.id}><a href={`#${x.id}`} className="text-ink/85 hover:text-primary">{x.texto}</a></li>)}
-                </ol>
-              </nav>
+            <nav aria-label="En este artículo" className="mb-9 border-y border-line py-4">
+              <p className="mb-1 font-bold">En este artículo</p>
+              <ol>{indice.map((x) => <li key={x.id}><a href={`#${x.id}`} className="inline-block py-1 text-primary underline-offset-4 hover:underline">{x.texto}</a></li>)}</ol>
+            </nav>
+          )}
+          <div className="articulo" dangerouslySetInnerHTML={{ __html: antes }} />
+          {despues && (
+            <aside className="my-10 rounded-lg bg-[var(--cabecera-web)] p-7 text-white">
+              <p className="font-display text-[29px] leading-tight font-bold">¿Quieres verlo funcionando en tu negocio?</p>
+              <p className="mt-1.5 mb-5 text-[#fff4e6]">Prueba GestionCarnica con tus productos y tu equipo. Sin tarjeta.</p>
+              <Boton href="/registro">Pruébalo gratis</Boton>
             </aside>
           )}
-          <article className="min-w-0">
-            <div className="articulo" dangerouslySetInnerHTML={{ __html: antes }} />
-            {despues && (
-              <aside className="my-10 flex flex-col items-start gap-4 rounded-2xl bg-[#6e1423] p-6 text-white sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="font-display text-[20px] font-bold">¿Quieres verlo funcionando en tu negocio?</p>
-                  <p className="mt-1 text-[14.5px] text-white/80">Prueba GestionCarnica 14 días con tus productos y tu equipo. Sin tarjeta.</p>
-                </div>
-                <Link href="/registro" className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-gold px-5 py-3 text-[15px] font-semibold text-[#3b2a06] hover:brightness-105">Empezar prueba gratis <ArrowRight size={16} aria-hidden="true" /></Link>
-              </aside>
-            )}
-            {despues && <div className="articulo" dangerouslySetInnerHTML={{ __html: despues }} />}
+          {despues && <div className="articulo" dangerouslySetInnerHTML={{ __html: despues }} />}
 
-            <div className="mt-10 flex flex-wrap items-center gap-2 border-t border-line pt-6">
-              <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink"><Share2 size={16} aria-hidden="true" /> Compartir:</span>
-              {compartir.map(([nombre, href]) => (
-                <a key={nombre} href={href} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[13.5px] font-medium text-ink hover:border-primary">{nombre}</a>
-              ))}
-            </div>
+          <p className="mt-10 flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-5">
+            <span className="font-bold">Compartir en</span>
+            {compartir.map(([nombre, href]) => <a key={nombre} href={href} target="_blank" rel="noopener noreferrer" className={ENLACE}>{nombre}</a>)}
+          </p>
 
-            {a.faqs.length > 0 && (
-              <section className="mt-10">
-                <h2 className="font-display text-[24px] font-bold text-ink">Preguntas frecuentes</h2>
-                <div className="mt-4 grid gap-3">
-                  {a.faqs.map((f, i) => (
-                    <details key={i} className="group rounded-xl border border-line bg-surface p-4 open:shadow-card">
-                      <summary className="cursor-pointer list-none font-semibold text-ink marker:hidden">{f.q}</summary>
-                      <p className="mt-2 text-[15px] leading-relaxed text-muted">{f.a}</p>
-                    </details>
-                  ))}
-                </div>
-              </section>
-            )}
-            <div className="mt-10"><Boletin origen="articulo" /></div>
-          </article>
-        </div>
+          {a.faqs.length > 0 && (
+            <section className="mt-12">
+              <h2 className="mb-4 font-display text-[36px] leading-tight font-extrabold">Preguntas frecuentes</h2>
+              {a.faqs.map((f, i) => <Pregunta key={i} p={f.q} r={f.a} />)}
+            </section>
+          )}
+        </article>
 
-        {a.relacionados.length > 0 && (
-          <section className="mt-16">
-            <div className="flex items-end justify-between gap-3">
-              <h2 className="font-display text-[26px] font-bold text-ink">También te puede interesar</h2>
-              <Link href="/blog" className="inline-flex items-center gap-1 text-[14px] font-semibold text-primary hover:underline"><ArrowLeft size={15} aria-hidden="true" /> Todo el blog</Link>
-            </div>
-            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{a.relacionados.map((r) => <TarjetaArticulo key={r.slug} a={r} />)}</div>
-          </section>
-        )}
+        <Banda className="grid gap-14 pt-0 pb-20">
+          {a.relacionados.length > 0 && (
+            <section>
+              <h2 className="mb-7 font-display text-[40px] leading-tight font-extrabold">Sigue leyendo</h2>
+              <div className="grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">{a.relacionados.map((r) => <TarjetaArticulo key={r.slug} a={r} />)}</div>
+            </section>
+          )}
+          <Boletin origen="articulo" />
+        </Banda>
       </main>
     </MarcoPublico>
   );

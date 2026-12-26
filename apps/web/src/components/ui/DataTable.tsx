@@ -135,23 +135,23 @@ export function DataTable<T>({
       {(search || toolbar) && (
         // Con filtros, en pantallas anchas la barra es una cuadrícula pareja: el buscador ocupa dos celdas y cada filtro una,
         // todos del mismo ancho y alineados en columnas aunque bajen a otra fila.
-        <div className={`flex flex-wrap items-center gap-2 border-b border-line p-3 ${toolbar ? "sm:grid sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] sm:[&>div>*]:!w-full" : ""}`}>
+        <div className={`flex flex-wrap items-center gap-2 border-b border-line p-3 ${toolbar ? "sm:grid sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] sm:[&>div>*]:!w-full [&_input:not([type=checkbox])]:!h-10 [&_input:not([type=checkbox])]:!min-h-10 [&_select]:!h-10 [&_select]:!min-h-10" : ""}`}>
           {search && (
             <label className={`relative min-w-[200px] flex-1 ${toolbar ? "sm:col-span-2" : search.fullWidth ? "sm:max-w-none" : "sm:max-w-[320px]"}`}>
               <span className="sr-only">Buscar</span>
               <Search size={15} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
               <input type="search" value={search.value} onChange={(e) => search.onChange(e.target.value)}
                 placeholder={search.placeholder ?? "Buscar…"}
-                className="h-9 w-full rounded-[9px] border border-line bg-bg pr-3 pl-9 text-[13.5px] text-ink outline-none focus:border-primary focus:shadow-[0_0_0_3px_var(--primary-soft)]" />
+                className="h-10 w-full rounded-lg border border-line bg-bg pr-3 pl-9 text-[15px] text-ink outline-none focus:border-primary focus:shadow-[0_0_0_3px_var(--primary-soft)]" />
             </label>
           )}
-          {/* En pantallas anchas los filtros siguen al buscador en la misma fila y, si no caben, bajan alineados a la izquierda. Los botones (agregar, sincronizar) se quedan a la derecha. */}
-          {toolbar && <div className="grid w-full grid-cols-2 gap-2 sm:contents sm:[&>button]:!w-auto sm:[&>button]:justify-self-end sm:[&>span]:justify-self-end">{toolbar}</div>}
+          {/* Un rango «desde – hasta» ocupa dos celdas: en una, las dos fechas se montan. En pantallas anchas los filtros siguen al buscador en la misma fila y, si no caben, bajan alineados a la izquierda. Los botones (agregar, sincronizar) se quedan a la derecha. */}
+          {toolbar && <div className="grid w-full grid-cols-2 gap-2 sm:contents [&>div:has(>input[type=date]~input[type=date])]:col-span-2 [&>div>input[type=date]]:min-w-0 [&>div>input[type=date]]:flex-1 sm:[&>button]:!w-auto sm:[&>button]:justify-self-end sm:[&>span]:justify-self-end">{toolbar}</div>}
           {onSortChange && ordenables.length > 0 && (
             <label className="col-span-full flex w-full items-center gap-2 text-[12.5px] text-muted sm:hidden">
               Ordenar por
               <select value={sort ?? ""} onChange={(e) => onSortChange(e.target.value)}
-                className="h-9 min-w-0 flex-1 rounded-[9px] border border-line bg-surface px-2 text-[13px] text-ink outline-none focus:border-primary">
+                className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 text-[13px] text-ink outline-none focus:border-primary">
                 <option value="">Orden inicial</option>
                 {ordenables.flatMap((c) => {
                   const campo = c.sortKey ?? c.key;
@@ -165,7 +165,7 @@ export function DataTable<T>({
 
       {selection && selection.selected.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b border-primary/25 bg-primary-soft px-3.5 py-2 text-[13px]">
-          <span className="grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-[12px] font-semibold text-primary-ink tabular-nums">
+          <span className="grid h-6 min-w-6 place-items-center rounded-lg bg-primary px-1.5 text-[12px] font-semibold text-primary-ink tabular-nums">
             {selection.selected.length}
           </span>
           <span className="mr-auto font-medium text-ink">{selection.selected.length === 1 ? "fila marcada" : "filas marcadas"}</span>
@@ -210,7 +210,7 @@ export function DataTable<T>({
                       <dl className="mt-2.5 grid grid-cols-[minmax(0,38%)_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-t border-line pt-2.5 text-[13px]">
                         {datosTarjeta.map((col) => (
                           <div key={col.key} className="contents">
-                            <dt className="pt-px text-[11.5px] tracking-wide text-muted uppercase">{col.header}</dt>
+                            <dt className="pt-px text-[13px] text-muted">{col.header}</dt>
                             <dd className="min-w-0 break-words text-ink">{celda(col, row)}</dd>
                           </div>
                         ))}
@@ -225,9 +225,9 @@ export function DataTable<T>({
 
         {/* Pantallas medianas y grandes: tabla */}
         <div className="relative hidden overflow-x-auto sm:block">
-          <table className="w-full border-collapse text-[13.5px]">
+          <table className="w-full border-collapse text-[15px]">
             <thead>
-              <tr className="border-b border-line bg-surface-2/60">
+              <tr className="border-b-2 border-line">
                 {selection && (
                   <th scope="col" className="w-10 py-2.5 pr-0 pl-3.5">
                     <Casilla checked={todas} indeterminate={enPagina > 0 && !todas} disabled={!marcables.length} onChange={marcarPagina}
@@ -240,10 +240,10 @@ export function DataTable<T>({
                   const Flecha = !activo ? ArrowUpDown : descendente ? ArrowDown : ArrowUp;
                   return (
                     <th key={col.key} scope="col" aria-sort={activo ? (descendente ? "descending" : "ascending") : undefined}
-                      className={`px-3 py-2.5 text-[12px] font-semibold tracking-wide whitespace-nowrap text-muted uppercase ${ALIGN[col.align ?? "left"]} ${col.hideOnMobile ? "hidden md:table-cell" : ""}`}>
+                      className={`px-3 py-2.5 text-[13.5px] font-semibold whitespace-nowrap text-muted ${ALIGN[col.align ?? "left"]} ${col.hideOnMobile ? "hidden md:table-cell" : ""}`}>
                       {col.sortable && onSortChange ? (
                         <button type="button" onClick={() => ordenar(col)}
-                          className={`inline-flex cursor-pointer items-center gap-1 uppercase hover:text-ink ${activo ? "text-ink" : ""}`}>
+                          className={`inline-flex cursor-pointer items-center gap-1 hover:text-ink ${activo ? "text-ink" : ""}`}>
                           {col.header}<Flecha size={13} aria-hidden="true" className={activo ? "" : "opacity-50"} />
                         </button>
                       ) : col.header}

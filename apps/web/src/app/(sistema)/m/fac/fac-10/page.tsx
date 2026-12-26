@@ -48,12 +48,12 @@ export default function Series() {
   }
 
   const columnas: Column<Serie>[] = [
-    { key: "series", header: "Serie", cardTitle: true, render: (s) => <div><div className="font-mono font-semibold">{s.series}</div><div className="text-[12px] text-muted">{s.tipo}{s.applies_to ? ` · de ${s.applies_to === "INVOICE" ? "facturas" : "boletas"}` : ""}</div></div> },
+    { key: "series", header: "Serie", cardTitle: true, render: (s) => <div><div className="font-mono font-semibold">{s.series}</div><div className="text-[13.5px] text-muted">{s.tipo}{s.applies_to ? ` · de ${s.applies_to === "INVOICE" ? "facturas" : "boletas"}` : ""}</div></div> },
     { key: "brand", header: "Marca", render: (s) => s.brand ?? <span className="text-muted">Mostrador o todas</span> },
     { key: "site", header: "Local", render: (s) => (s.all_sites ? "Todos" : s.site ?? "Todos") },
-    { key: "next_number", header: "Siguiente", align: "right", render: (s) => <div><div className="font-mono tabular-nums">{String(s.next_number).padStart(8, "0")}</div>{s.uso >= 80 && <div className="text-[11.5px] text-warn">{numero(s.uso, 1)} % usado</div>}</div> },
-    { key: "emitidos", header: "Emitidos", align: "right", hideOnMobile: true, render: (s) => <div>{numero(s.emitidos)}<div className="text-[11.5px] text-muted">{s.ultimo ? fechaHora(s.ultimo) : "—"}</div></div> },
-    { key: "status", header: "Estado", render: (s) => <div><StatusBadge status={s.status} labels={ESTADO} />{s.status_reason && <div className="text-[11.5px] text-muted">{s.status_reason}</div>}{!s.is_electronic && <Badge>No electrónica</Badge>}</div> },
+    { key: "next_number", header: "Siguiente", align: "right", render: (s) => <div><div className="font-mono tabular-nums">{String(s.next_number).padStart(8, "0")}</div>{s.uso >= 80 && <div className="text-[13px] text-warn">{numero(s.uso, 1)} % usado</div>}</div> },
+    { key: "emitidos", header: "Emitidos", align: "right", hideOnMobile: true, render: (s) => <div>{numero(s.emitidos)}<div className="text-[13px] text-muted">{s.ultimo ? fechaHora(s.ultimo) : "—"}</div></div> },
+    { key: "status", header: "Estado", render: (s) => <div><StatusBadge status={s.status} labels={ESTADO} />{s.status_reason && <div className="text-[13px] text-muted">{s.status_reason}</div>}{!s.is_electronic && <Badge>No electrónica</Badge>}</div> },
     { key: "acc", header: "", align: "right", render: (s) => gestiona ? <Button size="sm" icon={Power} onClick={(e) => { e.stopPropagation(); cambiar(s); }}>{s.status === "ACTIVE" ? "Desactivar" : "Activar"}</Button> : null },
   ];
 

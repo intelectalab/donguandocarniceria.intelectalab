@@ -250,7 +250,7 @@ function Formulario() {
           <div className="flex flex-wrap gap-2">
             {ENTREGAS.map((e) => (
               <button key={e.value} type="button" onClick={() => setEntrega(e.value)}
-                className={`cursor-pointer rounded-full border px-3 py-1.5 text-[13px] ${entrega === e.value ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>{e.label}</button>
+                className={`cursor-pointer rounded-lg border px-3 py-1.5 text-[13px] ${entrega === e.value ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>{e.label}</button>
             ))}
           </div>
           {(entrega === "DELIVERY" || entrega === "PROVINCE_SHIPPING") && (
@@ -259,7 +259,7 @@ function Formulario() {
                 <>
                   {ficha.direcciones.length === 0 && <p className="text-[13px] text-muted">El cliente no tiene direcciones: agrega una con su pin.</p>}
                   {ficha.direcciones.map((a) => (
-                    <label key={a.id} className={`flex cursor-pointer items-start gap-3 rounded-[10px] border px-3 py-2.5 ${direccion === a.id ? "border-primary bg-primary-soft" : "border-line bg-surface"}`}>
+                    <label key={a.id} className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 ${direccion === a.id ? "border-primary bg-primary-soft" : "border-line bg-surface"}`}>
                       <input type="radio" name="direccion" checked={direccion === a.id} onChange={() => setDireccion(a.id)} className="mt-1" />
                       <span className="min-w-0 text-[13px]">
                         <span className="block font-medium text-ink">{a.label ?? "Dirección"} · {a.address_line}, {a.district}</span>
@@ -305,9 +305,9 @@ function Formulario() {
                   {franjas.length === 0 && <p className="text-[13px] text-muted">No hay franjas para ese día en el local.</p>}
                   {franjas.map((f) => (
                     <button key={f.id} type="button" onClick={() => setFranja(f.id)}
-                      className={`cursor-pointer rounded-[9px] border px-3 py-2 text-left text-[13px] ${franja === f.id ? "border-primary bg-primary-soft" : "border-line bg-surface hover:bg-surface-2"}`}>
+                      className={`cursor-pointer rounded-lg border px-3 py-2 text-left text-[13px] ${franja === f.id ? "border-primary bg-primary-soft" : "border-line bg-surface hover:bg-surface-2"}`}>
                       <span className="block font-medium text-ink">{f.slot_from}–{f.slot_to}</span>
-                      <span className={`block text-[12px] ${f.llena || f.paso_corte ? "text-bad" : "text-muted"}`}>
+                      <span className={`block text-[13.5px] ${f.llena || f.paso_corte ? "text-bad" : "text-muted"}`}>
                         {f.ocupados}/{f.capacity}{f.llena ? " · llena" : ""}{f.paso_corte ? " · pasó el corte" : ` · corte ${f.cutoff}`}
                       </span>
                     </button>
@@ -326,11 +326,11 @@ function Formulario() {
                 const peso = l.sale_mode === "KG" ? q : Number(l.est_weight_kg) || 0;
                 const importe = (l.precio ?? 0) * (l.base === "KG" ? peso : q);
                 return (
-                  <li key={`${l.variant_id}-${i}`} className="rounded-[10px] border border-line bg-surface p-3">
+                  <li key={`${l.variant_id}-${i}`} className="rounded-lg border border-line bg-surface p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="text-[13.5px] font-medium text-ink">{l.name}</div>
-                        <div className="text-[12px] text-muted">{l.sku} · {MODOS_VENTA[l.sale_mode]} · {soles(l.precio)}{l.base === "KG" ? " /kg" : " c/u"}</div>
+                        <div className="text-[13.5px] text-muted">{l.sku} · {MODOS_VENTA[l.sale_mode]} · {soles(l.precio)}{l.base === "KG" ? " /kg" : " c/u"}</div>
                       </div>
                       <IconButton icon={Trash2} label="Quitar" onClick={() => setLineas((ls) => ls.filter((_, j) => j !== i))} />
                     </div>
@@ -353,7 +353,7 @@ function Formulario() {
               })}
             </ul>
           )}
-          {lineas.some((l) => l.base === "KG") && <p className="text-[12.5px] text-muted">Los productos por kg se cobran con el peso real; hasta pesarse, el total es estimado.</p>}
+          {lineas.some((l) => l.base === "KG") && <p className="text-[13.5px] text-muted">Los productos por kg se cobran con el peso real; hasta pesarse, el total es estimado.</p>}
           {enApp && (
             <Button icon={Plus} className="h-12 w-full text-[15px]" disabled={!marca} onClick={() => setSelector(true)}>
               {marca ? "Agregar producto" : "Elige la marca para agregar productos"}
@@ -396,7 +396,7 @@ function Formulario() {
             <Field label="Motivo" required={Boolean(descValor)}><Input value={descMotivo} onChange={(e) => setDescMotivo(e.target.value)} maxLength={255} placeholder="Cliente frecuente…" /></Field>
           </div>
           {limite && (
-            <p className={`text-[12.5px] ${sobreLimite ? "text-warn" : "text-muted"}`}>
+            <p className={`text-[13.5px] ${sobreLimite ? "text-warn" : "text-muted"}`}>
               Tu límite: {limite.max_pct === null ? "sin límite" : `${limite.max_pct} % o ${soles(limite.max_amount)}`}.
               {sobreLimite ? " Este descuento queda pendiente de aprobación de la supervisora." : ""}
             </p>
@@ -416,7 +416,7 @@ function Formulario() {
       <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
         {enApp && (
           <div className="rounded-xl border border-line border-l-4 border-l-ok bg-surface p-4 shadow-card">
-            <div className="text-[12px] font-semibold tracking-wide text-muted uppercase">Total estimado</div>
+            <div className="text-[13.5px] font-semibold text-muted">Total estimado</div>
             <div className="mt-1 text-[28px] leading-tight font-bold text-ok tabular-nums">
               {servidor && !guardando ? soles(servidor.pedido.estimated_total) : soles(subtotal - descuento)}
             </div>
@@ -445,7 +445,7 @@ function Formulario() {
             </ul>
           )}
           {faltanServidor && faltanServidor.length > 0 && servidor && (
-            <p className="mt-2 text-[12px] text-muted">Según el borrador guardado falta: {faltanServidor.map((f) => f.texto).join(", ")}.</p>
+            <p className="mt-2 text-[13.5px] text-muted">Según el borrador guardado falta: {faltanServidor.map((f) => f.texto).join(", ")}.</p>
           )}
         </div>
         <div className="flex flex-col gap-2">
@@ -520,10 +520,10 @@ function BuscadorCliente({ ficha, canal, onElegir, onQuitar }: { ficha: FichaCli
   if (ficha) {
     const c = ficha.cliente;
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line bg-surface-2 px-3 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2.5">
         <div className="min-w-0">
           <div className="text-[14px] font-medium text-ink">{c.trade_name || c.full_name}</div>
-          <div className="text-[12.5px] text-muted">{celular(c.phone)}{c.doc_type !== "NONE" && c.doc_number ? ` · ${c.doc_type} ${c.doc_number}` : ""}</div>
+          <div className="text-[13.5px] text-muted">{celular(c.phone)}{c.doc_type !== "NONE" && c.doc_number ? ` · ${c.doc_type} ${c.doc_number}` : ""}</div>
         </div>
         <Button size="sm" variant="ghost" onClick={onQuitar}>Cambiar</Button>
       </div>
@@ -536,15 +536,15 @@ function BuscadorCliente({ ficha, canal, onElegir, onQuitar }: { ficha: FichaCli
       <div className="relative">
         <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden="true" />
         <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Celular (987 654 321) o nombre del cliente" aria-label="Buscar cliente" inputMode="search"
-          className="h-11 w-full rounded-[9px] border border-line bg-surface pr-3 pl-9 text-[14px] text-ink outline-none focus:border-primary" />
+          className="h-11 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-[14px] text-ink outline-none focus:border-primary" />
       </div>
       {filas.length > 0 && (
-        <ul className="divide-y divide-line overflow-hidden rounded-[10px] border border-line">
+        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
           {filas.map((c) => (
             <li key={c.id}>
               <button type="button" onClick={() => { setTexto(""); onElegir(c.id); }} className="flex w-full cursor-pointer items-center justify-between gap-3 bg-surface px-3 py-2 text-left text-[13px] hover:bg-surface-2">
                 <span>{c.trade_name || c.full_name}{c.status === "BLOCKED" && <Badge tone="bad">Bloqueado</Badge>}</span>
-                <span className="font-mono text-[12px] text-muted">{celular(c.phone)}</span>
+                <span className="font-mono text-[13.5px] text-muted">{celular(c.phone)}</span>
               </button>
             </li>
           ))}

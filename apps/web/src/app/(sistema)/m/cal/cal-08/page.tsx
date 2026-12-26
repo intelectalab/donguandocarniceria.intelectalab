@@ -29,7 +29,7 @@ export default function NoConformidades() {
   useAlAbrir((p) => setVer(p.get("id")));
   const columnas: Column<Fila>[] = [
     { key: "number", header: "Número", sortable: true, render: (n) => <span className="font-mono font-semibold whitespace-nowrap">{n.number}</span> },
-    { key: "description", header: "Descripción", cardTitle: true, render: (n) => <div className="min-w-[220px]"><p className="line-clamp-2">{n.description}</p><p className="text-[12px] text-muted">{ORIGEN_NC[n.source]}{n.lot_code ? ` · lote ${n.lot_code}` : ""}{n.supplier_name ? ` · ${n.supplier_name}` : ""}{n.equipment_code ? ` · ${n.equipment_code}` : ""}</p></div> },
+    { key: "description", header: "Descripción", cardTitle: true, render: (n) => <div className="min-w-[220px]"><p className="line-clamp-2">{n.description}</p><p className="text-[13.5px] text-muted">{ORIGEN_NC[n.source]}{n.lot_code ? ` · lote ${n.lot_code}` : ""}{n.supplier_name ? ` · ${n.supplier_name}` : ""}{n.equipment_code ? ` · ${n.equipment_code}` : ""}</p></div> },
     { key: "severity", header: "Gravedad", render: (n) => <StatusBadge status={n.severity} labels={GRAVEDAD} /> },
     { key: "detected_at", header: "Detectada", sortable: true, render: (n) => fecha(n.detected_at) },
     { key: "due_date", header: "Plazo", render: (n) => <span className={n.overdue ? "font-medium text-bad" : ""}>{fecha(n.due_date)}</span> },
@@ -102,7 +102,7 @@ function FichaNC({ id, op, onClose, onCambio }: { id: string; op: Opciones; onCl
         ]} />
         <Seccion titulo="Acciones">
           {n.actions.length ? <ul className="divide-y divide-line text-[13px]">{n.actions.map((a) => <li key={a.id} className="flex flex-wrap items-center gap-2 py-2">
-            <span className="min-w-0 flex-1"><b>{TIPO_ACCION[a.action_type]}</b> · {a.description}<span className="block text-[12px] text-muted">{a.responsible_name ?? "—"} · plazo {fecha(a.due_date)}{a.evidence_url ? ` · ${a.evidence_url}` : ""}</span></span>
+            <span className="min-w-0 flex-1"><b>{TIPO_ACCION[a.action_type]}</b> · {a.description}<span className="block text-[13.5px] text-muted">{a.responsible_name ?? "—"} · plazo {fecha(a.due_date)}{a.evidence_url ? ` · ${a.evidence_url}` : ""}</span></span>
             <StatusBadge status={a.status} labels={ESTADO_ACCION} />
             {a.status === "PENDING" && op.can.record && <Button size="sm" onClick={() => accion({ title: "¿Acción hecha?", confirmLabel: "Marcar hecha", reason: { label: "Evidencia", min: 3 } }, (m) => api(`/v1/cal/acciones/${a.id}/estado`, { method: "POST", body: { status: "DONE", evidence_url: m } }), "Acción hecha", cambio)}>Hecha</Button>}
             {a.status === "DONE" && op.can.close && <Button size="sm" variant="primary" onClick={() => accion({ title: "¿Verificar la acción?", confirmLabel: "Verificar" }, () => api(`/v1/cal/acciones/${a.id}/estado`, { method: "POST", body: { status: "VERIFIED" } }), "Acción verificada", cambio)}>Verificar</Button>}
@@ -125,10 +125,10 @@ function FichaNC({ id, op, onClose, onCambio }: { id: string; op: Opciones; onCl
           toast.ok("Acción agregada"); setNuevaAccion(false); cambio();
         }}>
         {(err) => <>
-          <Field label="Tipo" required error={err.action_type}><select name="t" defaultValue="CORRECTIVE" className="h-10 rounded-[9px] border border-line bg-surface px-3 text-[13.5px]">{Object.entries(TIPO_ACCION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+          <Field label="Tipo" required error={err.action_type}><select name="t" defaultValue="CORRECTIVE" className="h-10 rounded-lg border border-line bg-surface px-3 text-[13.5px]">{Object.entries(TIPO_ACCION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
           <Field label="Plazo" error={err.due_date}><Input name="p" type="date" /></Field>
           <Field label="Descripción" required error={err.description} className="sm:col-span-2"><Textarea name="d" rows={2} /></Field>
-          <Field label="Responsable" error={err.responsible_user_id} className="sm:col-span-2"><select name="r" defaultValue="" className="h-10 rounded-[9px] border border-line bg-surface px-3 text-[13.5px]"><option value="">El de la no conformidad</option>{op.users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
+          <Field label="Responsable" error={err.responsible_user_id} className="sm:col-span-2"><select name="r" defaultValue="" className="h-10 rounded-lg border border-line bg-surface px-3 text-[13.5px]"><option value="">El de la no conformidad</option>{op.users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
         </>}
       </Dialogo>}
     </Modal>

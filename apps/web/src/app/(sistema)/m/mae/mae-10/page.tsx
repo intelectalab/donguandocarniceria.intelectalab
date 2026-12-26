@@ -58,13 +58,13 @@ export default function ImportarTrabajadores() {
 
   const columnas: Column<Fila>[] = [
     { key: "n", header: "Fila", align: "right" },
-    { key: "doc", header: "Documento", render: (f) => <span className="font-mono text-[12.5px]">{NOMBRE_DOC[f.datos.doc_type] ?? f.datos.doc_type} {f.datos.doc_number}</span> },
+    { key: "doc", header: "Documento", render: (f) => <span className="font-mono text-[13.5px]">{NOMBRE_DOC[f.datos.doc_type] ?? f.datos.doc_type} {f.datos.doc_number}</span> },
     { key: "full_name", header: "Nombre", cardTitle: true, render: (f) => f.datos.full_name || "—" },
     { key: "position", header: "Cargo", hideOnMobile: true, render: (f) => f.datos.position || "—" },
     { key: "local", header: "Local", hideOnMobile: true, render: (f) => f.datos.local || "—" },
     { key: "hire_date", header: "Ingreso", hideOnMobile: true, render: (f) => /^\d{4}-\d{2}-\d{2}$/.test(f.datos.hire_date) ? fecha(f.datos.hire_date) : f.datos.hire_date || "—" },
     { key: "resultado", header: "Resultado", render: (f) => f.errores.length
-      ? <span className="text-[12.5px] text-bad">{f.errores.join(" ")}</span> : <Badge tone="ok">Lista para grabar</Badge> },
+      ? <span className="text-[13.5px] text-bad">{f.errores.join(" ")}</span> : <Badge tone="ok">Lista para grabar</Badge> },
   ];
 
   return (
@@ -79,7 +79,7 @@ export default function ImportarTrabajadores() {
         <p className="text-[13px] text-muted">Descarga el modelo en Excel, llénalo y súbelo, o sube un CSV. También puedes pegar las filas aquí: tipo de documento; número; nombre; cargo; local (L1, L2…); centro de costo; fecha de ingreso; celular; correo. Antes de guardar se revisa cada fila y se marca la que tenga un error: en el ejemplo, la segunda fila trae un DNI de 7 dígitos para que veas cómo se avisa.</p>
         <ArchivoImportar plantilla="/v1/mae/trabajadores/importar/plantilla" archivo="/v1/mae/trabajadores/importar/archivo"
           nombre="plantilla-trabajadores.xlsx" disabled={!gestiona} onTexto={(t) => { setTexto(t); setFilas(null); }} />
-        <Textarea aria-label="Contenido CSV" value={texto} onChange={(e) => { setTexto(e.target.value); setFilas(null); }} className="min-h-[160px] font-mono text-[12.5px]" />
+        <Textarea aria-label="Contenido CSV" value={texto} onChange={(e) => { setTexto(e.target.value); setFilas(null); }} className="min-h-[160px] font-mono text-[13.5px]" />
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" loading={ocupado && !filas} disabled={!texto.trim() || !gestiona} onClick={validar}>Validar</Button>
           <Button onClick={() => { setTexto(EJEMPLO); setFilas(null); }}>Restaurar ejemplo</Button>

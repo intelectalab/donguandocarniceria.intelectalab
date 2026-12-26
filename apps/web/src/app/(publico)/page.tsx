@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { jsonBuscadores, metaPublica, origenPublico } from "@/lib/sitio";
 import Landing from "@/components/landing/Landing";
-import { PREGUNTAS_INICIO } from "@/components/landing/preguntas";
+import { PREGUNTAS_INICIO, datosPreguntas } from "@/components/landing/preguntas";
 
 // Página pública de GestionCarnica (landing), como la de erp-saas: en «/», con o sin sesión. El sistema está en /inicio.
 export const metadata: Metadata = metaPublica({
@@ -23,10 +23,7 @@ export default async function PaginaPublica() {
       description: "Sistema para carnicerías, avícolas, distribuidoras y plantas de proceso: pedidos, mostrador con peso variable, despiece, reparto y comprobantes electrónicos.",
       offers: { "@type": "Offer", price: "0", priceCurrency: "PEN", description: "Prueba gratis de 14 días, sin tarjeta", url: `${origen}/registro` },
     },
-    {
-      "@context": "https://schema.org", "@type": "FAQPage",
-      mainEntity: PREGUNTAS_INICIO.map((q) => ({ "@type": "Question", name: q.p, acceptedAnswer: { "@type": "Answer", text: q.r } })),
-    },
+    datosPreguntas(PREGUNTAS_INICIO),
   ];
   return (
     <>

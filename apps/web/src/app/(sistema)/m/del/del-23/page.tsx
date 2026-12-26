@@ -70,14 +70,14 @@ export default function PagosPorValidar() {
 
   const colPedidos: Column<PedidoPV>[] = [
     { key: "number", header: "Pedido", cardTitle: true, render: (o) => <span className="font-mono font-semibold text-ink">{o.number}</span> },
-    { key: "delivery_date", header: "Entrega", render: (o) => <span className="text-[12.5px]">{o.delivery_date ? fecha(o.delivery_date) : "—"}</span> },
-    { key: "cliente", header: "Cliente", render: (o) => <span className="text-[12.5px]">{o.cliente}</span> },
-    { key: "vendedor", header: "Vendedor", hideOnMobile: true, render: (o) => <span className="text-[12.5px]">{o.vendedor}</span> },
-    { key: "medio", header: "Medio", render: (o) => <span className="text-[12.5px]">{o.medio}</span> },
+    { key: "delivery_date", header: "Entrega", render: (o) => <span className="text-[13.5px]">{o.delivery_date ? fecha(o.delivery_date) : "—"}</span> },
+    { key: "cliente", header: "Cliente", render: (o) => <span className="text-[13.5px]">{o.cliente}</span> },
+    { key: "vendedor", header: "Vendedor", hideOnMobile: true, render: (o) => <span className="text-[13.5px]">{o.vendedor}</span> },
+    { key: "medio", header: "Medio", render: (o) => <span className="text-[13.5px]">{o.medio}</span> },
     { key: "por_validar", header: "Por validar", align: "right", render: (o) => <span className="tabular-nums font-semibold">{soles(o.por_validar)}</span> },
     { key: "estado", header: "Estado", render: (o) => o.rechazado
-      ? <div className="grid gap-0.5"><span><Badge tone="bad">Rechazado</Badge></span><span className="max-w-[220px] text-[11.5px] text-bad">{o.motivo}</span>
-        {o.rechazado_por && <span className="text-[11px] text-muted">{o.rechazado_por}{o.rechazado_at ? ` · ${fechaHora(o.rechazado_at)}` : ""}</span>}</div>
+      ? <div className="grid gap-0.5"><span><Badge tone="bad">Rechazado</Badge></span><span className="max-w-[220px] text-[13px] text-bad">{o.motivo}</span>
+        {o.rechazado_por && <span className="text-[13px] text-muted">{o.rechazado_por}{o.rechazado_at ? ` · ${fechaHora(o.rechazado_at)}` : ""}</span>}</div>
       : <Badge tone="warn">Por validar</Badge> },
     { key: "acciones", header: "", align: "right", render: (o) => o.puede ? (
       <span className="flex justify-end gap-1.5">
@@ -88,12 +88,12 @@ export default function PagosPorValidar() {
   ];
   const colCobros: Column<CobroPV>[] = [
     { key: "number", header: "Cobro", cardTitle: true, render: (p) => <span className="font-mono font-semibold text-ink">{p.number}</span> },
-    { key: "paid_at", header: "Hora", render: (p) => <span className="text-[12.5px] whitespace-nowrap">{fechaHora(p.paid_at)}</span> },
-    { key: "pedido", header: "Pedido", render: (p) => <span className="font-mono text-[12.5px]">{p.pedido}</span> },
-    { key: "cliente", header: "Cliente", render: (p) => <span className="text-[12.5px]">{p.cliente}</span> },
-    { key: "repartidor", header: "Cobró", hideOnMobile: true, render: (p) => <span className="text-[12.5px]">{p.repartidor}</span> },
-    { key: "medio", header: "Medio", render: (p) => <span className="text-[12.5px]">{p.medio}</span> },
-    { key: "reference", header: "Operación", render: (p) => <span className="font-mono text-[12.5px]">{p.reference ?? "—"}</span> },
+    { key: "paid_at", header: "Hora", render: (p) => <span className="text-[13.5px] whitespace-nowrap">{fechaHora(p.paid_at)}</span> },
+    { key: "pedido", header: "Pedido", render: (p) => <span className="font-mono text-[13.5px]">{p.pedido}</span> },
+    { key: "cliente", header: "Cliente", render: (p) => <span className="text-[13.5px]">{p.cliente}</span> },
+    { key: "repartidor", header: "Cobró", hideOnMobile: true, render: (p) => <span className="text-[13.5px]">{p.repartidor}</span> },
+    { key: "medio", header: "Medio", render: (p) => <span className="text-[13.5px]">{p.medio}</span> },
+    { key: "reference", header: "Operación", render: (p) => <span className="font-mono text-[13.5px]">{p.reference ?? "—"}</span> },
     { key: "amount", header: "Monto", align: "right", render: (p) => <span className="tabular-nums font-semibold">{soles(p.amount)}</span> },
     { key: "acciones", header: "", align: "right", render: (p) => (
       <span className="flex justify-end gap-1.5">
@@ -104,11 +104,11 @@ export default function PagosPorValidar() {
   ];
   const colValidados: Column<Validado>[] = [
     { key: "number", header: "Pedido", cardTitle: true, render: (o) => <span className="font-mono font-semibold text-ink">{o.number}</span> },
-    { key: "cliente", header: "Cliente", render: (o) => <span className="text-[12.5px]">{o.cliente}</span> },
-    { key: "reference", header: "Operación", render: (o) => <span className="font-mono text-[12.5px]">{o.reference ?? "—"}</span> },
+    { key: "cliente", header: "Cliente", render: (o) => <span className="text-[13.5px]">{o.cliente}</span> },
+    { key: "reference", header: "Operación", render: (o) => <span className="font-mono text-[13.5px]">{o.reference ?? "—"}</span> },
     { key: "amount", header: "Monto", align: "right", render: (o) => <span className="tabular-nums">{soles(o.amount)}</span> },
-    { key: "por", header: "Validó", render: (o) => <div><p className="text-[12.5px]">{o.por ?? "—"}</p>{o.note && <p className="text-[11.5px] text-muted">{o.note}</p>}</div> },
-    { key: "at", header: "Cuándo", render: (o) => <span className="text-[12.5px] whitespace-nowrap">{fechaHora(o.at)}</span> },
+    { key: "por", header: "Validó", render: (o) => <div><p className="text-[13.5px]">{o.por ?? "—"}</p>{o.note && <p className="text-[13px] text-muted">{o.note}</p>}</div> },
+    { key: "at", header: "Cuándo", render: (o) => <span className="text-[13.5px] whitespace-nowrap">{fechaHora(o.at)}</span> },
   ];
 
   const c = datos?.cifras;

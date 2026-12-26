@@ -53,7 +53,7 @@ export default function UsoDeLaApi() {
   const c = p?.cifras;
   const usoHoy = p?.limite ? (c?.hoy ?? 0) / p.limite : null;
   const colClaves: Column<ClaveUso>[] = [
-    { key: "name", header: "Clave", cardTitle: true, render: (k) => <Link href={`/m/api/api-03?id=${k.id}`} className="font-semibold text-ink hover:text-primary"><span>{k.name}</span><p className="font-mono text-[11.5px] font-normal text-muted">{k.prefix}…</p></Link> },
+    { key: "name", header: "Clave", cardTitle: true, render: (k) => <Link href={`/m/api/api-03?id=${k.id}`} className="font-semibold text-ink hover:text-primary"><span>{k.name}</span><p className="font-mono text-[13px] font-normal text-muted">{k.prefix}…</p></Link> },
     { key: "llamadas", header: "Llamadas", align: "right", render: (k) => numero(k.llamadas) },
     { key: "err_4xx", header: "Errores 4xx", align: "right", render: (k) => numero(k.err_4xx) },
     { key: "err_5xx", header: "Errores 5xx", align: "right", render: (k) => k.err_5xx ? <span className="font-semibold text-bad">{numero(k.err_5xx)}</span> : "0" },
@@ -62,17 +62,17 @@ export default function UsoDeLaApi() {
   ];
   const colDetalle: Column<DiaClave>[] = [
     { key: "dia", header: "Día", render: (d) => <span className="whitespace-nowrap">{fecha(d.dia)}</span> },
-    { key: "name", header: "Clave", cardTitle: true, render: (d) => <Link href={`/m/api/api-03?id=${d.key_id}`} className="font-semibold text-ink hover:text-primary">{d.name}<p className="font-mono text-[11.5px] font-normal text-muted">{d.prefix}…</p></Link> },
+    { key: "name", header: "Clave", cardTitle: true, render: (d) => <Link href={`/m/api/api-03?id=${d.key_id}`} className="font-semibold text-ink hover:text-primary">{d.name}<p className="font-mono text-[13px] font-normal text-muted">{d.prefix}…</p></Link> },
     { key: "environment", header: "Entorno", hideOnMobile: true, render: (d) => <Entorno e={d.environment} /> },
     { key: "llamadas", header: "Llamadas", align: "right", render: (d) => numero(d.llamadas) },
     { key: "ok", header: "2xx", align: "right", hideOnMobile: true, render: (d) => numero(d.ok) },
     { key: "err_4xx", header: "4xx", align: "right", hideOnMobile: true, render: (d) => numero(d.err_4xx) },
     { key: "err_5xx", header: "5xx", align: "right", hideOnMobile: true, render: (d) => d.err_5xx ? <span className="font-semibold text-bad">{numero(d.err_5xx)}</span> : "0" },
     { key: "rechazadas", header: "Rechazadas", align: "right", render: (d) => d.rechazadas ? <span className="font-semibold text-bad">{numero(d.rechazadas)}</span> : "0" },
-    { key: "ruta", header: "Operación más usada", hideOnMobile: true, render: (d) => d.ruta ? <span className="font-mono text-[12px]">{d.ruta}</span> : "—" },
+    { key: "ruta", header: "Operación más usada", hideOnMobile: true, render: (d) => d.ruta ? <span className="font-mono text-[13.5px]">{d.ruta}</span> : "—" },
   ];
   const colRutas: Column<{ ruta: string; llamadas: number }>[] = [
-    { key: "ruta", header: "Operación", cardTitle: true, render: (r) => <span className="font-mono text-[12.5px] text-ink">{r.ruta.replace(/^(\w+) /, "$1 /api/publica/v1")}</span> },
+    { key: "ruta", header: "Operación", cardTitle: true, render: (r) => <span className="font-mono text-[13.5px] text-ink">{r.ruta.replace(/^(\w+) /, "$1 /api/publica/v1")}</span> },
     { key: "llamadas", header: "Llamadas", align: "right", render: (r) => numero(r.llamadas) },
     { key: "pct", header: "Del total", align: "right", render: (r) => c?.llamadas ? porcentaje((r.llamadas / c.llamadas) * 100, 1) : "—" },
   ];

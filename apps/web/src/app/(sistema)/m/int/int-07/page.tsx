@@ -39,10 +39,10 @@ function ColaMuerta() {
     { key: "number", sortable: true, header: "N.º", cardTitle: true, render: (m) => <span className="font-mono font-semibold whitespace-nowrap text-ink">{m.number}</span> },
     { key: "dead_at", sortable: true, header: "Cayó", render: (m) => (m.dead_at ? <span className="whitespace-nowrap">{fechaHora(m.dead_at)}</span> : <span className="text-muted">—</span>) },
     { key: "connector", sortable: true, header: "Conector", render: (m) => m.connector_name },
-    { key: "event", sortable: true, header: "Evento", render: (m) => (m.event ? <span className="font-mono text-[12.5px]">{m.event}</span> : <span className="text-muted">—</span>) },
-    { key: "ref", sortable: true, header: "Referencia", hideOnMobile: true, render: (m) => (m.ref ? <span className="font-mono text-[12.5px]">{m.ref}</span> : <span className="text-muted">—</span>) },
+    { key: "event", sortable: true, header: "Evento", render: (m) => (m.event ? <span className="font-mono text-[13.5px]">{m.event}</span> : <span className="text-muted">—</span>) },
+    { key: "ref", sortable: true, header: "Referencia", hideOnMobile: true, render: (m) => (m.ref ? <span className="font-mono text-[13.5px]">{m.ref}</span> : <span className="text-muted">—</span>) },
     { key: "attempts", sortable: true, header: "Intentos", align: "right", render: (m) => m.attempts },
-    { key: "last_error", sortable: true, header: "Último error", hideOnMobile: true, render: (m) => <span className="text-[12.5px]">{m.last_error ?? "—"}</span> },
+    { key: "last_error", sortable: true, header: "Último error", hideOnMobile: true, render: (m) => <span className="text-[13.5px]">{m.last_error ?? "—"}</span> },
     { key: "status", sortable: true, header: "Estado", render: (m) => <EstadoSaliente status={m.status} /> },
     ...(gestiona ? [{ key: "acciones", header: "", align: "right" as const, render: (m: Saliente) => (m.status === "DEAD" ? (
       <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>

@@ -123,22 +123,22 @@ export default function AjustesTelefonia() {
           <section className="grid gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
             <h2 className="text-[14px] font-semibold text-ink">Audio del aviso</h2>
             {s.audio ? (
-              <p className="text-[12.5px]"><b>{s.audio.nombre}</b><span className="block text-muted">{(s.audio.bytes / 1024).toFixed(0)} KB · {s.audio.por} · {fechaHora(s.audio.subido)}</span></p>
+              <p className="text-[13.5px]"><b>{s.audio.nombre}</b><span className="block text-muted">{(s.audio.bytes / 1024).toFixed(0)} KB · {s.audio.por} · {fechaHora(s.audio.subido)}</span></p>
             ) : <Badge tone="warn">Falta el audio (paso 3 de la lista)</Badge>}
             <div className="flex flex-wrap gap-2">
               {s.audio && <Button size="sm" icon={Headphones} onClick={escuchar}>Escuchar</Button>}
               {s.puede && <Button size="sm" icon={Upload} onClick={() => archivo.current?.click()}>{s.audio ? "Reemplazar" : "Subir audio"}</Button>}
               <input ref={archivo} type="file" accept=".mp3,.ogg,.wav,audio/*" hidden onChange={(e) => { const x = e.target.files?.[0]; if (x) subir(x); e.target.value = ""; }} />
             </div>
-            <p className="text-[11.5px] text-muted">mp3, ogg o wav. Se guarda con los archivos de la empresa.</p>
+            <p className="text-[13px] text-muted">mp3, ogg o wav. Se guarda con los archivos de la empresa.</p>
           </section>
           <section className="grid gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
             <h2 className="text-[14px] font-semibold text-ink">Llamadas de WhatsApp</h2>
-            <p className="text-[12.5px] text-muted">Las llamadas de WhatsApp no pasan por la central ni se graban. El perfil y la respuesta automática de cada número indican el número de la central{s.central ? <>: <b className="font-mono text-ink">{s.central}</b></> : " (se configura en Números y desvíos)"}.</p>
+            <p className="text-[13.5px] text-muted">Las llamadas de WhatsApp no pasan por la central ni se graban. El perfil y la respuesta automática de cada número indican el número de la central{s.central ? <>: <b className="font-mono text-ink">{s.central}</b></> : " (se configura en Números y desvíos)"}.</p>
           </section>
           <section className="grid gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
             <h2 className="text-[14px] font-semibold text-ink">Datos personales</h2>
-            <p className="text-[12.5px] text-muted">Las grabaciones son datos personales: la política de privacidad informa la finalidad (calidad y control), el plazo de conservación ({s.retention_days} días) y cómo ejercer los derechos de acceso, rectificación, cancelación y oposición.</p>
+            <p className="text-[13.5px] text-muted">Las grabaciones son datos personales: la política de privacidad informa la finalidad (calidad y control), el plazo de conservación ({s.retention_days} días) y cómo ejercer los derechos de acceso, rectificación, cancelación y oposición.</p>
           </section>
         </div>
       </div>

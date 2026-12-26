@@ -67,7 +67,7 @@ export default function MisTareas() {
   const c = lista?.cifras;
   const acciones = (t: Tarea) => (
     <>
-      {t.conversation_id && <Link href={`/m/crm/crm-02?id=${t.conversation_id}`} className="inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-line px-2.5 text-[12.5px] font-semibold text-primary hover:bg-surface-2">Abrir chat</Link>}
+      {t.conversation_id && <Link href={`/m/crm/crm-02?id=${t.conversation_id}`} className="inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-line px-2.5 text-[13.5px] font-semibold text-primary hover:bg-surface-2">Abrir chat</Link>}
       {t.status === "OPEN" && t.task_type === "CALLBACK" && (lista?.telefonia && (t.customer_id || t.lead_id)
         ? <BotonLlamar ref_={{ customer_id: t.customer_id, lead_id: t.customer_id ? null : t.lead_id }} />
         : <span title="Las llamadas desde el sistema llegan con Telefonía. Mientras tanto, llama desde tu celular."><Button size="sm" variant="ghost" icon={Phone} disabled>Llamar</Button></span>)}
@@ -75,15 +75,15 @@ export default function MisTareas() {
     </>
   );
   const columnas: Column<Tarea>[] = [
-    { key: "tipo", sortable: true, header: "Tipo", render: (t) => <span className="text-[12.5px] font-semibold text-ink">{t.tipo}</span> },
+    { key: "tipo", sortable: true, header: "Tipo", render: (t) => <span className="text-[13.5px] font-semibold text-ink">{t.tipo}</span> },
     { key: "cliente", sortable: true, header: "Cliente o chat", cardTitle: true, render: (t) => (
-      <div><p className="font-semibold text-ink">{t.cliente ?? "—"}</p>{t.celular && <p className="font-mono text-[12px] text-muted">{t.celular}</p>}{t.pedido && <p className="text-[11.5px] text-muted">Pedido {t.pedido}</p>}</div>) },
-    { key: "marca", sortable: true, header: "Marca", hideOnMobile: true, render: (t) => <span className="text-[12.5px]">{t.marca ?? "—"}</span> },
+      <div><p className="font-semibold text-ink">{t.cliente ?? "—"}</p>{t.celular && <p className="font-mono text-[13.5px] text-muted">{t.celular}</p>}{t.pedido && <p className="text-[13px] text-muted">Pedido {t.pedido}</p>}</div>) },
+    { key: "marca", sortable: true, header: "Marca", hideOnMobile: true, render: (t) => <span className="text-[13.5px]">{t.marca ?? "—"}</span> },
     ...(lista?.alcance === "equipo" || lista?.equipo ? [{ key: "responsable", sortable: true, header: "Responsable", hideOnMobile: true,
-      render: (t: Tarea) => <span className="text-[12.5px]">{t.responsable ?? <span className="text-muted">Sin responsable</span>}</span> }] : []),
+      render: (t: Tarea) => <span className="text-[13.5px]">{t.responsable ?? <span className="text-muted">Sin responsable</span>}</span> }] : []),
     { key: "vence", sortable: true, header: "Vence", render: (t) => (
       <div className="whitespace-nowrap"><span className={t.vencida ? "font-semibold text-bad" : ""}>{fechaHora(t.due_at)}</span>{t.vencida && <span className="ml-1.5"><Badge tone="bad">Vencida</Badge></span>}</div>) },
-    { key: "note", header: "Detalle", hideOnMobile: true, render: (t) => <div className="text-[12.5px] text-muted"><span className="line-clamp-2">{t.note ?? "—"}</span>{t.encargada_por && <span className="text-[11.5px]">Encargada por {t.encargada_por}</span>}</div> },
+    { key: "note", header: "Detalle", hideOnMobile: true, render: (t) => <div className="text-[13.5px] text-muted"><span className="line-clamp-2">{t.note ?? "—"}</span>{t.encargada_por && <span className="text-[13px]">Encargada por {t.encargada_por}</span>}</div> },
     { key: "status", sortable: true, sortKey: "estado", header: "Estado", render: (t) => <StatusBadge status={t.status} labels={ESTADOS} /> },
     { key: "acciones", header: "", align: "right", render: (t) => <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>{acciones(t)}</div> },
   ];
@@ -107,7 +107,7 @@ export default function MisTareas() {
         <div role="group" aria-label="Ver como" className="inline-flex rounded-full bg-surface-2 p-1">
           {([["kanban", "Kanban"], ["agenda", "Agenda"], ["lista", "Lista"]] as const).map(([v, nombre]) => (
             <button key={v} type="button" aria-pressed={vista === v} onClick={() => setVista(v)}
-              className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${vista === v ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"}`}>{nombre}</button>
+              className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${vista === v ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"}`}>{nombre}</button>
           ))}
         </div>
         {lista?.encargar.puede && <Button size="sm" variant="primary" icon={Plus} onClick={() => setEncargar(true)}>{lista.encargar.a_otras ? "Encargar actividad" : "Nueva actividad"}</Button>}
@@ -213,17 +213,17 @@ function Tablero({ tareas, vista, acciones, onVer }: { tareas: Tarea[]; vista: V
             <h2 className="text-[13.5px] font-semibold text-ink">{titulo}</h2>
             <Badge tone={tono ?? "neutral"}>{numero(items.length)}</Badge>
           </header>
-          {items.length === 0 && <p className="px-1 py-3 text-[12.5px] text-muted">Nada por aquí.</p>}
+          {items.length === 0 && <p className="px-1 py-3 text-[13.5px] text-muted">Nada por aquí.</p>}
           {items.map((t) => (
             <article key={t.id} role="button" tabIndex={0} onClick={() => onVer(t)} onKeyDown={(e) => { if (e.key === "Enter") onVer(t); }}
-              className="grid cursor-pointer gap-1 rounded-lg border border-line bg-surface p-2.5 text-[12.5px] shadow-card hover:border-primary/50">
+              className="grid cursor-pointer gap-1 rounded-lg border border-line bg-surface p-2.5 text-[13.5px] shadow-card hover:border-primary/50">
               <div className="flex items-start justify-between gap-2">
                 <b className="text-[13px] text-ink">{t.tipo}</b>
                 <Badge tone={t.vencida ? "bad" : "neutral"}>{fechaHora(t.status === "DONE" && t.done_at ? t.done_at : t.due_at)}</Badge>
               </div>
               <span className="font-semibold text-ink">{t.cliente ?? "—"}{t.marca && <span className="font-normal text-muted"> · {t.marca}</span>}</span>
               {t.note && <span className="line-clamp-2 text-muted">{t.note}</span>}
-              <span className="text-[11.5px] text-muted">{t.responsable ?? "Sin responsable"}{t.encargada_por ? ` · encargada por ${t.encargada_por}` : ""}</span>
+              <span className="text-[13px] text-muted">{t.responsable ?? "Sin responsable"}{t.encargada_por ? ` · encargada por ${t.encargada_por}` : ""}</span>
               {t.status === "DONE"
                 ? <span className="line-clamp-2"><span className="text-muted">Resultado:</span> {t.result ?? "—"}</span>
                 : <div className="mt-1 flex flex-wrap gap-1.5" onClick={(e) => e.stopPropagation()}>{acciones(t)}</div>}

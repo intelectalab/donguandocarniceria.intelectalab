@@ -159,7 +159,7 @@ class InicioPorRolTest extends TestCase
         $this->assertStringStartsWith('/m/pre/pre-06?id=', $r->json('lista.filas.0.url'));
         $tareas = collect($r->json('tarjetas'))->firstWhere('clave', 'mis_tareas_hoy');
         $this->assertSame(1, (int) $tareas['valor']);
-        $this->assertSame('0 pendiente(s)', $tareas['detalle']);
+        $this->assertSame('0 pendientes', $tareas['detalle']);
 
         // Visitador: la visita hecha hoy en su punto cuenta como hecha y sale en su ruta; otro visitador no la ve.
         $punto = DB::table('consignment_points')->first(['id']);
@@ -175,8 +175,8 @@ class InicioPorRolTest extends TestCase
         $r1 = $this->comoUsuario($v1)->getJson('/api/v1/me/inicio')->assertOk();
         $r1->assertJsonPath('lista.titulo', 'Ruta de visitas');
         $this->assertContains('Hecha', array_column($r1->json('lista.filas'), 'estado_nombre'));
-        $this->assertStringEndsWith('hecha(s)', collect($r1->json('tarjetas'))->firstWhere('clave', 'mis_visitas_hoy')['detalle']);
-        $this->assertNotSame('0 hecha(s)', collect($r1->json('tarjetas'))->firstWhere('clave', 'mis_visitas_hoy')['detalle']);
+        $this->assertMatchesRegularExpression('/ hechas?$/', collect($r1->json('tarjetas'))->firstWhere('clave', 'mis_visitas_hoy')['detalle']);
+        $this->assertNotSame('0 hechas', collect($r1->json('tarjetas'))->firstWhere('clave', 'mis_visitas_hoy')['detalle']);
         $r2 = $this->comoUsuario($v2)->getJson('/api/v1/me/inicio')->assertOk();
         $this->assertNotContains($punto->id, array_map(fn ($f) => DB::table('consignment_visits')->where('id', $f['id'])->value('point_id'), $r2->json('lista.filas')));
     }

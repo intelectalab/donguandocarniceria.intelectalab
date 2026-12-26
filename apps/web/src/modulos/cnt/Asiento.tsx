@@ -65,16 +65,16 @@ export function FichaAsiento({ id, op, onClose, onCambio }: { id: string; op: Op
         ]} />
         <DataTable rows={a.lines} rowKey={(l) => l.id} empty="Sin líneas." columns={[
           { key: "account_code", header: "Cuenta", cardTitle: true, render: (l) => <div className="min-w-[200px]"><p><span className="tabular-nums">{l.account_code ?? <span className="text-bad">Falta</span>}</span> {l.account_name}</p>
-            {l.description && <p className="text-[12px] text-muted">{texto(l.description)}</p>}</div> },
-          { key: "detalle", header: "Centro, marca y tercero", hideOnMobile: true, render: (l) => <span className="text-[12.5px] text-muted">{[l.cost_center_code, l.brand_name, l.third_party_name].filter(Boolean).join(" · ") || "—"}</span> },
+            {l.description && <p className="text-[13.5px] text-muted">{texto(l.description)}</p>}</div> },
+          { key: "detalle", header: "Centro, marca y tercero", hideOnMobile: true, render: (l) => <span className="text-[13.5px] text-muted">{[l.cost_center_code, l.brand_name, l.third_party_name].filter(Boolean).join(" · ") || "—"}</span> },
           { key: "debit", header: "Debe", align: "right", render: (l) => Number(l.debit) ? soles(l.debit) : "" },
           { key: "credit", header: "Haber", align: "right", render: (l) => Number(l.credit) ? soles(l.credit) : "" },
           ...(a.can.edit ? [{ key: "editar", header: "", render: (l: LineaAsiento) => <IconButton icon={Pencil} label="Corregir línea" onClick={() => setLinea(l)} /> }] : []),
         ]} />
-        {destino && <p className="text-[12.5px] text-muted">Incluye las líneas de destino (clase 9 contra 79).</p>}
+        {destino && <p className="text-[13.5px] text-muted">Incluye las líneas de destino (clase 9 contra 79).</p>}
         {a.history?.length > 0 && <div>
           <h3 className="mb-2 text-[13px] font-semibold">Historia</h3>
-          <ol className="space-y-1.5 text-[12.5px]">{a.history.map((h, i) => <li key={i}><span className="text-muted">{fechaHora(h.at)} · {h.user}</span> — {texto(h.action)}</li>)}</ol>
+          <ol className="space-y-1.5 text-[13.5px]">{a.history.map((h, i) => <li key={i}><span className="text-muted">{fechaHora(h.at)} · {h.user}</span> — {texto(h.action)}</li>)}</ol>
         </div>}
       </div>
       {linea && <CorregirLinea linea={linea} op={op} onClose={() => setLinea(null)} onListo={() => { setLinea(null); listo(); }} />}

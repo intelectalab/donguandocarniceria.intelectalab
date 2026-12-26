@@ -27,13 +27,13 @@ export default function Envios() {
   const c = useDatos<Cifras>("/v1/grj/cifras/03");
   const [manual, setManual] = useState(false);
   const columnas: Column<Fila>[] = [
-    { key: "farm_document_number", header: "Documento", sortable: true, cardTitle: true, render: (f) => <div><p className="font-mono font-semibold">{f.farm_document_number}</p><p className="text-[12px] text-muted">{DOC_GRANJA[f.farm_document_type] ?? f.farm_document_type}{f.farm_document_type !== f.expected_doc_type ? ` · se esperaba ${DOC_GRANJA[f.expected_doc_type] ?? f.expected_doc_type}` : ""}</p></div> },
+    { key: "farm_document_number", header: "Documento", sortable: true, cardTitle: true, render: (f) => <div><p className="font-mono font-semibold">{f.farm_document_number}</p><p className="text-[13.5px] text-muted">{DOC_GRANJA[f.farm_document_type] ?? f.farm_document_type}{f.farm_document_type !== f.expected_doc_type ? ` · se esperaba ${DOC_GRANJA[f.expected_doc_type] ?? f.expected_doc_type}` : ""}</p></div> },
     { key: "dispatched_at", header: "Despachado", sortable: true, render: (f) => fechaHora(f.dispatched_at) },
-    { key: "total_sent_kg", header: "Kg enviados", sortable: true, align: "right", render: (f) => <span>{kg(f.total_sent_kg)}{f.received_at && <span className="block text-[12px] text-muted">recibidos {kg(f.received_kg)}</span>}</span> },
+    { key: "total_sent_kg", header: "Kg enviados", sortable: true, align: "right", render: (f) => <span>{kg(f.total_sent_kg)}{f.received_at && <span className="block text-[13.5px] text-muted">recibidos {kg(f.received_kg)}</span>}</span> },
     { key: "total_value", header: "Valor", align: "right", render: (f) => soles(f.total_value) },
     { key: "source", header: "Llegó por", hideOnMobile: true, render: (f) => <span>{f.source === "WEBHOOK" ? "Conector" : "Carga manual"}{f.duplicates_received > 0 && <Badge tone="neutral">{f.duplicates_received} repetido(s)</Badge>}</span> },
-    { key: "document_label", header: "Comprobante y recepción", hideOnMobile: true, render: (f) => <span className="text-[12.5px]">{f.document_label ?? "—"}{f.receipt_number && <span className="block text-muted">{f.receipt_number}</span>}</span> },
-    { key: "status", header: "Estado", render: (f) => <div><StatusBadge status={f.status} labels={ENVIO} />{f.error_message && <p className="max-w-[260px] text-[12px] text-bad">{limpio(f.error_message)}</p>}</div> },
+    { key: "document_label", header: "Comprobante y recepción", hideOnMobile: true, render: (f) => <span className="text-[13.5px]">{f.document_label ?? "—"}{f.receipt_number && <span className="block text-muted">{f.receipt_number}</span>}</span> },
+    { key: "status", header: "Estado", render: (f) => <div><StatusBadge status={f.status} labels={ENVIO} />{f.error_message && <p className="max-w-[260px] text-[13.5px] text-bad">{limpio(f.error_message)}</p>}</div> },
   ];
   return (
     <div className="space-y-5">

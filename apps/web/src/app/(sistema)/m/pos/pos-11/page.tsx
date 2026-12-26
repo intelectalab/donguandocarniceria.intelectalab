@@ -42,8 +42,8 @@ export default function Cajas() {
   }, [gestiona]);
 
   const columnas: Column<Caja>[] = [
-    { key: "name", header: "Caja", cardTitle: true, render: (c) => <div><div className="font-medium">{c.name}</div><div className="text-[12px] text-muted">{c.code} · {c.local}</div></div> },
-    { key: "almacen", header: "Almacén", render: (c) => <div><div>{c.almacen}</div><div className="text-[12px] text-muted">{c.lista_precios ?? "Lista del canal mostrador"}</div></div> },
+    { key: "name", header: "Caja", cardTitle: true, render: (c) => <div><div className="font-medium">{c.name}</div><div className="text-[13.5px] text-muted">{c.code} · {c.local}</div></div> },
+    { key: "almacen", header: "Almacén", render: (c) => <div><div>{c.almacen}</div><div className="text-[13.5px] text-muted">{c.lista_precios ?? "Lista del canal mostrador"}</div></div> },
     { key: "serie_boleta", header: "Series", render: (c) => `${c.serie_boleta ? `B: ${c.serie_boleta}` : "B: de la marca"} · ${c.serie_factura ? `F: ${c.serie_factura}` : "F: de la marca"}` },
     { key: "scale_mode", header: "Balanza", hideOnMobile: true, render: (c) => MODOS_BALANZA[c.scale_mode] },
     { key: "turno_abierto", header: "Turno", render: (c) => (c.turno_abierto ? <Badge tone="ok">{c.turno_abierto} · {c.turno_cajera}</Badge> : <span className="text-muted">—</span>) },

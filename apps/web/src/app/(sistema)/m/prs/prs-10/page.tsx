@@ -57,16 +57,16 @@ function Pantalla() {
             <Seccion key={a.id} titulo={<span className="flex flex-wrap items-center gap-2"><AlDetalle concepto={a.concept_id} mes={a.period.slice(0, 7)} al={a.as_of}>{a.name}</AlDetalle>
               <StatusBadge status={a.status} labels={ESTADOS_ALERTA} /></span>}
               acciones={a.puede_comentar && !["CLOSED", "RESOLVED"].includes(a.status) ? <Button size="sm" icon={MessageSquare} onClick={() => setComentando(a)}>Comentar</Button> : undefined}>
-              <p className="text-[12.5px] text-muted">{a.code} · {a.dimension} · {a.mes} · al {fecha(a.as_of)} (día {a.days_elapsed})</p>
+              <p className="text-[13.5px] text-muted">{a.code} · {a.dimension} · {a.mes} · al {fecha(a.as_of)} (día {a.days_elapsed})</p>
               <div className="mt-2 grid grid-cols-3 gap-2 text-[13px]">
-                <div><span className="block text-[12px] text-muted">Presupuesto</span>{s0(a.budget)}</div>
-                <div><span className="block text-[12px] text-muted">Real</span>{s0(a.actual)}</div>
-                <div><span className="block text-[12px] text-muted">Proyección</span><span className="font-medium text-bad">{s0(a.forecast)}{a.pct !== null ? ` · ${porcentaje(a.pct, 1)}` : ""}</span></div>
+                <div><span className="block text-[13.5px] text-muted">Presupuesto</span>{s0(a.budget)}</div>
+                <div><span className="block text-[13.5px] text-muted">Real</span>{s0(a.actual)}</div>
+                <div><span className="block text-[13.5px] text-muted">Proyección</span><span className="font-medium text-bad">{s0(a.forecast)}{a.pct !== null ? ` · ${porcentaje(a.pct, 1)}` : ""}</span></div>
               </div>
-              <p className="mt-2 text-[12.5px]">Responsable: <span className="font-medium">{a.responsable ?? "Sin responsable"}</span>{a.avisados.length > 0 && <span className="text-muted"> · avisados: {a.avisados.join(", ")}</span>}</p>
+              <p className="mt-2 text-[13.5px]">Responsable: <span className="font-medium">{a.responsable ?? "Sin responsable"}</span>{a.avisados.length > 0 && <span className="text-muted"> · avisados: {a.avisados.join(", ")}</span>}</p>
               {a.comments.length > 0 && (
                 <ul className="mt-2 space-y-1.5 border-t border-line pt-2 text-[13px]">
-                  {a.comments.map((m, i) => <li key={i}><span className="font-medium">{m.user}</span> <span className="text-[12px] text-muted">{m.at.replace("T", " ").slice(0, 16)}</span><span className="block">{m.text}</span></li>)}
+                  {a.comments.map((m, i) => <li key={i}><span className="font-medium">{m.user}</span> <span className="text-[13.5px] text-muted">{m.at.replace("T", " ").slice(0, 16)}</span><span className="block">{m.text}</span></li>)}
                 </ul>)}
             </Seccion>))}
         </div>
@@ -75,11 +75,11 @@ function Pantalla() {
           <ul className="space-y-2 text-[13px]">
             {sem?.filas.map((x, i) => (
               <li key={`${x.concept_id}-${x.cost_center_id}-${i}`} className="flex items-start justify-between gap-2 border-b border-line pb-2 last:border-0">
-                <span className="min-w-0"><span className="block font-medium">{x.centro}</span><span className="block text-[12px] text-muted">{x.name}{x.responsable ? ` · ${x.responsable}` : ""}</span></span>
+                <span className="min-w-0"><span className="block font-medium">{x.centro}</span><span className="block text-[13.5px] text-muted">{x.name}{x.responsable ? ` · ${x.responsable}` : ""}</span></span>
                 <Semaforo luz={x.light} pct={x.fpct} />
               </li>))}
           </ul>
-          <Link className="mt-2 block text-[12.5px] text-primary hover:underline" href={`/m/prs/prs-08?mes=${mesSem}&al=${alSem}`}>Ver la proyección de cierre</Link>
+          <Link className="mt-2 block text-[13.5px] text-primary hover:underline" href={`/m/prs/prs-08?mes=${mesSem}&al=${alSem}`}>Ver la proyección de cierre</Link>
         </Seccion>
       </div>
       {comentando && <Comentar alerta={comentando} onClose={() => setComentando(null)} onListo={() => { setComentando(null); recargar(); }} />}
@@ -117,7 +117,7 @@ function Comentar({ alerta, onClose, onListo }: { alerta: AlertaFila; onClose: (
         <Field label="Estado">
           <Select value={estado} onChange={(e) => setEstado(e.target.value)} options={[{ value: "OPEN", label: "Abierta" }, { value: "ACK", label: "En seguimiento" }, { value: "CLOSED", label: "Cerrada" }]} />
         </Field>
-        <p className="text-[12px] text-muted"><Badge>{alerta.estado}</Badge> Al cerrar, la alerta deja de avisar este mes.</p>
+        <p className="text-[13.5px] text-muted"><Badge>{alerta.estado}</Badge> Al cerrar, la alerta deja de avisar este mes.</p>
       </form>
     </Modal>
   );

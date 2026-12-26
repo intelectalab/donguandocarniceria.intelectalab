@@ -209,7 +209,7 @@ function ContenidoOnb13() {
             <div className="h-2.5 overflow-hidden rounded-full bg-surface-2">
               <div className="h-full rounded-full bg-ok transition-[width]" style={{ width: `${Math.min(100, pct)}%` }} />
             </div>
-            <div className="mt-1.5 text-[12.5px] text-muted">
+            <div className="mt-1.5 text-[13.5px] text-muted">
               {porcentaje(pct, 0)} de las filas procesadas · {fechaHora(imp.started_at)} → {fechaHora(imp.finished_at)}
             </div>
           </div>

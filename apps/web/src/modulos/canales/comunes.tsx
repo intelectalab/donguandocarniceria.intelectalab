@@ -62,7 +62,7 @@ export function Filtros({ children }: { children: ReactNode }) {
 
 /** Línea de texto secundaria debajo de un dato de tabla. */
 export function Sub({ children }: { children: ReactNode }) {
-  return <span className="block text-[12px] text-muted">{children}</span>;
+  return <span className="block text-[13.5px] text-muted">{children}</span>;
 }
 
 /** Semáforo que calcula la API: { code, tone, label }. */

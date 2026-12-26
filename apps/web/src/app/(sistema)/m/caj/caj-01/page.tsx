@@ -35,18 +35,18 @@ export default function Cuentas() {
 
   const columnas: Column<Cuenta>[] = [
     { key: "name", header: "Cuenta", cardTitle: true, render: (c) => (
-      <div className="min-w-0"><div className="font-medium">{c.name}</div><div className="text-[12px] text-muted">{c.code} · {c.tipo}</div></div>
+      <div className="min-w-0"><div className="font-medium">{c.name}</div><div className="text-[13.5px] text-muted">{c.code} · {c.tipo}</div></div>
     ) },
-    { key: "local", header: "Local y marca", render: (c) => <div className="text-[13px]">{c.local ?? "Todos los locales"}<div className="text-[12px] text-muted">{c.marca ?? "Todas las marcas"}</div></div> },
+    { key: "local", header: "Local y marca", render: (c) => <div className="text-[13px]">{c.local ?? "Todos los locales"}<div className="text-[13.5px] text-muted">{c.marca ?? "Todas las marcas"}</div></div> },
     { key: "holder_name", header: "Titular", hideOnMobile: true, render: (c) => c.holder_name ?? c.titular_trabajador ?? c.usuario ?? <span className="text-muted">—</span> },
     { key: "fee_pct", header: "Comisión y abono", hideOnMobile: true, render: (c) => (DIGITAL.includes(c.account_type)
-      ? <span className="text-[13px]">{numero(n(c.fee_pct), 2)} %{n(c.fee_fixed) ? ` + ${soles(c.fee_fixed)}` : ""}<span className="block text-[12px] text-muted">abona a {c.settlement_days ?? 0} días</span></span>
+      ? <span className="text-[13px]">{numero(n(c.fee_pct), 2)} %{n(c.fee_fixed) ? ` + ${soles(c.fee_fixed)}` : ""}<span className="block text-[13.5px] text-muted">abona a {c.settlement_days ?? 0} días</span></span>
       : <span className="text-muted">—</span>) },
     { key: "saldo", header: "Saldo", align: "right", render: (c) => (
       <div className="text-right"><span className={`font-semibold tabular-nums ${c.saldo < 0 ? "text-bad" : ""}`}>{soles(c.saldo)}</span>
-        {c.account_type === "DRIVER_CASH" && <div className="text-[11.5px] text-muted">por liquidar</div>}
-        {c.sobre_tope && <div className="text-[11.5px] text-warn">pasa el tope de {soles(c.max_balance)}</div>}
-        {c.por_conciliar > 0 && <div className="text-[11.5px] text-muted">{c.por_conciliar} por conciliar</div>}</div>
+        {c.account_type === "DRIVER_CASH" && <div className="text-[13px] text-muted">por liquidar</div>}
+        {c.sobre_tope && <div className="text-[13px] text-warn">pasa el tope de {soles(c.max_balance)}</div>}
+        {c.por_conciliar > 0 && <div className="text-[13px] text-muted">{c.por_conciliar} por conciliar</div>}</div>
     ) },
     { key: "status", header: "Estado", render: (c) => <StatusBadge status={c.status} /> },
   ];
@@ -131,14 +131,14 @@ function DetalleCuenta({ cuenta: c, puedeEditar, onClose, onEditar }: { cuenta: 
             <ul className="divide-y divide-line">
               {datos.traslados.map((t) => (
                 <li key={t.id} className="flex items-start justify-between gap-3 py-2 text-[13px]">
-                  <div className="min-w-0"><div>{t.sale ? `Traslado a ${t.hacia}` : `Traslado desde ${t.desde}`}</div><div className="text-[12px] text-muted">{fechaHora(t.at)} · {t.reference} · {t.reason}</div></div>
+                  <div className="min-w-0"><div>{t.sale ? `Traslado a ${t.hacia}` : `Traslado desde ${t.desde}`}</div><div className="text-[13.5px] text-muted">{fechaHora(t.at)} · {t.reference} · {t.reason}</div></div>
                   <span className={`shrink-0 tabular-nums ${t.sale ? "text-bad" : "text-ok"}`}>{t.sale ? "−" : "+"}{soles(t.amount)}</span>
                 </li>
               ))}
               {datos.cobros.slice(0, 40).map((p) => (
                 <li key={p.id} className="flex items-start justify-between gap-3 py-2 text-[13px]">
                   <div className="min-w-0"><div>{p.number} · {p.medio}{p.cliente ? ` · ${p.cliente}` : ""}</div>
-                    <div className="text-[12px] text-muted">{fechaHora(p.at)}{p.reference ? ` · op. ${p.reference}` : ""} · {CONCILIACION[p.reconciliation_status]?.[0] ?? p.reconciliation_status}</div></div>
+                    <div className="text-[13.5px] text-muted">{fechaHora(p.at)}{p.reference ? ` · op. ${p.reference}` : ""} · {CONCILIACION[p.reconciliation_status]?.[0] ?? p.reconciliation_status}</div></div>
                   <span className={`shrink-0 tabular-nums ${p.status === "REVERSED" ? "text-muted line-through" : ""}`}>{soles(p.amount)}</span>
                 </li>
               ))}

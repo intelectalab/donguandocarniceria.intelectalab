@@ -92,7 +92,7 @@ function DetalleDeEntregaVista() {
     {
       key: "response_snippet", header: "Respuesta (recortada) o error",
       render: (a) => (
-        <div className="max-w-[420px] break-all text-[12px]">
+        <div className="max-w-[420px] break-all text-[13.5px]">
           {a.error && !a.ok && <p className="font-medium text-bad">{a.error}</p>}
           {a.response_snippet && <p className="font-mono text-muted">{a.response_snippet.slice(0, 160)}</p>}
           {!a.error && !a.response_snippet && <span className="text-muted">—</span>}
@@ -103,7 +103,7 @@ function DetalleDeEntregaVista() {
       key: "wait_next_min", header: "Espera al siguiente",
       render: (a) => a.wait_next_min ? formatearEspera(a.wait_next_min) : a.ok ? "—" : <Badge tone="bad">cola muerta</Badge>,
     },
-    { key: "resolved_ip", header: "IP destino", hideOnMobile: true, render: (a) => <span className="font-mono text-[12px] text-muted">{a.resolved_ip || "—"}</span> },
+    { key: "resolved_ip", header: "IP destino", hideOnMobile: true, render: (a) => <span className="font-mono text-[13.5px] text-muted">{a.resolved_ip || "—"}</span> },
   ];
 
   return (
@@ -160,7 +160,7 @@ function DetalleDeEntregaVista() {
                 <h2 className="text-[14px] font-semibold text-ink">Cuerpo enviado</h2>
                 <Button variant="ghost" size="sm" icon={Copy} onClick={() => copiar(d.payload, "Cuerpo crudo")}>Copiar cuerpo crudo</Button>
               </div>
-              <pre className="max-h-96 overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[12px] whitespace-pre-wrap break-all text-ink">
+              <pre className="max-h-96 overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[13.5px] whitespace-pre-wrap break-all text-ink">
                 {cuerpoFormateado}
               </pre>
             </section>
@@ -170,14 +170,14 @@ function DetalleDeEntregaVista() {
                 <h2 className="text-[14px] font-semibold text-ink">Cabeceras y firma</h2>
                 <Button variant="ghost" size="sm" icon={ShieldCheck} onClick={() => setMostrarVerif((v) => !v)}>Verificar como el receptor</Button>
               </div>
-              <pre className="max-h-60 overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[12px] whitespace-pre-wrap break-all text-ink">
+              <pre className="max-h-60 overflow-auto rounded-lg border border-line bg-surface-2 p-3 font-mono text-[13.5px] whitespace-pre-wrap break-all text-ink">
                 {Object.entries(d.cabeceras).map(([k, v]) => `${k}: ${v}`).join("\n")}
               </pre>
-              <p className="text-[12.5px] text-muted">
+              <p className="text-[13.5px] text-muted">
                 <span className="font-mono">v1</span> = HMAC-SHA256 en hexadecimal de <span className="font-mono">«t.cuerpo»</span> con el secreto del destino. Durante las 24 horas posteriores a una rotación viajan dos <span className="font-mono">v1</span>.
               </p>
               {mostrarVerif && (
-                <div className="grid gap-2 rounded-lg border border-line bg-surface-2/60 p-3 text-[12.5px]">
+                <div className="grid gap-2 rounded-lg border border-line bg-surface-2/60 p-3 text-[13.5px]">
                   <div className="flex items-center gap-2">
                     <EstadoHttp s={d.verificacion.al_enviar.ok ? 200 : 401} />
                     <span>A los 30 s del envío: <strong>{d.verificacion.al_enviar.reason}</strong>.</span>

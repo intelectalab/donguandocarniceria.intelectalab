@@ -30,12 +30,12 @@ export default function Historial() {
   const [ver, setVer] = useState<string | null>(null);
   const columnas: Column<Impresion>[] = [
     { key: "printed_at", header: "Fecha", sortable: true, render: (p) => <span className="whitespace-nowrap">{fechaHora(p.printed_at)}</span> },
-    { key: "lot_code", header: "Lote", sortable: true, cardTitle: true, render: (p) => <div><p className="font-mono font-semibold">{p.lot_code}</p><p className="text-[12px] text-muted">{p.variant_name}</p></div> },
+    { key: "lot_code", header: "Lote", sortable: true, cardTitle: true, render: (p) => <div><p className="font-mono font-semibold">{p.lot_code}</p><p className="text-[13.5px] text-muted">{p.variant_name}</p></div> },
     { key: "template_code", header: "Plantilla", hideOnMobile: true, render: (p) => <span title={p.template_name}>{p.template_name}</span> },
     { key: "copies", header: "Copias", align: "right", sortable: true, render: (p) => numero(p.copies) },
-    { key: "net_weight_kg", header: "Peso y precio", align: "right", hideOnMobile: true, render: (p) => <span>{kg(p.net_weight_kg)}<span className="block text-[12px] text-muted">{soles(p.price)}</span></span> },
-    { key: "printed_by_name", header: "Quién", sortable: true, render: (p) => <span>{p.printed_by_name ?? "—"}<span className="block text-[12px] text-muted">{p.establishment_name ?? ""}{p.printer_code ? ` · ${p.printer_code}` : ""}</span></span> },
-    { key: "reprint_of", header: "Tipo", render: (p) => p.reprint_of ? <span><Badge tone="warn">Reimpresión</Badge><span className="mt-0.5 block max-w-[220px] text-[12px] text-muted">{p.reprint_reason}</span></span> : <span className="text-[13px]">{ORIGEN[p.source] ?? p.source}</span> },
+    { key: "net_weight_kg", header: "Peso y precio", align: "right", hideOnMobile: true, render: (p) => <span>{kg(p.net_weight_kg)}<span className="block text-[13.5px] text-muted">{soles(p.price)}</span></span> },
+    { key: "printed_by_name", header: "Quién", sortable: true, render: (p) => <span>{p.printed_by_name ?? "—"}<span className="block text-[13.5px] text-muted">{p.establishment_name ?? ""}{p.printer_code ? ` · ${p.printer_code}` : ""}</span></span> },
+    { key: "reprint_of", header: "Tipo", render: (p) => p.reprint_of ? <span><Badge tone="warn">Reimpresión</Badge><span className="mt-0.5 block max-w-[220px] text-[13.5px] text-muted">{p.reprint_reason}</span></span> : <span className="text-[13px]">{ORIGEN[p.source] ?? p.source}</span> },
   ];
   return (
     <div className="space-y-5">

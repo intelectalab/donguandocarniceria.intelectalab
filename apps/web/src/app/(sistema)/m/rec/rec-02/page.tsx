@@ -132,15 +132,15 @@ function Editor({ v, op, costos, onCambio }: { v: Version; op: Opciones; costos:
             { label: "Retirada", value: v.retired_at ? `${fechaHora(v.retired_at)} · ${v.retired_by_name ?? ""}` : "—" },
           ]} />
           <div>
-            <p className="mb-1 text-[12px] text-muted">Alérgenos {v.status === "APPROVED" || v.status === "RETIRED" ? "(fijados al aprobar)" : "(de sus ingredientes)"}</p>
+            <p className="mb-1 text-[13.5px] text-muted">Alérgenos {v.status === "APPROVED" || v.status === "RETIRED" ? "(fijados al aprobar)" : "(de sus ingredientes)"}</p>
             <Alergenos lista={v.status === "APPROVED" || v.status === "RETIRED" ? v.allergens : v.live_allergens} />
           </div>
           {v.approval_warnings && <Alert tone="warn" title="Advertencias al aprobar"><span className="whitespace-pre-line">{v.approval_warnings}</span></Alert>}
           <ol className="space-y-3 border-l border-line pl-4">
             {v.history.slice().reverse().map((h, i) => (
               <li key={i} className="text-[13px]">
-                <p><span className="font-semibold">{h.action}</span> <span className="text-[12px] text-muted">{fechaHora(h.at)}{h.user ? ` · ${h.user}` : ""}</span></p>
-                {h.detail && <p className="text-[12.5px] text-muted">{h.detail}</p>}
+                <p><span className="font-semibold">{h.action}</span> <span className="text-[13.5px] text-muted">{fechaHora(h.at)}{h.user ? ` · ${h.user}` : ""}</span></p>
+                {h.detail && <p className="text-[13.5px] text-muted">{h.detail}</p>}
               </li>
             ))}
           </ol>

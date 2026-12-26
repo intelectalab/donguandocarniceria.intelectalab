@@ -62,11 +62,11 @@ export default function WebhooksEntrada() {
     { key: "name", sortable: true, header: "Endpoint", cardTitle: true, render: (e) => (
       <div className="min-w-0">
         <p className="font-semibold text-ink">{e.name}</p>
-        <p className="font-mono text-[11.5px] break-all text-muted">{e.url}</p>
-        {e.anterior_vale_hasta && <p className="text-[12px] text-warn">La URL anterior vale hasta {fechaHora(e.anterior_vale_hasta)}</p>}
+        <p className="font-mono text-[13px] break-all text-muted">{e.url}</p>
+        {e.anterior_vale_hasta && <p className="text-[13.5px] text-warn">La URL anterior vale hasta {fechaHora(e.anterior_vale_hasta)}</p>}
       </div>
     ) },
-    { key: "signature_scheme", sortable: true, header: "Firma", hideOnMobile: true, render: (e) => <span className="text-[12.5px]">{e.signature_scheme}</span> },
+    { key: "signature_scheme", sortable: true, header: "Firma", hideOnMobile: true, render: (e) => <span className="text-[13.5px]">{e.signature_scheme}</span> },
     { key: "module", sortable: true, header: "Módulo", render: (e) => (
       <span className="inline-flex flex-wrap items-center gap-1.5">{nombreModulo(e.owner_module)}{!e.module_on && <Badge>Apagado</Badge>}</span>
     ) },

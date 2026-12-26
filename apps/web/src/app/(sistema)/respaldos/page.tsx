@@ -102,7 +102,7 @@ export default function Respaldos() {
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
               {r.areas.map((a) => (
                 <div key={a.nombre} className="rounded-lg border border-line px-3 py-2">
-                  <div className="text-[11.5px] text-muted">{a.nombre}</div>
+                  <div className="text-[13px] text-muted">{a.nombre}</div>
                   <div className="text-[15px] font-semibold text-ink tabular-nums">{numero(a.registros)}</div>
                 </div>
               ))}
@@ -121,7 +121,7 @@ export default function Respaldos() {
                     <FileSpreadsheet size={20} className="mt-0.5 shrink-0 text-ok" />
                     <div className="min-w-0 flex-1">
                       <div className="text-[13.5px] font-semibold text-ink">{x.titulo}</div>
-                      <p className="text-[12.5px] text-muted">{x.texto}</p>
+                      <p className="text-[13.5px] text-muted">{x.texto}</p>
                     </div>
                     <Button size="sm" icon={Download} loading={bajando === x.ruta} disabled={Boolean(bajando)} onClick={() => exportar(x)}>Excel</Button>
                   </div>
@@ -140,7 +140,7 @@ export default function Respaldos() {
             </div>
             {r.puede.restauracion
               ? <Button icon={LifeBuoy} onClick={() => setRestaurar(true)}>Pedir una restauración</Button>
-              : <p className="text-[12.5px] text-muted">Pídela a quien administra el sistema.</p>}
+              : <p className="text-[13.5px] text-muted">Pídela a quien administra el sistema.</p>}
           </section>
         </>
       )}

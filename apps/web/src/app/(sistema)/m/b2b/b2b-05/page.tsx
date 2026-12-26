@@ -29,10 +29,10 @@ export default function Recurrentes() {
   const columnas: Column<Rec>[] = [
     { key: "name", header: "Plantilla", cardTitle: true, render: (x) => <div className="min-w-[200px]"><p className="font-semibold">{x.name}</p><Sub>{x.customer_name} · {x.brand_name}</Sub></div> },
     { key: "frequency", header: "Cuándo", render: (x) => <div>{x.frequency === "WEEKLY" ? diasTexto(x.weekdays) : `Cada ${x.interval_days} días`}<Sub>{x.slot_from ? `${x.slot_from.slice(0, 5)}–${x.slot_to?.slice(0, 5)}` : "Sin horario"}</Sub></div> },
-    { key: "lines", header: "Productos", render: (x) => <div className="max-w-[260px] text-[12.5px]">{x.lines.map((l) => `${numero(l.qty)} ${l.variant_name}`).join(" · ")}
+    { key: "lines", header: "Productos", render: (x) => <div className="max-w-[260px] text-[13.5px]">{x.lines.map((l) => `${numero(l.qty)} ${l.variant_name}`).join(" · ")}
       {x.lines.some((l) => l.sellable === false) && <Badge tone="bad">Producto inactivo</Badge>}</div> },
     { key: "address_text", header: "Dirección", hideOnMobile: true, render: (x) => <span className="line-clamp-2 max-w-[200px]">{x.address_text}</span> },
-    { key: "next_dates", header: "Próximas entregas", render: (x) => x.status === "ACTIVE" ? <div className="text-[12.5px]">{x.next_dates.slice(0, 3).map(fecha).join(" · ") || "—"}<Sub>{x.auto_confirm ? "Se confirma sola" : "Queda por confirmar"}</Sub></div> : "—" },
+    { key: "next_dates", header: "Próximas entregas", render: (x) => x.status === "ACTIVE" ? <div className="text-[13.5px]">{x.next_dates.slice(0, 3).map(fecha).join(" · ") || "—"}<Sub>{x.auto_confirm ? "Se confirma sola" : "Queda por confirmar"}</Sub></div> : "—" },
     { key: "last_run", header: "Última corrida", hideOnMobile: true, render: (x) => x.last_run ? <div><StatusBadge status={x.last_run.status} labels={ESTADO_CORRIDA} /><Sub>{fecha(x.last_run.delivery_date)}{x.last_run.message ? ` · ${x.last_run.message}` : ""}</Sub></div> : "—" },
     { key: "status", header: "Estado", render: (x) => <StatusBadge status={x.status} labels={ESTADO_RECURRENTE} /> },
     { key: "acc", header: "", render: (x) => gestiona && x.status !== "ENDED" ? <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>

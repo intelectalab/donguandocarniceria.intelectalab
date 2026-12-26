@@ -39,10 +39,10 @@ export default function Comprobantes() {
   const nombreTipo = (t: string) => op?.doc_types.find((d) => d.code === t)?.name ?? t;
 
   const columnas: Column<Fila>[] = [
-    { key: "doc_number", header: "Comprobante", sortable: true, render: (f) => <div><p className="font-mono">{f.doc_number}</p><p className="text-[12px] text-muted">{nombreTipo(f.doc_type)}</p></div> },
-    { key: "supplier_name", header: "Proveedor", sortable: true, cardTitle: true, render: (f) => <div className="min-w-[150px]"><p className="font-medium">{f.supplier_name}</p><p className="text-[12px] text-muted">{f.supplier_doc}{f.po_number ? ` · ${f.po_number}` : ""}</p></div> },
+    { key: "doc_number", header: "Comprobante", sortable: true, render: (f) => <div><p className="font-mono">{f.doc_number}</p><p className="text-[13.5px] text-muted">{nombreTipo(f.doc_type)}</p></div> },
+    { key: "supplier_name", header: "Proveedor", sortable: true, cardTitle: true, render: (f) => <div className="min-w-[150px]"><p className="font-medium">{f.supplier_name}</p><p className="text-[13.5px] text-muted">{f.supplier_doc}{f.po_number ? ` · ${f.po_number}` : ""}</p></div> },
     { key: "issue_date", header: "Emisión", sortable: true, render: (f) => fecha(f.issue_date) },
-    { key: "total", header: "Total", sortable: true, align: "right", render: (f) => <span>{f.currency !== "PEN" ? `${f.currency} ${numero(f.total, 2)}` : soles(f.total)}{f.currency !== "PEN" && <span className="block text-[12px] text-muted">TC {numero(f.exchange_rate, 3)}</span>}</span> },
+    { key: "total", header: "Total", sortable: true, align: "right", render: (f) => <span>{f.currency !== "PEN" ? `${f.currency} ${numero(f.total, 2)}` : soles(f.total)}{f.currency !== "PEN" && <span className="block text-[13.5px] text-muted">TC {numero(f.exchange_rate, 3)}</span>}</span> },
     { key: "balance", header: "Saldo", sortable: true, align: "right", hideOnMobile: true, render: (f) => Number(f.balance) ? soles(f.balance) : <span className="text-muted">—</span> },
     { key: "match_status", header: "Cruce", sortable: true, render: (f) => <StatusBadge status={f.match_status} labels={CRUCE} /> },
     { key: "entry_status", header: "Contabilidad", hideOnMobile: true, render: (f) => f.entry_status ? <StatusBadge status={f.entry_status} labels={ESTADO_ASIENTO} /> : <span className="text-muted">—</span> },
@@ -183,7 +183,7 @@ function NuevoComprobante({ op, onClose, onGuardado }: { op: Opciones; onClose: 
           <Field label="Archivo XML" error={errores.file_xml_url}><Input value={f.file_xml_url} placeholder="Ruta o enlace" onChange={set("file_xml_url")} /></Field>
           <Field label="Detalle" error={errores.description} className="sm:col-span-2 lg:col-span-3"><Input value={f.description} maxLength={300} onChange={set("description")} /></Field>
         </div>
-        {rcLineas.length > 0 && <p className="text-[12.5px] text-muted">Se cruzan {rcLineas.length} línea(s) de la recepción con su precio; si difiere de la orden más de {op.params.com_price_tolerance_pct ?? 2} %, queda observado.</p>}
+        {rcLineas.length > 0 && <p className="text-[13.5px] text-muted">Se cruzan {rcLineas.length} línea(s) de la recepción con su precio; si difiere de la orden más de {op.params.com_price_tolerance_pct ?? 2} %, queda observado.</p>}
       </div>
     </Modal>
   );

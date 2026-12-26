@@ -36,12 +36,12 @@ function Barras({ titulo, filas }: { titulo: string; filas: Barra[] }) {
   return (
     <section className="grid content-start gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
       <h2 className="text-[14px] font-semibold text-ink">{titulo}</h2>
-      {filas.length === 0 && <p className="text-[12.5px] text-muted">Sin respuestas con estos filtros.</p>}
+      {filas.length === 0 && <p className="text-[13.5px] text-muted">Sin respuestas con estos filtros.</p>}
       {filas.map((b) => (
-        <div key={b.nombre} className="grid grid-cols-[minmax(100px,170px)_1fr_64px] items-center gap-3 text-[12.5px]">
+        <div key={b.nombre} className="grid grid-cols-[minmax(100px,170px)_1fr_64px] items-center gap-3 text-[13.5px]">
           <span className="truncate" title={b.nombre}>{b.nombre}</span>
           <div className="h-2.5 overflow-hidden rounded-full bg-surface-2"><div className={`h-full rounded-full ${b.valor < 4 ? "bg-warn" : "bg-ok"}`} style={{ width: `${(b.valor / 5) * 100}%` }} /></div>
-          <span className="text-right tabular-nums">{nota(b.valor)} <span className="text-[11px] text-muted">({b.n})</span></span>
+          <span className="text-right tabular-nums">{nota(b.valor)} <span className="text-[13px] text-muted">({b.n})</span></span>
         </div>
       ))}
     </section>
@@ -78,15 +78,15 @@ export default function EncuestaPosentrega() {
   if (!permitido) return <Alert tone="warn">Las encuestas las ven la supervisión, marketing y la gerencia.</Alert>;
   const c = lista?.cifras;
   const columnas: Column<Encuesta>[] = [
-    { key: "pedido", sortable: true, header: "Pedido", render: (e) => <span className="whitespace-nowrap font-mono text-[12.5px] font-semibold text-ink">{e.pedido}</span> },
-    { key: "cliente", sortable: true, header: "Cliente", cardTitle: true, render: (e) => <div><p className="font-semibold text-ink">{e.cliente}</p>{e.celular && <p className="font-mono text-[12px] text-muted">{e.celular}</p>}</div> },
-    { key: "marca", sortable: true, header: "Marca", hideOnMobile: true, render: (e) => <span className="text-[12.5px]">{e.marca}</span> },
-    { key: "vendedora", sortable: true, header: "Vendedora", hideOnMobile: true, render: (e) => <span className="text-[12.5px]">{e.vendedora ?? "—"}</span> },
-    { key: "enviada", sortable: true, header: "Envío", render: (e) => <div className="whitespace-nowrap text-[12.5px]">{fechaHora(e.sent_at)}<p className="text-[11.5px] text-muted">{e.envio}</p></div> },
+    { key: "pedido", sortable: true, header: "Pedido", render: (e) => <span className="whitespace-nowrap font-mono text-[13.5px] font-semibold text-ink">{e.pedido}</span> },
+    { key: "cliente", sortable: true, header: "Cliente", cardTitle: true, render: (e) => <div><p className="font-semibold text-ink">{e.cliente}</p>{e.celular && <p className="font-mono text-[13.5px] text-muted">{e.celular}</p>}</div> },
+    { key: "marca", sortable: true, header: "Marca", hideOnMobile: true, render: (e) => <span className="text-[13.5px]">{e.marca}</span> },
+    { key: "vendedora", sortable: true, header: "Vendedora", hideOnMobile: true, render: (e) => <span className="text-[13.5px]">{e.vendedora ?? "—"}</span> },
+    { key: "enviada", sortable: true, header: "Envío", render: (e) => <div className="whitespace-nowrap text-[13.5px]">{fechaHora(e.sent_at)}<p className="text-[13px] text-muted">{e.envio}</p></div> },
     { key: "atencion", sortable: true, header: "Atención", align: "right", render: (e) => <span className="tabular-nums">{e.rating_service ?? "—"}</span> },
     { key: "producto", sortable: true, header: "Producto", align: "right", render: (e) => <span className="tabular-nums">{e.rating_product ?? "—"}</span> },
     { key: "status", header: "Señal", render: (e) => <Senal e={e} /> },
-    { key: "comments", header: "Comentario", hideOnMobile: true, render: (e) => <span className="line-clamp-2 max-w-[260px] text-[12.5px] text-muted">{e.comments ?? "—"}</span> },
+    { key: "comments", header: "Comentario", hideOnMobile: true, render: (e) => <span className="line-clamp-2 max-w-[260px] text-[13.5px] text-muted">{e.comments ?? "—"}</span> },
   ];
   const o = lista?.opciones;
   return (
@@ -163,7 +163,7 @@ function FichaEncuesta({ e, puede, onClose, onListo }: { e: Encuesta; puede: boo
             <Checkbox label="Recibió lo que pidió" checked={d.received_as_ordered} onChange={(v) => setD({ ...d, received_as_ordered: v })} />
             <Checkbox label="Compró algo que no está en la web" checked={d.bought_outside_catalog} onChange={(v) => setD({ ...d, bought_outside_catalog: v })} />
             <Field label="Comentario" className="sm:col-span-2"><Textarea rows={3} maxLength={1000} value={d.comments} onChange={(x) => setD({ ...d, comments: x.target.value })} /></Field>
-            <p className="text-[11.5px] text-muted sm:col-span-2">La respuesta queda guardada y no se cambia.</p>
+            <p className="text-[13px] text-muted sm:col-span-2">La respuesta queda guardada y no se cambia.</p>
           </div>
         )}
       </div>

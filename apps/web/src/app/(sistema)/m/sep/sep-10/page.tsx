@@ -44,7 +44,7 @@ function RegistroExportacion({ r }: { r: NonNullable<DetalleSep["separation"]["r
             { label: "Estado", value: estado },
             { label: "Archivo", value: <span className="break-all">{r.file_name}</span> },
             { label: "Tamaño", value: formatoTamano(r.size_bytes) },
-            { label: "SHA-256", value: <span className="font-mono text-[11.5px] break-all">{r.sha256}</span> },
+            { label: "SHA-256", value: <span className="font-mono text-[13px] break-all">{r.sha256}</span> },
             { label: "Datos personales", value: r.contains_personal_data ? "Sí: la aprueba otra persona" : "No" },
             { label: "Solicitó", value: r.requested_by ? `${r.requested_by} · ${fechaHora(r.requested_at)}` : "—" },
             { label: r.rejected_by ? "Rechazó" : "Aprobó", value: r.rejected_by ? `${r.rejected_by} · ${fechaHora(r.rejected_at)}${r.reject_reason ? ` · ${r.reject_reason}` : ""}`
@@ -169,7 +169,7 @@ export default function Sep10PaqueteExportacion() {
         </Badge>
       ),
     },
-    { key: "sha256", header: "SHA-256 del archivo", render: (file) => <span className="font-mono text-[11px] text-muted">{file.sha256?.slice(0, 20)}…</span> },
+    { key: "sha256", header: "SHA-256 del archivo", render: (file) => <span className="font-mono text-[13px] text-muted">{file.sha256?.slice(0, 20)}…</span> },
     {
       key: "acciones",
       header: "Acciones",
@@ -328,7 +328,7 @@ export default function Sep10PaqueteExportacion() {
           </div>
         }
       >
-        <pre className="max-h-96 overflow-auto rounded-lg border border-line bg-surface-alt p-3 font-mono text-[11.5px]">
+        <pre className="max-h-96 overflow-auto rounded-lg border border-line bg-surface-alt p-3 font-mono text-[13px]">
           {previewFile?.csv}
         </pre>
       </Modal>

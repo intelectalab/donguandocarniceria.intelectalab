@@ -67,14 +67,14 @@ export default function Grupos() {
         {lista?.data.map((g) => (
           <section key={g.id} className="grid content-start gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <div><h2 className="text-[15px] font-semibold text-ink">{g.name}</h2><p className="text-[12px] text-muted">{g.marca}{g.numeros.length ? ` · número directo ${g.numeros.join(", ")}` : ""}</p></div>
+              <div><h2 className="text-[15px] font-semibold text-ink">{g.name}</h2><p className="text-[13.5px] text-muted">{g.marca}{g.numeros.length ? ` · número directo ${g.numeros.join(", ")}` : ""}</p></div>
               <div className="flex flex-wrap gap-1.5"><Badge tone="info">{g.estrategia}</Badge><Badge tone="neutral">{g.ring_timeout_s} s{g.strategy === "ROUND_ROBIN" ? " por vendedora" : ""}</Badge></div>
             </div>
             <ol className="grid gap-1">
               {g.miembros.map((m, i) => (
                 <li key={m.id} className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-[13px]">
                   <span className="w-6 text-center tabular-nums text-muted">{m.priority}</span>
-                  <span className={`flex-1 ${m.active ? "text-ink" : "text-muted line-through"}`}>{m.nombre}{!m.usuario_activo && <span className="ml-1 text-[11px] text-bad">(usuario inactivo)</span>}</span>
+                  <span className={`flex-1 ${m.active ? "text-ink" : "text-muted line-through"}`}>{m.nombre}{!m.usuario_activo && <span className="ml-1 text-[13px] text-bad">(usuario inactivo)</span>}</span>
                   {m.active ? <Badge tone="ok">Activa</Badge> : <Badge tone="neutral">Pausada</Badge>}
                   {lista.puede && (
                     <span className="flex gap-1">
@@ -85,9 +85,9 @@ export default function Grupos() {
                   )}
                 </li>
               ))}
-              {g.miembros.length === 0 && <li className="text-[12.5px] text-muted">Sin vendedoras: las llamadas de la marca no sonarán en nadie.</li>}
+              {g.miembros.length === 0 && <li className="text-[13.5px] text-muted">Sin vendedoras: las llamadas de la marca no sonarán en nadie.</li>}
             </ol>
-            <p className="text-[12px] text-muted">
+            <p className="text-[13.5px] text-muted">
               <b className="text-ink">Orden de timbre:</b>{" "}
               {g.plan.length ? g.plan.map((p) => `${p.nombres.join(" + ")} (${p.desde}–${p.hasta} s)`).join(" → ") : "nadie activo"} → buzón o llamada perdida.
             </p>

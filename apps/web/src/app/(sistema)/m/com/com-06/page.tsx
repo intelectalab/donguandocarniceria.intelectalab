@@ -37,7 +37,7 @@ export default function Recepciones() {
 
   const columnas: Column<Fila>[] = [
     { key: "number", header: "Recepción", sortable: true, render: (f) => <span className="font-mono">{f.number}</span> },
-    { key: "supplier_name", header: "Proveedor", cardTitle: true, render: (f) => <div className="min-w-[150px]"><p className="font-medium">{f.supplier_name}</p><p className="text-[12px] text-muted">{f.po_number ?? RECEPCION[f.receipt_type] ?? f.receipt_type}</p></div> },
+    { key: "supplier_name", header: "Proveedor", cardTitle: true, render: (f) => <div className="min-w-[150px]"><p className="font-medium">{f.supplier_name}</p><p className="text-[13.5px] text-muted">{f.po_number ?? RECEPCION[f.receipt_type] ?? f.receipt_type}</p></div> },
     { key: "received_at", header: "Recibida", sortable: true, render: (f) => fechaHora(f.received_at) },
     { key: "weight_kg", header: "Kg", align: "right", render: (f) => kg(f.weight_kg) },
     { key: "vehicle_temp_c", header: "Vehículo", align: "right", hideOnMobile: true, render: (f) => f.vehicle_temp_c !== null ? `${numero(f.vehicle_temp_c, 1)} °C` : "—" },
@@ -81,7 +81,7 @@ function FichaRecepcion({ id, onClose }: { id: string; onClose: () => void }) {
         ]} />
         {r.notes && <p className="text-[13px] text-muted">{limpio(r.notes)}</p>}
         <DataTable rows={r.lines} rowKey={(l) => l.id} columns={[
-          { key: "variant_name", header: "Producto", cardTitle: true, render: (l) => <div><p className="font-medium">{l.variant_name}</p><p className="text-[12px] text-muted">Lote {l.lot_code ?? "—"}{l.supplier_lot_code ? ` · proveedor ${l.supplier_lot_code}` : ""}</p></div> },
+          { key: "variant_name", header: "Producto", cardTitle: true, render: (l) => <div><p className="font-medium">{l.variant_name}</p><p className="text-[13.5px] text-muted">Lote {l.lot_code ?? "—"}{l.supplier_lot_code ? ` · proveedor ${l.supplier_lot_code}` : ""}</p></div> },
           { key: "weight_kg", header: "Kg / und", align: "right", render: (l) => `${kg(l.weight_kg)} · ${numero(l.qty)}` },
           { key: "temp_c", header: "Temp.", align: "right", render: (l) => l.temp_c !== null ? `${numero(l.temp_c, 1)} °C` : "—" },
           { key: "expiry_date", header: "Vence", hideOnMobile: true, render: (l) => fecha(l.expiry_date) },
@@ -143,7 +143,7 @@ function NuevaRecepcion({ op, onClose, onGuardado }: { op: Opciones; onClose: ()
         </div>
         {lineas.map((l, i) => (
           <div key={l.po_line_id} className="space-y-2 rounded-lg border border-line p-3">
-            <p className="text-[13.5px] font-medium">{l.nombre} <span className="text-[12px] font-normal text-muted">· pendiente {numero(l.pendiente, 2)} · {soles(l.unit_price)} / {l.basis === "KG" ? "kg" : "und"}{l.temp_max !== null ? ` · máx. ${l.temp_max} °C` : ""}</span></p>
+            <p className="text-[13.5px] font-medium">{l.nombre} <span className="text-[13.5px] font-normal text-muted">· pendiente {numero(l.pendiente, 2)} · {soles(l.unit_price)} / {l.basis === "KG" ? "kg" : "und"}{l.temp_max !== null ? ` · máx. ${l.temp_max} °C` : ""}</span></p>
             <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
               <Field label="Unidades" error={errores[`lines.${i}.qty`]}><Input inputMode="decimal" value={l.qty} onChange={(x) => cambiar(i, { qty: x.target.value })} /></Field>
               <Field label="Kg pesados" error={errores[`lines.${i}.weight_kg`]}><Input inputMode="decimal" value={l.weight_kg} onChange={(x) => cambiar(i, { weight_kg: x.target.value })} /></Field>

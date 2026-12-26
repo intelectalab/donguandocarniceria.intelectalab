@@ -34,7 +34,7 @@ export function UbigeoInput({ value, onChange, conocido }:
     <>
       <Input value={value} onChange={(e) => cambiar(e.target.value)} list={listId} inputMode="search" autoComplete="off"
         placeholder="Código o distrito" />
-      {/^\d{6}$/.test(value) && nombre && <small className="text-[12px] text-ok">{nombre}</small>}
+      {/^\d{6}$/.test(value) && nombre && <small className="text-[13.5px] text-ok">{nombre}</small>}
       <datalist id={listId}>
         {opciones.map((o) => <option key={o.code} value={`${o.code} · ${o.district}`}>{o.province}, {o.department}</option>)}
       </datalist>

@@ -54,7 +54,7 @@ export default function Incentivos() {
                 {edita && <Button size="sm" icon={Plus} onClick={() => setTramo(c)}>Tramo</Button>}</div>
               {c.tiers.length ? <ul className="mt-2 space-y-1 text-[13px]">{c.tiers.map((t) => <li key={t.id} className="flex items-center justify-between">
                 <span>Desde {soles(t.from_amount)} → <strong>{numero(t.pct)} %</strong></span>{edita && <IconButton icon={Trash2} label="Quitar tramo" onClick={() => quitar(t.id)} />}</li>)}</ul>
-                : <p className="mt-2 text-[12.5px] text-muted">Sin escala: paga la comisión base.</p>}
+                : <p className="mt-2 text-[13.5px] text-muted">Sin escala: paga la comisión base.</p>}
             </div>
           ))}
         </div>

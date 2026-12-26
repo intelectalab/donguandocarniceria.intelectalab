@@ -62,16 +62,16 @@ function DeRuta({ id }: { id: string }) {
       {error && <Alert tone="bad">{error}</Alert>}
       <div className="grid grid-cols-2 gap-3">
         <div className="relative rounded-xl border border-line bg-surface p-3.5 shadow-card">
-          <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">MÍO</span>
-          <p className="min-h-[28px] pr-10 text-[11.5px] font-bold tracking-wider text-muted uppercase">Gastado hoy</p>
+          <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[13px] font-semibold text-primary">MÍO</span>
+          <p className="min-h-[28px] pr-10 text-[13px] font-boldr text-muted">Gastado hoy</p>
           <p className="mt-1.5 font-display text-[22px] leading-tight font-bold text-ink tabular-nums">{soles(gastadoHoy)}</p>
-          <p className="mt-0.5 text-[12px] text-muted">{activos.length} {activos.length === 1 ? "registro" : "registros"}</p>
+          <p className="mt-0.5 text-[13.5px] text-muted">{activos.length} {activos.length === 1 ? "registro" : "registros"}</p>
         </div>
         <div className="relative rounded-xl border border-line border-l-[3px] border-l-warn bg-surface p-3.5 shadow-card">
-          <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">MÍO</span>
-          <p className="min-h-[28px] pr-10 text-[11.5px] font-bold tracking-wider text-muted uppercase">Efectivo por rendir</p>
+          <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[13px] font-semibold text-primary">MÍO</span>
+          <p className="min-h-[28px] pr-10 text-[13px] font-boldr text-muted">Efectivo por rendir</p>
           <p className="mt-1.5 font-display text-[22px] leading-tight font-bold text-warn tabular-nums">{soles(e?.efectivo ?? 0)}</p>
-          <p className="mt-0.5 text-[12px] text-muted">Cobrado {soles(e?.cobrado_efectivo ?? 0)} − gastos</p>
+          <p className="mt-0.5 text-[13.5px] text-muted">Cobrado {soles(e?.cobrado_efectivo ?? 0)} − gastos</p>
         </div>
       </div>
       {e && e.por_reembolsar > 0 && (
@@ -87,8 +87,8 @@ function DeRuta({ id }: { id: string }) {
               <li key={g.id} className="flex items-start justify-between gap-3 py-2.5 text-[13.5px]">
                 <span className="min-w-0">
                   <span className="block font-medium text-ink">{g.categoria} · {soles(g.amount)} {g.status !== "ACTIVE" && <Badge tone={GASTO[g.status]?.[1]}>{GASTO[g.status]?.[0]}</Badge>}</span>
-                  <span className="block text-[12.5px] text-muted">{g.number} · {g.pagado} · {fechaHora(g.created_at)}</span>
-                  {(g.note || g.fuel_gallons) && <span className="block text-[12.5px] text-muted">{[g.note, g.fuel_gallons ? `${g.fuel_gallons} gal, vale ${g.voucher_no}` : null].filter(Boolean).join(" · ")}</span>}
+                  <span className="block text-[13.5px] text-muted">{g.number} · {g.pagado} · {fechaHora(g.created_at)}</span>
+                  {(g.note || g.fuel_gallons) && <span className="block text-[13.5px] text-muted">{[g.note, g.fuel_gallons ? `${g.fuel_gallons} gal, vale ${g.voucher_no}` : null].filter(Boolean).join(" · ")}</span>}
                   {g.photo_file_id && <VerArchivo id={g.photo_file_id} texto="Ver comprobante" />}
                 </span>
                 {anula && g.status === "ACTIVE" && (

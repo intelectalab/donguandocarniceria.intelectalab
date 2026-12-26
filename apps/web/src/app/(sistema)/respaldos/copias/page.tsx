@@ -51,7 +51,7 @@ function Copias() {
     { key: "requested_at", sortable: true, header: "Pedida", render: (x) => <span className="whitespace-nowrap">{fechaHora(x.requested_at)}</span> },
     { key: "requested_by", sortable: true, header: "Pedida por", render: (x) => x.requested_by },
     { key: "approved_by", header: "Aprobada por", hideOnMobile: true, render: (x) => x.approved_by ?? <span className="text-muted">—</span> },
-    { key: "reason", header: "Motivo", hideOnMobile: true, render: (x) => <span className="text-[12.5px]">{x.reason}</span> },
+    { key: "reason", header: "Motivo", hideOnMobile: true, render: (x) => <span className="text-[13.5px]">{x.reason}</span> },
     { key: "size_bytes", sortable: true, header: "Tamaño", align: "right", render: (x) => tamano(x.size_bytes) },
     { key: "descargas", header: "Descargas", align: "right", render: (x) => numero(x.descargas) },
     { key: "status", sortable: true, header: "Estado", render: (x) => (
@@ -143,7 +143,7 @@ function FichaCopia({ id, horas, onClose, onCambio }: { id: string; horas: numbe
             ...(x.tablas ? [{ label: "Contenido", value: `${numero(x.tablas)} tablas · ${numero(x.filas)} filas · ${numero(x.archivos)} archivos adjuntos${x.archivos_fuera ? ` (${numero(x.archivos_fuera)} no incluidos)` : ""}` }] : []),
             { label: "Tamaño", value: tamano(x.size_bytes) },
             { label: "Enlace hasta", value: x.link_expires_at ? fechaHora(x.link_expires_at) : "—" },
-            ...(x.sha256 ? [{ label: "Huella SHA-256", value: <span className="font-mono text-[11.5px] break-all">{x.sha256}</span> }] : []),
+            ...(x.sha256 ? [{ label: "Huella SHA-256", value: <span className="font-mono text-[13px] break-all">{x.sha256}</span> }] : []),
             { label: "Descargas", value: x.descargas_detalle.length ? x.descargas_detalle.map((d) => `${d.by} · ${fechaHora(d.at)}`).join("; ") : "Ninguna" },
           ]} />
         </div>

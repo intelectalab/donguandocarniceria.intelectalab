@@ -228,7 +228,7 @@ export default function Onb02ListaPasosPage() {
               r.completed_at ? (
                 <div>
                   <div>{fechaHora(r.completed_at)}</div>
-                  {r.completed_by && <div className="text-[12px] text-muted">{r.completed_by}</div>}
+                  {r.completed_by && <div className="text-[13.5px] text-muted">{r.completed_by}</div>}
                 </div>
               ) : (
                 <span className="text-muted">—</span>
@@ -242,7 +242,7 @@ export default function Onb02ListaPasosPage() {
               <div className="flex flex-wrap items-center justify-end gap-1.5">
                 <Link
                   href={r.url}
-                  className="rounded-lg border border-line px-2.5 py-1 text-[12px] font-medium hover:bg-surface-2"
+                  className="rounded-lg border border-line px-2.5 py-1 text-[13.5px] font-medium hover:bg-surface-2"
                 >
                   Abrir
                 </Link>

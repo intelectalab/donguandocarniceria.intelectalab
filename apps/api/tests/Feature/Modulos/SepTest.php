@@ -868,7 +868,7 @@ class SepTest extends TestCase
         $correosCs = DB::table('users')->pluck('email')->map(fn ($e) => mb_strtolower($e))->all();
         TenantContext::set($dg);
         $quien = User::where('email', 'lccahuana@donguando.pe')->first();
-        $usuario = User::whereIn('role', $rolesCs)->where('status', 'ACTIVE')->get()->first(fn ($u) => ! in_array(mb_strtolower($u->email), $correosCs, true));
+        $usuario = User::whereIn('role', $rolesCs)->where('status', 'ACTIVE')->where('id', '<>', $quien->id)->orderBy('email')->get()->first(fn ($u) => ! in_array(mb_strtolower($u->email), $correosCs, true));
         $this->assertNotNull($usuario, 'Un usuario cuyo rol también existe en la otra empresa');
 
         $crear = function (array $s) use ($usuario, $quien) {

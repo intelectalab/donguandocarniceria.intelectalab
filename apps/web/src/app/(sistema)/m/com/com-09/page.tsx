@@ -27,8 +27,8 @@ export default function CuentasPorPagar() {
   const c = useDatos<Cifras>("/v1/com/cifras/09");
   const [programar, setProgramar] = useState<Doc | null>(null);
   const columnas: Column<Doc>[] = [
-    { key: "label", header: "Comprobante", cardTitle: true, render: (d) => <div className="min-w-[150px]"><p className="font-medium">{d.supplier_name}</p><p className="text-[12px] text-muted">{d.label}</p></div> },
-    { key: "due_date", header: "Vence", render: (d) => <span>{fecha(d.due_date)}{d.overdue_days > 0 && <span className="block text-[12px] font-semibold text-bad">hace {d.overdue_days} días</span>}</span> },
+    { key: "label", header: "Comprobante", cardTitle: true, render: (d) => <div className="min-w-[150px]"><p className="font-medium">{d.supplier_name}</p><p className="text-[13.5px] text-muted">{d.label}</p></div> },
+    { key: "due_date", header: "Vence", render: (d) => <span>{fecha(d.due_date)}{d.overdue_days > 0 && <span className="block text-[13.5px] font-semibold text-bad">hace {d.overdue_days} días</span>}</span> },
     { key: "total", header: "Total", align: "right", hideOnMobile: true, render: (d) => d.currency === "PEN" ? soles(d.total) : `${d.currency} ${numero(d.total, 2)}` },
     { key: "balance_pen", header: "Saldo", align: "right", render: (d) => soles(d.balance_pen) },
     { key: "bucket", header: "Antigüedad", render: (d) => <Badge tone={d.bucket === "NOT_DUE" ? "ok" : d.bucket === "D0_30" ? "warn" : "bad"}>{TRAMO[d.bucket] ?? d.bucket}</Badge> },
@@ -78,7 +78,7 @@ function Programar({ doc, onClose, onListo }: { doc: Doc; onClose: () => void; o
     <Modal open onClose={onClose} title="Programar pago" description={`${doc.supplier_name} · ${doc.label} · ${soles(doc.balance_pen)}`}
       footer={<>{doc.scheduled_pay_date && <Button onClick={() => enviar(null)}>Quitar fecha</Button>}<Button variant="primary" onClick={() => enviar(f)}>Programar</Button></>}>
       <Input type="date" aria-label="Fecha de pago" value={f} onChange={(e) => setF(e.target.value)} />
-      {doc.bank_account && <p className="mt-2 text-[12.5px] text-muted">Cuenta del proveedor: {doc.bank_account}</p>}
+      {doc.bank_account && <p className="mt-2 text-[13.5px] text-muted">Cuenta del proveedor: {doc.bank_account}</p>}
     </Modal>
   );
 }

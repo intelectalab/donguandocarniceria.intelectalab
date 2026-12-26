@@ -59,7 +59,7 @@ function Tarjeta({ f, gestiona, onEditar }: { f: Fondo; gestiona: boolean; onEdi
     <Seccion titulo={f.local} acciones={<StatusBadge status={f.status} />}>
       <div className="space-y-3">
         <div>
-          <p className="text-[12px] text-muted">Saldo</p>
+          <p className="text-[13.5px] text-muted">Saldo</p>
           <p className="text-[22px] font-semibold text-ink">{soles(f.saldo)} <span className="text-[13px] font-normal text-muted">de {soles(f.fund_amount)}</span></p>
           <div className="mt-1 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={usado} aria-valuemin={0} aria-valuemax={100} aria-label="Fondo usado">
             <div className={`h-full ${tono}`} style={{ width: `${usado}%` }} />

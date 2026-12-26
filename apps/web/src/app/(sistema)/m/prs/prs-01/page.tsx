@@ -41,7 +41,7 @@ export default function Presupuestos() {
   const columnas = (b: Presupuesto): Column<V>[] => [
     { key: "etiqueta", header: "Versión", cardTitle: true, render: (v) => (
       <span className="flex flex-col"><Link href={`/m/prs/prs-03?id=${v.id}`} className="font-medium text-primary hover:underline">v{v.version_no} · {v.name}</Link>
-        <span className="text-[12px] text-muted">{v.creada_por} · {fecha(v.created_at)}</span></span>) },
+        <span className="text-[13.5px] text-muted">{v.creada_por} · {fecha(v.created_at)}</span></span>) },
     { key: "status", header: "Estado", render: (v) => <EstadoVersion s={v.status} /> },
     { key: "ingreso", header: "Ingresos", align: "right", render: (v) => s0(v.totales.ingreso) },
     { key: "costo", header: "Costo de ventas", align: "right", hideOnMobile: true, render: (v) => s0(v.totales.costo) },

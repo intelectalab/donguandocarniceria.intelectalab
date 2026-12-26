@@ -24,11 +24,11 @@ export default function Vinculos() {
   const [terminar, setTerminar] = useState<Vinculo | null>(null);
   const listo = () => { recargar(); c.recargar(); };
   const columnas: Column<Vinculo>[] = [
-    { key: "supplier_name", header: "Granja", cardTitle: true, render: (v) => <div className="min-w-[150px]"><p className="font-medium">{v.supplier_name}</p><p className="text-[12px] text-muted">RUC emisor {v.farm_ruc ?? v.supplier_doc}</p></div> },
+    { key: "supplier_name", header: "Granja", cardTitle: true, render: (v) => <div className="min-w-[150px]"><p className="font-medium">{v.supplier_name}</p><p className="text-[13.5px] text-muted">RUC emisor {v.farm_ruc ?? v.supplier_doc}</p></div> },
     { key: "mode", header: "Modo", render: (v) => MODO[v.mode] ?? v.mode },
     { key: "valid_from", header: "Vigencia", render: (v) => `${fecha(v.valid_from)} → ${v.valid_to ? fecha(v.valid_to) : "sin fin"}` },
     { key: "company_name", header: "Empresa", hideOnMobile: true, render: (v) => v.company_name },
-    { key: "farm_tenant_ref", header: "Conector", hideOnMobile: true, render: (v) => <div><StatusBadge status={v.connector_status} labels={CONECTOR} /><p className="text-[12px] text-muted">{v.farm_tenant_ref ?? "—"}{v.last_webhook_at ? ` · último envío ${fechaHora(v.last_webhook_at)}` : ""}</p></div> },
+    { key: "farm_tenant_ref", header: "Conector", hideOnMobile: true, render: (v) => <div><StatusBadge status={v.connector_status} labels={CONECTOR} /><p className="text-[13.5px] text-muted">{v.farm_tenant_ref ?? "—"}{v.last_webhook_at ? ` · último envío ${fechaHora(v.last_webhook_at)}` : ""}</p></div> },
     { key: "dispatches", header: "Envíos", align: "right", render: (v) => numero(v.dispatches) },
     { key: "state", header: "Estado", render: (v) => <StatusBadge status={v.state} labels={VINCULO} /> },
     { key: "id", header: "", render: (v) => v.state === "ACTIVE" && !v.valid_to && op?.can.link ? <Button size="sm" onClick={() => setTerminar(v)}>Terminar</Button> : null },
@@ -44,7 +44,7 @@ export default function Vinculos() {
         <CifraLink titulo="Programados" valor={c.datos ? numero(c.datos.scheduled) : undefined} detalle="Empiezan más adelante" icono={CalendarClock} />
       </div>
       <DataTable rows={datos?.data ?? []} rowKey={(v) => v.id} loading={!datos} columns={columnas} empty="No hay vínculos con la granja." />
-      {(datos?.data ?? []).filter((v) => v.notes).slice(0, 3).map((v) => <p key={v.id} className="text-[12.5px] text-muted">{v.supplier_name}: {limpio(v.notes)}</p>)}
+      {(datos?.data ?? []).filter((v) => v.notes).slice(0, 3).map((v) => <p key={v.id} className="text-[13.5px] text-muted">{v.supplier_name}: {limpio(v.notes)}</p>)}
       {terminar && <TerminarVinculo v={terminar} onClose={() => setTerminar(null)} onGuardado={() => { setTerminar(null); listo(); }} />}
       {nuevo && op && <NuevoVinculo op={op} onClose={() => setNuevo(false)} onGuardado={() => { setNuevo(false); listo(); }} />}
     </div>

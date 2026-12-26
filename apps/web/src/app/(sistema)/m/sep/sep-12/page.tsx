@@ -472,12 +472,12 @@ export default function Sep12MarcasSeparadasEHistorial() {
                     {historial.slice().reverse().map((row) => (
                       <div key={row.id} className="relative">
                         <span className="absolute -left-[25px] top-1.5 size-2.5 rounded-full border-2 border-surface bg-primary" />
-                        <div className="text-[11.5px] text-muted">{fecha(row.valid_from)}</div>
+                        <div className="text-[13px] text-muted">{fecha(row.valid_from)}</div>
                         <div className="mt-0.5 text-[13px] font-semibold">{row.company_name}</div>
-                        <div className="text-[11.5px] text-muted">
+                        <div className="text-[13px] text-muted">
                           RUC {row.ruc} · {fecha(row.valid_from)} – {row.valid_to ? fecha(row.valid_to) : "vigente"}
                         </div>
-                        {row.reason && <div className="mt-1 text-[12px]">{row.reason}</div>}
+                        {row.reason && <div className="mt-1 text-[13.5px]">{row.reason}</div>}
                       </div>
                     ))}
                   </div>
@@ -494,7 +494,7 @@ export default function Sep12MarcasSeparadasEHistorial() {
               />
               <CardBody>
                 <GraficoVentas ventas={ventasRecientes} periodos={periodosLabel} />
-                <p className="mt-3 text-[11.5px] text-muted">
+                <p className="mt-3 text-[13px] text-muted">
                   Cada comprobante conserva la razón social con la que fue emitido.
                 </p>
               </CardBody>
@@ -557,7 +557,7 @@ export default function Sep12MarcasSeparadasEHistorial() {
               <Link
                 href={`/m/sep/${detailSeparation.status === "DRAFT" ? "sep-03" : "sep-09"}?id=${detailSeparation.id}`}
                 onClick={() => guardarIdSepActivo(detailSeparation.id)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-[12.5px] font-semibold text-white"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-[13.5px] font-semibold text-white"
               >
                 Abrir asistente <ArrowRight size={14} />
               </Link>
@@ -580,71 +580,71 @@ export default function Sep12MarcasSeparadasEHistorial() {
 
             <dl className="grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2">
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Marca</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Marca</dt>
                 <dd className="mt-0.5 text-[13px]">{detailSeparation.brand_name}</dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Empresa de origen</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Empresa de origen</dt>
                 <dd className="mt-0.5 text-[13px]">{detailSeparation.origin_company_name} · RUC {detailSeparation.origin_ruc}</dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Destino</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Destino</dt>
                 <dd className="mt-0.5 text-[13px]">{detailSeparation.dest_type_name} · {detailSeparation.dest_display}</dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Fecha de corte</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Fecha de corte</dt>
                 <dd className="mt-0.5 text-[13px]">{fecha(detailSeparation.cutoff_date)} · desde {fecha(detailSeparation.effective_from)} rige el destino</dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Estado</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Estado</dt>
                 <dd className="mt-0.5"><BadgeEstadoSep status={detailSeparation.status} label={detailSeparation.status_name} /></dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Simulación</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Simulación</dt>
                 <dd className="mt-0.5 text-[13px]">{detailSeparation.simulation ? "Sí" : "No"}</dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Validaciones</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Validaciones</dt>
                 <dd className="mt-0.5 text-[13px]">
                   {detail.checks_summary.pass} correctas · {detail.checks_summary.warn} advertencias · {detail.checks_summary.fail} requieren atención
                   {detailSeparation.checks_run_at ? ` · ${fechaHora(detailSeparation.checks_run_at)}` : ""}
                 </dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Elementos</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Elementos</dt>
                 <dd className="mt-0.5 text-[13px]">
                   {detail.progress.total} ({detail.progress.done} hechos, {detail.progress.excluded} excluidos, {detail.progress.failed} fallidos)
                 </dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Cuentas por cobrar</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Cuentas por cobrar</dt>
                 <dd className="mt-0.5 text-[13px]">
                   {detailSeparation.receivables_policy === "KEEP_ORIGIN" ? "Quedan en el origen" : "Se ceden al destino"}
                 </dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Preparó</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Preparó</dt>
                 <dd className="mt-0.5 text-[13px]">
                   {detailSeparation.prepared_by_name || "—"}{detailSeparation.prepared_at ? ` · ${fechaHora(detailSeparation.prepared_at)}` : ""}
                 </dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Aprobó</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Aprobó</dt>
                 <dd className="mt-0.5 text-[13px]">
                   {detailSeparation.approved_by_name || "—"}{detailSeparation.approved_at ? ` · ${fechaHora(detailSeparation.approved_at)}` : ""}
                 </dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Paquete</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Paquete</dt>
                 <dd className="mt-0.5 break-all text-[13px]">{detailSeparation.export?.export_number || "—"}</dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Acta</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Acta</dt>
                 <dd className="mt-0.5 text-[13px]">{detailSeparation.act?.act_number || "—"}</dd>
               </div>
               {detailSeparation.notes && (
                 <div className="sm:col-span-2">
-                  <dt className="text-[11.5px] font-semibold uppercase text-muted">Notas</dt>
+                  <dt className="text-[13px] font-semibold uppercase text-muted">Notas</dt>
                   <dd className="mt-0.5 text-[13px]">{detailSeparation.notes}</dd>
                 </div>
               )}
@@ -656,15 +656,15 @@ export default function Sep12MarcasSeparadasEHistorial() {
                 <div className="space-y-2">
                   {detailSeparation.history.slice().reverse().map((event, index) => (
                     <div key={`${event.at}-${index}`} className="flex flex-wrap items-center gap-2 border-l-2 border-line py-1 pl-3">
-                      <span className="text-[11.5px] text-muted">{fechaHora(event.at)}</span>
+                      <span className="text-[13px] text-muted">{fechaHora(event.at)}</span>
                       <BadgeEstadoSep status={event.status} />
-                      <span className="text-[12.5px]">{event.by_name || ""}</span>
-                      {event.note && <span className="text-[12.5px] text-muted">· {event.note}</span>}
+                      <span className="text-[13.5px]">{event.by_name || ""}</span>
+                      {event.note && <span className="text-[13.5px] text-muted">· {event.note}</span>}
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="text-[12.5px] text-muted">Sin movimientos registrados.</div>
+                <div className="text-[13.5px] text-muted">Sin movimientos registrados.</div>
               )}
             </div>
           </div>

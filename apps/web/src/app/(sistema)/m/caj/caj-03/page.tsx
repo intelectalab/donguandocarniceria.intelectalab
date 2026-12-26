@@ -57,22 +57,22 @@ function Pantalla() {
 
   const columnas: Column<FilaCobro>[] = [
     { key: "number", header: "Cobro", sortable: true, cardTitle: true, render: (p) => (
-      <div className="min-w-0"><div className="font-medium">{p.number}</div><div className="text-[12px] text-muted">{fechaHora(p.paid_at)}</div></div>
+      <div className="min-w-0"><div className="font-medium">{p.number}</div><div className="text-[13.5px] text-muted">{fechaHora(p.paid_at)}</div></div>
     ) },
-    { key: "cliente", header: "Cliente", render: (p) => <div className="min-w-0"><div className="truncate">{p.cliente ?? "—"}</div><div className="text-[12px] text-muted">{p.marca ?? ""}</div></div> },
+    { key: "cliente", header: "Cliente", render: (p) => <div className="min-w-0"><div className="truncate">{p.cliente ?? "—"}</div><div className="text-[13.5px] text-muted">{p.marca ?? ""}</div></div> },
     { key: "medio", header: "Medio y cuenta", render: (p) => (
-      <div className="text-[13px]">{p.medio_nombre}{p.card_last4 ? ` •••• ${p.card_last4}` : ""}<div className="text-[12px] text-muted">{p.cuenta_code}{p.reference ? ` · op. ${p.reference}` : ""}</div></div>
+      <div className="text-[13px]">{p.medio_nombre}{p.card_last4 ? ` •••• ${p.card_last4}` : ""}<div className="text-[13.5px] text-muted">{p.cuenta_code}{p.reference ? ` · op. ${p.reference}` : ""}</div></div>
     ) },
     { key: "origen", header: "Origen", hideOnMobile: true, render: (p) => (
-      <div className="text-[13px]">{ORIGEN_COBRO[p.source ?? (p.pos_shift_id ? "POS" : "CAJ")] ?? "—"}<div className="text-[12px] text-muted">{p.cobrado_por ?? ""}</div></div>
+      <div className="text-[13px]">{ORIGEN_COBRO[p.source ?? (p.pos_shift_id ? "POS" : "CAJ")] ?? "—"}<div className="text-[13.5px] text-muted">{p.cobrado_por ?? ""}</div></div>
     ) },
     { key: "reconciliation_status", header: "Conciliación", hideOnMobile: true, render: (p) => <StatusBadge status={p.reconciliation_status} labels={CONCILIACION} /> },
     { key: "amount", header: "Monto", sortable: true, align: "right", render: (p) => {
       const libre = p.status === "CONFIRMED" ? Math.max(0, n(p.amount) - n(p.aplicado) - n(p.to_balance)) : 0;
       return (
         <div className="text-right"><span className={`font-semibold tabular-nums ${p.status === "REVERSED" ? "text-muted line-through" : ""}`}>{soles(p.amount)}</span>
-          {libre > 0.004 && <div className="text-[11.5px] text-warn">sin aplicar {soles(libre)}</div>}
-          {n(p.to_balance) > 0 && <div className="text-[11.5px] text-muted">{soles(p.to_balance)} a favor</div>}</div>
+          {libre > 0.004 && <div className="text-[13px] text-warn">sin aplicar {soles(libre)}</div>}
+          {n(p.to_balance) > 0 && <div className="text-[13px] text-muted">{soles(p.to_balance)} a favor</div>}</div>
       );
     } },
     { key: "status", header: "Estado", render: (p) => <StatusBadge status={p.status} labels={ESTADO_COBRO} /> },
@@ -91,7 +91,7 @@ function Pantalla() {
         <Cifra titulo="Por conciliar" icono={Clock} tono={totales && totales.por_conciliar > 0 ? "warn" : undefined} valor={totales ? soles(totales.por_conciliar) : undefined} detalle="Falta verlo en el banco o el abono" />
         <Cifra titulo="Revertidos" icono={Undo2} valor={totales ? numero(totales.revertidos) : undefined} detalle="Con su motivo" />
       </div>
-      {!f.desde && !f.hasta && <p className="text-[12.5px] text-muted">Se ven los últimos 30 días. Elige las fechas para ver otros.</p>}
+      {!f.desde && !f.hasta && <p className="text-[13.5px] text-muted">Se ven los últimos 30 días. Elige las fechas para ver otros.</p>}
       <DataTable {...lista.tabla} columns={columnas} onRowClick={(p) => setAbierto(p.id)} empty="No hay cobros con estos filtros."
         search={{ ...lista.tabla.search, placeholder: "Cobro, operación, cliente o ticket…" }}
         toolbar={<>

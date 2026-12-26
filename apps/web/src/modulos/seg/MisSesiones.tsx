@@ -47,7 +47,7 @@ export function MisSesiones({ compacto = false }: { compacto?: boolean }) {
       <span className="flex flex-wrap items-center gap-1.5">{clienteDe(s.client)}{s.actual && <Badge tone="info">Esta sesión</Badge>}</span>
     ) },
     { key: "device", header: "Dispositivo", render: (s) => s.device ?? <span className="text-muted">Sin dato</span> },
-    { key: "ip", header: "IP", hideOnMobile: true, render: (s) => s.ip ? <span className="font-mono text-[12.5px]">{s.ip}</span> : <span className="text-muted">—</span> },
+    { key: "ip", header: "IP", hideOnMobile: true, render: (s) => s.ip ? <span className="font-mono text-[13.5px]">{s.ip}</span> : <span className="text-muted">—</span> },
     { key: "created_at", header: "Inicio", hideOnMobile: true, render: (s) => fechaHora(s.created_at) },
     { key: "last_used_at", header: "Última actividad", render: (s) => s.last_used_at ? fechaHora(s.last_used_at) : <span className="text-muted">—</span> },
     { key: "expires_at", header: "Vence", hideOnMobile: true, render: (s) => s.expires_at ? fechaHora(s.expires_at) : <span className="text-muted">No vence</span> },
@@ -59,14 +59,14 @@ export function MisSesiones({ compacto = false }: { compacto?: boolean }) {
   const colAnterior: Column<MiSesion>[] = [
     { key: "client", header: "Cliente", cardTitle: true, render: (s) => clienteDe(s.client) },
     { key: "device", header: "Dispositivo", render: (s) => s.device ?? <span className="text-muted">Sin dato</span> },
-    { key: "ip", header: "IP", hideOnMobile: true, render: (s) => s.ip ? <span className="font-mono text-[12.5px]">{s.ip}</span> : <span className="text-muted">—</span> },
+    { key: "ip", header: "IP", hideOnMobile: true, render: (s) => s.ip ? <span className="font-mono text-[13.5px]">{s.ip}</span> : <span className="text-muted">—</span> },
     { key: "created_at", header: "Inicio", hideOnMobile: true, render: (s) => fechaHora(s.created_at) },
     { key: "last_used_at", header: "Última actividad", render: (s) => s.last_used_at ? fechaHora(s.last_used_at) : <span className="text-muted">—</span> },
     { key: "expires_at", header: "Vence", hideOnMobile: true, render: (s) => s.expires_at ? fechaHora(s.expires_at) : <span className="text-muted">—</span> },
     { key: "estado", header: "Estado", render: (s) => (
       <div className="min-w-0">
         <StatusBadge status={s.estado} labels={ESTADOS_SESION} />
-        {s.motivo && <p className="mt-0.5 text-[12px] text-muted">{s.motivo}{s.cerrada_en ? ` · ${fechaHora(s.cerrada_en)}` : ""}</p>}
+        {s.motivo && <p className="mt-0.5 text-[13.5px] text-muted">{s.motivo}{s.cerrada_en ? ` · ${fechaHora(s.cerrada_en)}` : ""}</p>}
       </div>
     ) },
   ];
@@ -104,7 +104,7 @@ export function MisSesiones({ compacto = false }: { compacto?: boolean }) {
       <section className="space-y-2">
         <h2 className="text-[14px] font-semibold">Sesiones</h2>
         <DataTable rows={d?.sesiones ?? []} rowKey={(s) => s.id} columns={colSesion} loading={!d && !error} empty="Sin sesiones abiertas." />
-        {d?.sesiones.some((s) => !s.ip) && <p className="text-[12.5px] text-muted">Las sesiones sin dispositivo ni IP se abrieron antes de que el sistema empezara a anotarlos.</p>}
+        {d?.sesiones.some((s) => !s.ip) && <p className="text-[13.5px] text-muted">Las sesiones sin dispositivo ni IP se abrieron antes de que el sistema empezara a anotarlos.</p>}
       </section>
       <section className="space-y-2">
         <h2 className="text-[14px] font-semibold">Sesiones anteriores</h2>

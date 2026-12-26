@@ -23,11 +23,11 @@ export default function Turnos() {
   const gestiona = Boolean(op?.permisos.gestiona);
   const filas = (datos?.data ?? []).filter((t) => !local || t.establishment_id === local);
   const columnas: Column<Turno>[] = [
-    { key: "name", header: "Turno", cardTitle: true, render: (t) => <span className="flex flex-col"><span className="font-medium">{t.code} · {t.name}</span><span className="text-[12px] text-muted">{t.local}</span></span> },
+    { key: "name", header: "Turno", cardTitle: true, render: (t) => <span className="flex flex-col"><span className="font-medium">{t.code} · {t.name}</span><span className="text-[13.5px] text-muted">{t.local}</span></span> },
     { key: "horario", header: "Horario", render: (t) => <span className="flex items-center gap-1.5 tabular-nums">{t.start_time}–{t.end_time}{t.crosses_midnight && <Badge tone="info"><Moon className="inline h-3 w-3" /> cruza medianoche</Badge>}</span> },
     { key: "break_minutes", header: "Refrigerio", render: (t) => `${t.break_minutes} min` },
     { key: "horas", header: "Horas", align: "right", render: (t) => numero(t.horas, 1) },
-    { key: "tolerancia", header: "Tolerancia", render: (t) => <span>{t.tolerancia} min{t.late_tolerance_minutes === null && <span className="text-[12px] text-muted"> (general)</span>}</span> },
+    { key: "tolerancia", header: "Tolerancia", render: (t) => <span>{t.tolerancia} min{t.late_tolerance_minutes === null && <span className="text-[13.5px] text-muted"> (general)</span>}</span> },
     { key: "semana", header: "Esta semana", hideOnMobile: true, align: "right", render: (t) => `${t.semana} turnos` },
     { key: "status", header: "Estado", render: (t) => <Estado s={t.status} labels={ACTIVO} /> },
     ...(gestiona ? [{ key: "acc", header: "", render: (t: Turno) => <Button size="sm" variant="ghost" icon={Pencil} onClick={(e) => { e.stopPropagation(); setEditar(t); }}>Editar</Button> }] : []),

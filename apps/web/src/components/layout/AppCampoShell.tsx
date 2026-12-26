@@ -4,12 +4,14 @@ import { createContext, useContext, useEffect, useMemo, useState, useSyncExterna
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  ArrowLeftRight, Banknote, BarChart3, Bell, Boxes, Building2, Camera, ClipboardCheck, ClipboardList,
+  ArrowLeftRight, Banknote, BarChart3, Bell, Boxes, CircleHelp, Camera, ClipboardCheck, ClipboardList,
   Fuel, Home, KeyRound, LayoutGrid, Lock, LogOut, MapPin, MessageSquare, Package, Plus,
   Receipt, RotateCcw, Scale, Store, Truck, User, WifiOff,
   type LucideIcon,
 } from "lucide-react";
 import { Button, Modal, UiHost, toast } from "@/components/ui";
+import { TuDia } from "@/components/inicio/TuDia";
+import { diaDe } from "@/lib/tareas";
 import { CrearPin } from "@/components/auth/CrearPin";
 import ContextSelectors from "./ContextSelectors";
 import { api } from "@/lib/api";
@@ -19,6 +21,9 @@ import { borrarDispositivoPin, leerDispositivoPin } from "@/lib/pinDispositivo";
 import { limpiarCacheOffline } from "@/modulos/del/comunes";
 import { useEstadoSesion } from "@/lib/sesion";
 import { aplicarTema, cssDeTema } from "@/lib/temaMarca";
+import { abrirAyuda } from "@/modulos/ayu/componentes";
+import { PanelAyuda } from "@/modulos/ayu/PanelAyuda";
+import { PrimeraVisita } from "@/modulos/ayu/PrimeraVisita";
 
 /** Los 6 puestos que trabajan desde el celular en el prototipo app-de-campo. */
 export type RolCampo =
@@ -358,44 +363,48 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
       <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-bg">
         {/* Topbar vino del prototipo app-de-campo */}
         <header
-          className="flex shrink-0 items-center gap-2 bg-primary px-3.5 pb-2.5 text-primary-ink"
+          className="flex shrink-0 items-center gap-1 bg-primary pr-2 pl-5 pb-2 text-primary-ink"
           style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 11px)" }}
         >
-          <span className="truncate font-display text-[16px] font-bold tracking-[-0.02em]">
-            {nombreEmpresa}
+          <span className="min-w-0 flex-1 leading-tight">
+            <b className="block truncate text-[17px] font-semibold">{nombreEmpresa}</b>
+            <span className="block truncate text-[14px] opacity-85">{localActual ?? NOMBRE_ROL[rol]}</span>
           </span>
-          <span className="flex-1" />
           <Link
             href="/notificaciones"
             aria-label="Avisos"
-            className="relative flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-primary-ink/95 hover:bg-white/10"
+            className="relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-primary-ink/95 hover:bg-white/10"
           >
             <Bell size={19} aria-hidden="true" />
             {sinLeer > 0 && (
               <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#FDBA45]" aria-hidden="true" />
             )}
           </Link>
+          {sesion && !debeCambiarClave && (
+            <button
+              type="button"
+              onClick={() => abrirAyuda()}
+              aria-label="Ayuda: cómo se usa esta pantalla"
+              className="flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-[16px] font-semibold text-primary-ink hover:bg-white/10"
+            >
+              <CircleHelp size={19} aria-hidden="true" /> Ayuda
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setCuentaAbierta(true)}
             aria-label="Mi cuenta"
-            className="flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-md text-primary-ink/95 hover:bg-white/10"
+            className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-md text-primary-ink/95 hover:bg-white/10"
           >
             <User size={19} aria-hidden="true" />
           </button>
         </header>
 
-        {/* Franja de contexto (empresa · local · estado de señal) */}
-        <div className="flex shrink-0 items-center gap-1.5 border-b border-line bg-surface px-3.5 py-1.5 text-[12px] text-muted">
-          <Building2 size={14} className="shrink-0 text-muted" aria-hidden="true" />
-          <b className="truncate font-semibold text-ink">{nombreEmpresa}</b>
-          <span className="truncate">· {localActual ?? NOMBRE_ROL[rol]}</span>
-          {!enLinea && (
-            <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded bg-bad-soft px-2 py-0.5 text-[11px] font-bold tracking-wider text-bad">
-              <WifiOff size={12} aria-hidden="true" /> SIN SEÑAL
-            </span>
-          )}
-        </div>
+        {!enLinea && (
+          <p role="status" className="flex shrink-0 items-center gap-2 bg-bad-soft px-5 py-2 text-[15px] font-semibold text-bad">
+            <WifiOff size={16} aria-hidden="true" /> Sin señal
+          </p>
+        )}
 
         {/* Área principal desplazable (sin sidebar ni migas de escritorio) */}
         <main className="relative min-h-0 flex-1 overflow-y-auto px-3.5 py-3.5 pb-6">
@@ -421,14 +430,15 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
               </Link>
             </div>
           ) : (
-            children
+            <><PrimeraVisita />{children}</>
           )}
         </main>
+        {sesion && !debeCambiarClave && <PanelAyuda />}
 
         {/* Barra inferior fija de pestañas (tabbar del prototipo) */}
         <nav
           aria-label="Navegación principal"
-          className="flex shrink-0 border-t border-line bg-surface px-1 pt-1 print:hidden"
+          className="flex shrink-0 border-t border-line bg-surface px-1 print:hidden"
           style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 4px)" }}
         >
           {tabs.map((t) => {
@@ -438,8 +448,8 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
               <Link
                 key={t.id}
                 href={t.href}
-                className={`flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-[11.5px] font-semibold transition-colors ${
-                  activa ? "bg-primary/10 text-primary" : "text-muted hover:text-ink"
+                className={`flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 border-t-[3px] px-1 py-1.5 text-[14px] font-semibold ${
+                  activa ? "border-primary text-primary" : "border-transparent text-muted hover:text-ink"
                 }`}
               >
                 <Icon size={19} strokeWidth={activa ? 2.3 : 1.8} aria-hidden="true" />
@@ -450,8 +460,8 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
           <button
             type="button"
             onClick={() => setMasAbierto(true)}
-            className={`flex min-h-[54px] flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-[11.5px] font-semibold transition-colors ${
-              !enAlgunaTab ? "bg-primary/10 text-primary" : "text-muted hover:text-ink"
+            className={`flex min-h-[54px] flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 border-t-[3px] px-1 py-1.5 text-[14px] font-semibold ${
+              !enAlgunaTab ? "border-primary text-primary" : "border-transparent text-muted hover:text-ink"
             }`}
           >
             <LayoutGrid size={19} strokeWidth={!enAlgunaTab ? 2.3 : 1.8} aria-hidden="true" />
@@ -482,6 +492,14 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
               );
             })}
 
+            {/* El repartidor entra directo a su entrega y no pasa por el inicio: su guía va aquí. */}
+            {rol === "REPARTIDOR" && sesion && masAbierto && (
+              <div className="my-4">
+                <TuDia campo onElegir={() => setMasAbierto(false)}
+                  momentos={diaDe(menuDe(sesion.me.modules, sesion.me.roles, sesion.me.permissions, sesion.me.pantallas_ocultas), sesion.me.roles, sesion.me.user.menu_favs ?? [], rol)} />
+              </div>
+            )}
+
             <hr className="my-1 border-line" />
 
             <Link
@@ -492,7 +510,7 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
               <Bell size={18} className="shrink-0 text-primary" aria-hidden="true" />
               <span>Avisos</span>
               {sinLeer > 0 && (
-                <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11.5px] font-bold text-primary">{sinLeer}</span>
+                <span className="rounded-lg bg-primary/15 px-2 py-0.5 text-[11.5px] font-bold text-primary">{sinLeer}</span>
               )}
             </Link>
             <button
@@ -533,7 +551,7 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
 
             {puedeCambiarContexto && (
               <div className="rounded-xl border border-line bg-bg/70 p-3">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted">Cambiar marca o local</p>
+                <p className="mb-2 text-[11px] font-boldr text-muted">Cambiar marca o local</p>
                 <div className="flex flex-wrap gap-2">
                   <ContextSelectors variant="header" />
                 </div>

@@ -52,19 +52,19 @@ export default function DevolucionesDelReparto() {
   const cuenta = (s: string) => (datos?.devoluciones ?? []).filter((x) => !s || x.status === s).length;
 
   const columnas: Column<Devolucion>[] = [
-    { key: "reported_at", header: "Fecha", render: (x) => <span className="text-[12.5px] whitespace-nowrap">{fechaHora(x.reported_at)}</span> },
-    { key: "pedido", header: "Pedido", cardTitle: true, render: (x) => <div><p className="font-mono font-semibold text-ink">{x.pedido}</p><p className="text-[11.5px] text-muted">Ruta {x.ruta}</p></div> },
-    { key: "cliente", header: "Cliente", render: (x) => <span className="text-[12.5px]">{x.cliente}</span> },
+    { key: "reported_at", header: "Fecha", render: (x) => <span className="text-[13.5px] whitespace-nowrap">{fechaHora(x.reported_at)}</span> },
+    { key: "pedido", header: "Pedido", cardTitle: true, render: (x) => <div><p className="font-mono font-semibold text-ink">{x.pedido}</p><p className="text-[13px] text-muted">Ruta {x.ruta}</p></div> },
+    { key: "cliente", header: "Cliente", render: (x) => <span className="text-[13.5px]">{x.cliente}</span> },
     { key: "lineas", header: "Qué devolvió", render: (x) => (
-      <ul className="grid gap-0.5 text-[12.5px]">
+      <ul className="grid gap-0.5 text-[13.5px]">
         {x.lineas.map((l, i) => <li key={i}>{l.name} {numero(l.qty, l.uom === "kg" ? 3 : 0)} {l.uom} <span className="text-muted">({l.motivo}{l.note ? ` · ${l.note}` : ""})</span></li>)}
       </ul>
     ) },
-    { key: "comment", header: "Comentario", hideOnMobile: true, render: (x) => <span className="text-[12.5px] text-muted">{x.comment ?? "—"}</span> },
+    { key: "comment", header: "Comentario", hideOnMobile: true, render: (x) => <span className="text-[13.5px] text-muted">{x.comment ?? "—"}</span> },
     { key: "amount", header: "Monto", align: "right", render: (x) => <span className="tabular-nums font-semibold">{soles(x.amount)}</span> },
     { key: "status", header: "Estado", render: (x) => x.status === "RECEIVED" ? (
       <div className="grid gap-0.5"><span><Badge tone="ok">{x.nota ? `Recibida · nota ${x.nota}` : "Recibida"}</Badge></span>
-        <span className="text-[11px] text-muted">{x.almacen ?? ""}{x.received_at ? ` · ${fechaHora(x.received_at)}` : ""}</span></div>
+        <span className="text-[13px] text-muted">{x.almacen ?? ""}{x.received_at ? ` · ${fechaHora(x.received_at)}` : ""}</span></div>
     ) : <Badge tone="warn">En tránsito</Badge> },
     ...(datos?.puede_recibir && permite("POST", "/v1/del/devoluciones/x/recibir") ? [{ key: "acciones", header: "", align: "right" as const, render: (x: Devolucion) => x.status === "IN_TRANSIT"
       ? <Button size="sm" variant="primary" onClick={() => setRecibir(x)}>{x.con_comprobante ? "Recibir y emitir nota de crédito" : "Recibir en almacén"}</Button> : null }] : []),

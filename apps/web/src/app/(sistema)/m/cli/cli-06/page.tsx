@@ -166,14 +166,14 @@ function Formulario({ carga }: { carga: Carga }) {
           </div>
           <MapPicker value={pin} onChange={moverPin} height={380} disabled={!puede}
             references={otras.filter((o) => o.lat != null && o.lng != null).map((o) => ({ lat: o.lat!, lng: o.lng!, label: o.label }))} />
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[13.5px] text-muted">
             <span>
               {pin ? <>Pin <span className="font-mono">{numero(pin.lat, 5)}, {numero(pin.lng, 5)}</span> · </> : "Haz clic en el mapa para poner el pin. "}
               {pin && <Badge tone={geocodeBajo ? "warn" : "ok"}>{ORIGEN_PIN[origen.movido && origen.fuente === "GEOCODE" ? "MAP" : origen.fuente] ?? origen.fuente}
                 {origen.fuente === "GEOCODE" && !origen.movido && origen.confianza != null ? ` · confianza ${numero(origen.confianza, 2)}` : ""}</Badge>}
             </span>
             <span className="flex items-center gap-2">
-              <Input aria-label="Coordenadas" value={coords} onChange={(e) => setCoords(e.target.value)} placeholder="-12.1325, -76.9921" className="!min-h-8 h-8 w-[180px] text-[12.5px]" />
+              <Input aria-label="Coordenadas" value={coords} onChange={(e) => setCoords(e.target.value)} placeholder="-12.1325, -76.9921" className="!min-h-8 h-8 w-[180px] text-[13.5px]" />
               <Button size="sm" onClick={usarCoordenadas}>Usar</Button>
             </span>
           </div>

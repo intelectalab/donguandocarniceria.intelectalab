@@ -56,10 +56,10 @@ export default function Pesado() {
               <ul className="mt-2 divide-y divide-line">
                 {f.lineas.map((l) => (
                   <li key={l.id} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 py-2 text-[13px]">
-                    <span className="min-w-0 text-ink">{l.name} <span className="text-[11.5px] text-muted">· {l.paquetes} paquete(s)</span></span>
+                    <span className="min-w-0 text-ink">{l.name} <span className="text-[13px] text-muted">· {l.paquetes} paquete(s)</span></span>
                     <span className="text-right font-semibold text-ink">{l.real_kg != null ? kg(l.real_kg) : "—"}</span>
-                    <span className="text-[12px] text-muted">Estimado {kg(l.estimado_kg)} · tolerancia ±{porcentaje(l.tolerancia_pct)}{l.cobra_por_kg ? "" : " · precio fijo"}</span>
-                    <span className={`text-right text-[12px] font-semibold ${l.excede ? "text-bad" : l.complete ? "text-ok" : "text-muted"}`}>
+                    <span className="text-[13.5px] text-muted">Estimado {kg(l.estimado_kg)} · tolerancia ±{porcentaje(l.tolerancia_pct)}{l.cobra_por_kg ? "" : " · precio fijo"}</span>
+                    <span className={`text-right text-[13.5px] font-semibold ${l.excede ? "text-bad" : l.complete ? "text-ok" : "text-muted"}`}>
                       {l.diferencia_pct != null ? `${l.diferencia_pct > 0 ? "+" : ""}${porcentaje(l.diferencia_pct, 1)}` : "—"}{!l.complete ? " (en curso)" : ""}
                     </span>
                   </li>
@@ -67,7 +67,7 @@ export default function Pesado() {
               </ul>
               {f.aviso === "NOTICE_REQUIRED" && (
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-bad-soft px-3 py-2">
-                  <span className="text-[12.5px] text-bad">Supera la tolerancia: no se verifica hasta avisar al cliente.</span>
+                  <span className="text-[13.5px] text-bad">Supera la tolerancia: no se verifica hasta avisar al cliente.</span>
                   <Button size="sm" icon={ExternalLink} onClick={() => router.push(`/m/ped/ped-07?id=${f.order_id}`)}>Avisar al cliente</Button>
                 </div>
               )}

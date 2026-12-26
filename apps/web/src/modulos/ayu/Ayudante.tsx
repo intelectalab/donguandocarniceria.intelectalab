@@ -278,7 +278,7 @@ function Sugerencias({ lista, onElegir }: { lista: string[]; onElegir: (pregunta
     <div className="mt-2 flex flex-wrap gap-1.5">
       {lista.map((q) => (
         <button key={q} type="button" onClick={() => onElegir(q)}
-          className="cursor-pointer rounded-full border border-line bg-surface px-2.5 py-1 text-left text-[12px] text-ink hover:border-primary hover:text-primary">
+          className="cursor-pointer rounded-lg border border-line bg-surface px-2.5 py-1 text-left text-[12px] text-ink hover:border-primary hover:text-primary">
           {q}
         </button>
       ))}
@@ -320,7 +320,7 @@ function RespuestaDelAyudante({ mensaje, fuente, sugerencias, onIr, onElegir, on
           <div className="mt-2 space-y-2.5">
             {hallados.map((h) => h.tipo === "pantalla" ? (
               <div key={h.pantalla.code} className="rounded-lg border border-line p-2.5">
-                <p className="text-[10.5px] font-semibold tracking-[.06em] text-muted uppercase">{h.pantalla.moduloNombre}</p>
+                <p className="text-[10.5px] font-semibold text-muted">{h.pantalla.moduloNombre}</p>
                 <p className="text-[13px] font-semibold">{h.pantalla.name}</p>
                 <p className="mt-0.5 text-[12.5px] text-muted">{h.pantalla.ayuda.queHaces}</p>
                 {h.pantalla.ayuda.pasos.length > 0 && (
@@ -335,7 +335,7 @@ function RespuestaDelAyudante({ mensaje, fuente, sugerencias, onIr, onElegir, on
               </div>
             ) : (
               <div key={h.duda.pregunta} className="rounded-lg border border-line p-2.5">
-                {h.modulo && <p className="text-[10.5px] font-semibold tracking-[.06em] text-muted uppercase">{h.modulo}</p>}
+                {h.modulo && <p className="text-[10.5px] font-semibold text-muted">{h.modulo}</p>}
                 <p className="text-[13px] font-semibold">{h.duda.pregunta}</p>
                 <p className="mt-0.5 text-[12.5px]">{h.duda.respuesta}</p>
               </div>

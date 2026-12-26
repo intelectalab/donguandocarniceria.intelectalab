@@ -27,11 +27,11 @@ export default function Entidades() {
   }, [datos, tipo, busca, orden]);
 
   const columnas: Column<Entidad>[] = [
-    { key: "code", header: "Código", sortable: true, render: (f) => <span className="font-mono text-[12.5px]">{f.code}</span> },
+    { key: "code", header: "Código", sortable: true, render: (f) => <span className="font-mono text-[13.5px]">{f.code}</span> },
     { key: "name", header: "Entidad", cardTitle: true, sortable: true, render: (f) => <span className="font-semibold">{f.name}</span> },
     { key: "kind", header: "Tipo", sortable: true, render: (f) => TIPO_ENTIDAD[f.kind] ?? f.kind },
-    { key: "ruc", header: "RUC", hideOnMobile: true, sortable: true, render: (f) => <span className="font-mono text-[12.5px]">{f.ruc ?? "—"}</span> },
-    { key: "cci_code", header: "Código CCI", hideOnMobile: true, sortable: true, render: (f) => <span className="font-mono text-[12.5px]">{f.cci_code ?? "—"}</span> },
+    { key: "ruc", header: "RUC", hideOnMobile: true, sortable: true, render: (f) => <span className="font-mono text-[13.5px]">{f.ruc ?? "—"}</span> },
+    { key: "cci_code", header: "Código CCI", hideOnMobile: true, sortable: true, render: (f) => <span className="font-mono text-[13.5px]">{f.cci_code ?? "—"}</span> },
     { key: "medios", header: "Medios de pago", sortable: true, render: (f) => f.medios.join(", ") || "—" },
     { key: "status", header: "Estado", render: (f) => <StatusBadge status={f.status} labels={ESTADOS} /> },
   ];
@@ -62,7 +62,7 @@ export default function Entidades() {
               { label: "Medios de pago que la usan", value: abierta.medios.join(", ") || "—" },
               { label: "Estado", value: <StatusBadge status={abierta.status} labels={ESTADOS} /> },
             ]} />
-            <p className="text-[12.5px] text-muted">Registro de todo el sistema y de solo lectura.</p>
+            <p className="text-[13.5px] text-muted">Registro de todo el sistema y de solo lectura.</p>
           </div>
         </Modal>
       )}

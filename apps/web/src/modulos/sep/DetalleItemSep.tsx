@@ -7,7 +7,7 @@ import { BadgeItemSep, type ItemSep, soles } from "./comun";
 function Campo({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-[11.5px] font-semibold uppercase text-muted">{label}</dt>
+      <dt className="text-[13px] font-semibold uppercase text-muted">{label}</dt>
       <dd className="mt-0.5 break-words text-[13px]">{children}</dd>
     </div>
   );

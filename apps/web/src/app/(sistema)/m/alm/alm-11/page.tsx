@@ -59,12 +59,12 @@ export default function Alertas() {
 
   const columnas: Column<Alerta>[] = [
     { key: "lot_code", header: "Lote", cardTitle: true, render: (a) => <span className="font-mono font-semibold">{a.lot_code}</span> },
-    { key: "sku", header: "Producto", render: (a) => <div className="min-w-[160px]"><p>{a.variant_name}</p><p className="font-mono text-[12px] text-muted">{a.sku}{a.line ? ` · ${a.line}` : ""}</p></div> },
+    { key: "sku", header: "Producto", render: (a) => <div className="min-w-[160px]"><p>{a.variant_name}</p><p className="font-mono text-[13.5px] text-muted">{a.sku}{a.line ? ` · ${a.line}` : ""}</p></div> },
     { key: "brand_name", header: "Marca", hideOnMobile: true, render: (a) => a.brand_name ?? "—" },
     { key: "qc_status", header: "Estado", hideOnMobile: true, render: (a) => <StatusBadge status={a.qc_status} labels={LOTE} /> },
     { key: "expiry_date", header: "Vence", render: (a) => <div><p>{fecha(a.expiry_date)}</p><Dias d={a.days_left} /></div> },
-    { key: "warehouses", header: "Almacenes", hideOnMobile: true, render: (a) => <span className="font-mono text-[12px]">{a.warehouses}</span> },
-    { key: "qty", header: "Stock", align: "right", render: (a) => <div><Cant v={a.qty} modo={a.sale_mode} />{Number(a.reserved_qty) > 0 && <p className="text-[12px] text-muted">{numero(a.reserved_qty)} reservado</p>}</div> },
+    { key: "warehouses", header: "Almacenes", hideOnMobile: true, render: (a) => <span className="font-mono text-[13.5px]">{a.warehouses}</span> },
+    { key: "qty", header: "Stock", align: "right", render: (a) => <div><Cant v={a.qty} modo={a.sale_mode} />{Number(a.reserved_qty) > 0 && <p className="text-[13.5px] text-muted">{numero(a.reserved_qty)} reservado</p>}</div> },
     ...(costos ? [{ key: "value", header: "Valor", align: "right", render: (a: Alerta) => soles(a.value) }] as Column<Alerta>[] : []),
     { key: "action", header: "Acción sugerida", render: (a) => <Badge tone={ACCION[a.action]}>{a.action_label}</Badge> },
     ...(crea ? [{ key: "acciones", header: "", align: "right", render: (a: Alerta) => (
@@ -125,12 +125,12 @@ function Temperaturas({ t, cargando, error }: { t?: Temps; cargando: boolean; er
               <p className="min-w-0 font-semibold"><Thermometer size={15} className="mr-1 inline text-muted" aria-hidden="true" />{w.name}</p>
               {w.last ? <Temperatura t={w.last} /> : <Badge tone="warn">Sin lecturas</Badge>}
             </div>
-            <p className="text-[12px] text-muted">{w.code} · rango {w.min_temp_c ?? "—"} a {w.max_temp_c ?? "—"} °C · última {w.last ? fechaHora(w.last.read_at) : "—"}</p>
-            {w.out_24h ? <p className="text-[12.5px] text-bad">{w.out_24h} lectura(s) fuera de rango en 24 h</p>
-              : !w.last ? <p className="text-[12.5px] text-muted">Calidad no registra lecturas aquí</p>
-              : reciente(w.last.read_at) ? <p className="text-[12.5px] text-ok">En rango las últimas 24 h</p>
-              : <p className="text-[12.5px] text-warn">Sin lecturas en las últimas 24 h</p>}
-            {w.out_24h > 0 && <Link href={`/m/alm/alm-02?wh=${w.id}`} className="text-[12.5px] text-primary hover:underline">Ver el stock para bloquear lotes</Link>}
+            <p className="text-[13.5px] text-muted">{w.code} · rango {w.min_temp_c ?? "—"} a {w.max_temp_c ?? "—"} °C · última {w.last ? fechaHora(w.last.read_at) : "—"}</p>
+            {w.out_24h ? <p className="text-[13.5px] text-bad">{w.out_24h} lectura(s) fuera de rango en 24 h</p>
+              : !w.last ? <p className="text-[13.5px] text-muted">Calidad no registra lecturas aquí</p>
+              : reciente(w.last.read_at) ? <p className="text-[13.5px] text-ok">En rango las últimas 24 h</p>
+              : <p className="text-[13.5px] text-warn">Sin lecturas en las últimas 24 h</p>}
+            {w.out_24h > 0 && <Link href={`/m/alm/alm-02?wh=${w.id}`} className="text-[13.5px] text-primary hover:underline">Ver el stock para bloquear lotes</Link>}
           </section>
         ))}
       </div>
@@ -153,10 +153,10 @@ function Desglose({ titulo, partes, formato }: { titulo: string; partes?: Parte[
   const max = Math.max(...partes.map((p) => Math.abs(Number(p.value ?? 0))), 1);
   return (
     <div className="min-w-0">
-      <p className="mb-1.5 text-[12px] font-medium text-muted">{titulo}</p>
+      <p className="mb-1.5 text-[13.5px] font-medium text-muted">{titulo}</p>
       <ul className="space-y-1">
         {partes.slice(0, 6).map((p, i) => (
-          <li key={`${p.label}-${i}`} className="text-[12.5px]">
+          <li key={`${p.label}-${i}`} className="text-[13.5px]">
             <div className="flex justify-between gap-2"><span className="truncate">{p.label ?? "Sin dato"}</span><span className="tabular-nums">{formato(p.value)}</span></div>
             <div className="h-1.5 rounded-full bg-surface-2"><div className="h-1.5 rounded-full bg-primary" style={{ width: `${(Math.abs(Number(p.value ?? 0)) / max) * 100}%` }} /></div>
           </li>

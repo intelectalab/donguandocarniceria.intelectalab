@@ -30,9 +30,9 @@ function Lista() {
   const { marca } = useSesion();
   const lista = useListado<FilaCobro>("/v1/caj/cobros", { orden: "-paid_at", filtros: { sin_aplicar: 1, estado: "CONFIRMED", marca: marca !== "ALL" ? marca : "" } });
   const columnas: Column<FilaCobro>[] = [
-    { key: "number", header: "Cobro", sortable: true, cardTitle: true, render: (p) => <div><div className="font-medium">{p.number}</div><div className="text-[12px] text-muted">{fechaHora(p.paid_at)}</div></div> },
+    { key: "number", header: "Cobro", sortable: true, cardTitle: true, render: (p) => <div><div className="font-medium">{p.number}</div><div className="text-[13.5px] text-muted">{fechaHora(p.paid_at)}</div></div> },
     { key: "cliente", header: "Cliente", render: (p) => p.cliente ?? "—" },
-    { key: "medio", header: "Medio", render: (p) => <span className="text-[13px]">{p.medio_nombre}<span className="block text-[12px] text-muted">{p.cuenta_code}</span></span> },
+    { key: "medio", header: "Medio", render: (p) => <span className="text-[13px]">{p.medio_nombre}<span className="block text-[13.5px] text-muted">{p.cuenta_code}</span></span> },
     { key: "amount", header: "Monto", sortable: true, align: "right", render: (p) => soles(p.amount) },
     { key: "libre", header: "Sin aplicar", align: "right", render: (p) => <span className="font-semibold text-warn tabular-nums">{soles(Math.max(0, n(p.amount) - n(p.aplicado) - n(p.to_balance)))}</span> },
   ];

@@ -65,7 +65,7 @@ export default function MapaEnVivo() {
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <Seccion titulo={sel ? `Rastro de ${sel.etiqueta}` : "Mapa"} acciones={sel && <Button size="sm" variant="ghost" onClick={() => setElegido("")}>Ver todas</Button>}>
             <MapaFlota height={440} puntos={puntos} trazos={trazos} onSelect={(id) => !id.startsWith("local-") && setElegido(id)} encuadre={elegido} />
-            <p className="mt-2 text-[12px] text-muted">El trazo es lo último que recorrió (las 40 posiciones más recientes). Toca un vehículo para ver solo el suyo.</p>
+            <p className="mt-2 text-[13.5px] text-muted">El trazo es lo último que recorrió (las 40 posiciones más recientes). Toca un vehículo para ver solo el suyo.</p>
           </Seccion>
           <div className="space-y-3">
             {vs.length === 0 && <Vacio>No hay vehículos con estos filtros.</Vacio>}
@@ -75,12 +75,12 @@ export default function MapaEnVivo() {
                 <span className="flex items-start justify-between gap-2">
                   <span className="min-w-0">
                     <span className="block text-[14.5px] font-semibold text-ink">{v.etiqueta}</span>
-                    <span className="block text-[12.5px] text-muted">{v.tipo} · {v.modalidad}{v.jornada ? ` · ${v.jornada.conductor}` : ""}</span>
+                    <span className="block text-[13.5px] text-muted">{v.tipo} · {v.modalidad}{v.jornada ? ` · ${v.jornada.conductor}` : ""}</span>
                   </span>
                   <Estado s={v.estado} labels={ESTADO_VIVO} />
                 </span>
                 {v.jornada && (
-                  <span className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[12.5px] text-ink">
+                  <span className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[13.5px] text-ink">
                     <span>Jornada {v.jornada.number} desde {hora(v.jornada.started_at)}</span>
                     <span>{v.km_gps !== null ? `${numero(v.km_gps, 1)} km por GPS` : "—"}</span>
                     <span>{v.posicion ? `${numero(v.posicion.speed_kmh, 0)} km/h · ${hora(v.posicion.recorded_at)}` : "Sin posición aún"}</span>
@@ -90,11 +90,11 @@ export default function MapaEnVivo() {
                   </span>
                 )}
                 {v.refrigerated && v.temperatura && (
-                  <span className={`mt-2 flex items-center gap-1.5 text-[12.5px] ${v.temperatura.in_range ? "text-ok" : "font-semibold text-bad"}`}>
+                  <span className={`mt-2 flex items-center gap-1.5 text-[13.5px] ${v.temperatura.in_range ? "text-ok" : "font-semibold text-bad"}`}>
                     <Thermometer size={14} aria-hidden="true" /> {numero(v.temperatura.temp_c, 1)} °C (rango {v.rango?.min ?? "—"} a {v.rango?.max} °C) · {fechaHora(v.temperatura.read_at)}
                   </span>
                 )}
-                {!v.jornada && v.bloqueos.length > 0 && <span className="mt-2 block text-[12.5px] text-bad">{v.bloqueos.join(" ")}</span>}
+                {!v.jornada && v.bloqueos.length > 0 && <span className="mt-2 block text-[13.5px] text-bad">{v.bloqueos.join(" ")}</span>}
                 {v.alertas.length > 0 && (
                   <span className="mt-2 flex flex-wrap gap-1">
                     {v.alertas.slice(0, 3).map((a) => <Badge key={a.id} tone={SEVERIDAD[a.severity]?.[1] ?? "warn"}>{a.tipo}</Badge>)}

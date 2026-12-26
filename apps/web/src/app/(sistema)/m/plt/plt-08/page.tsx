@@ -145,7 +145,7 @@ function Uso({ valor, aviso }: { valor: number; aviso: number }) {
   const alto = valor >= aviso;
   return (
     <div className="w-[120px]">
-      <p className={`text-[12px] tabular-nums ${alto ? "font-semibold text-warn" : "text-muted"}`}>{porcentaje(valor, valor < 0.01 ? 4 : 1)}</p>
+      <p className={`text-[13.5px] tabular-nums ${alto ? "font-semibold text-warn" : "text-muted"}`}>{porcentaje(valor, valor < 0.01 ? 4 : 1)}</p>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
         <div className={`h-full rounded-full ${alto ? "bg-warn" : "bg-primary"}`} style={{ width: `${Math.max(valor, 1.5)}%` }} />
       </div>

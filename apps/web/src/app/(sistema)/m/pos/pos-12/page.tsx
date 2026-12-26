@@ -67,8 +67,8 @@ function Lista() {
 
   const locales = me.establishments.filter((e) => e.has_counter);
   const columnas: Column<Fila>[] = [
-    { key: "number", header: "Pedido", cardTitle: true, render: (o) => <div><div className="font-medium">{o.number}</div><div className="text-[12px] text-muted">{o.marca}</div></div> },
-    { key: "cliente", header: "Cliente", render: (o) => <div><div>{o.cliente}</div><div className="text-[12px] text-muted">{o.contact_phone ?? o.phone ?? ""}</div></div> },
+    { key: "number", header: "Pedido", cardTitle: true, render: (o) => <div><div className="font-medium">{o.number}</div><div className="text-[13.5px] text-muted">{o.marca}</div></div> },
+    { key: "cliente", header: "Cliente", render: (o) => <div><div>{o.cliente}</div><div className="text-[13.5px] text-muted">{o.contact_phone ?? o.phone ?? ""}</div></div> },
     { key: "delivery_date", header: "Recojo", render: (o) => <div className="whitespace-nowrap">{fecha(o.delivery_date)} <span className="text-muted">{franja(o.slot_from, o.slot_to)}</span></div> },
     { key: "total", header: "Total", align: "right", render: (o) => soles(o.total) },
     {
@@ -154,14 +154,14 @@ function Entregar({ id }: { id: string }) {
       <Button variant="ghost" icon={ArrowLeft} onClick={() => router.push("/m/pos/pos-12")}>Otro pedido</Button>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <Seccion titulo={`Pedido ${o.number} · ${d.marca}`}>
-          <p className="mb-3 text-[12.5px] text-muted">{d.cliente?.full_name} · {o.contact_phone ?? d.cliente?.phone ?? ""} · recojo {fecha(o.delivery_date)} {franja(o.slot_from, o.slot_to)}</p>
+          <p className="mb-3 text-[13.5px] text-muted">{d.cliente?.full_name} · {o.contact_phone ?? d.cliente?.phone ?? ""} · recojo {fecha(o.delivery_date)} {franja(o.slot_from, o.slot_to)}</p>
           {o.notes && <p className="mb-3 rounded-lg bg-surface-2 px-3 py-2 text-[13px]">{o.notes}</p>}
           <ul className="divide-y divide-line text-[13.5px]">
             {d.lineas.map((l) => (
               <li key={l.id} className="flex justify-between gap-2 py-1.5">
                 <span className="min-w-0">
                   {l.name}
-                  <span className="block text-[12px] text-muted">
+                  <span className="block text-[13.5px] text-muted">
                     {l.price_basis === "KG" ? `${kg(l.weighed_kg ?? l.est_weight_kg)}${l.weighed_kg ? " pesado" : " estimado"}` : `${numero(l.qty)} u`} × {soles(l.unit_price)}
                   </span>
                 </span>

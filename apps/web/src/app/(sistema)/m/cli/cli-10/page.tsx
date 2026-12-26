@@ -62,7 +62,7 @@ export default function Duplicados() {
   const lado = (nombre: string, phone: string | null, wa: string | null, pedidos: number, id: string) => (
     <div className="min-w-0">
       <Link href={`/m/cli/cli-02?id=${id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:text-primary">{nombre}</Link>
-      <div className="text-[12px] text-muted"><span className="font-mono">{celular(phone)}</span> · {numero(pedidos)} pedido(s){wa ? ` · WA ${wa}` : ""}</div>
+      <div className="text-[13.5px] text-muted"><span className="font-mono">{celular(phone)}</span> · {numero(pedidos)} pedido(s){wa ? ` · WA ${wa}` : ""}</div>
     </div>
   );
 
@@ -73,9 +73,9 @@ export default function Duplicados() {
     { key: "score", header: "Puntaje", sortable: true, align: "right", render: (d) => <span className="font-mono">{numero(d.score, 2)}</span> },
     {
       key: "status", header: "Estado", hideOnMobile: vista === "OPEN",
-      render: (d) => <div><StatusBadge status={d.status} labels={ESTADOS_DUPLICADO} />{d.resolution_note && <div className="mt-1 text-[12px] text-muted">{d.resolution_note}</div>}</div>,
+      render: (d) => <div><StatusBadge status={d.status} labels={ESTADOS_DUPLICADO} />{d.resolution_note && <div className="mt-1 text-[13.5px] text-muted">{d.resolution_note}</div>}</div>,
     },
-    { key: "created_at", header: "Detectado", sortable: true, hideOnMobile: true, render: (d) => d.resolved_at ? <div><div>{fechaHora(d.created_at)}</div><div className="text-[12px] text-muted">Resuelto {fechaHora(d.resolved_at)}{d.resuelto_por ? ` · ${d.resuelto_por}` : ""}</div></div> : fechaHora(d.created_at) },
+    { key: "created_at", header: "Detectado", sortable: true, hideOnMobile: true, render: (d) => d.resolved_at ? <div><div>{fechaHora(d.created_at)}</div><div className="text-[13.5px] text-muted">Resuelto {fechaHora(d.resolved_at)}{d.resuelto_por ? ` · ${d.resuelto_por}` : ""}</div></div> : fechaHora(d.created_at) },
     {
       key: "acciones", header: "", align: "right",
       render: (d) => d.status === "OPEN" && puede ? (

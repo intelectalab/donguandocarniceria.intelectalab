@@ -73,13 +73,13 @@ export default function ColaEnvio() {
   const colDocs: Column<DocCola>[] = [
     { key: "full_number", header: "Comprobante", cardTitle: true, render: (d) => (
       <div><div className="flex flex-wrap items-center gap-1.5"><span className="font-medium">{d.full_number}</span><Badge>{TIPOS_CORTO[d.doc_type]}</Badge></div>
-        <div className="text-[12px] text-muted">{d.brand_name} · {d.customer_name}</div></div>
+        <div className="text-[13.5px] text-muted">{d.brand_name} · {d.customer_name}</div></div>
     ) },
     { key: "total", header: "Total", align: "right", render: (d) => soles(d.total) },
     { key: "sunat_status", header: "Estado", render: (d) => <EstadoSunat sunat={d.sunat_status} status={d.status} revision={d.needs_review} /> },
     { key: "send_attempts", header: "Intentos", align: "right", render: (d) => `${numero(d.send_attempts)} / ${c?.max_intentos ?? "—"}` },
     { key: "next_retry_at", header: "Próximo intento", render: (d) => proximo(d) },
-    { key: "sunat_message", header: "Última respuesta", hideOnMobile: true, render: (d) => <span className="text-[12.5px]">{d.sunat_code ? `${d.sunat_code} · ` : ""}{d.sunat_message ?? "—"}</span> },
+    { key: "sunat_message", header: "Última respuesta", hideOnMobile: true, render: (d) => <span className="text-[13.5px]">{d.sunat_code ? `${d.sunat_code} · ` : ""}{d.sunat_message ?? "—"}</span> },
     { key: "acc", header: "", align: "right", hideInCard: false, render: (d) => (
       d.sunat_status === "PENDING" && !d.summary_pending && reenvia
         ? <Button size="sm" icon={RefreshCw} loading={ocupado === d.id} onClick={(e) => { e.stopPropagation(); reenviarDoc(d); }}>Reenviar</Button>
@@ -87,11 +87,11 @@ export default function ColaEnvio() {
     ) },
   ];
   const colGuias: Column<GuiaCola>[] = [
-    { key: "full_number", header: "Guía", cardTitle: true, render: (g) => <div><div className="font-medium">{g.full_number}</div><div className="text-[12px] text-muted">{MOTIVOS_GUIA[g.transfer_reason_code] ?? g.transfer_reason_code}</div></div> },
+    { key: "full_number", header: "Guía", cardTitle: true, render: (g) => <div><div className="font-medium">{g.full_number}</div><div className="text-[13.5px] text-muted">{MOTIVOS_GUIA[g.transfer_reason_code] ?? g.transfer_reason_code}</div></div> },
     { key: "sunat_status", header: "Estado", render: (g) => <EstadoSunat sunat={g.sunat_status} revision={g.needs_review} /> },
     { key: "send_attempts", header: "Intentos", align: "right", render: (g) => `${numero(g.send_attempts)} / ${c?.max_intentos ?? "—"}` },
     { key: "next_retry_at", header: "Próximo intento", render: (g) => proximo(g) },
-    { key: "sunat_message", header: "Última respuesta", hideOnMobile: true, render: (g) => <span className="text-[12.5px]">{g.sunat_message ?? "—"}</span> },
+    { key: "sunat_message", header: "Última respuesta", hideOnMobile: true, render: (g) => <span className="text-[13.5px]">{g.sunat_message ?? "—"}</span> },
     { key: "acc", header: "", align: "right", render: (g) => (
       g.sunat_status === "PENDING" && reenvia ? <Button size="sm" icon={RefreshCw} loading={ocupado === g.id} onClick={(e) => { e.stopPropagation(); reenviarGuia(g); }}>Reenviar</Button> : null
     ) },
@@ -100,7 +100,7 @@ export default function ColaEnvio() {
     { key: "numero", header: "Documento", cardTitle: true, render: (u) => <span className="font-medium">{u.numero ?? "—"}</span> },
     { key: "requested_at", header: "Fecha", render: (u) => fechaHora(u.requested_at) },
     { key: "result", header: "Resultado", render: (u) => <StatusBadge status={u.result} labels={RESULTADO} /> },
-    { key: "message", header: "Respuesta", render: (u) => <span className="text-[12.5px]">{u.response_code ? `${u.response_code} · ` : ""}{u.message ?? ""}</span> },
+    { key: "message", header: "Respuesta", render: (u) => <span className="text-[13.5px]">{u.response_code ? `${u.response_code} · ` : ""}{u.message ?? ""}</span> },
     { key: "requested_by_name", header: "Quién", hideOnMobile: true, render: (u) => (u.manual ? u.requested_by_name ?? "Manual" : "Automático") },
   ];
 

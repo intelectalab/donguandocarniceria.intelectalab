@@ -34,8 +34,8 @@ export default function Registro() {
     { key: "variant_name", header: "Producto y lote", render: (e) => <div className="min-w-[170px]">{e.variant_name}<Sub>{e.lot_code ? `Lote ${e.lot_code} · vence ${fecha(e.expiry_date)}` : e.sku}</Sub></div> },
     { key: "qty", header: "Cantidad", align: "right", render: (e) => <span className={`tabular-nums ${Number(e.qty) < 0 ? "text-bad" : ""}`}>{Number(e.qty) > 0 ? "+" : ""}{numero(e.qty)}</span> },
     { key: "amount", header: "Importe", sortable: true, align: "right", render: (e) => <div>{soles(e.amount)}<Sub>{soles(e.unit_price)} c/u</Sub></div> },
-    { key: "gre", header: "Guía", hideOnMobile: true, render: (e) => e.gre ? <span className="font-mono text-[12.5px]">{e.gre}</span> : "—" },
-    { key: "settlement_number", header: "Liquidación y factura", hideOnMobile: true, render: (e) => e.settlement_number ? <div className="font-mono text-[12.5px]">{e.settlement_number}<Sub>{e.invoice_number ?? "sin facturar"}</Sub></div> : "—" },
+    { key: "gre", header: "Guía", hideOnMobile: true, render: (e) => e.gre ? <span className="font-mono text-[13.5px]">{e.gre}</span> : "—" },
+    { key: "settlement_number", header: "Liquidación y factura", hideOnMobile: true, render: (e) => e.settlement_number ? <div className="font-mono text-[13.5px]">{e.settlement_number}<Sub>{e.invoice_number ?? "sin facturar"}</Sub></div> : "—" },
     { key: "reason", header: "Motivo", hideOnMobile: true, render: (e) => e.reason ? <span className="line-clamp-2 max-w-[200px]">{e.reason}</span> : "—" },
     { key: "acciones", header: "", render: (e) => e.reversed ? <Badge tone="neutral">Reversado</Badge> : reversa && e.entry_type !== "REVERSAL" && !e.settlement_number
       ? <Button size="sm" variant="ghost" icon={Undo2} onClick={(x) => { x.stopPropagation(); accion({ title: "¿Reversar este movimiento?", message: "El registro no se borra: se agrega un reverso con el motivo.", confirmLabel: "Reversar", danger: true, reason: { min: 10 } },

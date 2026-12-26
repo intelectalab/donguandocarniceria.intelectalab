@@ -50,13 +50,13 @@ export default function CierreMensual() {
                 : t.check_ok === false ? <XCircle className="mt-0.5 size-5 shrink-0 text-bad" /> : <CircleDashed className="mt-0.5 size-5 shrink-0 text-warn" />}
               <div className="min-w-0">
                 <p className="font-medium">{t.name} {t.auto_check ? <Badge tone="info">Automática</Badge> : <Badge>Manual</Badge>}</p>
-                {t.check_detail && <p className={`text-[12.5px] ${t.check_ok ? "text-ok" : t.check_ok === false ? "text-bad" : "text-muted"}`}>{texto(t.check_detail)}</p>}
-                {t.status !== "PENDING" && <p className="text-[12px] text-muted">{t.status === "WAIVED" ? `Dispensada: ${texto(t.waive_reason)}` : "Hecha"}{t.done_by_name ? ` · ${t.done_by_name}` : ""} · {fechaHora(t.done_at)}{t.evidence ? ` · ${texto(t.evidence)}` : ""}</p>}
+                {t.check_detail && <p className={`text-[13.5px] ${t.check_ok ? "text-ok" : t.check_ok === false ? "text-bad" : "text-muted"}`}>{texto(t.check_detail)}</p>}
+                {t.status !== "PENDING" && <p className="text-[13.5px] text-muted">{t.status === "WAIVED" ? `Dispensada: ${texto(t.waive_reason)}` : "Hecha"}{t.done_by_name ? ` · ${t.done_by_name}` : ""} · {fechaHora(t.done_at)}{t.evidence ? ` · ${texto(t.evidence)}` : ""}</p>}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={t.status} labels={TAREA} />
-              {ENLACE[t.code] && <Link href={`${ENLACE[t.code]}?month=${mes}`} className="text-[12.5px] font-medium text-primary hover:underline">Ver</Link>}
+              {ENLACE[t.code] && <Link href={`${ENLACE[t.code]}?month=${mes}`} className="text-[13.5px] font-medium text-primary hover:underline">Ver</Link>}
               {!cerrado && op?.can.close && (t.status === "PENDING"
                 ? <><Button size="sm" disabled={t.auto_check && t.check_ok === false} onClick={() => setMarcar({ t, dispensar: false })}>Marcar hecha</Button>
                   <Button size="sm" onClick={() => setMarcar({ t, dispensar: true })}>Dispensar</Button></>

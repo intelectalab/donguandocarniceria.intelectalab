@@ -56,8 +56,8 @@ function Lista() {
   }, [f, pag.qs]);
   useEffect(() => cargar(), [cargar]);
   const columnas: Column<Fila>[] = [
-    { key: "nombre", sortable: true, header: "Cliente", cardTitle: true, render: (c) => <div><p className="font-semibold text-ink">{c.nombre}</p>{c.nombre !== c.full_name && <p className="text-[12px] text-muted">{c.full_name}</p>}</div> },
-    { key: "phone", header: "Celular", render: (c) => <span className="font-mono text-[12.5px]">{c.phone ?? "—"}</span> },
+    { key: "nombre", sortable: true, header: "Cliente", cardTitle: true, render: (c) => <div><p className="font-semibold text-ink">{c.nombre}</p>{c.nombre !== c.full_name && <p className="text-[13.5px] text-muted">{c.full_name}</p>}</div> },
+    { key: "phone", header: "Celular", render: (c) => <span className="font-mono text-[13.5px]">{c.phone ?? "—"}</span> },
     { key: "tipo", header: "Tipo", hideOnMobile: true, render: (c) => c.tipo },
     { key: "pedidos", sortable: true, header: "Pedidos", align: "right", render: (c) => numero(c.pedidos) },
     { key: "ultimo", sortable: true, header: "Último pedido", render: (c) => fecha(c.ultimo) },
@@ -120,7 +120,7 @@ function Detalle({ id }: { id: string }) {
             <h3 className="text-[14px] font-semibold text-ink">Direcciones</h3>
             {c.direcciones.length === 0 && <p className="text-[13px] text-muted">Sin direcciones guardadas.</p>}
             {c.direcciones.map((a) => (
-              <p key={a.id} className="text-[12.5px]"><b>{a.label ?? "Dirección"}{a.is_default ? " (principal)" : ""}:</b> {a.address_line}{a.district ? `, ${a.district}` : ""} · {a.reference ?? "sin referencia"} {a.lat === null && <Badge tone="warn">Sin pin</Badge>}</p>
+              <p key={a.id} className="text-[13.5px]"><b>{a.label ?? "Dirección"}{a.is_default ? " (principal)" : ""}:</b> {a.address_line}{a.district ? `, ${a.district}` : ""} · {a.reference ?? "sin referencia"} {a.lat === null && <Badge tone="warn">Sin pin</Badge>}</p>
             ))}
             {c.direcciones.some((a) => a.lat !== null) && <MapView height={240} points={c.direcciones.filter((a) => a.lat !== null && a.lng !== null).map((a) => ({ id: a.id, lat: a.lat as number, lng: a.lng as number, label: a.label ?? "Dir.", title: a.address_line }))} />}
           </section>
@@ -129,32 +129,32 @@ function Detalle({ id }: { id: string }) {
       {tab === "pedidos" && <TablaLocal filas={c.pedidos} texto={(o) => `${o.number} ${o.marca} ${o.vendedora ?? ""}`} placeholder="Buscar pedido, marca o vendedora…" vacio="Sin pedidos."
         columnas={[
           { key: "number", sortable: true, header: "Pedido", cardTitle: true, render: (o) => <Link href={`/m/ped/ped-02?id=${o.id}`} className="font-mono font-semibold text-primary hover:underline">{o.number}</Link> },
-          { key: "marca", sortable: true, header: "Marca", render: (o) => <span className="text-[12.5px]">{o.marca}</span> },
-          { key: "canal", header: "Canal", hideOnMobile: true, render: (o) => <span className="text-[12.5px]">{o.canal}</span> },
+          { key: "marca", sortable: true, header: "Marca", render: (o) => <span className="text-[13.5px]">{o.marca}</span> },
+          { key: "canal", header: "Canal", hideOnMobile: true, render: (o) => <span className="text-[13.5px]">{o.canal}</span> },
           { key: "at", sortable: true, header: "Fecha", render: (o) => fecha(o.at) },
           { key: "status", sortable: true, header: "Estado", render: (o) => <StatusBadge status={o.status} labels={PEDIDO} /> },
           { key: "total", sortable: true, header: "Total", align: "right", render: (o) => soles(o.total) },
           { key: "pagado", sortable: true, header: "Pagado", align: "right", hideOnMobile: true, render: (o) => soles(o.pagado) },
-          { key: "vendedora", header: "Vendedora", hideOnMobile: true, render: (o) => <span className="text-[12.5px]">{o.vendedora ?? "—"}</span> },
+          { key: "vendedora", header: "Vendedora", hideOnMobile: true, render: (o) => <span className="text-[13.5px]">{o.vendedora ?? "—"}</span> },
         ]} orden={{ number: (o) => o.number, marca: (o) => o.marca, at: (o) => o.at, status: (o) => o.status, total: (o) => o.total, pagado: (o) => o.pagado }} />}
       {tab === "chats" && <TablaLocal filas={c.chats} texto={(x) => `${x.canal} ${x.entrada} ${x.atendio ?? ""}`} placeholder="Buscar número, entrada o vendedora…" vacio="Sin chats."
         columnas={[
           { key: "canal", header: "Número o cuenta", cardTitle: true, render: (x) => (x.visible ? <Link href={`/m/crm/crm-02?id=${x.id}`} className="font-semibold text-primary hover:underline">{x.canal}</Link> : <span>{x.canal}</span>) },
           { key: "opened_at", sortable: true, header: "Abierta", render: (x) => fechaHora(x.opened_at) },
           { key: "status", header: "Estado", render: (x) => <Badge tone={x.status === "CLOSED" ? "neutral" : "info"}>{x.status_name}</Badge> },
-          { key: "atendio", header: "Atendió", render: (x) => <span className="text-[12.5px]">{x.atendio ?? "En cola"}</span> },
-          { key: "entrada", header: "Entrada", hideOnMobile: true, render: (x) => <span className="text-[12.5px]">{x.entrada}</span> },
+          { key: "atendio", header: "Atendió", render: (x) => <span className="text-[13.5px]">{x.atendio ?? "En cola"}</span> },
+          { key: "entrada", header: "Entrada", hideOnMobile: true, render: (x) => <span className="text-[13.5px]">{x.entrada}</span> },
         ]} orden={{ opened_at: (x) => x.opened_at }} />}
       {tab === "llamadas" && (c.llamadas === null
         ? <Alert tone="info">La telefonía está apagada en esta empresa. Cuando se active, aquí aparecen las llamadas con su grabación y transcripción.</Alert>
         : <TablaLocal filas={c.llamadas} texto={(x) => `${x.direccion} ${x.estado} ${x.vendedora ?? ""} ${x.pedido ?? ""}`} placeholder="Buscar estado, vendedora o pedido…" vacio="Sin llamadas registradas."
           columnas={[
             { key: "at", sortable: true, header: "Fecha", cardTitle: true, render: (x) => <span className="whitespace-nowrap">{fechaHora(x.at)}</span> },
-            { key: "direccion", header: "Dirección", render: (x) => <span className="text-[12.5px]">{x.direccion}</span> },
+            { key: "direccion", header: "Dirección", render: (x) => <span className="text-[13.5px]">{x.direccion}</span> },
             { key: "status", header: "Estado", render: (x) => <Badge tone={x.status === "COMPLETED" ? "ok" : ["MISSED", "NO_ANSWER", "VOICEMAIL", "FAILED"].includes(x.status) ? "bad" : "info"}>{x.estado}</Badge> },
-            { key: "vendedora", header: "Vendedora", render: (x) => <span className="text-[12.5px]">{x.vendedora ?? "—"}</span> },
+            { key: "vendedora", header: "Vendedora", render: (x) => <span className="text-[13.5px]">{x.vendedora ?? "—"}</span> },
             { key: "duracion", sortable: true, header: "Duración", align: "right", render: (x) => segundos(x.duracion) },
-            { key: "pedido", header: "Pedido", hideOnMobile: true, render: (x) => <span className="font-mono text-[12.5px]">{x.pedido ?? "—"}</span> },
+            { key: "pedido", header: "Pedido", hideOnMobile: true, render: (x) => <span className="font-mono text-[13.5px]">{x.pedido ?? "—"}</span> },
           ]} orden={{ at: (x) => x.at, duracion: (x) => x.duracion }} />)}
       {tab === "encuestas" && <TablaLocal filas={c.encuestas} texto={(s) => `${s.number ?? ""} ${s.comments ?? ""}`} placeholder="Buscar pedido o comentario…" vacio="Sin encuestas."
         columnas={[
@@ -163,15 +163,15 @@ function Detalle({ id }: { id: string }) {
           { key: "rating_service", header: "Atención", align: "right", render: (s) => s.rating_service ?? "—" },
           { key: "rating_product", header: "Producto", align: "right", render: (s) => s.rating_product ?? "—" },
           { key: "senal", header: "Señal", render: (s) => (s.bought_outside_catalog ? <Badge tone="bad">Compra fuera de la web</Badge> : s.received_as_ordered === false ? <Badge tone="warn">No recibió lo pedido</Badge> : <span className="text-muted">—</span>) },
-          { key: "comments", header: "Comentario", hideOnMobile: true, render: (s) => <span className="text-[12.5px]">{s.comments ?? "—"}</span> },
+          { key: "comments", header: "Comentario", hideOnMobile: true, render: (s) => <span className="text-[13.5px]">{s.comments ?? "—"}</span> },
         ]} orden={{ sent_at: (s) => s.sent_at }} />}
       {tab === "consentimientos" && <TablaLocal filas={c.consentimientos} texto={(k2) => `${k2.purpose_name} ${k2.evidence_text}`} placeholder="Buscar propósito o evidencia…" vacio="Sin registros."
         columnas={[
           { key: "recorded_at", sortable: true, header: "Fecha", render: (k2) => fechaHora(k2.recorded_at) },
           { key: "purpose_name", header: "Propósito", cardTitle: true, render: (k2) => k2.purpose_name },
           { key: "granted", header: "Estado", render: (k2) => (k2.granted ? <Badge tone="ok">Otorgado</Badge> : <Badge tone="bad">Baja</Badge>) },
-          { key: "evidence_text", header: "Evidencia", render: (k2) => <span className="text-[12.5px]">{k2.evidence_text}</span> },
-          { key: "recorded_by", header: "Registró", hideOnMobile: true, render: (k2) => <span className="text-[12.5px]">{k2.recorded_by ?? "—"}</span> },
+          { key: "evidence_text", header: "Evidencia", render: (k2) => <span className="text-[13.5px]">{k2.evidence_text}</span> },
+          { key: "recorded_by", header: "Registró", hideOnMobile: true, render: (k2) => <span className="text-[13.5px]">{k2.recorded_by ?? "—"}</span> },
         ]} orden={{ recorded_at: (k2) => k2.recorded_at }} />}
       {tab === "recompra" && <TablaLocal filas={c.recompra} texto={(p) => p.marca} placeholder="Buscar marca…" vacio="Sin perfil de recompra (hacen falta al menos 3 pedidos entregados de una marca)."
         columnas={[

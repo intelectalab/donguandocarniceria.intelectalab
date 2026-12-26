@@ -42,13 +42,13 @@ function Lista({ v, op, costos, onCambio }: { v: Version; op: Opciones; costos: 
 
   const columnas: Column<Ingrediente>[] = [
     { key: "seq", header: "#", align: "right", hideOnMobile: true, render: (i) => i.seq },
-    { key: "name", header: "Ingrediente", cardTitle: true, render: (i) => <div className="min-w-[160px]"><p>{i.name}</p><p className="font-mono text-[12px] text-muted">{i.sku}</p></div> },
+    { key: "name", header: "Ingrediente", cardTitle: true, render: (i) => <div className="min-w-[160px]"><p>{i.name}</p><p className="font-mono text-[13.5px] text-muted">{i.sku}</p></div> },
     { key: "qty_kg", header: "Kg por lote", align: "right", render: (i) => <span className="tabular-nums">{numero(i.qty_kg, 4)}</span> },
     { key: "pct", header: "% del total", align: "right", render: (i) => porcentaje(i.pct, 2) },
     { key: "weighing_tolerance_pct", header: "Tolerancia", align: "right", hideOnMobile: true, render: (i) => `± ${porcentaje(i.weighing_tolerance_pct, 1)}` },
     { key: "sin_code", header: "Aditivo", render: (i) => !i.is_additive ? <span className="text-muted">—</span> : i.sin_code ? `SIN ${i.sin_code} · ${i.additive_name}` : <Badge tone="bad">Sin SIN</Badge> },
     { key: "ppm", header: "Dosis", align: "right", render: (i) => i.ppm === null ? <span className="text-muted">—</span>
-      : <span className={i.over_limit ? "font-bold text-bad" : ""}>{numero(i.ppm, 0)} ppm{i.max_ppm !== null ? <span className="block text-[11.5px] font-normal text-muted">límite {numero(i.max_ppm, 0)}</span> : <span className="block text-[11.5px] font-normal text-warn">sin límite</span>}</span> },
+      : <span className={i.over_limit ? "font-bold text-bad" : ""}>{numero(i.ppm, 0)} ppm{i.max_ppm !== null ? <span className="block text-[13px] font-normal text-muted">límite {numero(i.max_ppm, 0)}</span> : <span className="block text-[13px] font-normal text-warn">sin límite</span>}</span> },
     { key: "allergen", header: "Alérgeno", render: (i) => i.allergen || i.additive_allergen ? <Badge tone="warn">{i.allergen ?? i.additive_allergen}</Badge> : <span className="text-muted">—</span> },
     ...(costos ? [
       { key: "cost", header: "Costo prom.", align: "right", hideOnMobile: true, render: (i: Ingrediente) => <span title={i.cost_source === "STANDARD" ? "Sin stock: costo estándar" : "Costo promedio del stock"}>{soles(i.cost)}</span> },
@@ -77,7 +77,7 @@ function Lista({ v, op, costos, onCambio }: { v: Version; op: Opciones; costos: 
         <section className="space-y-2 rounded-xl border border-line bg-surface p-4 shadow-card">
           <h2 className="text-[14px] font-semibold">Alérgenos de la versión</h2>
           <Alergenos lista={datos?.allergens ?? []} />
-          <p className="text-[12.5px] text-muted">Unión de los alérgenos de los ingredientes y aditivos; se fijan al aprobar y no se escriben a mano.</p>
+          <p className="text-[13.5px] text-muted">Unión de los alérgenos de los ingredientes y aditivos; se fijan al aprobar y no se escriben a mano.</p>
         </section>
         <section className="space-y-2 rounded-xl border border-line bg-surface p-4 shadow-card">
           <h2 className="text-[14px] font-semibold">Validación de aditivos</h2>

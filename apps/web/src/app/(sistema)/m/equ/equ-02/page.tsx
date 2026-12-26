@@ -103,7 +103,7 @@ export default function FichaEquipo() {
           <section className="flex flex-col items-center gap-2 rounded-xl border border-line bg-surface p-4 text-center shadow-card">
             <button type="button" className="cursor-pointer" onClick={() => setQr(true)} aria-label="Ver QR grande"><Qr texto={urlDelQr(e.qr_code)} tamano={140} titulo={`QR de ${e.code}`} /></button>
             <span className="font-mono text-[13px] font-semibold">{e.qr_code}</span>
-            <div className="mt-2 w-full border-t border-line pt-3 text-left text-[12.5px]">
+            <div className="mt-2 w-full border-t border-line pt-3 text-left text-[13.5px]">
               <p className="font-medium">Carga por hora sugerida</p>
               <p className="text-[18px] font-semibold tabular-nums">{e.suggested_rate.rate ? soles(e.suggested_rate.rate) : "—"}</p>
               <p className="text-muted">({e.suggested_rate.monthly_depreciation ? soles(e.suggested_rate.monthly_depreciation) : "sin compra"} al mes + {soles(e.suggested_rate.monthly_maintenance)} de mantenimiento) / {numero(e.suggested_rate.monthly_hours, 1)} h de uso al mes, últimos 90 días.</p>
@@ -150,7 +150,7 @@ export default function FichaEquipo() {
           <section className="rounded-xl border border-line bg-surface p-4 shadow-card">
             <h2 className="mb-2 text-[14px] font-semibold">Lecturas de horómetro</h2>
             {e.meter_readings.length ? <ul className="space-y-1.5 text-[13px]">{e.meter_readings.map((m, i) => <li key={i} className="flex justify-between gap-2">
-              <span>{fechaHora(m.at)}<span className="block text-[12px] text-muted">{m.by}</span></span><span className="tabular-nums font-medium">{numero(m.hours, 1)} h</span></li>)}</ul>
+              <span>{fechaHora(m.at)}<span className="block text-[13.5px] text-muted">{m.by}</span></span><span className="tabular-nums font-medium">{numero(m.hours, 1)} h</span></li>)}</ul>
               : <p className="text-[13px] text-muted">Sin lecturas.</p>}
             <Link href="/m/equ/equ-08" className="mt-3 inline-flex items-center gap-1 text-[13px] text-primary"><ShieldCheck size={14} aria-hidden="true" /> Registrar en Uso del equipo</Link>
           </section>

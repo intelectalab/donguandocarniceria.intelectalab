@@ -55,10 +55,10 @@ export default function Plantillas() {
   if (!permitido) return <Alert tone="warn">Tu rol no consulta las plantillas.</Alert>;
 
   const columnas: Column<Plantilla>[] = [
-    { key: "brand_name", sortable: true, header: "Marca", render: (t) => <span className="text-[12.5px]">{t.brand_name}</span> },
-    { key: "name", sortable: true, header: "Nombre", cardTitle: true, render: (t) => <span className="font-mono text-[12.5px] font-semibold text-ink">{t.name}</span> },
+    { key: "brand_name", sortable: true, header: "Marca", render: (t) => <span className="text-[13.5px]">{t.brand_name}</span> },
+    { key: "name", sortable: true, header: "Nombre", cardTitle: true, render: (t) => <span className="font-mono text-[13.5px] font-semibold text-ink">{t.name}</span> },
     { key: "category_name", sortable: true, header: "Categoría", render: (t) => <Badge tone={t.category === "MARKETING" ? "info" : "neutral"}>{t.category_name}</Badge> },
-    { key: "purpose_name", sortable: true, header: "Propósito", hideOnMobile: true, render: (t) => <span className="text-[12.5px]">{t.purpose_name}</span> },
+    { key: "purpose_name", sortable: true, header: "Propósito", hideOnMobile: true, render: (t) => <span className="text-[13.5px]">{t.purpose_name}</span> },
     { key: "status_name", sortable: true, header: "Meta", render: (t) => <StatusBadge status={t.status} labels={ESTADOS} /> },
     { key: "costo_fuera", sortable: true, header: "Fuera de ventana", align: "right", render: (t) => <span className="tabular-nums">{tarifa(t.costo_fuera)}</span> },
     { key: "costo_dentro", sortable: true, header: "En ventana", align: "right", hideOnMobile: true, render: (t) => <span className="tabular-nums">{t.costo_dentro ? tarifa(t.costo_dentro) : "Gratis"}</span> },
@@ -139,16 +139,16 @@ function FichaPlantilla({ id, puede, onClose, onEditar, onCambio }: { id: string
             ...(t.rejection_reason ? [{ label: "Motivo del rechazo", value: t.rejection_reason }] : []),
           ]} />
           <div className="grid gap-1.5">
-            <p className="text-[12.5px] font-semibold text-ink">Texto</p>
-            <p className="whitespace-pre-wrap rounded-lg bg-surface-2 px-3 py-2 font-mono text-[12.5px]">{t.body}{t.category === "MARKETING" ? BAJA : ""}</p>
+            <p className="text-[13.5px] font-semibold text-ink">Texto</p>
+            <p className="whitespace-pre-wrap rounded-lg bg-surface-2 px-3 py-2 font-mono text-[13.5px]">{t.body}{t.category === "MARKETING" ? BAJA : ""}</p>
           </div>
           {t.ejemplo && (
             <div className="grid gap-1.5">
-              <p className="text-[12.5px] font-semibold text-ink">Así le llega al cliente (con datos de ejemplo)</p>
+              <p className="text-[13.5px] font-semibold text-ink">Así le llega al cliente (con datos de ejemplo)</p>
               <p className="max-w-[90%] justify-self-end whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary px-3 py-2 text-[13px] text-primary-ink">{t.ejemplo}</p>
             </div>
           )}
-          {t.status === "PENDING" && <p className="text-[12px] text-muted">Cuando el proveedor oficial esté conectado, la respuesta de Meta llega sola; mientras tanto se registra a mano.</p>}
+          {t.status === "PENDING" && <p className="text-[13.5px] text-muted">Cuando el proveedor oficial esté conectado, la respuesta de Meta llega sola; mientras tanto se registra a mano.</p>}
           {rechazo !== null && (
             <div className="grid gap-2 rounded-lg border border-line p-3">
               <Field label="Motivo que dio Meta"><Textarea rows={2} maxLength={255} value={rechazo} onChange={(e) => setRechazo(e.target.value)} /></Field>
@@ -182,7 +182,7 @@ function EditarPlantilla({ t, lista, onClose, onListo }: { t: Plantilla | null; 
           <Field label="Texto" required error={errores.body} hint={`Variables entre llaves dobles, como {{cliente}} o {{pedido}}.${d.category === "MARKETING" ? " La opción de baja se agrega sola al enviar." : ""}`} className="sm:col-span-2">
             <Textarea rows={5} maxLength={1024} value={d.body} onChange={(e) => setD({ ...d, body: e.target.value })} />
           </Field>
-          {vars.length > 0 && <p className="text-[12px] text-muted sm:col-span-2">Variables: {vars.map((v) => `{{${v}}}`).join(", ")}</p>}
+          {vars.length > 0 && <p className="text-[13.5px] text-muted sm:col-span-2">Variables: {vars.map((v) => `{{${v}}}`).join(", ")}</p>}
         </>
       )}
     </Dialogo>

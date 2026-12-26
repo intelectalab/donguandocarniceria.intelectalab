@@ -8,7 +8,7 @@ import { CONSOLA_COOKIE, tokenDe } from "@/lib/auth";
 //  - El inicio del sistema es «/inicio».
 const PUBLICAS = ["/login", "/forgot-password", "/reset-password"];
 // Páginas públicas de GestionCarnica (landing): se ven con o sin sesión; con dos dominios, en el de la página.
-const PAGINAS = ["/", "/precios", "/registro", "/terminos", "/privacidad"];
+const PAGINAS = ["/", "/funciones", "/precios", "/videos", "/preguntas", "/contacto", "/registro", "/terminos", "/privacidad", "/cookies", "/cancelacion", "/derechos-arco", "/libro-de-reclamaciones"];
 // El blog de la página y cada artículo (/blog/…): públicos, como las páginas de arriba.
 const PAGINAS_CON_HIJAS = ["/blog"];
 const INICIO = "/inicio";
@@ -91,6 +91,7 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Todo menos la API (va a Laravel), los archivos de Next y los estáticos. El manifiesto y el service worker
   // también quedan fuera: el celular los pide sin sesión y, si redirigen al ingreso, no ofrece instalar la app.
+  // Los videos (mp4) igual que las imágenes: el de la caja se ve en /videos sin sesión.
   // robots.txt y sitemap.xml igual: los piden los buscadores, sin sesión.
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest|aviso-sw.js|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|ico|webp)$).*)"],
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|manifest.webmanifest|aviso-sw.js|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|ico|webp|mp4)$).*)"],
 };

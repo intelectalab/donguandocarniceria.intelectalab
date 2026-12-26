@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api, mensajeDe } from "@/lib/api";
+import { claseBoton } from "@/components/landing/piezas";
 import { MarcoPublico } from "@/components/landing/MarcoPublico";
 
 export default function BajaBoletin() {
@@ -29,22 +30,22 @@ function Baja() {
   }
 
   return (
-    <main className="mx-auto grid min-h-[60vh] max-w-[560px] place-items-center px-4 py-16">
-      <div className="w-full rounded-2xl border border-line bg-surface p-8 text-center shadow-card">
-        <h1 className="font-display text-[26px] font-bold text-ink">Boletín de GestionCarnica</h1>
+    <main className="mx-auto min-h-[50vh] max-w-[720px] px-5 py-16 sm:px-7">
+      <div>
+        <h1 className="font-display text-[clamp(40px,5vw,60px)] leading-none font-extrabold">Boletín de GestionCarnica</h1>
         {estado === "listo" ? (
-          <p role="status" className="mt-4 text-[15px] text-muted">Listo: ya no recibirás el boletín. Si fue un error, puedes volver a suscribirte desde el <Link href="/blog" className="font-semibold text-primary hover:underline">blog</Link>.</p>
+          <p role="status" className="mt-4 text-[20px] text-muted">Listo: ya no recibirás el boletín. Si fue un error, puedes volver a suscribirte desde el <Link href="/blog" className="font-semibold text-primary hover:underline">blog</Link>.</p>
         ) : valido ? (
           <>
-            <p className="mt-4 text-[15px] text-muted">¿Quieres dejar de recibir el boletín en tu correo?</p>
-            {error && <p role="alert" className="mt-3 text-[14px] text-bad">{error}</p>}
+            <p className="mt-4 text-[20px] text-muted">¿Quieres dejar de recibir el boletín en tu correo?</p>
+            {error && <p role="alert" className="mt-3 text-bad">{error}</p>}
             <button type="button" onClick={() => void confirmar()} disabled={estado === "enviando"}
-              className="mt-6 cursor-pointer rounded-xl bg-primary px-6 py-3 text-[15px] font-semibold text-primary-ink hover:brightness-110 disabled:opacity-60">
+              className={claseBoton("vino", "mt-6")}>
               {estado === "enviando" ? "Procesando…" : "Darme de baja"}
             </button>
           </>
         ) : (
-          <p className="mt-4 text-[15px] text-muted">El enlace de baja no es válido o está incompleto. Ábrelo de nuevo desde el último correo del boletín.</p>
+          <p className="mt-4 text-[20px] text-muted">El enlace de baja no es válido o está incompleto. Ábrelo de nuevo desde el último correo del boletín.</p>
         )}
       </div>
     </main>

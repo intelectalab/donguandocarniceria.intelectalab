@@ -71,10 +71,10 @@ function Detalle({ mes, persona, onClose }: { mes: string; persona: Persona; onC
   const { datos, error } = useDatos<Periodo>(`/v1/per/comisiones?mes=${mes}&trabajador=${persona.employee_id}`);
   const columnas: Column<Linea>[] = [
     { key: "earned_at", header: "Fecha", render: (l) => `${fecha(l.earned_at)} ${hora(l.earned_at)}` },
-    { key: "pedido", header: "Pedido / cobro", cardTitle: true, render: (l) => <span className="flex flex-col"><span className="font-medium">{l.pedido ?? "—"}</span><span className="text-[12px] text-muted">{l.cobro ?? l.plan}{l.marca ? ` · ${l.marca}` : ""}</span></span> },
+    { key: "pedido", header: "Pedido / cobro", cardTitle: true, render: (l) => <span className="flex flex-col"><span className="font-medium">{l.pedido ?? "—"}</span><span className="text-[13.5px] text-muted">{l.cobro ?? l.plan}{l.marca ? ` · ${l.marca}` : ""}</span></span> },
     { key: "base", header: "Base", align: "right", render: (l) => l.base === null ? (l.plan_type === "DRIVER_DELIVERY" ? "—" : OCULTO) : soles(l.base) },
     { key: "rate_pct", header: "%", align: "right", hideOnMobile: true, render: (l) => l.rate_pct === null ? "—" : `${numero(l.rate_pct, 2)} %` },
-    { key: "amount", header: "Monto", align: "right", render: (l) => <span className={(l.amount ?? 0) < 0 ? "text-bad" : ""}>{s(l.amount)}{l.reason && <span className="block text-[11.5px] text-muted">{l.reason}</span>}</span> },
+    { key: "amount", header: "Monto", align: "right", render: (l) => <span className={(l.amount ?? 0) < 0 ? "text-bad" : ""}>{s(l.amount)}{l.reason && <span className="block text-[13px] text-muted">{l.reason}</span>}</span> },
   ];
   return (
     <Modal open onClose={onClose} size="xl" title={persona.trabajador} description={`${datos?.nombre ?? ""} · total ${s(persona.total)}`}>

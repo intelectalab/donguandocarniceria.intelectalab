@@ -105,11 +105,11 @@ function Iniciar({ app, conductor, onListo }: { app: App; conductor: string | nu
                   <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${sel === x.id ? "border-primary bg-primary/5" : "border-line"} ${no ? "opacity-70" : ""}`}>
                     <input type="radio" name="vehiculo" className="mt-1" checked={sel === x.id} onChange={() => { setSel(x.id); setCh({}); setOdo(""); }} />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="flex flex-wrap items-center gap-2 font-medium">{x.etiqueta} <span className="text-[12px] font-normal text-muted">{x.tipo}</span>
+                      <span className="flex flex-wrap items-center gap-2 font-medium">{x.etiqueta} <span className="text-[13.5px] font-normal text-muted">{x.tipo}</span>
                         {x.mio && <Badge tone="info">{x.ruta ? `Tu ruta ${x.ruta}` : `Programada ${x.programada}`}</Badge>}</span>
-                      <span className="text-[12px] text-muted">Odómetro {numero(x.odometro, 0)} km</span>
-                      {x.ocupado && <span className="text-[12px] text-warn">En jornada con {x.ocupado}</span>}
-                      {x.bloqueos.map((b) => <span key={b} className="text-[12px] text-bad">{b}</span>)}
+                      <span className="text-[13.5px] text-muted">Odómetro {numero(x.odometro, 0)} km</span>
+                      {x.ocupado && <span className="text-[13.5px] text-warn">En jornada con {x.ocupado}</span>}
+                      {x.bloqueos.map((b) => <span key={b} className="text-[13.5px] text-bad">{b}</span>)}
                     </span>
                   </label>
                 </li>
@@ -152,7 +152,7 @@ function Iniciar({ app, conductor, onListo }: { app: App; conductor: string | nu
             disabled={!odo || !foto || !completo || v.bloqueos.length > 0 || Boolean(v.ocupado) || (observados > 0 && nota.trim().length < 5)}>
             Iniciar jornada
           </Button>
-          {(!odo || !foto || !completo) && <p className="text-center text-[12px] text-muted">Falta: {[!odo && "odómetro", !foto && "foto del tablero", !completo && "checklist"].filter(Boolean).join(", ")}.</p>}
+          {(!odo || !foto || !completo) && <p className="text-center text-[13.5px] text-muted">Falta: {[!odo && "odómetro", !foto && "foto del tablero", !completo && "checklist"].filter(Boolean).join(", ")}.</p>}
         </>
       )}
     </form>
@@ -242,7 +242,7 @@ function EnCurso({ j, intervalo, enviarGps, onCambio }: { j: Jornada; intervalo:
               {g.enviado ? `Último envío ${hora(g.enviado)}.` : j.ultima ? `Última posición recibida ${hora(j.ultima.recorded_at)}.` : "Aún no llega ninguna posición."}
             </p>
             {g.error && <Alert tone="warn">{g.error}</Alert>}
-            <p className="text-[12px] text-muted">Deja esta pantalla abierta durante la ruta. Si pierdes señal, los puntos se guardan en el teléfono y se envían al volver.</p>
+            <p className="text-[13.5px] text-muted">Deja esta pantalla abierta durante la ruta. Si pierdes señal, los puntos se guardan en el teléfono y se envían al volver.</p>
           </div>
         )}
       </Seccion>

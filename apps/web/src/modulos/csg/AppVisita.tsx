@@ -113,14 +113,14 @@ function Visita({ paso }: { paso: Paso }) {
         <nav className="mt-3 grid grid-cols-4 gap-1.5" aria-label="Pasos de la visita">
           {PASOS.map((p) => (
             <Link key={p.key} href={`/m/csg/${p.code}?id=${v.id}`} aria-current={p.key === paso ? "page" : undefined}
-              className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center text-[12px] font-medium ${p.key === paso ? "border-primary bg-primary-soft text-primary" : "border-line text-muted hover:text-ink"}`}>
+              className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center text-[13.5px] font-medium ${p.key === paso ? "border-primary bg-primary-soft text-primary" : "border-line text-muted hover:text-ink"}`}>
               <p.icon size={17} aria-hidden="true" />{p.label}
             </Link>
           ))}
         </nav>
       </div>
       {v.status === "PLANNED" && trabaja && <Llegada v={v} onHecho={r.recargar} />}
-      {v.status === "IN_PROGRESS" && v.started_at && <p className="text-[12.5px] text-muted"><MapPin size={13} className="mr-1 inline" />Llegada {fechaHora(v.started_at)}{v.checkin_distance_m != null ? ` a ${numero(v.checkin_distance_m, 0)} m del punto` : ""}{v.checkin_reason ? ` · ${v.checkin_reason}` : ""}.</p>}
+      {v.status === "IN_PROGRESS" && v.started_at && <p className="text-[13.5px] text-muted"><MapPin size={13} className="mr-1 inline" />Llegada {fechaHora(v.started_at)}{v.checkin_distance_m != null ? ` a ${numero(v.checkin_distance_m, 0)} m del punto` : ""}{v.checkin_reason ? ` · ${v.checkin_reason}` : ""}.</p>}
       {["MISSED", "CANCELLED"].includes(v.status) && <Alert tone="warn">Esta visita no se puede trabajar: está {ESTADO_VISITA[v.status]?.[0].toLowerCase()}.</Alert>}
 
       {paso === "conteo" && v.status !== "DONE" && <PorLiquidar v={v} cuenta={cuenta} />}
@@ -133,7 +133,7 @@ function Visita({ paso }: { paso: Paso }) {
               <div key={l.key} className="rounded-lg border border-line p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div><p className="font-medium">{l.variant_name}</p><Sub>{l.lot_code ? `Lote ${l.lot_code} · vence ${fecha(l.expiry_date)}` : l.sku}</Sub></div>
-                  <div className="text-right text-[12.5px] text-muted">Había {numero(l.opening)}{l.delivered ? ` + entregado ${numero(l.delivered)}` : ""}<br /><strong className="text-ink">Teórico {numero(l.theo)}</strong></div>
+                  <div className="text-right text-[13.5px] text-muted">Había {numero(l.opening)}{l.delivered ? ` + entregado ${numero(l.delivered)}` : ""}<br /><strong className="text-ink">Teórico {numero(l.theo)}</strong></div>
                 </div>
                 <div className="mt-2 grid grid-cols-[1fr_auto] items-end gap-3">
                   <Field label="Contado"><Input inputMode="numeric" disabled={!enCurso} defaultValue={c.counted ?? ""} onBlur={(e) => guardar(l.key, { counted: e.target.value })} /></Field>
@@ -177,7 +177,7 @@ function Visita({ paso }: { paso: Paso }) {
               );
             })}
           </div>
-          <p className="mt-3 text-[12.5px] text-muted">Lo devuelto y retirado vuelve al almacén de devoluciones del local; lo vencido no se vuelve a vender.</p>
+          <p className="mt-3 text-[13.5px] text-muted">Lo devuelto y retirado vuelve al almacén de devoluciones del local; lo vencido no se vuelve a vender.</p>
         </Panel>
       </>)}
 
@@ -240,7 +240,7 @@ function Resultado({ v }: { v: VisitaApp }) {
       <p className="mt-3 text-right text-[13.5px]">Venta informada: <strong>{soles(vendido)}</strong></p>
       {v.settlement ? <div className="mt-3"><Alert tone="ok" title={`Liquidación ${v.settlement.number} en borrador`}>
         Venta {soles(n(v.settlement.gross_amount))} − comisión {soles(n(v.settlement.commission_amount))} = <strong>{soles(n(v.settlement.net_amount))}</strong> que paga el punto hasta el {fecha(v.settlement.due_date)}. Gerencia la aprueba y factura.
-      </Alert></div> : vendido > 0 && v.settle?.next && <p className="mt-2 text-right text-[12.5px] text-muted">Queda por liquidar: la liquidación toca el {fecha(v.settle.next)} (cada {v.settle.every} días).</p>}
+      </Alert></div> : vendido > 0 && v.settle?.next && <p className="mt-2 text-right text-[13.5px] text-muted">Queda por liquidar: la liquidación toca el {fecha(v.settle.next)} (cada {v.settle.every} días).</p>}
     </Panel>
   );
 }
@@ -295,7 +295,7 @@ function Galeria({ v, fotos }: { v: VisitaApp; fotos: Foto[] }) {
   return (
     <ul className="mt-2 grid grid-cols-3 gap-2">
       {fotos.map((f) => (
-        <li key={f.id} className="overflow-hidden rounded-lg border border-line bg-surface-2 text-[11.5px]">
+        <li key={f.id} className="overflow-hidden rounded-lg border border-line bg-surface-2 text-[13px]">
           {/* eslint-disable-next-line @next/next/no-img-element -- foto subida en la visita (URL local del navegador). */}
           {urls[f.id] ? <img src={urls[f.id]!} alt="Foto de la visita" className="aspect-square w-full object-cover" />
             : <button type="button" className="flex aspect-square w-full cursor-pointer items-center justify-center text-muted" onClick={async () => setUrls({ ...urls, [f.id]: await apiImagen(`/v1/csg/visitas/${v.id}/fotos/${f.id}`) })}>
@@ -341,7 +341,7 @@ function Reposicion({ v, puede, onCambio }: { v: VisitaApp; puede: boolean; onCa
   }
   return (
     <Panel titulo="Reposición sugerida" acciones={v.deliveries.length > 0 && <Link className="text-[13px] text-primary underline" href="/m/csg/csg-06">{v.deliveries.map((d) => d.number).join(", ")}</Link>}>
-      <p className="mb-3 text-[12.5px] text-muted">Sugerido = venta diaria de las últimas semanas × días hasta la próxima visita, más seguridad, menos lo contado, sin pasar el máximo del punto.</p>
+      <p className="mb-3 text-[13.5px] text-muted">Sugerido = venta diaria de las últimas semanas × días hasta la próxima visita, más seguridad, menos lo contado, sin pasar el máximo del punto.</p>
       <div className="space-y-3">
         {v.suggestions.map((s) => {
           const cambia = Math.abs(cant(s) - s.suggested) > 0.0005;

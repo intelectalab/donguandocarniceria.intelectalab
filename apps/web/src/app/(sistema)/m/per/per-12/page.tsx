@@ -67,12 +67,12 @@ export default function Pagos() {
     </span>
   );
   const columnas: Column<Pago>[] = [
-    { key: "trabajador", header: "Persona", cardTitle: true, render: (p) => <span className="flex flex-col"><span className="font-medium">{p.trabajador}</span><span className="text-[12px] text-muted">{p.number}</span></span> },
-    { key: "lineas", header: "Conceptos", hideOnMobile: true, render: (p) => <span className="text-[12.5px]">{p.lineas.map((l) => l.concepto).join(" · ")}</span> },
+    { key: "trabajador", header: "Persona", cardTitle: true, render: (p) => <span className="flex flex-col"><span className="font-medium">{p.trabajador}</span><span className="text-[13.5px] text-muted">{p.number}</span></span> },
+    { key: "lineas", header: "Conceptos", hideOnMobile: true, render: (p) => <span className="text-[13.5px]">{p.lineas.map((l) => l.concepto).join(" · ")}</span> },
     { key: "gross_amount", header: "Bruto", align: "right", render: (p) => s(p.gross_amount) },
     { key: "deductions_amount", header: "Descuentos", align: "right", render: (p) => p.deductions_amount ? <span className="text-bad">−{s(p.deductions_amount)}</span> : "—" },
     { key: "net_amount", header: "Neto", align: "right", render: (p) => <span className="font-semibold">{s(p.net_amount)}</span> },
-    { key: "status", header: "Estado", render: (p) => <span className="flex flex-col items-end gap-0.5"><Estado s={p.status} labels={ESTADO_PAGO} />{p.paid_at && <span className="text-[11.5px] text-muted">{fecha(p.paid_at)}</span>}</span> },
+    { key: "status", header: "Estado", render: (p) => <span className="flex flex-col items-end gap-0.5"><Estado s={p.status} labels={ESTADO_PAGO} />{p.paid_at && <span className="text-[13px] text-muted">{fecha(p.paid_at)}</span>}</span> },
     { key: "acc", header: "", render: acciones },
   ];
   return (
@@ -99,14 +99,14 @@ export default function Pagos() {
               <ul className="space-y-2 text-[13.5px]">
                 {ver.lineas.map((l, i) => (
                   <li key={i} className="flex items-start justify-between gap-2">
-                    <span className="min-w-0">{l.concepto}{l.note && <span className="block text-[12px] text-muted">{l.note}</span>}</span>
+                    <span className="min-w-0">{l.concepto}{l.note && <span className="block text-[13.5px] text-muted">{l.note}</span>}</span>
                     <span className={`tabular-nums ${l.descuento ? "text-bad" : ""}`}>{l.descuento ? "−" : ""}{s(l.amount)}</span>
                   </li>
                 ))}
                 <li className="flex justify-between border-t border-line pt-2 font-semibold"><span>Neto</span><span className="tabular-nums">{s(ver.net_amount)}</span></li>
               </ul>
             </Seccion>
-            {ver.aprobo && <p className="text-[12.5px] text-muted">Aprobó {ver.aprobo}{ver.paid_at ? ` · pagado el ${fecha(ver.paid_at)} desde ${ver.cuenta} (${ver.payment_reference})` : ""}</p>}
+            {ver.aprobo && <p className="text-[13.5px] text-muted">Aprobó {ver.aprobo}{ver.paid_at ? ` · pagado el ${fecha(ver.paid_at)} desde ${ver.cuenta} (${ver.payment_reference})` : ""}</p>}
           </div>
         </Modal>
       )}

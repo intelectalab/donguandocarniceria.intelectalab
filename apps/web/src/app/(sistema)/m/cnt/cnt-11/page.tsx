@@ -38,7 +38,7 @@ export default function ConciliacionBancaria() {
       <PageHeader description="El extracto del banco frente a los movimientos de la cuenta en el libro. Lo que queda sin cruzar se explica: partidas en tránsito del libro o cargos del banco que necesitan asiento."
         actions={op?.can.prepare && <Button variant="primary" icon={FileUp} onClick={() => setImportar(true)}>Importar extracto</Button>} />
       <DataTable rows={r?.data ?? []} rowKey={(c) => c.id} loading={!r} onRowClick={(c) => setElegida(c.id)} empty="Todavía no se importa ningún extracto." columns={[
-        { key: "account_name", header: "Cuenta", cardTitle: true, render: (c) => <div className={c.id === id ? "font-semibold text-primary" : ""}><p>{c.account_name}</p><p className="text-[12px] font-normal text-muted">{nombreMes(c.period)} · {c.file_name ?? "Extracto"}</p></div> },
+        { key: "account_name", header: "Cuenta", cardTitle: true, render: (c) => <div className={c.id === id ? "font-semibold text-primary" : ""}><p>{c.account_name}</p><p className="text-[13.5px] font-normal text-muted">{nombreMes(c.period)} · {c.file_name ?? "Extracto"}</p></div> },
         { key: "statement_balance", header: "Saldo del banco", align: "right", render: (c) => soles(c.statement_balance) },
         { key: "unmatched", header: "Sin cruzar", align: "right", render: (c) => c.unmatched ? <span className="text-warn">{numero(c.unmatched)}</span> : "0" },
         { key: "status", header: "Estado", render: (c) => <StatusBadge status={c.status} labels={BANCO} /> },
@@ -59,9 +59,9 @@ export default function ConciliacionBancaria() {
               () => api(`/v1/cnt/bancos/${d.id}/cerrar`, { method: "POST" }), "Conciliación cerrada", listo)}>Cerrar</Button>}
           </div>}>
             <DataTable rows={lineas} rowKey={(l) => l.id} empty="Todo el extracto está cruzado." columns={[
-              { key: "description", header: "Movimiento", cardTitle: true, render: (l) => <div className="min-w-[180px]"><p>{texto(l.description) || "—"}</p><p className="text-[12px] text-muted">{fecha(l.line_date)}{l.reference ? ` · ${l.reference}` : ""}</p></div> },
+              { key: "description", header: "Movimiento", cardTitle: true, render: (l) => <div className="min-w-[180px]"><p>{texto(l.description) || "—"}</p><p className="text-[13.5px] text-muted">{fecha(l.line_date)}{l.reference ? ` · ${l.reference}` : ""}</p></div> },
               { key: "amount", header: "Importe", align: "right", render: (l) => <Importe v={l.amount} formato={soles} /> },
-              { key: "match_status", header: "Estado", render: (l) => <span><StatusBadge status={l.match_status} labels={LINEA_BANCO} />{l.booked_entry_number && <span className="block text-[12px] text-muted">{l.booked_entry_number}</span>}</span> },
+              { key: "match_status", header: "Estado", render: (l) => <span><StatusBadge status={l.match_status} labels={LINEA_BANCO} />{l.booked_entry_number && <span className="block text-[13.5px] text-muted">{l.booked_entry_number}</span>}</span> },
               { key: "acciones", header: "", render: (l) => abierta && op?.can.prepare && l.match_status === "UNMATCHED" ? <span className="flex gap-1">
                 <Button size="sm" onClick={() => setCruzar(l)}>Cruzar</Button><Button size="sm" onClick={() => setCargo(l)}>Asentar</Button></span>
                 : abierta && l.match_status === "MATCHED" && op?.can.prepare ? <Button size="sm" onClick={async () => { try { await api(`/v1/cnt/bancos/lineas/${l.id}/cruzar`, { method: "POST", body: { book_line_id: null } }); toast.ok("Cruce deshecho"); listo(); } catch (e) { toast.error(mensajeDe(e)); } }}>Deshacer</Button> : null },
@@ -69,7 +69,7 @@ export default function ConciliacionBancaria() {
           </Seccion>
           <Seccion titulo="En tránsito (solo en el libro)">
             <DataTable rows={d.transit} rowKey={(t) => t.id} empty="No hay partidas en tránsito." columns={[
-              { key: "label", header: "Movimiento", cardTitle: true, render: (t) => <div><p>{texto(t.label)}</p><p className="text-[12px] text-muted">{fecha(t.date)} · {t.number}</p></div> },
+              { key: "label", header: "Movimiento", cardTitle: true, render: (t) => <div><p>{texto(t.label)}</p><p className="text-[13.5px] text-muted">{fecha(t.date)} · {t.number}</p></div> },
               { key: "amount", header: "Importe", align: "right", render: (t) => <Importe v={t.amount} formato={soles} /> },
             ]} />
           </Seccion>
@@ -107,7 +107,7 @@ function Importar({ cuentas, onClose, onListo }: { cuentas: { id: string; code: 
         <Field label="Saldo inicial del extracto"><Input inputMode="decimal" prefix="S/" value={f.opening_balance} onChange={(e) => setF({ ...f, opening_balance: e.target.value })} /></Field>
         <Field label="Archivo"><input type="file" accept=".csv,.txt" className="block w-full text-[13px]" onChange={async (e) => { const x = e.target.files?.[0]; if (x) setF({ ...f, file_name: x.name, text: await x.text() }); }} /></Field>
         <Field label="Movimientos" hint={lineas.length ? `${lineas.length} movimientos` : "También puedes pegarlos"} className="sm:col-span-2">
-          <Textarea rows={7} className="font-mono text-[12px]" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></Field>
+          <Textarea rows={7} className="font-mono text-[13.5px]" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></Field>
       </div>
     </Modal>
   );

@@ -78,10 +78,10 @@ function ListaResumenes() {
   });
 
   const columnas: Column<Resumen>[] = [
-    { key: "identifier", header: "Lote", cardTitle: true, render: (r) => <div><div className="font-medium">{r.identifier}</div><div className="text-[12px] text-muted">{TIPO[r.summary_type]}</div></div> },
+    { key: "identifier", header: "Lote", cardTitle: true, render: (r) => <div><div className="font-medium">{r.identifier}</div><div className="text-[13.5px] text-muted">{TIPO[r.summary_type]}</div></div> },
     { key: "reference_date", header: "Del día", render: (r) => fecha(r.reference_date) },
-    { key: "documentos", header: "Documentos", align: "right", render: (r) => <div>{numero(r.documentos)}<div className="text-[12px] text-muted">{soles(r.total)}</div></div> },
-    { key: "status", header: "Estado", render: (r) => <div><StatusBadge status={r.status} labels={ESTADO} />{r.ticket && <div className="text-[11.5px] text-muted">Ticket {r.ticket}</div>}</div> },
+    { key: "documentos", header: "Documentos", align: "right", render: (r) => <div>{numero(r.documentos)}<div className="text-[13.5px] text-muted">{soles(r.total)}</div></div> },
+    { key: "status", header: "Estado", render: (r) => <div><StatusBadge status={r.status} labels={ESTADO} />{r.ticket && <div className="text-[13px] text-muted">Ticket {r.ticket}</div>}</div> },
     { key: "acc", header: "", align: "right", render: (r) => !gestiona ? null : r.status === "PENDING"
       ? <Button size="sm" icon={Send} loading={ocupado === r.id + "e"} disabled={!r.documentos} onClick={(e) => { e.stopPropagation(); enviar(r); }}>Enviar</Button>
       : r.status === "SENT" ? <Button size="sm" icon={Search} loading={ocupado === r.id + "c"} onClick={(e) => { e.stopPropagation(); consultar(r); }}>Consultar ticket</Button> : null },
@@ -91,7 +91,7 @@ function ListaResumenes() {
     <div className="space-y-4">
       {error && <Alert tone="bad">{error}</Alert>}
       <Seccion titulo="Boletas por informar en resumen">
-        {d?.modo_boletas !== "SUMMARY" && <p className="mb-2 text-[12.5px] text-muted">Las boletas se envían una por una. Aquí aparecen solo si en Parámetros se elige enviarlas en un resumen diario.</p>}
+        {d?.modo_boletas !== "SUMMARY" && <p className="mb-2 text-[13.5px] text-muted">Las boletas se envían una por una. Aquí aparecen solo si en Parámetros se elige enviarlas en un resumen diario.</p>}
         {cargando && !d ? <Vacio>Cargando…</Vacio> : !d?.por_informar.length ? <Vacio>No hay boletas esperando resumen.</Vacio> : (
           <ul className="divide-y divide-line">
             {d.por_informar.map((p) => (

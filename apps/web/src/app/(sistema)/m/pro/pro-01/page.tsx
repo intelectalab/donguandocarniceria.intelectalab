@@ -25,9 +25,9 @@ export default function Lineas() {
   const gestiona = Boolean(op?.can.create) && puede("PRO", "C");
   const columnas: Column<Linea>[] = [
     { key: "code", header: "Código", render: (l) => <span className="font-mono font-semibold">{l.code}</span> },
-    { key: "name", header: "Línea", cardTitle: true, render: (l) => <div><p className="font-medium">{l.name}</p><p className="text-[12px] text-muted">{TIPO_LINEA[l.line_type] ?? l.line_type}</p></div> },
+    { key: "name", header: "Línea", cardTitle: true, render: (l) => <div><p className="font-medium">{l.name}</p><p className="text-[13.5px] text-muted">{TIPO_LINEA[l.line_type] ?? l.line_type}</p></div> },
     { key: "establishment_name", header: "Local" },
-    { key: "wh", header: "Insumos → salida", render: (l) => <span className="font-mono text-[12.5px] whitespace-nowrap">{l.input_warehouse_code} → {l.output_warehouse_code}</span> },
+    { key: "wh", header: "Insumos → salida", render: (l) => <span className="font-mono text-[13.5px] whitespace-nowrap">{l.input_warehouse_code} → {l.output_warehouse_code}</span> },
     { key: "cost_center_code", header: "Centro de costo", hideOnMobile: true, render: (l) => l.cost_center_code ?? "—" },
     { key: "max_waste_pct", header: "Merma máx.", align: "right", render: (l) => porcentaje(l.max_waste_pct, 1) },
     { key: "open_orders", header: "Órdenes abiertas", align: "right", render: (l) => l.open_orders },

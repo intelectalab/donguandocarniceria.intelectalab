@@ -83,9 +83,9 @@ function Detalle({ e, op, onCambio }: { e: Envio; op: OpcionesGrj; onCambio: () 
             <div key={l.id} className={`rounded-xl border p-3 ${fuera ? "border-warn/50 bg-warn-soft" : "border-line bg-surface"}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p className="font-medium">{l.farm_item_name} <span className="font-mono text-[12px] text-muted">{l.farm_item_code}</span></p>
-                  <p className="text-[12px] text-muted">{l.variant_name ? `${l.sku} · ${l.variant_name}` : <Badge tone="bad">Sin mapear</Badge>} · lote de la granja {l.farm_lot_code ?? "—"}{l.lot_code ? ` · lote local ${l.lot_code}` : ""}</p>
-                  {l.farm_origin && <p className="text-[12px] text-muted">{Object.values(l.farm_origin).join(" · ")}</p>}
+                  <p className="font-medium">{l.farm_item_name} <span className="font-mono text-[13.5px] text-muted">{l.farm_item_code}</span></p>
+                  <p className="text-[13.5px] text-muted">{l.variant_name ? `${l.sku} · ${l.variant_name}` : <Badge tone="bad">Sin mapear</Badge>} · lote de la granja {l.farm_lot_code ?? "—"}{l.lot_code ? ` · lote local ${l.lot_code}` : ""}</p>
+                  {l.farm_origin && <p className="text-[13.5px] text-muted">{Object.values(l.farm_origin).join(" · ")}</p>}
                 </div>
                 <div className="text-right text-[13px]"><p>Enviado {kg(l.sent_weight_kg)} · {numero(l.sent_qty)} und · {soles(l.unit_price)} / kg</p>
                   {d !== null && <p className={fuera ? "font-semibold text-warn" : "text-muted"}>Diferencia {porcentaje(d, 2)}</p>}</div>

@@ -1,9 +1,8 @@
 "use client";
 
 import { useSyncExternalStore, useState, type ReactNode } from "react";
-import { motion } from "framer-motion";
 import { CheckCircle2, Download, EllipsisVertical, Menu, Share, SquarePlus } from "lucide-react";
-import AuthShell, { authButton, authGhostButton, item } from "./AuthShell";
+import AuthShell, { authButton, authGhostButton } from "./AuthShell";
 import { RegistrarApp, enModoApp, esIos, useInstalar } from "@/components/layout/RegistrarApp";
 import { useEmpresa } from "@/lib/empresa";
 
@@ -24,9 +23,9 @@ const nada = () => () => {};
 
 function Pasos({ titulo, pasos }: { titulo: string; pasos: ReactNode[] }) {
   return (
-    <motion.div variants={item} className="rounded-[11px] border border-line bg-surface-2 p-4">
-      <p className="text-[13px] font-semibold text-ink">{titulo}</p>
-      <ol className="mt-2.5 grid gap-2.5 text-[13.5px] text-ink">
+    <div className="rounded-lg border border-line bg-surface-2 p-4">
+      <p className="text-[16px] font-semibold text-ink">{titulo}</p>
+      <ol className="mt-2.5 grid gap-2.5 text-[16px] text-ink">
         {pasos.map((p, i) => (
           <li key={i} className="flex gap-2.5">
             <span className="grid size-[22px] shrink-0 place-items-center rounded-full bg-primary text-[12px] font-semibold text-primary-ink">{i + 1}</span>
@@ -34,7 +33,7 @@ function Pasos({ titulo, pasos }: { titulo: string; pasos: ReactNode[] }) {
           </li>
         ))}
       </ol>
-    </motion.div>
+    </div>
   );
 }
 
@@ -95,40 +94,40 @@ export default function InstalarApp() {
       subtitle={comoApp ? "Puedes entrar directo a tu cuenta." : instalada ? "Cierra el navegador y ábrela desde el ícono nuevo de tu pantalla de inicio." : "Queda como una app en tu celular o computadora: se abre con un toque, sin la barra del navegador."}
       footer={!lista && <>¿Ya la tenías? Ábrela desde el ícono de {nombre} en tu pantalla de inicio o entre tus apps.</>}>
       <RegistrarApp />
-      <div className="grid gap-3.5">
+      <div className="grid gap-5">
         {comoApp ? (
           <>
-            <motion.div variants={item} className="flex items-center gap-2.5 rounded-[11px] border border-ok/25 bg-ok-soft px-3.5 py-3 text-[13.5px] text-ok">
+            <div className="flex items-center gap-2.5 rounded-lg border border-ok/25 bg-ok-soft px-3.5 py-3 text-[16px] text-ok">
               <CheckCircle2 size={18} aria-hidden /> Estás usando la app instalada de {nombre}.
-            </motion.div>
-            <motion.a variants={item} href="/inicio" className={authButton}>Abrir {nombre}</motion.a>
+            </div>
+            <a href="/inicio" className={authButton}>Abrir {nombre}</a>
           </>
         ) : instalada ? (
           <>
-            <motion.div variants={item} className="flex items-center gap-2.5 rounded-[11px] border border-ok/25 bg-ok-soft px-3.5 py-3 text-[14px] font-medium text-ok">
+            <div className="flex items-center gap-2.5 rounded-lg border border-ok/25 bg-ok-soft px-3.5 py-3 text-[14px] font-medium text-ok">
               <CheckCircle2 size={19} className="shrink-0" aria-hidden /> {nombre} ya quedó instalada en tu celular.
-            </motion.div>
+            </div>
             <Pasos titulo="Cómo abrirla ahora (no uses esta ventana)" pasos={[
               <><b>Cierra esta ventana</b> del navegador.</>,
               <>Busca el ícono de <b>{nombre}</b> en tu pantalla de inicio (o entre tus apps) y tócalo para entrar en modo app.</>,
             ]} />
-            <motion.a variants={item} href="/inicio" className={authGhostButton}>Continuar en el navegador</motion.a>
+            <a href="/inicio" className={authGhostButton}>Continuar en el navegador</a>
           </>
         ) : (
           <>
             {hay && !sinAviso && (
-              <motion.button variants={item} type="button" className={authButton}
+              <button type="button" className={authButton}
                 onClick={async () => { if (!(await instalar())) setSinAviso(true); }}>
                 <Download size={17} aria-hidden /> Instalar {nombre}
-              </motion.button>
+              </button>
             )}
             {e && (
               <>
-                {hay && !sinAviso && <motion.p variants={item} className="text-center text-[12.5px] text-muted">¿No se abre el aviso? Hazlo a mano:</motion.p>}
+                {hay && !sinAviso && <p className="text-center text-[16px] text-muted">¿No se abre el aviso? Hazlo a mano:</p>}
                 <PasosDelEquipo e={e} />
               </>
             )}
-            <motion.a variants={item} href="/login" className={authGhostButton}>Seguir en el navegador</motion.a>
+            <a href="/login" className={authGhostButton}>Seguir en el navegador</a>
           </>
         )}
       </div>

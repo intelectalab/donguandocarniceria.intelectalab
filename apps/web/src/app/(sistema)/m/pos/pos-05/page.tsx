@@ -64,7 +64,7 @@ function Elegir() {
   const t = q.trim().toLowerCase();
   const vistas = (filas ?? []).filter((f) => !t || [f.full_number, f.pos_ticket, f.customer_name].some((x) => x?.toLowerCase().includes(t)));
   const columnas: Column<FilaVenta>[] = [
-    { key: "full_number", header: "Comprobante", cardTitle: true, render: (f) => <div><div className="font-medium">{f.full_number}</div><div className="text-[12px] text-muted">{TIPOS_DOC[f.doc_type] ?? f.doc_type} · {f.pos_ticket ?? "—"}</div></div> },
+    { key: "full_number", header: "Comprobante", cardTitle: true, render: (f) => <div><div className="font-medium">{f.full_number}</div><div className="text-[13.5px] text-muted">{TIPOS_DOC[f.doc_type] ?? f.doc_type} · {f.pos_ticket ?? "—"}</div></div> },
     { key: "customer_name", header: "Cliente" },
     { key: "issued_at", header: "Hora", render: (f) => fechaHora(f.issued_at) },
     { key: "total", header: "Total", align: "right", render: (f) => soles(f.total) },

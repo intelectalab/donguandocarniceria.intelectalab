@@ -70,16 +70,16 @@ export default function ImportarClientes() {
     {
       key: "revision", header: "Revisión",
       render: (f) => f.error ? <Badge tone="bad">{f.error}</Badge>
-        : f.existe ? <span className="text-[12.5px]"><Badge tone="warn">{f.motivo_texto}</Badge> con <Link href={`/m/cli/cli-02?id=${f.existe.id}`} className="font-medium underline" target="_blank">{f.existe.nombre}</Link></span>
+        : f.existe ? <span className="text-[13.5px]"><Badge tone="warn">{f.motivo_texto}</Badge> con <Link href={`/m/cli/cli-02?id=${f.existe.id}`} className="font-medium underline" target="_blank">{f.existe.nombre}</Link></span>
         : f.repetida_en ? <Badge tone="warn">Repite la fila {f.repetida_en}</Badge>
         : <Badge tone="ok">Nuevo</Badge>,
     },
     {
       key: "accion", header: "Qué hacer",
-      render: (f) => fija(f) ? <span className="text-[12.5px] text-muted">Se omite</span> : (
+      render: (f) => fija(f) ? <span className="text-[13.5px] text-muted">Se omite</span> : (
         <div className="w-[190px]">
           <Select aria-label={`Qué hacer con la fila ${f.fila}`} value={accion(f)} onChange={(e) => setAcciones((a) => ({ ...a, [f.fila]: e.target.value as "CREATE" | "SKIP" }))}
-            className="!min-h-8 h-8 py-1 text-[12.5px]"
+            className="!min-h-8 h-8 py-1 text-[13.5px]"
             options={[{ value: "CREATE", label: f.existe || f.repetida_en ? "Crear y marcar duplicado" : "Crear" }, { value: "SKIP", label: "Omitir" }]} />
         </div>
       ),
@@ -92,7 +92,7 @@ export default function ImportarClientes() {
 
       <section className="grid gap-4 rounded-xl border border-line bg-surface p-4 shadow-card lg:grid-cols-[minmax(0,1fr)_260px]">
         <Field label="Clientes (una fila por cliente)" hint="Descarga el modelo en Excel, llénalo y súbelo, o sube un CSV. También puedes pegar las filas: nombre; celular; correo; documento; distrito.">
-          <Textarea rows={8} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={EJEMPLO} className="font-mono text-[12.5px]" />
+          <Textarea rows={8} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={EJEMPLO} className="font-mono text-[13.5px]" />
         </Field>
         <div className="flex flex-col gap-3">
           <Field label="De dónde vienen"><Select value={origen} onChange={(e) => setOrigen(e.target.value)} options={ORIGENES} /></Field>

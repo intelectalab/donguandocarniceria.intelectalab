@@ -41,7 +41,7 @@ export default function IntercambioPlanilla() {
     }
   }
   const colsV: Column<Variable>[] = [
-    { key: "nombre", header: "Trabajador", cardTitle: true, render: (v) => <span className="flex flex-col"><span className="font-medium">{v.nombre}</span><span className="text-[12px] text-muted">{v.dni ?? "•••"}{v.codigo ? ` · ${v.codigo}` : ""}</span></span> },
+    { key: "nombre", header: "Trabajador", cardTitle: true, render: (v) => <span className="flex flex-col"><span className="font-medium">{v.nombre}</span><span className="text-[13.5px] text-muted">{v.dni ?? "•••"}{v.codigo ? ` · ${v.codigo}` : ""}</span></span> },
     { key: "trabajados", header: "Días", align: "right", render: (v) => v.trabajados },
     { key: "faltas", header: "Faltas", align: "right", render: (v) => v.faltas || "—" },
     { key: "tardanzas", header: "Tardanzas", align: "right", hideOnMobile: true, render: (v) => v.tardanzas ? `${v.tardanzas} (${v.min_tardanza} min)` : "—" },
@@ -51,11 +51,11 @@ export default function IntercambioPlanilla() {
     { key: "descuentos", header: "Descuentos", align: "right", hideOnMobile: true, render: (v) => v.descuentos ? soles(v.descuentos) : "—" },
   ];
   const colsH: Column<Intercambio>[] = [
-    { key: "nombre", header: "Período", cardTitle: true, render: (i) => <span className="flex flex-col"><span className="font-medium">{i.nombre}</span><span className="text-[12px] text-muted">{i.direccion}</span></span> },
-    { key: "proveedor", header: "Con", render: (i) => <span className="flex flex-col"><span>{i.proveedor}</span>{i.file_name && <span className="text-[12px] text-muted">{i.file_name}</span>}</span> },
-    { key: "total_amount", header: "Total", align: "right", render: (i) => i.total_amount === null ? "—" : <span className="flex flex-col items-end"><span>{soles(i.total_amount)}</span><span className="text-[12px] text-muted">{i.row_count} filas</span></span> },
-    { key: "processed_at", header: "Cuándo", hideOnMobile: true, render: (i) => <span className="flex flex-col text-[12.5px]"><span>{fechaHora(i.processed_at)}</span><span className="text-muted">{i.quien}</span></span> },
-    { key: "status", header: "Estado", render: (i) => <span className="flex flex-col items-end gap-0.5"><Estado s={i.status} labels={ESTADOS} />{i.error_message && <span className="max-w-[260px] text-right text-[11.5px] text-muted">{i.error_message}</span>}</span> },
+    { key: "nombre", header: "Período", cardTitle: true, render: (i) => <span className="flex flex-col"><span className="font-medium">{i.nombre}</span><span className="text-[13.5px] text-muted">{i.direccion}</span></span> },
+    { key: "proveedor", header: "Con", render: (i) => <span className="flex flex-col"><span>{i.proveedor}</span>{i.file_name && <span className="text-[13.5px] text-muted">{i.file_name}</span>}</span> },
+    { key: "total_amount", header: "Total", align: "right", render: (i) => i.total_amount === null ? "—" : <span className="flex flex-col items-end"><span>{soles(i.total_amount)}</span><span className="text-[13.5px] text-muted">{i.row_count} filas</span></span> },
+    { key: "processed_at", header: "Cuándo", hideOnMobile: true, render: (i) => <span className="flex flex-col text-[13.5px]"><span>{fechaHora(i.processed_at)}</span><span className="text-muted">{i.quien}</span></span> },
+    { key: "status", header: "Estado", render: (i) => <span className="flex flex-col items-end gap-0.5"><Estado s={i.status} labels={ESTADOS} />{i.error_message && <span className="max-w-[260px] text-right text-[13px] text-muted">{i.error_message}</span>}</span> },
   ];
   return (
     <div className="space-y-4">
@@ -129,7 +129,7 @@ function Importar({ mes, nombre, fuente, onClose, onListo }: { mes: string; nomb
           <>
             <Button size="sm" variant="ghost" icon={FileSpreadsheet} onClick={plantilla}>Descargar modelo en Excel</Button>
             <Field label="Archivo Excel o CSV" required hint="Columnas: dni, sueldo, aportes, provisiones. Máximo 2 MB.">
-              <input type="file" accept=".xlsx,.xls,.csv,.txt" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} className="block w-full text-[13px] file:mr-3 file:cursor-pointer file:rounded-[9px] file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-[13px]" />
+              <input type="file" accept=".xlsx,.xls,.csv,.txt" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} className="block w-full text-[13px] file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-[13px]" />
             </Field>
           </>
         )}

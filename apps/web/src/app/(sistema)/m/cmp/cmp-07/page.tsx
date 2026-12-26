@@ -30,7 +30,7 @@ export default function Cupones() {
     { key: "code", header: "Código", cardTitle: true, render: (k) => <div><p className="font-mono font-semibold">{k.code}</p><Sub>{k.brand_name ?? "Todas las marcas"}{k.campaign_code ? ` · ${k.campaign_code}` : ""}</Sub></div> },
     { key: "value", header: "Descuento", render: (k) => <div>{valor(k)}{Number(k.min_order_amount) > 0 && <Sub>pedido desde {soles(k.min_order_amount)}</Sub>}</div> },
     { key: "valid_from", header: "Vigencia", render: (k) => <div className="whitespace-nowrap">{fecha(k.valid_from)} – {fecha(k.valid_to)}{k.in_force && <Sub>vigente hoy</Sub>}</div> },
-    { key: "limits", header: "Límites", render: (k) => <div className="text-[12.5px]">{k.max_uses_total ? `${numero(k.max_uses_total)} usos` : "Sin tope"} · {k.max_uses_per_customer} por cliente
+    { key: "limits", header: "Límites", render: (k) => <div className="text-[13.5px]">{k.max_uses_total ? `${numero(k.max_uses_total)} usos` : "Sin tope"} · {k.max_uses_per_customer} por cliente
       {k.customer_name && <Sub>Personal: {k.customer_name}</Sub>}{k.channels.length > 0 && <Sub>{k.channels.map((c) => CANAL_PEDIDO[c] ?? c).join(", ")}</Sub>}</div> },
     { key: "usage", header: "Usos", align: "right", render: (k) => <div>{numero(k.usage.uses)}<Sub>{soles(k.usage.discount)} · {numero(k.usage.customers)} clientes</Sub></div> },
     { key: "status", header: "Estado", render: (k) => <StatusBadge status={k.status} labels={ESTADO_CUPON} /> },

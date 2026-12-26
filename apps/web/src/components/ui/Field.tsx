@@ -11,7 +11,7 @@ type Ctx = { id: string; invalid: boolean; describedBy?: string; required?: bool
 const FieldContext = createContext<Ctx | null>(null);
 
 const CONTROL =
-  "w-full min-h-[40px] rounded-[9px] border bg-surface px-3 py-2 text-[13.5px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-primary focus:shadow-[0_0_0_3px_var(--primary-soft)] disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted";
+  "w-full min-h-[44px] rounded-lg border bg-surface px-3 py-2 text-[15px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-primary focus:shadow-[0_0_0_3px_var(--primary-soft)] disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted";
 
 function useControl(id?: string) {
   const ctx = useContext(FieldContext);
@@ -48,12 +48,12 @@ export function Field({ label, error, hint, required, className = "", children }
     <FieldContext.Provider value={{ id, invalid: Boolean(error), describedBy, required }}>
       {/* min-w-0 y una sola columna flexible: un texto largo (un select con un nombre muy largo) se corta con «…» en vez de salirse. */}
       <div className={`grid min-w-0 grid-cols-1 content-start gap-1.5 ${className}`}>
-        <label htmlFor={id} className="text-[12.5px] font-medium text-muted">
+        <label htmlFor={id} className="text-[14px] font-semibold text-ink">
           {label}{required && <span className="text-bad" aria-hidden="true"> *</span>}
         </label>
         {children}
-        {hint && !error && <small id={`${id}-hint`} className="text-[12px] text-muted">{hint}</small>}
-        {error && <small id={`${id}-error`} role="alert" className="text-[12px] text-bad">{error}</small>}
+        {hint && !error && <small id={`${id}-hint`} className="text-[13.5px] text-muted">{hint}</small>}
+        {error && <small id={`${id}-error`} role="alert" className="text-[13.5px] text-bad">{error}</small>}
       </div>
     </FieldContext.Provider>
   );

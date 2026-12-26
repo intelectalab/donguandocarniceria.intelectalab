@@ -125,13 +125,13 @@ export default function Constructor() {
             {!previa ? <p className="text-[13px] text-muted">Calculando…</p> : <>
               <p className="text-[28px] font-bold leading-none">{numero(previa.size)}</p><Sub>clientes cumplen la regla</Sub>
               <p className="mt-3 text-[18px] font-semibold text-ok">{numero(previa.consent)} <span className="text-[13px] font-normal text-muted">aceptan promociones ({previa.size ? porcentaje((previa.consent / previa.size) * 100, 0) : "—"})</span></p>
-              <p className="mt-3 rounded-lg bg-surface-2 p-2 text-[12.5px]">{previa.description}</p>
-              <ul className="mt-3 divide-y divide-line text-[12.5px]">{previa.sample.map((c) => <li key={c.id} className="flex justify-between gap-2 py-1">
+              <p className="mt-3 rounded-lg bg-surface-2 p-2 text-[13.5px]">{previa.description}</p>
+              <ul className="mt-3 divide-y divide-line text-[13.5px]">{previa.sample.map((c) => <li key={c.id} className="flex justify-between gap-2 py-1">
                 <span>{c.full_name}<Sub>{c.n} pedidos · última {fecha(c.last)}</Sub></span>{c.consent ? <Badge tone="ok">Acepta</Badge> : <Badge tone="neutral">No acepta</Badge>}</li>)}</ul>
             </>}
           </Panel>}
           {ficha.datos && <Panel titulo={`Miembros guardados (${numero(ficha.datos.member_count)})`}>
-            <ul className="max-h-[300px] divide-y divide-line overflow-y-auto text-[12.5px]">{ficha.datos.members.map((m) => <li key={m.id} className="flex justify-between gap-2 py-1">
+            <ul className="max-h-[300px] divide-y divide-line overflow-y-auto text-[13.5px]">{ficha.datos.members.map((m) => <li key={m.id} className="flex justify-between gap-2 py-1">
               <span>{m.full_name}<Sub>{m.n} pedidos · ticket {soles(m.avg)}</Sub></span>{m.rfm && <Badge tone="info">{op.rfm[m.rfm] ?? m.rfm}</Badge>}</li>)}</ul>
           </Panel>}
           {!gestiona && <Alert tone="info">Puedes ver el segmento, pero no cambiarlo.</Alert>}

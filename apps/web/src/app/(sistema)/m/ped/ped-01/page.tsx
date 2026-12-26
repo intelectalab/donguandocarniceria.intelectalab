@@ -68,19 +68,19 @@ export default function Pedidos() {
             {o.discount_status === "PENDING_APPROVAL" && <Badge tone="warn">Descuento por aprobar</Badge>}
             {o.needs_stock && ["CONFIRMED", "IN_PREPARATION"].includes(o.status) && <Badge tone="warn">Sin stock</Badge>}
           </div>
-          <div className="text-[12px] text-muted">{o.marca} · {etiqueta(CANALES, o.channel)}</div>
+          <div className="text-[13.5px] text-muted">{o.marca} · {etiqueta(CANALES, o.channel)}</div>
         </div>
       ),
     },
-    { key: "cliente", header: "Cliente", sortable: true, render: (o) => <div><div>{o.cliente}</div><div className="text-[12px] text-muted">{o.zona ?? etiqueta(ENTREGAS, o.fulfillment)}</div></div> },
+    { key: "cliente", header: "Cliente", sortable: true, render: (o) => <div><div>{o.cliente}</div><div className="text-[13.5px] text-muted">{o.zona ?? etiqueta(ENTREGAS, o.fulfillment)}</div></div> },
     {
       key: "delivery_date", header: "Entrega", sortable: true,
-      render: (o) => <div className="whitespace-nowrap"><div>{fecha(o.delivery_date)}</div><div className="text-[12px] text-muted">{franjaTexto(o.slot_from, o.slot_to)}</div></div>,
+      render: (o) => <div className="whitespace-nowrap"><div>{fecha(o.delivery_date)}</div><div className="text-[13.5px] text-muted">{franjaTexto(o.slot_from, o.slot_to)}</div></div>,
     },
     { key: "vendedora", header: "Vendedora", hideOnMobile: true, render: (o) => o.vendedora ?? <span className="text-muted">—</span> },
     {
       key: "estimated_total", header: "Total", align: "right", sortable: true,
-      render: (o) => <div><div>{soles(o.final_total ?? o.estimated_total)}</div><div className="text-[11.5px] text-muted">{o.final_total ? "final" : "estimado"}</div></div>,
+      render: (o) => <div><div>{soles(o.final_total ?? o.estimated_total)}</div><div className="text-[13px] text-muted">{o.final_total ? "final" : "estimado"}</div></div>,
     },
     { key: "status", header: "Estado", sortable: true, render: (o) => <StatusBadge status={o.status} labels={ESTADOS} /> },
   ];
@@ -111,7 +111,7 @@ export default function Pedidos() {
       <div className="flex flex-wrap gap-1.5">
         {ORDEN_ESTADOS.filter((s) => pe[s]).map((s) => (
           <button key={s} type="button" onClick={() => setEstado(estado === s ? "" : s)}
-            className={`cursor-pointer rounded-full border px-3 py-1 text-[12.5px] ${estado === s ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
+            className={`cursor-pointer rounded-lg border px-3 py-1 text-[13.5px] ${estado === s ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
             {ESTADOS[s][0]} <b>{pe[s]}</b>
           </button>
         ))}

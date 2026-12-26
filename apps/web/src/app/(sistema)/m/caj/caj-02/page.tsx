@@ -181,7 +181,7 @@ function Pantalla() {
                 <input ref={archivo} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" className="sr-only"
                   onChange={(e) => setFoto(e.target.files?.[0] ?? null)} aria-label="Foto del voucher" />
                 <Button icon={Camera} onClick={() => archivo.current?.click()}>{foto ? "Cambiar foto" : "Tomar o subir foto"}</Button>
-                {foto && <span className="truncate text-[12.5px] text-muted">{foto.name}</span>}
+                {foto && <span className="truncate text-[13.5px] text-muted">{foto.name}</span>}
               </div>
             </Field>
             <Field label="Nota" className="sm:col-span-2"><Input value={nota} maxLength={255} onChange={(e) => setNota(e.target.value)} placeholder="Opcional" /></Field>
@@ -191,7 +191,7 @@ function Pantalla() {
           {!cliente ? <Vacio>Elige el cliente para ver lo que tiene por pagar.</Vacio> : !pendientes ? <Vacio>Cargando…</Vacio> : (
             <div className="space-y-3">
               <TablaAplicar pendientes={pendientes} disponible={total} valores={valores} onChange={setValores} />
-              {pendientes.saldo_a_favor > 0 && <p className="text-[12.5px] text-muted">El cliente tiene {soles(pendientes.saldo_a_favor)} de saldo a favor (se usa en Saldos a favor).</p>}
+              {pendientes.saldo_a_favor > 0 && <p className="text-[13.5px] text-muted">El cliente tiene {soles(pendientes.saldo_a_favor)} de saldo a favor (se usa en Saldos a favor).</p>}
               {total > 0 && sobra > 0.004 && (
                 <Checkbox checked={aFavor} onChange={setAFavor} label={`Dejar ${soles(sobra)} como saldo a favor del cliente`}
                   hint="Si no, queda sin aplicar y se aplica después en «Aplicar cobro»." />

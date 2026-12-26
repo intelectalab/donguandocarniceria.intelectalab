@@ -116,7 +116,7 @@ export default function AltaRapida() {
                 <li key={c.id}>
                   <Link href={`/m/cli/cli-02?id=${c.id}`} className="flex items-center justify-between gap-3 py-2 hover:text-primary">
                     <span className="min-w-0 truncate text-[13.5px] font-medium">{c.trade_name || c.full_name}</span>
-                    <span className="shrink-0 text-right text-[12px] text-muted"><span className="font-mono">{celular(c.phone)}</span><br />{fechaHora(c.created_at)}</span>
+                    <span className="shrink-0 text-right text-[13.5px] text-muted"><span className="font-mono">{celular(c.phone)}</span><br />{fechaHora(c.created_at)}</span>
                   </Link>
                 </li>
               ))}

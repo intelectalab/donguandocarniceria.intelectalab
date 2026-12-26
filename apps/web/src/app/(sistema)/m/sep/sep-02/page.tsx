@@ -435,7 +435,7 @@ function Sep02NuevaSeparacion() {
                       placeholder="Razón social"
                     />
                   </Field>}
-                  {!editando && <p className="sm:col-span-2 -mt-2 text-[12px] text-muted">
+                  {!editando && <p className="sm:col-span-2 -mt-2 text-[13.5px] text-muted">
                     Al completar estos datos se registrará la empresa en preparación y se usará como destino.
                   </p>}
                 </>
@@ -550,13 +550,13 @@ function Sep02NuevaSeparacion() {
             <div>
               <div className="text-muted">Empresa de origen</div>
               <div className="font-medium">{origen?.legal_name || marca?.company_name || "—"}</div>
-              {origen?.ruc && <div className="font-mono text-[12px] text-muted">RUC {origen.ruc}</div>}
+              {origen?.ruc && <div className="font-mono text-[13.5px] text-muted">RUC {origen.ruc}</div>}
             </div>
             <div>
               <div className="text-muted">Destino</div>
               <div className="font-medium">{destinoTexto}</div>
               {(destino?.ruc || form.new_company_ruc) && (
-                <div className="font-mono text-[12px] text-muted">RUC {destino?.ruc || form.new_company_ruc}</div>
+                <div className="font-mono text-[13.5px] text-muted">RUC {destino?.ruc || form.new_company_ruc}</div>
               )}
             </div>
             <div>
@@ -607,8 +607,8 @@ function Sep02NuevaSeparacion() {
                 <div className="font-medium">{vistaPrevia?.warehouses_count ?? "—"}</div>
               </div>
             </div>
-            {previewLoading && <p className="text-[12px] text-muted">Actualizando resumen…</p>}
-            {errorVistaPrevia && <p className="text-[12px] text-bad">{errorVistaPrevia}</p>}
+            {previewLoading && <p className="text-[13.5px] text-muted">Actualizando resumen…</p>}
+            {errorVistaPrevia && <p className="text-[13.5px] text-bad">{errorVistaPrevia}</p>}
             {form.simulation && <div className="rounded-lg bg-primary-soft px-3 py-2 font-medium text-primary">Simulación sin cambios operativos</div>}
           </CardBody>
         </Card>

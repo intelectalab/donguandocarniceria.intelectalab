@@ -225,7 +225,7 @@ export function FormularioGasto({ op, gasto }: { op: Opciones; gasto: FichaGasto
               <Field label="Canal"><Select value={v.sales_channel} onChange={(e) => cambiar("sales_channel", e.target.value)} placeholder="Sin canal" options={lista(op.canales)} /></Field>
             </div>
           )}
-          {reparto && <p className="text-[12.5px] text-muted">Al aprobarse, el gasto entra a los costos de Delivery sin IGV, con su vehículo, ruta, repartidor y galones.</p>}
+          {reparto && <p className="text-[13.5px] text-muted">Al aprobarse, el gasto entra a los costos de Delivery sin IGV, con su vehículo, ruta, repartidor y galones.</p>}
         </div>
       </Seccion>
 

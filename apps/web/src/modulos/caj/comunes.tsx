@@ -160,7 +160,7 @@ export function BuscarCliente({ valor, onElegir, autoFocus }: { valor: Cliente |
       <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2">
         <div className="min-w-0">
           <div className="truncate text-[13.5px] font-medium">{valor.full_name}</div>
-          <div className="text-[12px] text-muted">{valor.doc_type !== "NONE" ? `${valor.doc_type} ${valor.doc_number ?? ""}` : "Sin documento"}{valor.phone ? ` · ${valor.phone}` : ""}</div>
+          <div className="text-[13.5px] text-muted">{valor.doc_type !== "NONE" ? `${valor.doc_type} ${valor.doc_number ?? ""}` : "Sin documento"}{valor.phone ? ` · ${valor.phone}` : ""}</div>
         </div>
         <button type="button" onClick={() => onElegir(null)} className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-surface" aria-label="Cambiar de cliente">
           <X size={16} aria-hidden="true" />
@@ -181,7 +181,7 @@ export function BuscarCliente({ valor, onElegir, autoFocus }: { valor: Cliente |
             <button key={c.id} type="button" onClick={() => { onElegir(c); setTexto(""); }}
               className="block w-full cursor-pointer px-3 py-2 text-left hover:bg-surface-2">
               <div className="text-[13.5px]">{c.full_name}</div>
-              <div className="text-[12px] text-muted">{c.doc_type !== "NONE" ? `${c.doc_type} ${c.doc_number ?? ""}` : "Sin documento"}{c.phone ? ` · ${c.phone}` : ""}</div>
+              <div className="text-[13.5px] text-muted">{c.doc_type !== "NONE" ? `${c.doc_type} ${c.doc_number ?? ""}` : "Sin documento"}{c.phone ? ` · ${c.phone}` : ""}</div>
             </button>
           ))}
         </div>
@@ -220,7 +220,7 @@ export function TablaAplicar({ pendientes, disponible, valores, onChange }: {
   if (!filas.length) return <Vacio>El cliente no tiene pedidos ni comprobantes por pagar.</Vacio>;
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[13.5px]">
         <span className="text-muted">Aplicado {soles(usado)} de {soles(disponible)} · {usado > disponible + 0.004 ? <span className="text-bad">pasa el monto</span> : `quedan ${soles(Math.max(0, r2(disponible - usado)))}`}</span>
         <button type="button" onClick={repartir} className="cursor-pointer text-primary hover:underline" disabled={disponible <= 0}>Repartir en orden</button>
       </div>
@@ -229,7 +229,7 @@ export function TablaAplicar({ pendientes, disponible, valores, onChange }: {
           <li key={f.clave} className="flex flex-wrap items-center gap-2 px-3 py-2">
             <div className="min-w-0 flex-1 basis-40">
               <div className="text-[13.5px] font-medium">{f.titulo}</div>
-              <div className="truncate text-[12px] text-muted">{f.detalle} · falta {soles(f.falta)}</div>
+              <div className="truncate text-[13.5px] text-muted">{f.detalle} · falta {soles(f.falta)}</div>
             </div>
             <Input type="number" inputMode="decimal" min={0} step="0.01" max={f.falta} value={valores[f.clave] ?? ""} placeholder="0.00" aria-label={`Monto para ${f.titulo}`}
               onChange={(e) => onChange({ ...valores, [f.clave]: e.target.value })} className="!w-28 text-right tabular-nums" />

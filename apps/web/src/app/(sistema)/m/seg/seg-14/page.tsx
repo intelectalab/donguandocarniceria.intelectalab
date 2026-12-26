@@ -55,7 +55,7 @@ export default function PoliticaSeguridad() {
 
   const colHistorial: Column<Cambio>[] = [
     { key: "changed_at", header: "Fecha", sortable: true, cardTitle: true, render: (h) => fechaHora(h.changed_at) },
-    { key: "key", header: "Parámetro", sortable: true, render: (h) => sinCodigos(h.description) || <span className="font-mono text-[12px]">{h.key}</span> },
+    { key: "key", header: "Parámetro", sortable: true, render: (h) => sinCodigos(h.description) || <span className="font-mono text-[13.5px]">{h.key}</span> },
     { key: "cambio", header: "Cambio", render: (h) => <span>{fmt(h.key, h.old_value)} → <b>{fmt(h.key, h.new_value)}</b></span> },
     { key: "changed_by", header: "Usuario", sortable: true, hideOnMobile: true },
     { key: "reason", header: "Motivo", hideOnMobile: true },
@@ -96,7 +96,7 @@ export default function PoliticaSeguridad() {
           );
         })}
       </div>
-      {!puede && <p className="text-[12.5px] text-muted">Solo lectura: cambiar la política exige su permiso.</p>}
+      {!puede && <p className="text-[13.5px] text-muted">Solo lectura: cambiar la política exige su permiso.</p>}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
         <ProbarPolitica regla={p?.regla} />
@@ -136,7 +136,7 @@ function ProbarPolitica({ regla }: { regla?: string }) {
   return (
     <section className="min-w-0 rounded-xl border border-line bg-surface p-4 shadow-card">
       <h2 className="mb-1 text-[14px] font-semibold">Probar la política con tu usuario</h2>
-      {regla && <p className="mb-3 text-[12.5px] text-muted">{regla}</p>}
+      {regla && <p className="mb-3 text-[13.5px] text-muted">{regla}</p>}
       <Field label="Contraseña de prueba" hint="No se guarda ni queda registrada.">
         <Input type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="new-password" maxLength={200} />
       </Field>

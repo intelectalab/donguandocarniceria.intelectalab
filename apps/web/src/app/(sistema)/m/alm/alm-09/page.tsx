@@ -38,7 +38,7 @@ export default function Mermas() {
   const columnas: Column<Fila>[] = [
     { key: "number", header: "Número", sortable: true, cardTitle: true, render: (m) => <span className="font-mono font-semibold">{m.number}</span> },
     { key: "requested_at", header: "Fecha", sortable: true, render: (m) => <span className="whitespace-nowrap">{fechaHora(m.requested_at)}</span> },
-    { key: "sku", header: "Producto", render: (m) => <div className="min-w-[160px]"><p>{m.variant_name}</p><p className="font-mono text-[12px] text-muted">{m.sku}{m.lot_code ? ` · ${m.lot_code}` : ""} · {m.warehouse_code}</p></div> },
+    { key: "sku", header: "Producto", render: (m) => <div className="min-w-[160px]"><p>{m.variant_name}</p><p className="font-mono text-[13.5px] text-muted">{m.sku}{m.lot_code ? ` · ${m.lot_code}` : ""} · {m.warehouse_code}</p></div> },
     { key: "reason_name", header: "Motivo", render: (m) => m.reason_name },
     { key: "has_photo", header: "Foto", align: "center", hideOnMobile: true, render: (m) => m.has_photo ? <Camera size={15} className="inline text-muted" aria-label="Con foto" /> : <span className="text-muted">—</span> },
     { key: "qty", header: "Cantidad", align: "right", render: (m) => <Cant v={m.qty} modo={m.sale_mode} /> },
@@ -177,7 +177,7 @@ function Nueva({ op, prellenado, onClose, onCreada }: { op: Opciones; prellenado
         <Field label="Foto" required={elegido?.requires_photo} error={errores.photo} hint={(elegido?.requires_photo ? "Este motivo exige foto. " : "") + "PNG, JPG o WEBP de hasta 1 MB"}>
           <Input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
         </Field>
-        {saldo && <p className="text-[12.5px] text-muted sm:col-span-2">En el almacén: <Cant v={saldo.qty ?? 0} modo={variante?.sale_mode} />{saldo.lot_code ? ` del lote ${saldo.lot_code}` : ""}.</p>}
+        {saldo && <p className="text-[13.5px] text-muted sm:col-span-2">En el almacén: <Cant v={saldo.qty ?? 0} modo={variante?.sale_mode} />{saldo.lot_code ? ` del lote ${saldo.lot_code}` : ""}.</p>}
         {can("alm.stock.view_cost") && estimado !== null && (
           <div className="sm:col-span-2">
             <Alert tone={sobreUmbral ? "warn" : "info"} title={`Costo estimado: ${soles(estimado)}`}>

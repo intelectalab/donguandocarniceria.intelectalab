@@ -57,12 +57,12 @@ export default function Muestreo() {
   if (!permitido) return <Alert tone="warn">La revisión por muestreo la hace Supervisión de ventas.</Alert>;
   const c = s?.cifras;
   const columnas: Column<Fila>[] = [
-    { key: "contacto", sortable: true, header: "Contacto", cardTitle: true, render: (x) => <div><p className="font-semibold text-ink">{x.contacto}</p>{x.celular && <p className="font-mono text-[12px] text-muted">{x.celular}</p>}</div> },
-    { key: "vendedora", sortable: true, header: "Vendedora", render: (x) => <span className="text-[12.5px]">{x.vendedora}</span> },
+    { key: "contacto", sortable: true, header: "Contacto", cardTitle: true, render: (x) => <div><p className="font-semibold text-ink">{x.contacto}</p>{x.celular && <p className="font-mono text-[13.5px] text-muted">{x.celular}</p>}</div> },
+    { key: "vendedora", sortable: true, header: "Vendedora", render: (x) => <span className="text-[13.5px]">{x.vendedora}</span> },
     { key: "canal", sortable: true, header: "Número", hideOnMobile: true, render: (x) => <RedEtiqueta kind={x.kind} nombre={x.canal.replace(/^[^·]+·\s*/, "")} /> },
-    { key: "cerrada", sortable: true, header: "Cerrada", render: (x) => <div className="whitespace-nowrap text-[12.5px]">{fechaHora(x.cerrada)}<p className="text-[11.5px] text-muted">{x.motivo}</p></div> },
+    { key: "cerrada", sortable: true, header: "Cerrada", render: (x) => <div className="whitespace-nowrap text-[13.5px]">{fechaHora(x.cerrada)}<p className="text-[13px] text-muted">{x.motivo}</p></div> },
     { key: "resultado_name", sortable: true, header: "Resultado", render: (x) => x.resultado ? <Badge tone={RESULTADO[x.resultado] ?? "neutral"}>{x.resultado_name}</Badge> : <Badge tone="neutral">Pendiente</Badge> },
-    { key: "nota", header: "Nota", hideOnMobile: true, render: (x) => <span className="line-clamp-2 max-w-[280px] text-[12.5px] text-muted">{x.nota ?? "—"}</span> },
+    { key: "nota", header: "Nota", hideOnMobile: true, render: (x) => <span className="line-clamp-2 max-w-[280px] text-[13.5px] text-muted">{x.nota ?? "—"}</span> },
   ];
   return (
     <div className="grid gap-5">
@@ -88,7 +88,7 @@ export default function Muestreo() {
                   <span className="sr-only">Buscar vendedora</span>
                   <Search size={15} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
                   <input type="search" value={buscarVendedora} onChange={(e) => setBuscarVendedora(e.target.value)} placeholder={`Buscar entre ${s.por_vendedora.length} vendedoras…`}
-                    className="h-9 w-full rounded-[9px] border border-line bg-bg pr-3 pl-9 text-[13.5px] text-ink outline-none focus:border-primary focus:shadow-[0_0_0_3px_var(--primary-soft)]" />
+                    className="h-9 w-full rounded-lg border border-line bg-bg pr-3 pl-9 text-[13.5px] text-ink outline-none focus:border-primary focus:shadow-[0_0_0_3px_var(--primary-soft)]" />
                 </label>
               )}
               {/* Una sola fila que se desplaza de lado cuando hay muchas vendedoras. */}
@@ -96,7 +96,7 @@ export default function Muestreo() {
               {tarjetas.length === 0 && <p className="py-2 text-[13px] text-muted">Ninguna vendedora coincide.</p>}
               {tarjetas.map((v) => (
                 <button key={v.id} type="button" onClick={() => setF({ ...f, vendedora: f.vendedora === v.id ? "" : v.id })}
-                  className={`shrink-0 cursor-pointer snap-start whitespace-nowrap rounded-lg border px-3 py-2 text-left text-[12.5px] shadow-card ${f.vendedora === v.id ? "border-primary bg-surface" : "border-line bg-surface hover:bg-surface-2"}`}>
+                  className={`shrink-0 cursor-pointer snap-start whitespace-nowrap rounded-lg border px-3 py-2 text-left text-[13.5px] shadow-card ${f.vendedora === v.id ? "border-primary bg-surface" : "border-line bg-surface hover:bg-surface-2"}`}>
                   <b className="text-ink">{v.nombre}</b><span className="block text-muted">{v.muestra} de {v.universo} cerradas · {v.revisadas} revisadas</span>
                 </button>
               ))}
@@ -143,7 +143,7 @@ function Revisar({ fila, semana, onClose, onListo }: { fila: Fila; semana: Seman
       footer={!fila.resultado && semana.puede ? <><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button variant="primary" loading={enviando} disabled={falta} onClick={guardar}>Registrar revisión</Button></> : undefined}>
       <div className="grid gap-4">
         {chat ? <Hilo c={chat} onMensaje={() => undefined} /> : <p className="text-[13px] text-muted">Cargando la conversación…</p>}
-        <Link href={`/m/crm/crm-02?id=${fila.id}`} className="w-fit text-[12.5px] font-semibold text-primary hover:underline">Abrir el chat completo</Link>
+        <Link href={`/m/crm/crm-02?id=${fila.id}`} className="w-fit text-[13.5px] font-semibold text-primary hover:underline">Abrir el chat completo</Link>
         {fila.resultado ? (
           <Alert tone={fila.resultado === "OK" ? "ok" : fila.resultado === "INCIDENT" ? "bad" : "warn"}>
             {fila.resultado_name} · revisó {fila.reviso} el {fechaHora(fila.reviewed_at)}{fila.nota ? `: ${fila.nota}` : ""}

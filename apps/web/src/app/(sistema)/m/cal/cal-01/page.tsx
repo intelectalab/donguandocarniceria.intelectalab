@@ -29,7 +29,7 @@ export default function Checklists() {
     { key: "name", header: "Checklist", sortable: true, cardTitle: true, render: (c) => <span className="font-medium">{c.name}</span> },
     { key: "stage", header: "Etapa", sortable: true, render: (c) => ETAPA[c.stage] ?? c.stage },
     { key: "version", header: "Versión", align: "right", render: (c) => `v${c.version}` },
-    { key: "items", header: "Preguntas", align: "right", render: (c) => <span>{c.items}{c.critical_items > 0 && <span className="text-[12px] text-bad"> · {c.critical_items} crítica(s)</span>}</span> },
+    { key: "items", header: "Preguntas", align: "right", render: (c) => <span>{c.items}{c.critical_items > 0 && <span className="text-[13.5px] text-bad"> · {c.critical_items} crítica(s)</span>}</span> },
     { key: "schedules", header: "Programaciones", align: "right", hideOnMobile: true },
     { key: "last_used", header: "Último uso", hideOnMobile: true, render: (c) => fechaHora(c.last_used) },
     { key: "status", header: "Estado", render: (c) => <StatusBadge status={c.status} labels={ESTADO} /> },
@@ -88,8 +88,8 @@ function Formulario({ d, edita, onClose, onCambio }: { d: Detalle | null; edita:
           <Field label="Etapa" required><Select value={f.stage} disabled={!editable} options={opcionesDe(ETAPA)} onChange={(e) => setF({ ...f, stage: e.target.value })} /></Field>
         </div>
         <ol className="space-y-3">
-          {items.map((it, i) => <li key={i} className="space-y-2 rounded-[9px] border border-line p-3">
-            <div className="flex gap-2"><span className="pt-2 text-[12px] text-muted">{i + 1}.</span>
+          {items.map((it, i) => <li key={i} className="space-y-2 rounded-lg border border-line p-3">
+            <div className="flex gap-2"><span className="pt-2 text-[13.5px] text-muted">{i + 1}.</span>
               <Input aria-label="Pregunta" placeholder="Pregunta" value={it.question} disabled={!editable} onChange={(e) => setItem(i, "question", e.target.value)} />
               {editable && <button type="button" aria-label="Quitar" className="cursor-pointer p-2 text-muted hover:text-bad" onClick={() => setItems(items.filter((_, j) => j !== i))}><Trash2 size={15} /></button>}
             </div>
@@ -105,7 +105,7 @@ function Formulario({ d, edita, onClose, onCambio }: { d: Detalle | null; edita:
           </li>)}
         </ol>
         {editable && <Button size="sm" variant="ghost" icon={Plus} onClick={() => setItems([...items, { question: "", answer_type: "YES_NO", min_value: "", max_value: "", is_critical: false, requires_photo: false }])}>Agregar pregunta</Button>}
-        {d && <p className="text-[12px] text-muted">Activo desde {fecha(d.activated_at)}</p>}
+        {d && <p className="text-[13.5px] text-muted">Activo desde {fecha(d.activated_at)}</p>}
       </div>
     </Modal>
   );

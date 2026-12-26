@@ -28,7 +28,7 @@ export default function Segmentos() {
 
   const columnas: Column<Segmento>[] = [
     { key: "code", header: "Segmento", cardTitle: true, render: (s) => <div className="min-w-[200px]"><p className="font-semibold">{s.name}</p><Sub>{s.code} · {s.brand_name ?? "Todas las marcas"}</Sub></div> },
-    { key: "description", header: "Regla", render: (s) => <span className="line-clamp-2 max-w-[320px] text-[12.5px]">{s.description}</span> },
+    { key: "description", header: "Regla", render: (s) => <span className="line-clamp-2 max-w-[320px] text-[13.5px]">{s.description}</span> },
     { key: "segment_type", header: "Tipo", hideOnMobile: true, render: (s) => <Badge tone={s.segment_type === "DYNAMIC" ? "info" : "neutral"}>{s.segment_type === "DYNAMIC" ? "Dinámico" : "Lista fija"}</Badge> },
     { key: "member_count", header: "Clientes", align: "right", render: (s) => numero(s.member_count) },
     { key: "consent_count", header: "Aceptan promociones", align: "right", render: (s) => <div>{numero(s.consent_count)}<Sub>{s.member_count ? porcentaje((s.consent_count / s.member_count) * 100, 0) : "—"}</Sub></div> },

@@ -87,7 +87,7 @@ export default function Franjas() {
       <Seccion>
         {!cal ? <Vacio>Cargando…</Vacio> : cal.franjas.length === 0 ? <Vacio>No hay franjas para este local.</Vacio> : (
           <div className="-mx-4 overflow-x-auto px-4">
-            <table className="w-full min-w-[640px] border-separate border-spacing-1 text-[12.5px]">
+            <table className="w-full min-w-[640px] border-separate border-spacing-1 text-[13.5px]">
               <thead>
                 <tr>
                   <th className="sticky left-0 z-10 w-[170px] bg-surface text-left font-medium text-muted">Franja</th>
@@ -103,7 +103,7 @@ export default function Franjas() {
                       <div className="flex items-start gap-1">
                         <div className="min-w-0">
                           <div className="font-medium whitespace-nowrap text-ink">{f.slot_from}–{f.slot_to}</div>
-                          <div className="text-[11.5px] text-muted">{f.local}{f.zona ? ` · ${f.zona}` : ""} · corte {f.cutoff} · cupo {f.capacity}</div>
+                          <div className="text-[13px] text-muted">{f.local}{f.zona ? ` · ${f.zona}` : ""} · corte {f.cutoff} · cupo {f.capacity}</div>
                           {f.status !== "ACTIVE" && <Badge>Inactiva</Badge>}
                         </div>
                         {admin && (
@@ -133,7 +133,7 @@ export default function Franjas() {
             </table>
           </div>
         )}
-        <p className="mt-3 text-[12px] text-muted">Verde: con cupo · amarillo: casi llena · rojo: llena. Cuentan los pedidos confirmados en adelante. Pulsa una celda para ver sus pedidos.</p>
+        <p className="mt-3 text-[13.5px] text-muted">Verde: con cupo · amarillo: casi llena · rojo: llena. Cuentan los pedidos confirmados en adelante. Pulsa una celda para ver sus pedidos.</p>
       </Seccion>
 
       <Modal open={Boolean(celda)} onClose={() => setCelda(null)} title={celda ? `${celda.f.slot_from}–${celda.f.slot_to} · ${fecha(celda.dia)}` : ""}
@@ -143,7 +143,7 @@ export default function Franjas() {
             {celda.pedidos.map((p) => (
               <li key={p.id}>
                 <button type="button" onClick={() => router.push(`/m/ped/ped-03?id=${p.id}`)} className="flex w-full cursor-pointer items-center justify-between gap-2 py-2.5 text-left hover:bg-surface-2">
-                  <span><span className="block text-[13.5px] font-medium text-ink">{p.number} · {p.cliente}</span><span className="text-[12px] text-muted">{p.zona ?? ""}</span></span>
+                  <span><span className="block text-[13.5px] font-medium text-ink">{p.number} · {p.cliente}</span><span className="text-[13.5px] text-muted">{p.zona ?? ""}</span></span>
                   <span className="flex items-center gap-2 text-[13px]">{soles(p.estimated_total)} <StatusBadge status={p.status} labels={ESTADOS} /></span>
                 </button>
               </li>
@@ -178,13 +178,13 @@ export default function Franjas() {
                   const on = form.weekdays.includes(i);
                   return (
                     <button key={n} type="button" onClick={() => setForm({ ...form, weekdays: on ? form.weekdays.filter((x) => x !== i) : [...form.weekdays, i].sort() })}
-                      className={`cursor-pointer rounded-full border px-3 py-1 text-[12.5px] ${on ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-ink"}`}>{n}</button>
+                      className={`cursor-pointer rounded-lg border px-3 py-1 text-[13.5px] ${on ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-ink"}`}>{n}</button>
                   );
                 })}
               </div>
             </Field>
             <div className="flex items-center gap-2 text-[13.5px] text-ink"><Switch checked={form.activa} onChange={(v) => setForm({ ...form, activa: v })} label="Franja activa" />Franja activa</div>
-            <p className="text-[12px] text-muted">La hora de corte es el límite para tomar pedidos de ese mismo día en la franja.</p>
+            <p className="text-[13.5px] text-muted">La hora de corte es el límite para tomar pedidos de ese mismo día en la franja.</p>
           </div>
         )}
       </Modal>

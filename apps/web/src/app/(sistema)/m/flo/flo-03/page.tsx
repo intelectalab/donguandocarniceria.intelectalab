@@ -31,7 +31,7 @@ export default function Jornadas() {
   const r = datos?.resumen;
   const columnas: Column<Jornada>[] = [
     { key: "trip_date", header: "Fecha", sortable: true, cardTitle: true, render: (j) => (
-      <span className="flex flex-col"><span className="font-medium">{fecha(j.trip_date)} · {j.number}</span><span className="text-[12px] text-muted">{hora(j.started_at)} a {hora(j.ended_at)}</span></span>
+      <span className="flex flex-col"><span className="font-medium">{fecha(j.trip_date)} · {j.number}</span><span className="text-[13.5px] text-muted">{hora(j.started_at)} a {hora(j.ended_at)}</span></span>
     ) },
     { key: "vehiculo", header: "Vehículo", render: (j) => <AlVehiculo id={j.vehicle_id}>{j.vehiculo}</AlVehiculo> },
     { key: "conductor", header: "Conductor", render: (j) => j.conductor ?? "—" },
@@ -44,7 +44,7 @@ export default function Jornadas() {
     { key: "km_por_entrega", header: "Km/entrega", align: "right", hideOnMobile: true, render: (j) => numero(j.km_por_entrega, 2) },
     { key: "acciones", header: "", hideInCard: false, render: (j) => (
       <span className="flex flex-wrap justify-end gap-1">
-        {j.tiene_recorrido && <Link href={`/m/flo/flo-02?vehiculo=${j.vehicle_id}&fecha=${j.trip_date}`} className="text-[12.5px] font-medium text-primary hover:underline" onClick={(e) => e.stopPropagation()}>Recorrido</Link>}
+        {j.tiene_recorrido && <Link href={`/m/flo/flo-02?vehiculo=${j.vehicle_id}&fecha=${j.trip_date}`} className="text-[13.5px] font-medium text-primary hover:underline" onClick={(e) => e.stopPropagation()}>Recorrido</Link>}
         <VerArchivo id={j.start_photo_file_id} texto="Tablero" />
         {j.status === "OPEN" && op?.permisos.vivo && <Button size="sm" onClick={(e) => { e.stopPropagation(); setCerrar(j); }}>Cerrar</Button>}
       </span>

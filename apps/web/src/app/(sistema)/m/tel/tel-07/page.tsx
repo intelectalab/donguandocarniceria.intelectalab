@@ -59,10 +59,10 @@ export default function LlamarDesdeElPedido() {
   if (!encendida) return <div className="grid gap-5"><PageHeader description="Llamar al cliente con el número de la marca." /><TelefoniaApagada /></div>;
   const columnas: Column<Llamada>[] = [
     { key: "inicio", sortable: true, header: "Inicio", render: (c) => <span className="whitespace-nowrap">{fechaHora(c.started_at)}</span> },
-    { key: "cliente", sortable: true, header: "Cliente", cardTitle: true, render: (c) => <div><p className="font-semibold text-ink">{c.cliente ?? c.lead ?? "—"}</p><p className="font-mono text-[12px] text-muted">{c.to_e164}</p></div> },
-    { key: "from", header: "Sale con", hideOnMobile: true, render: (c) => <span className="font-mono text-[12.5px]">{c.from_e164}</span> },
-    { key: "vendedora", sortable: true, header: "Vendedora", hideOnMobile: true, render: (c) => <span className="text-[12.5px]">{c.vendedora ?? "—"}</span> },
-    { key: "pedido", header: "Pedido", hideOnMobile: true, render: (c) => <span className="font-mono text-[12.5px]">{c.pedido ?? "—"}</span> },
+    { key: "cliente", sortable: true, header: "Cliente", cardTitle: true, render: (c) => <div><p className="font-semibold text-ink">{c.cliente ?? c.lead ?? "—"}</p><p className="font-mono text-[13.5px] text-muted">{c.to_e164}</p></div> },
+    { key: "from", header: "Sale con", hideOnMobile: true, render: (c) => <span className="font-mono text-[13.5px]">{c.from_e164}</span> },
+    { key: "vendedora", sortable: true, header: "Vendedora", hideOnMobile: true, render: (c) => <span className="text-[13.5px]">{c.vendedora ?? "—"}</span> },
+    { key: "pedido", header: "Pedido", hideOnMobile: true, render: (c) => <span className="font-mono text-[13.5px]">{c.pedido ?? "—"}</span> },
     { key: "status", sortable: true, sortKey: "estado", header: "Estado", render: (c) => <Badge tone={TONO[c.status] ?? "neutral"}>{c.estado}</Badge> },
     { key: "duracion", sortable: true, header: "Duración", align: "right", render: (c) => segundos(c.duration_seconds) },
   ];
@@ -84,7 +84,7 @@ export default function LlamarDesdeElPedido() {
             </>
           )}
         </section>
-        <section className="grid content-start gap-2 rounded-xl border border-line bg-surface p-4 text-[12.5px] shadow-card">
+        <section className="grid content-start gap-2 rounded-xl border border-line bg-surface p-4 text-[13.5px] shadow-card">
           <h2 className="text-[14px] font-semibold text-ink">Cómo funciona</h2>
           <p>1. Eliges al cliente (aquí por su pedido, o desde su ficha 360 o una tarea).</p>
           <p>2. El sistema llama primero a tu teléfono de la app y luego al cliente, con el número de la marca.</p>

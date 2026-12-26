@@ -80,7 +80,7 @@ export function ParametroEditor({ clave, onClose, onCambio }: { clave: string; o
         {(d.ambitos.length > 0 || (puede && d.source === "TENANT")) && (
           <section className="mt-6 border-t border-line pt-4">
             <h3 className="mb-1 text-[14px] font-semibold">Valores propios</h3>
-            <p className="mb-2 text-[12.5px] text-muted">El de una marca o un local gana al de la empresa, y el de la empresa al valor por defecto.</p>
+            <p className="mb-2 text-[13.5px] text-muted">El de una marca o un local gana al de la empresa, y el de la empresa al valor por defecto.</p>
             <ul className="divide-y divide-line text-[13px]">
               {d.source === "TENANT" && (
                 <li className="flex items-center justify-between gap-3 py-2">
@@ -105,7 +105,7 @@ export function ParametroEditor({ clave, onClose, onCambio }: { clave: string; o
                 <li key={h.id} className="relative">
                   <span aria-hidden="true" className="absolute top-1.5 -left-[25px] size-2.5 rounded-full border-2 border-surface bg-primary" />
                   <p className="text-[13.5px] font-semibold">{fmt(h.old_value)} → {fmt(h.new_value)}</p>
-                  <p className="text-[12px] text-muted">
+                  <p className="text-[13.5px] text-muted">
                     {fechaHora(h.changed_at)} · {h.changed_by}{h.scope !== "TENANT" ? ` · ${AMBITOS_PARAMETRO[h.scope]} ${h.ambito_nombre ?? ""}` : ""}
                   </p>
                   <p className="mt-0.5 text-[13px]">{h.reason}</p>
@@ -161,7 +161,7 @@ function FormCambio({ d, onGuardado }: { d: Detalle; onGuardado: () => void }) {
   return (
     <form onSubmit={guardar} noValidate className="mt-6 grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
       <h3 className="text-[14px] font-semibold sm:col-span-2">Cambiar el valor</h3>
-      {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
+      {error && <p role="alert" className="rounded-lg border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
       <Field label={etiqueta} required error={errores.value} className={d.value_type === "JSON" || d.value_type === "TEXT" ? "sm:col-span-2" : ""}
         hint={d.value_type === "JSON" ? "Por ejemplo [1, 5, 15]." : d.min_value !== null || d.max_value !== null ? `Entre ${d.min_value ?? "—"} y ${d.max_value ?? "—"}.` : undefined}>
         {d.value_type === "BOOL" ? (

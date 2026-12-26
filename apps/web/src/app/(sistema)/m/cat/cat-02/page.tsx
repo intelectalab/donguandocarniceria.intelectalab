@@ -195,7 +195,7 @@ function Tarjeta({ titulo, children }: { titulo: string; children: React.ReactNo
 function Variantes({ filas }: { filas: VarianteFicha[] }) {
   const columnas: Column<VarianteFicha>[] = [
     { key: "sku", header: "SKU", render: (v) => <span className="font-mono font-semibold">{v.sku}</span> },
-    { key: "name", header: "Presentación", cardTitle: true, render: (v) => <div><div>{v.name}</div><div className="text-[12px] text-muted">{v.cut_name ?? "Sin corte"}</div></div> },
+    { key: "name", header: "Presentación", cardTitle: true, render: (v) => <div><div>{v.name}</div><div className="text-[13.5px] text-muted">{v.cut_name ?? "Sin corte"}</div></div> },
     { key: "sale_mode", header: "Modo de venta", render: (v) => <Badge tone={v.sale_mode === "UNIT_VARIABLE_WEIGHT" ? "primary" : v.sale_mode === "KG" ? "info" : "neutral"}>{etiqueta(MODOS_VENTA, v.sale_mode)}</Badge> },
     { key: "peso", header: "Peso nominal", align: "right", hideOnMobile: true, render: (v) => v.nominal_weight_kg ? kg(v.nominal_weight_kg) : <span className="text-muted">—</span> },
     { key: "scale_plu", header: "PLU", hideOnMobile: true, render: (v) => v.scale_plu ? <span className="font-mono">{v.scale_plu}</span> : <span className="text-muted">—</span> },
@@ -225,7 +225,7 @@ function Componentes({ ficha }: { ficha: FichaProducto }) {
   type Fila = FichaProducto["componentes"][number];
   const columnas: Column<Fila>[] = [
     { key: "combo_sku", header: "Combo", render: (r) => <span className="font-mono">{r.combo_sku}</span> },
-    { key: "name", header: "Componente", cardTitle: true, render: (r) => <div><div>{r.name}</div><div className="font-mono text-[12px] text-muted">{r.sku}</div></div> },
+    { key: "name", header: "Componente", cardTitle: true, render: (r) => <div><div>{r.name}</div><div className="font-mono text-[13.5px] text-muted">{r.sku}</div></div> },
     { key: "qty", header: "Cantidad", align: "right", render: (r) => numero(r.qty, 3) },
     { key: "est_weight_kg", header: "Peso estimado", align: "right", render: (r) => r.est_weight_kg ? kg(r.est_weight_kg) : <span className="text-muted">—</span> },
     { key: "price_share_pct", header: "Parte del precio", align: "right", render: (r) => porcentaje(r.price_share_pct, 1) },
@@ -239,7 +239,7 @@ function Historial({ ficha }: { ficha: FichaProducto }) {
     <ol className="space-y-3">
       {ficha.historial.map((h) => (
         <li key={h.id} className="rounded-lg border border-line bg-surface px-4 py-3">
-          <div className="text-[12px] text-muted">{fechaHora(h.changed_at)} · {h.user_name ?? "Sistema"}</div>
+          <div className="text-[13.5px] text-muted">{fechaHora(h.changed_at)} · {h.user_name ?? "Sistema"}</div>
           <div className="text-[13.5px]">
             {ACCIONES[h.action]} {h.table_name === "products" ? "el producto" : "la variante"} <span className="font-mono">{h.ref}</span>
             {h.changed_columns && <span className="text-muted"> · {String(h.changed_columns).replace(/[{}]/g, "").split(",").join(", ")}</span>}

@@ -70,10 +70,10 @@ function Pantalla() {
   }
 
   const columnas: Column<Fusion>[] = [
-    { key: "merged_at", header: "Fecha", sortable: true, render: (f) => <div><div>{fechaHora(f.merged_at)}</div><div className="text-[12px] text-muted">{f.merged_by}</div></div> },
+    { key: "merged_at", header: "Fecha", sortable: true, render: (f) => <div><div>{fechaHora(f.merged_at)}</div><div className="text-[13.5px] text-muted">{f.merged_by}</div></div> },
     { key: "survivor_name", header: "Sobrevive", cardTitle: true, render: (f) => <Link href={`/m/cli/cli-02?id=${f.survivor_id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:text-primary">{f.survivor_name}</Link> },
     { key: "merged_name", header: "Fusionado", render: (f) => f.merged_name },
-    { key: "movido", header: "Se movió", hideOnMobile: true, render: (f) => <span className="text-[12.5px]">{f.movido || "—"}</span> },
+    { key: "movido", header: "Se movió", hideOnMobile: true, render: (f) => <span className="text-[13.5px]">{f.movido || "—"}</span> },
     { key: "reason", header: "Motivo", hideOnMobile: true, render: (f) => f.reason },
   ];
 
@@ -105,7 +105,7 @@ function Pantalla() {
                   {v.mueve.por_cobrar > 0 && <li className="flex justify-between gap-3"><span>Por cobrar</span><span className="font-mono">{soles(v.mueve.por_cobrar)}</span></li>}
                 </ul>
                 {v.mueve.conteo.every((x) => x.filas === 0) && !v.mueve.consentimientos && !v.mueve.saldo && <p className="text-[13px] text-muted">No tiene pedidos ni movimientos: solo se marca como fusionado.</p>}
-                <p className="mt-3 text-[12.5px] text-muted">Los datos que le falten al sobreviviente (correo, documento, celular alterno) se completan con los del fusionado.</p>
+                <p className="mt-3 text-[13.5px] text-muted">Los datos que le falten al sobreviviente (correo, documento, celular alterno) se completan con los del fusionado.</p>
               </div>
             )}
 
@@ -133,7 +133,7 @@ function Lado({ c, titulo, tono }: { c: LadoFusion; titulo: string; tono: "ok" |
     <div className={`rounded-xl border bg-surface p-4 shadow-card ${tono === "ok" ? "border-ok/40" : "border-warn/40"}`}>
       <div className="mb-2 flex items-center justify-between gap-2">
         <Badge tone={tono}>{titulo}</Badge>
-        <Link href={`/m/cli/cli-02?id=${c.id}`} className="text-[12.5px] font-medium text-primary hover:underline">Ver ficha</Link>
+        <Link href={`/m/cli/cli-02?id=${c.id}`} className="text-[13.5px] font-medium text-primary hover:underline">Ver ficha</Link>
       </div>
       <p className="mb-2 text-[15px] font-semibold">{c.nombre}</p>
       <DetailList items={[

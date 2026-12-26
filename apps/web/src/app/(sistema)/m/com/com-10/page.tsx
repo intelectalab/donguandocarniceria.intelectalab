@@ -28,10 +28,10 @@ export default function Pagos() {
   const recargar = () => { lista.recargar(); c.recargar(); };
   const columnas: Column<Fila>[] = [
     { key: "number", header: "Pago", sortable: true, render: (f) => <span className="font-mono">{f.number}</span> },
-    { key: "supplier_name", header: "Proveedor", cardTitle: true, render: (f) => <div className="min-w-[150px]"><p className="font-medium">{f.supplier_name}</p><p className="text-[12px] text-muted">{f.documents ?? ""}</p></div> },
+    { key: "supplier_name", header: "Proveedor", cardTitle: true, render: (f) => <div className="min-w-[150px]"><p className="font-medium">{f.supplier_name}</p><p className="text-[13.5px] text-muted">{f.documents ?? ""}</p></div> },
     { key: "paid_at", header: "Fecha", sortable: true, render: (f) => fecha(f.paid_at) },
     { key: "amount", header: "Importe", sortable: true, align: "right", render: (f) => soles(f.amount) },
-    { key: "method", header: "Medio", hideOnMobile: true, render: (f) => <span>{METODO[f.method] ?? f.method}{f.reference && <span className="block text-[12px] text-muted">op. {f.reference}</span>}</span> },
+    { key: "method", header: "Medio", hideOnMobile: true, render: (f) => <span>{METODO[f.method] ?? f.method}{f.reference && <span className="block text-[13.5px] text-muted">op. {f.reference}</span>}</span> },
     { key: "account_code", header: "Desde", hideOnMobile: true, render: (f) => f.account_name },
     { key: "status", header: "Estado", render: (f) => <span className="flex flex-wrap gap-1"><StatusBadge status={f.status} labels={PAGO} />{f.is_detraction && <Badge tone="primary">Detracción</Badge>}</span> },
   ];

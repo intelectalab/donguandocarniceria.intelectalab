@@ -18,7 +18,7 @@ export function ArchivoImportar({ plantilla, archivo, nombre, onTexto, disabled 
   plantilla: string; archivo: string; nombre: string; onTexto: (texto: string) => void; disabled?: boolean;
 }) {
   const [ocupado, setOcupado] = useState<"" | "modelo" | "archivo">("");
-  const boton = "inline-flex h-10 items-center justify-center gap-2 rounded-[9px] border border-line bg-surface px-3.5 text-[13.5px] font-semibold hover:bg-surface-2";
+  const boton = "inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-[13.5px] font-semibold hover:bg-surface-2";
 
   async function modelo() {
     setOcupado("modelo");

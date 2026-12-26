@@ -398,9 +398,9 @@ export function PasosSep({ id, actual }: { id: string; actual: string }) {
           return (
             <li key={c}>
               <Link href={`/m/sep/${c}?id=${id}`} aria-current={estado === "actual" ? "step" : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12.5px] font-medium transition-colors ${estado === "actual"
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[13.5px] font-medium transition-colors ${estado === "actual"
                   ? "border-primary bg-primary text-primary-ink" : estado === "hecho" ? "border-primary/30 bg-primary-soft text-primary hover:bg-primary/15" : "border-line bg-surface text-muted hover:text-ink"}`}>
-                <span className={`grid size-5 place-items-center rounded-full text-[11px] font-bold ${estado === "actual" ? "bg-white/25" : estado === "hecho" ? "bg-primary text-primary-ink" : "bg-surface-2"}`}>
+                <span className={`grid size-5 place-items-center rounded-full text-[13px] font-bold ${estado === "actual" ? "bg-white/25" : estado === "hecho" ? "bg-primary text-primary-ink" : "bg-surface-2"}`}>
                   {estado === "hecho" ? <Check size={11} strokeWidth={3} aria-hidden="true" /> : n + 1}
                 </span>
                 {nombre}
@@ -447,7 +447,7 @@ export function BarraProyectoSep({
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <span className="text-[12px] text-muted">Proyecto activo:</span>
+        <span className="text-[13.5px] text-muted">Proyecto activo:</span>
         <Select
           value={s.id}
           onChange={(e) => onSelect(e.target.value)}

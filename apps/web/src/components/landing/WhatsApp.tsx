@@ -21,20 +21,8 @@ export function BotonWhatsAppFlotante() {
   if (!enlaceWhatsApp) return null;
   return (
     <a href={enlaceWhatsApp} target="_blank" rel="noopener noreferrer" aria-label="Escríbenos por WhatsApp" title="Escríbenos por WhatsApp"
-      className="fixed right-5 bottom-5 z-30 grid size-14 place-items-center rounded-full bg-[#25d366] text-white shadow-[0_10px_30px_rgba(37,211,102,.4)] transition-transform hover:scale-105">
+      className="fixed right-5 bottom-5 z-30 grid size-14 place-items-center rounded-full bg-[#25d366] text-white shadow-[0_6px_18px_rgba(0,0,0,.22)] hover:brightness-105">
       <Icono size={28} />
-    </a>
-  );
-}
-
-/** «Escríbenos por WhatsApp» como botón (en el cierre y en el pie). */
-export function BotonWhatsApp({ claro = false }: { claro?: boolean }) {
-  if (!enlaceWhatsApp) return null;
-  return (
-    <a href={enlaceWhatsApp} target="_blank" rel="noopener noreferrer"
-      className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 text-[15px] font-semibold transition-colors ${claro
-        ? "border border-white/30 text-white hover:bg-white/10" : "bg-[#25d366] text-white hover:brightness-105"}`}>
-      <Icono size={18} /> Escríbenos por WhatsApp
     </a>
   );
 }

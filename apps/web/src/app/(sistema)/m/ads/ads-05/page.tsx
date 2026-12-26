@@ -84,10 +84,10 @@ function ResultadosPorAnuncioVista() {
           <div>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="font-mono font-semibold text-ink">{r.code}</span>
-              <span className="text-[12.5px] text-muted">{r.name}</span>
+              <span className="text-[13.5px] text-muted">{r.name}</span>
               {r.sin_rastreo && <Badge tone="bad">sin rastreo</Badge>}
             </div>
-            <p className="text-[11.5px] text-muted">{r.campaign_name}</p>
+            <p className="text-[13px] text-muted">{r.campaign_name}</p>
           </div>
         ),
       }]
@@ -96,7 +96,7 @@ function ResultadosPorAnuncioVista() {
         render: (r: FilaRes) => (
           <div>
             <span className="font-semibold text-ink">{r.name}</span>
-            <p className="font-mono text-[11.5px] text-muted">{r.code}</p>
+            <p className="font-mono text-[13px] text-muted">{r.code}</p>
           </div>
         ),
       }]),

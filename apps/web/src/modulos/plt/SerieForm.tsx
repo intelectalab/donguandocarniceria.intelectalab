@@ -56,7 +56,7 @@ export function SerieForm({ empresas, locales, marcas, onClose, onGuardada }:
         <Button type="submit" form="f-serie" variant="primary" loading={guardando}>Crear serie</Button>
       </>}>
       <form id="f-serie" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
-        {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
+        {error && <p role="alert" className="rounded-lg border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         {empresas.length > 1 && (
           <Field label="Empresa" required error={errores.company_id} className="sm:col-span-2">
             <Select value={v.company_id} onChange={(e) => setV((x) => ({ ...x, company_id: e.target.value, establishment_id: "", brand_id: "" }))}
@@ -74,7 +74,7 @@ export function SerieForm({ empresas, locales, marcas, onClose, onGuardada }:
         <div className="sm:col-span-2">
           <Checkbox checked={v.is_electronic} onChange={set("is_electronic")} disabled={!puedeSerElectronica}
             label="Electrónica" hint={puedeSerElectronica ? "Se envía a SUNAT a través del proveedor de facturación." : "Este tipo de documento es interno: no se envía a SUNAT."} />
-          {errores.is_electronic && <p className="mt-1 text-[12.5px] text-bad">{errores.is_electronic}</p>}
+          {errores.is_electronic && <p className="mt-1 text-[13.5px] text-bad">{errores.is_electronic}</p>}
         </div>
         <Field label="Local" error={errores.establishment_id} hint="Vacío: la serie es de toda la empresa.">
           <Select value={v.establishment_id} onChange={(e) => set("establishment_id")(e.target.value)} placeholder="Toda la empresa"

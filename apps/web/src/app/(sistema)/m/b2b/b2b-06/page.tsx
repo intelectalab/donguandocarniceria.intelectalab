@@ -51,7 +51,7 @@ export default function Corridas() {
         {!proximas.length ? <p className="text-[13px] text-muted">No hay corridas programadas.</p> : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {Object.entries(porDia).map(([dia, ps]) => (
             <div key={dia} className={`rounded-lg border p-3 ${dia === r.datos?.today ? "border-primary" : "border-line"}`}>
-              <p className="mb-2 text-[12.5px] font-semibold text-muted">Corre {fecha(dia)} {ps[0].run_time}</p>
+              <p className="mb-2 text-[13.5px] font-semibold text-muted">Corre {fecha(dia)} {ps[0].run_time}</p>
               <ul className="space-y-1.5 text-[13px]">{ps.map((p) => <li key={p.recurring_order_id + p.delivery_date}>
                 <p className="font-medium">{p.customer_name}</p><Sub>{p.name} · entrega {fecha(p.delivery_date)}</Sub>
                 <div className="mt-0.5 flex flex-wrap gap-1">{p.holiday && <Badge tone="warn">Feriado: se salta</Badge>}{p.done && <Badge tone="ok">Ya corrió</Badge>}{!p.auto_confirm && <Badge tone="info">Por confirmar</Badge>}

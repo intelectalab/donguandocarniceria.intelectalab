@@ -57,7 +57,7 @@ function Pantalla() {
       {error && <p role="alert" className="text-[13.5px] text-bad">{error}</p>}
 
       {!q ? (
-        <p className="text-[13.5px] text-muted">Escribe lo que buscas. Desde cualquier pantalla también puedes usar <kbd className="rounded border border-line bg-surface-2 px-1.5 font-mono text-[11.5px]">Ctrl K</kbd> o <kbd className="rounded border border-line bg-surface-2 px-1.5 font-mono text-[11.5px]">/</kbd>.</p>
+        <p className="text-[13.5px] text-muted">Escribe lo que buscas. Desde cualquier pantalla también puedes usar <kbd className="rounded border border-line bg-surface-2 px-1.5 font-mono text-[13px]">Ctrl K</kbd> o <kbd className="rounded border border-line bg-surface-2 px-1.5 font-mono text-[13px]">/</kbd>.</p>
       ) : !actual ? (
         <p className="text-[13.5px] text-muted">Buscando…</p>
       ) : actual.corta ? (
@@ -77,10 +77,10 @@ function Pantalla() {
                 {actual.resultados.filter((r) => r.tipo === t).map((r) => (
                   <li key={`${r.modulo}-${r.id}`}>
                     <Link href={r.url} className="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-2/60">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-soft font-mono text-[10px] font-semibold text-primary">{r.modulo}</span>
+                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-soft font-mono text-[12.5px] font-semibold text-primary">{r.modulo}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13.5px] font-medium text-ink">{r.titulo}</span>
-                        {r.detalle && <span className="block truncate text-[12px] text-muted">{r.detalle}</span>}
+                        {r.detalle && <span className="block truncate text-[13.5px] text-muted">{r.detalle}</span>}
                       </span>
                     </Link>
                   </li>

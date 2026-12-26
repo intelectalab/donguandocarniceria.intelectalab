@@ -46,7 +46,7 @@ export default function Referidos() {
             <ol className="space-y-2.5">
               {r.datos!.top.map((t, i) => (
                 <li key={t.id} className="flex items-center gap-3">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-2 text-[12px] font-semibold">{i + 1}</span>
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-2 text-[13.5px] font-semibold">{i + 1}</span>
                   <div className="min-w-0 flex-1"><p className="truncate font-medium">{t.full_name}</p><Sub>{t.referral_code}</Sub></div>
                   <div className="text-right tabular-nums"><p className="font-semibold">{numero(t.referrals)}</p><Sub>{numero(t.rewarded)} premiados</Sub></div>
                 </li>

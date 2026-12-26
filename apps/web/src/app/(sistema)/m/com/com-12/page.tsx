@@ -38,7 +38,7 @@ export default function TableroCompras() {
       {t && <div className="grid gap-4 lg:grid-cols-2">
         <Seccion titulo="Costo por kg por proveedor y producto">
           <DataTable rows={t.cost_per_kg} rowKey={(r) => `${r.supplier}-${r.variant}`} empty="Sin recepciones de cárnicos en el mes." columns={[
-            { key: "variant", header: "Producto", cardTitle: true, render: (r) => <div><p>{r.variant}</p><p className="text-[12px] text-muted">{r.supplier}</p></div> },
+            { key: "variant", header: "Producto", cardTitle: true, render: (r) => <div><p>{r.variant}</p><p className="text-[13.5px] text-muted">{r.supplier}</p></div> },
             { key: "kg", header: "Kg", align: "right", render: (r) => kg(r.kg) },
             { key: "cost", header: "Costo", align: "right", render: (r) => soles(r.cost) },
             { key: "per_kg", header: "Por kg", align: "right", render: (r) => soles(r.per_kg) },
@@ -55,7 +55,7 @@ export default function TableroCompras() {
               </span>
               <span className="tabular-nums text-muted">{soles(Number(w.farm) + Number(w.others))}</span>
             </li>))}</ul> : <p className="text-[13px] text-muted">Sin compras en el mes.</p>}
-          <p className="mt-2 flex gap-4 text-[12px] text-muted"><span><span className="mr-1 inline-block size-2 rounded-full bg-primary" />Granja</span><span><span className="mr-1 inline-block size-2 rounded-full bg-accent" />Otros</span></p>
+          <p className="mt-2 flex gap-4 text-[13.5px] text-muted"><span><span className="mr-1 inline-block size-2 rounded-full bg-primary" />Granja</span><span><span className="mr-1 inline-block size-2 rounded-full bg-accent" />Otros</span></p>
         </Seccion>
         <Seccion titulo="Antigüedad de lo que se debe"><Barras filas={t.aging.map((a) => ({ label: a.label, value: a.amount }))} formato={soles} /></Seccion>
       </div>}

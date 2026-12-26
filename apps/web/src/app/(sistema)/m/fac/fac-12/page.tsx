@@ -39,10 +39,10 @@ export default function Periodo() {
   }
 
   const columnas: Column<Fila>[] = [
-    { key: "doc_type", header: "Tipo", cardTitle: true, render: (f) => <div><div className="font-medium">{TIPOS[f.doc_type] ?? f.doc_type}</div><div className="text-[12px] text-muted">{f.marca ?? "—"}</div></div> },
+    { key: "doc_type", header: "Tipo", cardTitle: true, render: (f) => <div><div className="font-medium">{TIPOS[f.doc_type] ?? f.doc_type}</div><div className="text-[13.5px] text-muted">{f.marca ?? "—"}</div></div> },
     { key: "sunat_status", header: "Estado", render: (f) => <span className="inline-flex flex-wrap gap-1"><StatusBadge status={f.sunat_status} labels={SUNAT} />{f.status === "VOIDED" && <StatusBadge status="V" labels={{ V: ["Anulado", "neutral"] }} />}</span> },
     { key: "cantidad", header: "Cantidad", align: "right", render: (f) => numero(f.cantidad) },
-    { key: "desde", header: "Rango", hideOnMobile: true, render: (f) => <span className="font-mono text-[12.5px]">{f.desde === f.hasta ? f.desde : `${f.desde} a ${f.hasta}`}</span> },
+    { key: "desde", header: "Rango", hideOnMobile: true, render: (f) => <span className="font-mono text-[13.5px]">{f.desde === f.hasta ? f.desde : `${f.desde} a ${f.hasta}`}</span> },
     { key: "subtotal", header: "Valor de venta", align: "right", hideOnMobile: true, render: (f) => soles(f.subtotal) },
     { key: "igv", header: "IGV", align: "right", render: (f) => soles(f.igv) },
     { key: "total", header: "Total", align: "right", render: (f) => soles(f.total) },

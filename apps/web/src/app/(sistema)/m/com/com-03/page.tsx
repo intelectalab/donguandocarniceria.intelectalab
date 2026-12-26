@@ -48,12 +48,12 @@ export default function Requerimientos() {
 
   const columnas: Column<Fila>[] = [
     { key: "number", header: "Número", sortable: true, render: (f) => <span className="font-mono">{f.number}</span> },
-    { key: "variant_name", header: "Producto", cardTitle: true, render: (f) => <div className="min-w-[150px]"><p className="font-medium">{f.variant_name}</p><p className="font-mono text-[12px] text-muted">{f.sku}</p></div> },
+    { key: "variant_name", header: "Producto", cardTitle: true, render: (f) => <div className="min-w-[150px]"><p className="font-medium">{f.variant_name}</p><p className="font-mono text-[13.5px] text-muted">{f.sku}</p></div> },
     { key: "qty", header: "Cantidad", align: "right", render: (f) => `${numero(f.qty, 2)} ${f.sale_mode === "UNIT" ? "und" : "kg"}` },
     { key: "needed_date", header: "Para el", sortable: true, render: (f) => <span className={f.status === "PENDING" && f.needed_date <= hoyLima() ? "font-semibold text-bad" : ""}>{fecha(f.needed_date)}</span> },
     { key: "warehouse_code", header: "Almacén", hideOnMobile: true, render: (f) => f.warehouse_code },
-    { key: "source", header: "Origen", hideOnMobile: true, render: (f) => <span>{ORIGEN_REQ[f.source] ?? f.source}{f.source_ref && <span className="block text-[12px] text-muted">{f.source_ref}</span>}</span> },
-    { key: "suggested_supplier_name", header: "Proveedor sugerido", render: (f) => f.suggested_supplier_name ? <span>{f.suggested_supplier_name}<span className="block text-[12px] text-muted">{soles(f.best_price)}</span></span> : <Badge tone="warn">Sin catálogo</Badge> },
+    { key: "source", header: "Origen", hideOnMobile: true, render: (f) => <span>{ORIGEN_REQ[f.source] ?? f.source}{f.source_ref && <span className="block text-[13.5px] text-muted">{f.source_ref}</span>}</span> },
+    { key: "suggested_supplier_name", header: "Proveedor sugerido", render: (f) => f.suggested_supplier_name ? <span>{f.suggested_supplier_name}<span className="block text-[13.5px] text-muted">{soles(f.best_price)}</span></span> : <Badge tone="warn">Sin catálogo</Badge> },
     { key: "status", header: "Estado", render: (f) => f.po_number ? <button type="button" className="text-primary underline" onClick={(e) => { e.stopPropagation(); setOrden(f.po_id); }}>{f.po_number}</button> : <StatusBadge status={f.status} labels={REQUERIMIENTO} /> },
   ];
 
@@ -77,7 +77,7 @@ export default function Requerimientos() {
         </>} />
       {nuevo && op && <NuevoRequerimiento almacenes={op.warehouses} onClose={() => setNuevo(false)} onGuardado={() => { setNuevo(false); recargar(); }} />}
       {orden && <FichaOrden id={orden} op={op} onClose={() => setOrden(null)} onCambio={recargar} />}
-      {filas.length > 0 && puedeCancelar && <p className="text-[12.5px] text-muted">Toca un requerimiento pendiente para cancelarlo.</p>}
+      {filas.length > 0 && puedeCancelar && <p className="text-[13.5px] text-muted">Toca un requerimiento pendiente para cancelarlo.</p>}
     </div>
   );
 }

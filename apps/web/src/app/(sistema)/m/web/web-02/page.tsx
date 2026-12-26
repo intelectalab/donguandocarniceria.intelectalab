@@ -71,22 +71,22 @@ function Pantalla() {
 
   const columnas: Column<Mapeo>[] = [
     { key: "sku", header: "SKU de la web", sortable: true, cardTitle: true, render: (m) => (
-      <div className="min-w-0"><div className="font-medium">{m.sku}</div><div className="truncate text-[12px] text-muted">{m.woo_name ?? "—"}{m.woo_product_id ? ` · #${m.woo_product_id}` : ""}</div></div>
+      <div className="min-w-0"><div className="font-medium">{m.sku}</div><div className="truncate text-[13.5px] text-muted">{m.woo_name ?? "—"}{m.woo_product_id ? ` · #${m.woo_product_id}` : ""}</div></div>
     ) },
     { key: "variante", header: "Variante del catálogo", sortable: true, render: (m) => m.variante
-      ? <div className="min-w-0"><div className="truncate">{m.variante}</div><div className="text-[12px] text-muted">{m.variante_sku}{m.marca ? ` · ${m.marca}` : ""}</div></div>
+      ? <div className="min-w-0"><div className="truncate">{m.variante}</div><div className="text-[13.5px] text-muted">{m.variante_sku}{m.marca ? ` · ${m.marca}` : ""}</div></div>
       : <span className="text-warn">Sin vincular</span> },
     { key: "precio", header: "Precio web", sortable: true, align: "right", render: (m) => (
       <div className="text-right"><div className="tabular-nums">{m.precio !== null ? soles(m.precio) : "—"}</div>
-        {m.last_price_sent !== null && m.precio !== null && Math.abs(m.last_price_sent - m.precio) > 0.004 && <div className="text-[11.5px] text-warn">enviado {soles(m.last_price_sent)}</div>}</div>
+        {m.last_price_sent !== null && m.precio !== null && Math.abs(m.last_price_sent - m.precio) > 0.004 && <div className="text-[13px] text-warn">enviado {soles(m.last_price_sent)}</div>}</div>
     ) },
     { key: "stock", header: "Stock", sortable: true, align: "right", render: (m) => (
       <div className="text-right"><div className="tabular-nums">{m.stock ?? "—"}</div>
-        {m.last_stock_sent !== null && m.stock !== null && m.last_stock_sent !== m.stock && <div className="text-[11.5px] text-warn">enviado {m.last_stock_sent}</div>}</div>
+        {m.last_stock_sent !== null && m.stock !== null && m.last_stock_sent !== m.stock && <div className="text-[13px] text-warn">enviado {m.last_stock_sent}</div>}</div>
     ) },
     { key: "problemas", header: "Pendiente", hideOnMobile: true, render: (m) => m.problemas.length
       ? <div className="flex flex-wrap gap-1">{m.problemas.map((p) => <Badge key={p} tone={p === "ERROR" || p === "PRICE_MISSING" ? "bad" : "warn"}>{PROBLEMA[p] ?? p}</Badge>)}</div>
-      : <span className="text-[12.5px] text-muted">{m.status === "UNLINKED" ? "—" : m.publish ? "Al día" : "No publicado"}</span> },
+      : <span className="text-[13.5px] text-muted">{m.status === "UNLINKED" ? "—" : m.publish ? "Al día" : "No publicado"}</span> },
     { key: "status", header: "Estado", sortable: true, render: (m) => <StatusBadge status={m.status} labels={ESTADO_MAPEO} /> },
   ];
 
@@ -115,13 +115,13 @@ function Pantalla() {
         </>} />
       {(r?.faltan.length ?? 0) > 0 && (
         <Seccion titulo={`Del catálogo y sin producto en la web (${r?.faltan.length})`}>
-          <p className="mb-3 text-[12.5px] text-muted">Variantes marcadas para la web en Catálogo que la tienda todavía no tiene.</p>
+          <p className="mb-3 text-[13.5px] text-muted">Variantes marcadas para la web en Catálogo que la tienda todavía no tiene.</p>
           <ul className="divide-y divide-line">
             {r?.faltan.map((v) => (
               <li key={v.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-[13.5px]">
                 <div className="min-w-0">
                   <div className="font-medium">{v.name}</div>
-                  <div className="text-[12px] text-muted">{v.sku}{v.marca ? ` · ${v.marca}` : ""} · {v.precio !== null ? `${soles(v.precio)} por ${v.unidad}` : "sin precio en la lista"} · stock {v.stock}</div>
+                  <div className="text-[13.5px] text-muted">{v.sku}{v.marca ? ` · ${v.marca}` : ""} · {v.precio !== null ? `${soles(v.precio)} por ${v.unidad}` : "sin precio en la lista"} · stock {v.stock}</div>
                 </div>
                 {r.puede_editar && (
                   <div className="flex gap-2">
@@ -191,7 +191,7 @@ function FichaMapeo({ id, onClose, onCambio, onVincular }: { id: string; onClose
             <div className="flex items-center justify-between gap-3 rounded-lg border border-line p-3">
               <div className="text-[13.5px]">
                 <div className="font-medium">Publicado en la web</div>
-                <div className="text-[12.5px] text-muted">{m.publish ? "Visible en la tienda" : "Queda como borrador (no visible)"}</div>
+                <div className="text-[13.5px] text-muted">{m.publish ? "Visible en la tienda" : "Queda como borrador (no visible)"}</div>
               </div>
               <Switch label="Publicado en la web" checked={m.publish} disabled={!m.puede_editar || trabajando} onChange={publicar} />
             </div>

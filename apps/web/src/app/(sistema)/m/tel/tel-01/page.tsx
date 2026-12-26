@@ -47,11 +47,11 @@ export default function Activacion() {
   if (!encendida) return <div className="grid gap-5"><PageHeader description="Los 6 pasos para encender la central de llamadas." /><TelefoniaApagada /></div>;
   const columnas: Column<Paso>[] = [
     { key: "no", header: "Paso", align: "center", render: (p) => <span className="tabular-nums font-semibold">{p.no}</span> },
-    { key: "nombre", header: "Qué se hace", cardTitle: true, render: (p) => <div><p className="font-semibold text-ink">{p.nombre}</p><p className="text-[12px] text-muted">{p.descripcion}</p></div> },
+    { key: "nombre", header: "Qué se hace", cardTitle: true, render: (p) => <div><p className="font-semibold text-ink">{p.nombre}</p><p className="text-[13.5px] text-muted">{p.descripcion}</p></div> },
     { key: "status", header: "Estado", render: (p) => p.done ? <Badge tone="ok">Hecho</Badge> : <Badge tone="warn">Pendiente</Badge> },
-    { key: "responsable", header: "Responsable", render: (p) => <span className="text-[12.5px]">{p.done_by_name ?? "—"}</span> },
-    { key: "fecha", header: "Fecha", render: (p) => <span className="whitespace-nowrap text-[12.5px]">{p.done_at ? fechaHora(p.done_at) : "—"}</span> },
-    { key: "notes", header: "Evidencia", hideOnMobile: true, render: (p) => <span className="line-clamp-2 max-w-[320px] text-[12.5px] text-muted">{p.notes ?? "—"}</span> },
+    { key: "responsable", header: "Responsable", render: (p) => <span className="text-[13.5px]">{p.done_by_name ?? "—"}</span> },
+    { key: "fecha", header: "Fecha", render: (p) => <span className="whitespace-nowrap text-[13.5px]">{p.done_at ? fechaHora(p.done_at) : "—"}</span> },
+    { key: "notes", header: "Evidencia", hideOnMobile: true, render: (p) => <span className="line-clamp-2 max-w-[320px] text-[13.5px] text-muted">{p.notes ?? "—"}</span> },
     { key: "acciones", header: "", align: "right", render: (p) => a?.puede && p.code !== "SWITCH_ON" ? (
       <div onClick={(e) => e.stopPropagation()}><Button size="sm" variant={p.done ? "ghost" : "primary"} onClick={() => setMarcar(p)}>{p.done ? "Actualizar" : "Marcar hecho"}</Button></div>) : null },
   ];
@@ -75,7 +75,7 @@ export default function Activacion() {
           {!a.puede && <Alert tone="warn">Marcar pasos y pasar a en vivo lo hace el administrador del sistema.</Alert>}
           <ol className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
             {a.pasos.map((p) => (
-              <li key={p.code} className={`flex items-start gap-2 rounded-xl border p-3 text-[12.5px] shadow-card ${p.done ? "border-ok/40 bg-surface" : "border-line bg-surface"}`}>
+              <li key={p.code} className={`flex items-start gap-2 rounded-xl border p-3 text-[13.5px] shadow-card ${p.done ? "border-ok/40 bg-surface" : "border-line bg-surface"}`}>
                 {p.done ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ok" /> : <Circle className="mt-0.5 size-4 shrink-0 text-muted" />}
                 <span><b className="text-ink">{p.no}. {p.nombre}</b><span className="block text-muted">{p.done ? `${p.done_by_name ?? ""} · ${fechaHora(p.done_at)}` : "Pendiente"}</span></span>
               </li>

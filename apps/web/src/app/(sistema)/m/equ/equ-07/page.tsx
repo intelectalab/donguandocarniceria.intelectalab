@@ -59,7 +59,7 @@ export default function ReporteFalla() {
       <form onSubmit={enviar} noValidate className="space-y-4 rounded-xl border border-line bg-surface p-4 shadow-card">
         <div>
           <h2 className="text-[15px] font-semibold">Reportar una falla</h2>
-          <p className="text-[12.5px] text-muted">Escanea el QR pegado en el equipo con la cámara del celular, o escribe su código.</p>
+          <p className="text-[13.5px] text-muted">Escanea el QR pegado en el equipo con la cámara del celular, o escribe su código.</p>
         </div>
         {hecho && <Alert tone={hecho.created ? "warn" : "info"} title={hecho.created ? `Orden ${hecho.order.number} abierta` : `Sumado a ${hecho.order.number}`}>
           {hecho.created ? `${hecho.order.equipment_code} queda fuera de servicio hasta que se repare. Se avisó al jefe de producción.`
@@ -76,7 +76,7 @@ export default function ReporteFalla() {
         <Field label="O elige el equipo">
           <Select value={id} placeholder="Elegir" searchable options={opcionesEquipo(op)} onChange={(x) => { setBuscado(""); setCodigo(""); setEquipoId(x.target.value); }} />
         </Field>
-        {(elegido || eqOp) && <div className="rounded-[9px] border border-line bg-surface-2 px-3 py-2 text-[13px]">
+        {(elegido || eqOp) && <div className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-[13px]">
           <p className="font-medium"><span className="font-mono">{elegido?.code ?? eqOp?.code}</span> · {elegido?.name ?? eqOp?.name}</p>
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-muted">{elegido?.establishment_name} <StatusBadge status={elegido?.status ?? eqOp?.status} labels={ESTADO} /></p>
           {elegido?.open_corrective && <p className="mt-1 text-warn">Ya tiene abierta la orden {elegido.open_corrective.number}: tu reporte se sumará a ella.</p>}
@@ -88,14 +88,14 @@ export default function ReporteFalla() {
           <Select value={f.urgency} options={URGENCIAS} onChange={(x) => setF({ ...f, urgency: x.target.value })} />
         </Field>
         <Field label="Foto" error={errores.photo_url} hint="Se guarda el nombre del archivo tomado con la cámara">
-          <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-[9px] border border-dashed border-line px-3 py-2 text-[13px] text-muted hover:text-ink">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line px-3 py-2 text-[13px] text-muted hover:text-ink">
             <Camera size={16} aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate">{f.photo_url || "Tomar o elegir foto"}</span>
             <input type="file" accept="image/*" capture="environment" className="sr-only"
               onChange={(x) => { const a = x.target.files?.[0]; if (a) setF({ ...f, photo_url: `fallas/${new Date().toISOString().slice(0, 10)}-${a.name}`.slice(0, 255) }); }} />
           </label>
         </Field>
-        {errores._ && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad">{errores._}</p>}
+        {errores._ && <p role="alert" className="rounded-lg border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad">{errores._}</p>}
         <Button type="submit" variant="danger" icon={Send} loading={enviando} disabled={!id && !codigo.trim()} className="w-full">Reportar falla</Button>
       </form>
       <section className="min-w-0 space-y-2">

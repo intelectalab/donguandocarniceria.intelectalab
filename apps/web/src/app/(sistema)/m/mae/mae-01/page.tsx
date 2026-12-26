@@ -23,14 +23,14 @@ export default function Trabajadores() {
   const gestiona = can("mae.employee.manage") && puede("MAE", "C");
 
   const columnas: Column<Trabajador>[] = [
-    { key: "doc_number", header: "Documento", sortable: true, render: (e) => <span className="font-mono text-[12.5px]">{NOMBRE_DOC[e.doc_type]} {e.doc_number}</span> },
+    { key: "doc_number", header: "Documento", sortable: true, render: (e) => <span className="font-mono text-[13.5px]">{NOMBRE_DOC[e.doc_type]} {e.doc_number}</span> },
     { key: "full_name", header: "Nombre", sortable: true, cardTitle: true, render: (e) => <span className="font-semibold">{e.full_name}</span> },
     { key: "position", header: "Cargo", sortable: true },
     { key: "local", header: "Local", sortable: true, render: (e) => e.local ?? "—" },
     { key: "centro_costo", header: "Centro de costo", hideOnMobile: true, render: (e) => e.centro_costo ?? "—" },
     { key: "usuario", header: "Usuario", hideOnMobile: true, render: (e) => e.usuario ? (
-      <span className="flex flex-wrap items-center gap-1.5"><span className="text-[12.5px]">{e.usuario.email}</span><StatusBadge status={e.usuario.status} labels={ESTADOS_USUARIO} /></span>
-    ) : <span className="text-[12.5px] text-muted">Sin usuario</span> },
+      <span className="flex flex-wrap items-center gap-1.5"><span className="text-[13.5px]">{e.usuario.email}</span><StatusBadge status={e.usuario.status} labels={ESTADOS_USUARIO} /></span>
+    ) : <span className="text-[13.5px] text-muted">Sin usuario</span> },
     { key: "hire_date", header: "Ingreso", sortable: true, hideOnMobile: true, render: (e) => fecha(e.hire_date) },
     { key: "status", header: "Estado", sortable: true, render: (e) => e.status === "ACTIVE" ? <Badge tone="ok" dot>Activo</Badge> : <Badge tone="bad">Cesado {fecha(e.terminated_on)}</Badge> },
   ];

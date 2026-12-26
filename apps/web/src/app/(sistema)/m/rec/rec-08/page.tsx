@@ -21,7 +21,7 @@ export default function EscaladoPantalla() {
   const e = useDatos<Escalado>(sel.id && deseado && deseado > 0 ? `/v1/rec/versiones/${sel.id}/escalado?kg=${deseado}` : null);
   const columnas: Column<Linea>[] = [
     { key: "seq", header: "#", align: "right", hideOnMobile: true, render: (l) => l.seq },
-    { key: "name", header: "Ingrediente", cardTitle: true, render: (l) => <div><p>{l.name}</p><p className="font-mono text-[12px] text-muted">{l.sku}</p></div> },
+    { key: "name", header: "Ingrediente", cardTitle: true, render: (l) => <div><p>{l.name}</p><p className="font-mono text-[13.5px] text-muted">{l.sku}</p></div> },
     { key: "base_kg", header: "Kg base", align: "right", render: (l) => numero(l.base_kg, 4) },
     { key: "kg", header: "Kg escalados", align: "right", render: (l) => <b className="tabular-nums">{numero(l.kg, 3)}</b> },
     { key: "tolerance_kg", header: "Tolerancia", align: "right", render: (l) => `± ${numero(l.tolerance_kg, 3)} kg` },

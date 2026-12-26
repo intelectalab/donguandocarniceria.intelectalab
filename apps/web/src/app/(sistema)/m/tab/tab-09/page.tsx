@@ -61,7 +61,7 @@ export default function Cierre() {
     { key: "congelado", header: "Congelado", render: (m) => (m.congelado ? fechaHora(m.congelado) : "—") },
     { key: "indicadores", header: "Valores", align: "right", hideOnMobile: true, render: (m) => m.indicadores ?? "—" },
     { key: "dias", header: "Días al cierre", align: "right", hideOnMobile: true, render: (m) => (m.dias === null ? "—" : <span className={m.dias > (datos?.dia ?? 3) ? "text-warn" : ""}>{m.dias}</span>) },
-    { key: "motivo", header: "Motivo", hideOnMobile: true, render: (m) => <span className="line-clamp-2 max-w-[22rem] text-[12.5px] text-muted">{m.motivo ?? ""}</span> },
+    { key: "motivo", header: "Motivo", hideOnMobile: true, render: (m) => <span className="line-clamp-2 max-w-[22rem] text-[13.5px] text-muted">{m.motivo ?? ""}</span> },
     ...(puede ? [{ key: "acc", header: "", render: (m: Mes) => (m.estado === "CURRENT" ? null : (
       <Button size="sm" icon={m.estado === "FROZEN" ? RefreshCw : Snowflake} variant={m.estado === "OPEN" ? "primary" : "secondary"} loading={trabajando === m.mes} disabled={Boolean(trabajando)}
         onClick={() => congelar(m)}>{m.estado === "FROZEN" ? "Recalcular" : "Congelar"}</Button>)) } as Column<Mes>] : []),
@@ -72,7 +72,7 @@ export default function Cierre() {
     { key: "started_at", header: "Inicio", render: (c) => fechaHora(c.started_at) },
     { key: "kpis_count", header: "Valores", align: "right", render: (c) => c.kpis_count },
     { key: "user", header: "Por", hideOnMobile: true, render: (c) => c.user ?? "—" },
-    { key: "reason", header: "Motivo o error", render: (c) => <span className="text-[12.5px]">{c.reason}{c.error && <span className="block text-bad">{c.error}</span>}</span> },
+    { key: "reason", header: "Motivo o error", render: (c) => <span className="text-[13.5px]">{c.reason}{c.error && <span className="block text-bad">{c.error}</span>}</span> },
   ];
 
   return (

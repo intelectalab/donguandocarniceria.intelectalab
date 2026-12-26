@@ -56,7 +56,7 @@ export default function Direcciones() {
             <span className="font-semibold text-ink">{f.pedido}</span>
             <StatusBadge status={f.status} labels={PEDIDO} />
           </span>
-          <span className="block text-[12px] text-muted">{f.cliente ?? "—"} · {f.franja ?? "Sin franja"}</span>
+          <span className="block text-[13.5px] text-muted">{f.cliente ?? "—"} · {f.franja ?? "Sin franja"}</span>
         </div>
       ),
     },
@@ -67,9 +67,9 @@ export default function Direcciones() {
         const a = f.address;
         return (
           <div className="max-w-[260px]">
-            <span className="block text-[12.5px] text-ink">{a ? [a.line, a.district].filter(Boolean).join(", ") : "Sin dirección"}</span>
-            {a?.reference && <span className="block text-[11.5px] text-muted">Ref.: {a.reference}</span>}
-            {f.issues.length > 0 && <span className="block text-[11.5px] text-warn">{f.issues.join(" · ")}</span>}
+            <span className="block text-[13.5px] text-ink">{a ? [a.line, a.district].filter(Boolean).join(", ") : "Sin dirección"}</span>
+            {a?.reference && <span className="block text-[13px] text-muted">Ref.: {a.reference}</span>}
+            {f.issues.length > 0 && <span className="block text-[13px] text-warn">{f.issues.join(" · ")}</span>}
           </div>
         );
       },
@@ -79,7 +79,7 @@ export default function Direcciones() {
       header: "Calidad",
       render: (f) => (
         <div className="w-[120px] space-y-1">
-          <div className="flex items-center justify-between text-[12px]">
+          <div className="flex items-center justify-between text-[13.5px]">
             <span className="font-semibold text-ink">{f.score}/100</span>
             <StatusBadge status={f.level} labels={NIVEL} />
           </div>
@@ -168,7 +168,7 @@ export default function Direcciones() {
         <Modal open onClose={() => setVerMapa(null)} title={`Pin de ${verMapa.pedido} · ${verMapa.cliente ?? ""}`} size="md">
           <div className="space-y-3">
             <p className="text-[13px] text-ink">{[verMapa.address.line, verMapa.address.district].filter(Boolean).join(", ")}</p>
-            {verMapa.address.reference && <p className="text-[12.5px] text-muted">Ref.: {verMapa.address.reference}</p>}
+            {verMapa.address.reference && <p className="text-[13.5px] text-muted">Ref.: {verMapa.address.reference}</p>}
             {verMapa.address.verified_at && <Badge tone="ok">Confirmada {fechaHora(verMapa.address.verified_at)}</Badge>}
             <MapView height={300} points={[{ id: verMapa.order_id, lat: verMapa.address.lat, lng: verMapa.address.lng, label: verMapa.pedido, title: verMapa.cliente ?? verMapa.pedido }]} />
           </div>

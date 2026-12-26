@@ -144,7 +144,7 @@ export default function Constructor() {
                 <ColorInput value={doc.estilo.color} onChange={(c) => ponerDoc({ ...doc, estilo: { ...doc.estilo, color: c } })} /></Field>
               <Field label="Color de fondo"><ColorInput value={doc.estilo.fondo} onChange={(c) => ponerDoc({ ...doc, estilo: { ...doc.estilo, fondo: c } })} /></Field>
             </fieldset>
-            <p className="mt-3 text-[12.5px] text-muted">Puedes usar {Object.entries(op.variables).map(([k, v], i) => <span key={k}>{i ? ", " : ""}<code className="rounded bg-surface-2 px-1 font-mono">{k}</code> ({v.toLowerCase()})</span>)}.</p>
+            <p className="mt-3 text-[13.5px] text-muted">Puedes usar {Object.entries(op.variables).map(([k, v], i) => <span key={k}>{i ? ", " : ""}<code className="rounded bg-surface-2 px-1 font-mono">{k}</code> ({v.toLowerCase()})</span>)}.</p>
           </Panel>
           <Panel titulo="Bloques" acciones={<Sub>{doc.bloques.length} de 40</Sub>}>
             {errores.blocks && <div className="mb-3"><Alert tone="bad">{errores.blocks}</Alert></div>}
@@ -169,7 +169,7 @@ export default function Constructor() {
           <div role="group" aria-label="Ver en" className="inline-flex rounded-full bg-surface-2 p-1">
             {([["computadora", "Computadora", Monitor], ["celular", "Celular", Smartphone]] as const).map(([v, nombre, I]) => (
               <button key={v} type="button" aria-pressed={vista === v} onClick={() => setVista(v)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors ${vista === v ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"}`}>
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors ${vista === v ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"}`}>
                 <I size={14} aria-hidden="true" />{nombre}</button>
             ))}
           </div>}>
@@ -265,7 +265,7 @@ function ImagenBloque({ b, brandId, onChange, onGaleria }: { b: Extract<BloqueCo
   const img = lista.datos?.data.find((x) => x.id === b.imagen_id);
   return (
     <div className="grid gap-3 sm:grid-cols-[120px_1fr]">
-      <button type="button" onClick={onGaleria} className="flex h-[90px] cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-line bg-surface-2 text-[12.5px] text-muted hover:border-primary">
+      <button type="button" onClick={onGaleria} className="flex h-[90px] cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-line bg-surface-2 text-[13.5px] text-muted hover:border-primary">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {img ? <img src={img.url} alt={b.alt} className="max-h-full max-w-full object-contain" /> : "Elegir imagen"}
       </button>
@@ -308,7 +308,7 @@ function Galeria({ brandId, onClose, onElegir }: { brandId: string; onClose: () 
             <button key={i.id} type="button" onClick={() => onElegir(i)} className="cursor-pointer overflow-hidden rounded-lg border border-line text-left hover:border-primary">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={i.url} alt={i.name} className="h-24 w-full bg-surface-2 object-contain" />
-              <p className="truncate px-2 py-1 text-[12px]">{i.name}<span className="text-muted"> · {i.width}×{i.height}</span></p>
+              <p className="truncate px-2 py-1 text-[13.5px]">{i.name}<span className="text-muted"> · {i.width}×{i.height}</span></p>
             </button>
           ))}
         </div>

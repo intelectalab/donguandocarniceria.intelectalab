@@ -3,9 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
 import { Eye, EyeOff, KeyRound, Loader2, Mail } from "lucide-react";
-import AuthShell, { authButton, authError, authGhostButton, authInput, authInputIcon, authLabel, item } from "./AuthShell";
+import AuthShell, { authButton, authError, authGhostButton, authInput, authInputIcon, authLabel } from "./AuthShell";
 import { mensajeDe } from "./LoginForm";
 import { api } from "@/lib/api";
 import { useEmpresa } from "@/lib/empresa";
@@ -54,22 +53,22 @@ export default function ResetPasswordForm() {
   return (
     <AuthShell empresa={empresa} pending={!listo} title="Crear nueva contraseña"
       subtitle={enviado ? "Escribe el código que te llegó al correo y tu nueva contraseña." : "Escribe tu correo, el código de tu invitación (o el que te llegó al correo) y tu nueva contraseña."}>
-      <form onSubmit={handleSubmit} noValidate className="grid gap-3.5">
+      <form onSubmit={handleSubmit} noValidate className="grid gap-5">
         {enviado && (
-          <motion.p variants={item} className="rounded-[9px] bg-info-soft px-3 py-2.5 text-[12.5px] text-info">
+          <p className="rounded-lg bg-info-soft px-3 py-2.5 text-[16px] text-info">
             Si el correo existe, enviamos un código de 6 caracteres.
-          </motion.p>
+          </p>
         )}
 
-        <motion.div variants={item}>
+        <div>
           <label htmlFor="email" className={authLabel}>Correo electrónico</label>
           <div className="relative">
             <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={authInput} />
             <Mail size={17} className={authInputIcon} />
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div variants={item}>
+        <div>
           <label htmlFor="code" className={authLabel}>Código de verificación</label>
           <div className="relative">
             <input id="code" required maxLength={6} autoComplete="one-time-code" placeholder="••••••" value={code}
@@ -77,31 +76,31 @@ export default function ResetPasswordForm() {
               className={`${authInput} font-mono tracking-[0.4em]`} />
             <KeyRound size={17} className={authInputIcon} />
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div variants={item}>
+        <div>
           <label htmlFor="password" className={authLabel}>Nueva contraseña</label>
           <div className="relative">
             <input id="password" type={showPassword ? "text" : "password"} required autoComplete="new-password"
               value={password} onChange={(e) => setPassword(e.target.value)} className={authInput} />
             <button type="button" onClick={() => setShowPassword((s) => !s)} aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-              className="absolute top-1/2 right-1 flex size-[34px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted hover:text-ink">
+              className="absolute top-1/2 right-1 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted hover:text-ink">
               {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
           </div>
           {regla && <small className="mt-1 block text-[12px] text-muted">{regla}</small>}
-        </motion.div>
+        </div>
 
         {error && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} role="alert" className={authError}>{error}</motion.div>
+          <div role="alert" className={authError}>{error}</div>
         )}
 
-        <motion.button variants={item} type="submit" disabled={loading || code.length !== 6 || !password} aria-busy={loading} className={authButton}>
+        <button type="submit" disabled={loading || code.length !== 6 || !password} aria-busy={loading} className={authButton}>
           {loading ? (<><Loader2 size={16} className="animate-spin" />Guardando…</>) : "Guardar contraseña"}
-        </motion.button>
-        <motion.div variants={item}>
+        </button>
+        <div>
           <Link href="/forgot-password" className={authGhostButton}>Pedir otro código</Link>
-        </motion.div>
+        </div>
       </form>
     </AuthShell>
   );

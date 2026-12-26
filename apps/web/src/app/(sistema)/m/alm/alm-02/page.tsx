@@ -40,7 +40,7 @@ export default function Stock() {
       key: "sku", header: "Producto", sortable: true, cardTitle: true, render: (s) => (
         <div className="min-w-[180px]">
           <p className="font-medium">{s.variant_name}</p>
-          <p className="font-mono text-[12px] text-muted">{s.sku}{s.line ? ` · ${s.line}` : ""}</p>
+          <p className="font-mono text-[13.5px] text-muted">{s.sku}{s.line ? ` · ${s.line}` : ""}</p>
         </div>
       ),
     },

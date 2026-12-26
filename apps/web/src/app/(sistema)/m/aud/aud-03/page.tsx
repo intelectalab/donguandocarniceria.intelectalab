@@ -50,12 +50,12 @@ export default function BitacoraDeAccesos() {
   const columnas: Column<Acceso>[] = [
     { key: "at", sortable: true, header: "Fecha y hora (Lima)", render: (x) => <span className="whitespace-nowrap tabular-nums">{fechaHoraSeg(x.at)}</span> },
     { key: "user_name", sortable: true, header: "Usuario", cardTitle: true, render: (x) => (
-      <div className="min-w-0"><p className="font-semibold text-ink">{x.user_name}</p><p className="text-[12px] text-muted">{x.rol ?? x.email ?? ""}</p></div>
+      <div className="min-w-0"><p className="font-semibold text-ink">{x.user_name}</p><p className="text-[13.5px] text-muted">{x.rol ?? x.email ?? ""}</p></div>
     ) },
     { key: "event", sortable: true, header: "Evento", render: (x) => <Badge tone={x.tono} dot>{x.event_name}</Badge> },
-    { key: "ip", sortable: true, header: "IP", render: (x) => <span className="font-mono text-[12px]">{x.ip}</span> },
-    { key: "device", sortable: true, header: "Dispositivo", hideOnMobile: true, render: (x) => <span className="text-[12.5px]">{x.device}</span> },
-    { key: "detalle", header: "Detalle", hideOnMobile: true, render: (x) => <span className="text-[12.5px] text-muted">{x.detalle ?? ""}</span> },
+    { key: "ip", sortable: true, header: "IP", render: (x) => <span className="font-mono text-[13.5px]">{x.ip}</span> },
+    { key: "device", sortable: true, header: "Dispositivo", hideOnMobile: true, render: (x) => <span className="text-[13.5px]">{x.device}</span> },
+    { key: "detalle", header: "Detalle", hideOnMobile: true, render: (x) => <span className="text-[13.5px] text-muted">{x.detalle ?? ""}</span> },
   ];
   const colSemanas: Column<Semana>[] = [
     { key: "semana", header: "Semana del", render: (s) => fecha(s.semana) },
@@ -90,7 +90,7 @@ export default function BitacoraDeAccesos() {
         </>} />
       <section className="grid gap-2">
         <h2 className="text-[14px] font-semibold text-ink">Accesos denegados por usuario y semana</h2>
-        <p className="text-[12.5px] text-muted">En el período elegido{lista ? ` (del ${fecha(lista.desde)} al ${fecha(lista.hasta)})` : ""}. Muchos intentos sin permiso pueden indicar un rol mal asignado o alguien probando pantallas.</p>
+        <p className="text-[13.5px] text-muted">En el período elegido{lista ? ` (del ${fecha(lista.desde)} al ${fecha(lista.hasta)})` : ""}. Muchos intentos sin permiso pueden indicar un rol mal asignado o alguien probando pantallas.</p>
         <DataTable columns={colSemanas} rows={lista?.semanas ?? []} rowKey={(s) => `${s.semana}|${s.user_id}`} loading={!lista && !error} empty="Ningún acceso denegado en el período." />
       </section>
     </div>

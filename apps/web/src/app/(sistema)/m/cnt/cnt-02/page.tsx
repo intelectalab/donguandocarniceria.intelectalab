@@ -34,7 +34,7 @@ export default function Reglas() {
   const c = useDatos<Cifras>("/v1/cnt/cifras/02");
   const [abierta, setAbierta] = useState<string | "nueva" | null>(null);
   const columnas: Column<Regla>[] = [
-    { key: "name", header: "Regla", cardTitle: true, render: (x) => <div className="min-w-[220px]"><p className="font-medium">{texto(x.name)}</p><p className="text-[12px] text-muted">{x.source_label}{x.subtype !== "*" ? ` · ${x.subtype}` : ""} · versión {x.version}</p></div> },
+    { key: "name", header: "Regla", cardTitle: true, render: (x) => <div className="min-w-[220px]"><p className="font-medium">{texto(x.name)}</p><p className="text-[13.5px] text-muted">{x.source_label}{x.subtype !== "*" ? ` · ${x.subtype}` : ""} · versión {x.version}</p></div> },
     { key: "valid_from", header: "Rige", render: (x) => <span className="text-[13px]">{fecha(x.valid_from)}{x.valid_to ? ` al ${fecha(x.valid_to)}` : " en adelante"}</span> },
     { key: "line_count", header: "Líneas", align: "right", hideOnMobile: true, render: (x) => numero(x.line_count) },
     { key: "entries", header: "Asientos", align: "right", render: (x) => numero(x.entries) },
@@ -83,7 +83,7 @@ function FichaRegla({ id, op, fuentes, importes, onClose, onCambio }: {
           {x.auto_approve ? <Badge tone="primary">Aprobación automática</Badge> : <Badge>Aprueba la contadora</Badge>}
           {x.allocate_common && <Badge tone="info">Reparte gastos comunes entre marcas</Badge>}
           <Badge tone="neutral">{numero(x.entries)} asientos generados</Badge>
-          {x.approved_by_name && <span className="text-[12.5px] text-muted">Aprobada por {x.approved_by_name}</span>}
+          {x.approved_by_name && <span className="text-[13.5px] text-muted">Aprobada por {x.approved_by_name}</span>}
         </div>
         <TablaLineas lineas={x.lines} importes={importes} />
       </div>
@@ -154,7 +154,7 @@ function FormRegla({ regla, op, fuentes, importes, onClose, onGuardado }: {
             </div>
           ))}
           <Button size="sm" icon={Plus} onClick={() => setLineas([...lineas, { side: "D", account_from: "FIXED", account_code: null, param_key: null, amount_key: "TOTAL", third: null }])}>Agregar línea</Button>
-          {errores.lines && <p className="text-[12.5px] text-bad">{errores.lines}</p>}
+          {errores.lines && <p className="text-[13.5px] text-bad">{errores.lines}</p>}
         </div>
       </div>
     </Modal>

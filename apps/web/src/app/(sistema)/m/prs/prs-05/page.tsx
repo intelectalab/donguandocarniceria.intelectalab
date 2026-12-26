@@ -51,7 +51,7 @@ function Pantalla() {
   }
 
   const columnas: Column<FilaCmp>[] = [
-    { key: "name", header: "Concepto", cardTitle: true, render: (x) => <span className="flex flex-col"><span className="font-medium">{x.name}</span><span className="text-[12px] text-muted">{x.code}</span></span> },
+    { key: "name", header: "Concepto", cardTitle: true, render: (x) => <span className="flex flex-col"><span className="font-medium">{x.name}</span><span className="text-[13.5px] text-muted">{x.code}</span></span> },
     { key: "a", header: datos?.base ? datos.base.etiqueta : "Base", align: "right", render: (x) => s0(x.total_a) },
     { key: "b", header: v ? v.etiqueta : "Versión", align: "right", render: (x) => s0(x.total_b) },
     { key: "diff", header: "Diferencia", align: "right", render: (x) => <span className={Math.abs(x.total_diff) < 1 ? "text-muted" : x.total_diff > 0 ? "font-semibold text-warn" : "font-semibold text-ok"}>
@@ -91,7 +91,7 @@ function Pantalla() {
         <Seccion titulo={datos!.base ? `Diferencias con ${datos!.base.etiqueta} (${datos!.base.estado.toLowerCase()})` : "Diferencias"}>
           {datos!.comparacion ? <DataTable rows={cambios.length ? cambios : datos!.comparacion.filas} columns={columnas} rowKey={(x) => x.concept_id} empty="Sin diferencias." />
             : <Vacio>No hay versión vigente ni de origen con qué comparar.</Vacio>}
-          {datos!.comparacion && datos!.base && <p className="mt-2 text-[12px] text-muted">Por concepto, en el año. Mes a mes en <Link className="text-primary underline" href={`/m/prs/prs-09?a=${datos!.base.id}&b=${v.id}`}>Comparativo de versiones</Link>.</p>}
+          {datos!.comparacion && datos!.base && <p className="mt-2 text-[13.5px] text-muted">Por concepto, en el año. Mes a mes en <Link className="text-primary underline" href={`/m/prs/prs-09?a=${datos!.base.id}&b=${v.id}`}>Comparativo de versiones</Link>.</p>}
         </Seccion>
         <Seccion titulo="Historial">
           <ol className="space-y-2">

@@ -64,7 +64,7 @@ export default function Catalogo() {
                   <Button size="sm" icon={Minus} aria-label="Quitar" onClick={() => poner(x, n - paso(x))} />
                   <Input aria-label={`Cantidad de ${x.name}`} inputMode="decimal" className="w-20 text-center" value={String(n)} onChange={(e) => poner(x, Number(e.target.value.replace(",", ".")) || 0)} />
                   <Button size="sm" icon={Plus} aria-label="Agregar" onClick={() => poner(x, n + paso(x))} />
-                  <span className="text-[12.5px] text-muted">{x.sale_mode === "KG" ? "kg" : "unid."}</span>
+                  <span className="text-[13.5px] text-muted">{x.sale_mode === "KG" ? "kg" : "unid."}</span>
                 </> : <Button size="sm" icon={Plus} onClick={() => poner(x, x.sale_mode === "KG" ? 1 : 1)}>Agregar</Button>}
               </div>}
             </li>

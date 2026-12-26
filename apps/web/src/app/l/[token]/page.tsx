@@ -47,7 +47,7 @@ export default async function PaginaLote({ params }: { params: Promise<{ token: 
     <main className="min-h-dvh bg-bg px-4 py-8">
       <div className="mx-auto w-full max-w-md space-y-4">
         <header className="text-center">
-          <p className="text-[12px] font-semibold tracking-[0.14em] text-muted uppercase">{l.brand ?? l.company}</p>
+          <p className="text-[13.5px] font-semibold text-muted">{l.brand ?? l.company}</p>
           <h1 className="mt-1 font-display text-[26px] leading-tight font-semibold text-ink">{l.product}</h1>
           {l.variant && l.variant !== l.product && <p className="text-[15px] text-muted">{l.variant}</p>}
         </header>
@@ -67,9 +67,9 @@ export default async function PaginaLote({ params }: { params: Promise<{ token: 
 
         <section className="rounded-2xl border border-line bg-surface p-4">
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-[14px]">
-            <div className="col-span-2"><dt className="text-[12px] text-muted">Lote</dt><dd className="font-mono text-[17px] font-semibold text-ink">{l.lot}</dd></div>
-            <div><dt className="text-[12px] text-muted">Producido</dt><dd className="text-ink">{fecha(l.production_date)}</dd></div>
-            <div><dt className="text-[12px] text-muted">Vence</dt><dd className={vencido ? "font-semibold text-warn" : "text-ink"}>{fecha(l.expiry_date)}</dd></div>
+            <div className="col-span-2"><dt className="text-[13.5px] text-muted">Lote</dt><dd className="font-mono text-[17px] font-semibold text-ink">{l.lot}</dd></div>
+            <div><dt className="text-[13.5px] text-muted">Producido</dt><dd className="text-ink">{fecha(l.production_date)}</dd></div>
+            <div><dt className="text-[13.5px] text-muted">Vence</dt><dd className={vencido ? "font-semibold text-warn" : "text-ink"}>{fecha(l.expiry_date)}</dd></div>
           </dl>
         </section>
 
@@ -81,7 +81,7 @@ export default async function PaginaLote({ params }: { params: Promise<{ token: 
             texto={`${l.farm.species ? `Este ${ESPECIE[l.farm.species] ?? "animal"} se crio` : "Se crio"} en ${l.farm.farm_name}${l.farm.slaughter_date ? ` y se benefició el ${fecha(l.farm.slaughter_date)}` : ""}.`} />
           : <Fila icono={<Factory className="size-5" />} titulo="Elaborado por" texto={l.company ?? l.brand ?? ""} />}
 
-        <p className="pt-2 text-center text-[12px] text-muted">Escaneaste el código de la etiqueta. Esta página solo muestra datos del producto y de su lote.</p>
+        <p className="pt-2 text-center text-[13.5px] text-muted">Escaneaste el código de la etiqueta. Esta página solo muestra datos del producto y de su lote.</p>
       </div>
     </main>
   );

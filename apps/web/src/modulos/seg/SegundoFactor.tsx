@@ -97,7 +97,7 @@ export function PasoQr({ p, codigo, onCodigo, error }: { p: Preparado; codigo: s
       </ol>
       <div className="flex flex-wrap items-center gap-4">
         <Qr texto={p.enlace} />
-        <div className="min-w-0 flex-1 text-[12.5px] text-muted">
+        <div className="min-w-0 flex-1 text-[13.5px] text-muted">
           <p>¿No puedes escanear? Escribe esta clave en la app:</p>
           <p className="mt-1 font-mono text-[13px] break-all text-ink select-all">{secretoLegible(p.secreto)}</p>
           <p className="mt-2">Este código vence en {p.vence_en_minutos} minutos.</p>
@@ -125,7 +125,7 @@ export function SeccionSegundoFactor({ s, cuenta, onCambio }: { s: EstadoSegundo
         { label: "Códigos de recuperación disponibles", value: s.activo ? `${s.codigos_disponibles} de ${s.codigos_por_lote}` : "—" },
         { label: "Tu rol", value: s.rol_lo_exige ? (s.obligatorio ? "Lo exige: es obligatorio" : "Lo recomienda") : "No lo exige" },
       ]} />
-      <p className="mt-3 text-[12.5px] text-muted">
+      <p className="mt-3 text-[13.5px] text-muted">
         {s.activo
           ? "Al ingresar, después de la contraseña se pide el código de tu app autenticadora. Si cambias de celular, desactívalo y vuelve a activarlo."
           : "Con el segundo factor, además de tu contraseña se pide un código de tu celular. Así nadie entra aunque conozca tu contraseña."}

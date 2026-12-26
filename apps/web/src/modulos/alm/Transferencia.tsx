@@ -57,16 +57,16 @@ export function TransferenciaFicha({ id, onClose, onCambio }: { id: string; onCl
         ]} />
         {borrador && t.requires_guide && !t.guide_number && <Alert tone="info">Va a otro local: registra la guía de remisión (motivo 04) antes de despachar.</Alert>}
         <DataTable rows={t.lines} columns={[
-          { key: "sku", header: "Producto", cardTitle: true, render: (l) => <div className="min-w-[160px]"><p>{l.variant_name}</p><p className="font-mono text-[12px] text-muted">{l.sku}</p></div> },
+          { key: "sku", header: "Producto", cardTitle: true, render: (l) => <div className="min-w-[160px]"><p>{l.variant_name}</p><p className="font-mono text-[13.5px] text-muted">{l.sku}</p></div> },
           { key: "lot_code", header: "Lotes", render: (l) => l.moved.length
-            ? <span className="font-mono text-[12px]">{l.moved.map((m) => `${m.lot_code ?? "?"} (${Number(m.qty)})`).join(", ")}</span>
-            : <span className="font-mono text-[12px]">{l.lot_code ?? <span className="text-muted">FEFO al despachar</span>}</span> },
+            ? <span className="font-mono text-[13.5px]">{l.moved.map((m) => `${m.lot_code ?? "?"} (${Number(m.qty)})`).join(", ")}</span>
+            : <span className="font-mono text-[13.5px]">{l.lot_code ?? <span className="text-muted">FEFO al despachar</span>}</span> },
           { key: "qty", header: "Enviado", align: "right", render: (l) => <Cant v={l.qty} modo={l.sale_mode} /> },
           { key: "received_qty", header: "Recibido", align: "right", render: (l) => l.received_qty !== null ? <Cant v={l.received_qty} modo={l.sale_mode} /> : "—" },
           { key: "diff", header: "Diferencia", align: "right", render: (l) => {
             if (l.received_qty === null) return "—";
             const d = Number(l.received_qty) - Number(l.qty);
-            return Math.abs(d) < 0.0005 ? <span className="text-muted">0</span> : <div><span className="text-bad"><Cant v={d} modo={l.sale_mode} signo /></span>{l.difference_reason && <p className="text-[12px] text-muted">{l.difference_reason}</p>}</div>;
+            return Math.abs(d) < 0.0005 ? <span className="text-muted">0</span> : <div><span className="text-bad"><Cant v={d} modo={l.sale_mode} signo /></span>{l.difference_reason && <p className="text-[13.5px] text-muted">{l.difference_reason}</p>}</div>;
           } },
         ]} />
       </div>}
@@ -86,10 +86,10 @@ function Pasos({ t }: { t: Ficha }) {
     { label: "Recibida", hecho: Boolean(t.received_at) },
   ];
   return (
-    <ol className="flex flex-wrap items-center gap-2 text-[12.5px]">
+    <ol className="flex flex-wrap items-center gap-2 text-[13.5px]">
       {pasos.map((p, i) => (
         <li key={p.label} className="flex items-center gap-2">
-          <span className={`flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ${p.hecho ? "bg-ok-soft text-ok" : "bg-surface-2 text-muted"}`}>
+          <span className={`flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold ${p.hecho ? "bg-ok-soft text-ok" : "bg-surface-2 text-muted"}`}>
             {p.hecho && <Check size={13} aria-hidden="true" />}{p.label}
           </span>
           {i < pasos.length - 1 && <span className="text-muted" aria-hidden="true">→</span>}

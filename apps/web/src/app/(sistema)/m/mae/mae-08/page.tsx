@@ -26,7 +26,7 @@ export default function UbigeoPantalla() {
   const filtro = "!min-h-9 h-9 py-1.5 text-[13px]";
 
   const columnas: Column<Ubigeo>[] = [
-    { key: "code", header: "Ubigeo", sortable: true, render: (u) => <span className="font-mono text-[12.5px]">{u.code}</span> },
+    { key: "code", header: "Ubigeo", sortable: true, render: (u) => <span className="font-mono text-[13.5px]">{u.code}</span> },
     { key: "level", header: "Nivel", render: (u) => NIVEL_UBIGEO[u.level] ?? u.level },
     { key: "department", header: "Departamento", sortable: true },
     { key: "province", header: "Provincia", sortable: true, render: (u) => u.province ?? "—" },

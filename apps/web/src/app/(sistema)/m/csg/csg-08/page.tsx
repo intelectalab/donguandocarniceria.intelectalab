@@ -68,10 +68,10 @@ export default function PlanVisitas() {
           const del = (r.datos?.data ?? []).filter((v) => v.planned_date === dia);
           return (
             <div key={dia} className={`min-h-[120px] rounded-xl border p-2 ${dia === op?.today ? "border-primary" : "border-line"} ${fer ? "bg-surface-2" : "bg-surface"}`}>
-              <p className="mb-2 text-[12px] font-semibold text-muted">{d} {fecha(dia).slice(0, 5)}{fer && <span className="block font-normal text-warn">Feriado · {fer.name}</span>}</p>
+              <p className="mb-2 text-[13.5px] font-semibold text-muted">{d} {fecha(dia).slice(0, 5)}{fer && <span className="block font-normal text-warn">Feriado · {fer.name}</span>}</p>
               <div className="space-y-2">
                 {del.map((v) => (
-                  <div key={v.id} className="rounded-lg border border-line bg-surface p-2 text-[12.5px] shadow-card">
+                  <div key={v.id} className="rounded-lg border border-line bg-surface p-2 text-[13.5px] shadow-card">
                     <button type="button" className="w-full cursor-pointer text-left font-semibold hover:text-primary" onClick={() => router.push(`/m/csg/csg-09?id=${v.id}`)}>{v.point_name}</button>
                     <div className="mt-1 flex flex-wrap gap-1"><StatusBadge status={v.status} labels={ESTADO_VISITA} />{v.urgent && <Badge tone="bad">Urgente</Badge>}</div>
                     {v.visitor_name && <p className="mt-1 text-muted">{v.visitor_name}</p>}
@@ -85,7 +85,7 @@ export default function PlanVisitas() {
                     </div>}
                   </div>
                 ))}
-                {!del.length && !fer && <p className="text-[12px] text-muted">Sin visitas</p>}
+                {!del.length && !fer && <p className="text-[13.5px] text-muted">Sin visitas</p>}
               </div>
             </div>
           );

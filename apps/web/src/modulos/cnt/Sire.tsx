@@ -40,15 +40,15 @@ export function PantallaSire({ registro }: { registro: "PURCHASES" | "SALES" }) 
   const s = p?.summary ?? {};
   const doc = registro === "SALES" ? "Cliente" : "Proveedor";
   const columnas: Column<Linea>[] = [
-    { key: "doc", header: "Comprobante", cardTitle: true, render: (l) => <div className="min-w-[200px]"><p className="font-medium">{l.series}-{l.number} <span className="text-[12px] font-normal text-muted">{TIPO_CP[l.doc_type_code] ?? l.doc_type_code}</span></p>
-      <p className="text-[12px] text-muted">{l.issuer_name ?? "—"}{l.issuer_ruc ? ` · ${l.issuer_ruc}` : ""}</p></div> },
+    { key: "doc", header: "Comprobante", cardTitle: true, render: (l) => <div className="min-w-[200px]"><p className="font-medium">{l.series}-{l.number} <span className="text-[13.5px] font-normal text-muted">{TIPO_CP[l.doc_type_code] ?? l.doc_type_code}</span></p>
+      <p className="text-[13.5px] text-muted">{l.issuer_name ?? "—"}{l.issuer_ruc ? ` · ${l.issuer_ruc}` : ""}</p></div> },
     { key: "issue_date", header: "Fecha", render: (l) => fecha(l.issue_date) },
     { key: "total", header: "En la propuesta", align: "right", render: (l) => l.total != null ? soles(l.total) : <span className="text-muted">—</span> },
     { key: "system_total", header: "En el sistema", align: "right", render: (l) => l.system_total != null ? soles(l.system_total) : <span className="text-muted">—</span> },
     { key: "diff", header: "Diferencia", align: "right", hideOnMobile: true, render: (l) => Number(l.diff) ? <span className="text-bad">{soles(l.diff)}</span> : "" },
     { key: "match_status", header: "Cruce", render: (l) => <StatusBadge status={l.match_status} labels={CRUCE_SIRE} /> },
     { key: "resolution", header: "Resolución", render: (l) => l.match_status === "MATCHED" ? <span className="text-muted">—</span> : l.resolution
-      ? <span className="text-[12.5px]">{op?.resolutions[l.match_status]?.[l.resolution] ?? l.resolution}{l.resolution_note && <span className="block text-muted">{texto(l.resolution_note)}</span>}</span>
+      ? <span className="text-[13.5px]">{op?.resolutions[l.match_status]?.[l.resolution] ?? l.resolution}{l.resolution_note && <span className="block text-muted">{texto(l.resolution_note)}</span>}</span>
       : op?.can.sire ? <Button size="sm" onClick={(e) => { e.stopPropagation(); setResolver(l); }}>Resolver</Button> : <span className="text-warn">Pendiente</span> },
   ];
   return (
@@ -110,7 +110,7 @@ function Importar({ registro, mes, doc, onClose, onListo }: { registro: string; 
           }} />
         </Field>
         <Field label="Contenido" hint={txt ? `${txt.split(/\r?\n/).filter((l) => l.trim()).length} líneas` : "También puedes pegarlo"}>
-          <Textarea value={txt} rows={8} className="font-mono text-[12px]" onChange={(e) => setTxt(e.target.value)} />
+          <Textarea value={txt} rows={8} className="font-mono text-[13.5px]" onChange={(e) => setTxt(e.target.value)} />
         </Field>
       </div>
     </Modal>

@@ -90,7 +90,7 @@ export function ResumenAprobacionSep({
               style={{ width: `${row.avance}%` }}
             />
           </div>
-          <span className="text-[11.5px] text-muted">{row.resueltos}/{row.total}</span>
+          <span className="text-[13px] text-muted">{row.resueltos}/{row.total}</span>
         </div>
       ),
     },
@@ -171,23 +171,23 @@ export function ResumenAprobacionSep({
           <CardBody className="space-y-3">
             <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Preparado por</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Preparado por</dt>
                 <dd className="mt-0.5 text-[13px]">{s?.prepared_by_name || "—"}</dd>
-                <dd className="text-[12px] text-muted">{s?.prepared_at || "—"}</dd>
+                <dd className="text-[13.5px] text-muted">{s?.prepared_at || "—"}</dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Validado</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Validado</dt>
                 <dd className="mt-0.5 text-[13px]">{s?.validated_at || "Pendiente"}</dd>
-                {s?.warn_note && <dd className="text-[12px] text-muted">Advertencias: {s.warn_note}</dd>}
+                {s?.warn_note && <dd className="text-[13.5px] text-muted">Advertencias: {s.warn_note}</dd>}
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Aprobado por</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Aprobado por</dt>
                 <dd className="mt-0.5 text-[13px]">{s?.approved_by_name || "Pendiente"}</dd>
-                <dd className="text-[12px] text-muted">{s?.approved_at || "—"}</dd>
-                {s?.approval_note && <dd className="text-[12px] text-muted">Nota: {s.approval_note}</dd>}
+                <dd className="text-[13.5px] text-muted">{s?.approved_at || "—"}</dd>
+                {s?.approval_note && <dd className="text-[13.5px] text-muted">Nota: {s.approval_note}</dd>}
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Período de corte</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Período de corte</dt>
                 <dd className="mt-0.5 text-[13px]">{s?.cutoff_date || "—"}</dd>
                 <dd className="mt-1">
                   <Badge tone={s?.period_closed ? "ok" : "warn"}>
@@ -196,11 +196,11 @@ export function ResumenAprobacionSep({
                 </dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Ejecución</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Ejecución</dt>
                 <dd className="mt-0.5 text-[13px]">{s?.executed_at || "Pendiente"}</dd>
               </div>
               <div>
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Completada</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Completada</dt>
                 <dd className="mt-0.5 text-[13px]">{s?.completed_at || "Pendiente"}</dd>
               </div>
             </dl>

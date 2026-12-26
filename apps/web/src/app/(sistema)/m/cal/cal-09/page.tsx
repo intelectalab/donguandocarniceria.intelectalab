@@ -23,7 +23,7 @@ export default function Acciones() {
   const [tipo, setTipo] = useState("");
   const lista = useListado<Fila>("/v1/cal/acciones", { orden: "due_date", filtros: { status: estado, action_type: tipo, site: local } });
   const columnas: Column<Fila>[] = [
-    { key: "description", header: "Acción", cardTitle: true, render: (a) => <div className="min-w-[220px]"><p className="font-medium">{a.description}</p><p className="text-[12px] text-muted">{TIPO_ACCION[a.action_type]}</p></div> },
+    { key: "description", header: "Acción", cardTitle: true, render: (a) => <div className="min-w-[220px]"><p className="font-medium">{a.description}</p><p className="text-[13.5px] text-muted">{TIPO_ACCION[a.action_type]}</p></div> },
     { key: "nc_number", header: "No conformidad", render: (a) => <button type="button" className="cursor-pointer font-mono text-primary hover:underline" onClick={(e) => { e.stopPropagation(); router.push(`/m/cal/cal-08?id=${a.nonconformity_id}`); }}>{a.nc_number}</button> },
     { key: "severity", header: "Gravedad", render: (a) => <StatusBadge status={a.severity} labels={GRAVEDAD} /> },
     { key: "responsible_name", header: "Responsable", render: (a) => a.responsible_name ?? "—" },

@@ -114,11 +114,11 @@ function Selector({ variant, etiqueta, todas, valor, onChange, opciones, tipo }:
     <>
       {variant === "header" ? (
         <button {...disparador} className="flex min-w-0 shrink-0 cursor-pointer flex-col items-start rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
-          <span className="flex items-center gap-1.5 text-[10px] leading-tight tracking-[.08em] text-muted uppercase">
+          <span className="flex items-center gap-1.5 text-[13px] leading-tight text-muted">
             {punto && <span aria-hidden="true" className="block size-[7px] rounded-full" style={{ background: punto }} />}
             {etiqueta}
           </span>
-          <span className="flex max-w-[200px] items-center gap-1 text-[14px] leading-tight font-semibold text-ink">
+          <span className="flex max-w-[200px] items-center gap-1 text-[16px] leading-tight font-semibold text-ink">
             <span className="truncate">{elegida.nombre}</span>
             <ChevronDown size={15} aria-hidden="true" className={`shrink-0 transition-transform ${abierto ? "rotate-180" : ""}`} />
           </span>
@@ -136,7 +136,7 @@ function Selector({ variant, etiqueta, todas, valor, onChange, opciones, tipo }:
         <ul ref={lista} id={id} role="listbox" tabIndex={-1} aria-label={etiqueta} aria-activedescendant={`${id}-${activo}`} onKeyDown={tecla}
           style={{ left: pos.left, top: pos.top, width: pos.width }}
           className="fixed z-[350] max-h-[60vh] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 text-ink shadow-[0_20px_50px_rgba(40,8,18,0.28)] outline-none animate-[ui-fade_.12s_ease-out]">
-          <li role="presentation" className="px-2.5 pt-1 pb-1.5 text-[10.5px] font-semibold tracking-[0.09em] text-muted uppercase">{etiqueta}</li>
+          <li role="presentation" className="px-2.5 pt-1 pb-1.5 text-[10.5px] font-semibold text-muted">{etiqueta}</li>
           {todasLas.map((o, i) => {
             const sel = o.id === valor;
             return (

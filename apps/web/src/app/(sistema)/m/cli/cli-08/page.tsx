@@ -79,8 +79,8 @@ export default function ZonasDeReparto() {
 
   const gratis = (z: Zona) => [z.free_from_units && `${z.free_from_units} u`, z.free_from_kg && `${numero(z.free_from_kg)} kg`, z.free_from_amount && soles(z.free_from_amount)].filter(Boolean).join(" o ") || "—";
   const columnas: Column<Zona>[] = [
-    { key: "name", header: "Zona", cardTitle: true, render: (z) => <div><div className="font-medium">{z.name}</div><div className="font-mono text-[12px] text-muted">{z.code}</div></div> },
-    { key: "cubre", header: "Cubre", render: (z) => z.polygon?.length ? <Badge tone="info">Polígono</Badge> : z.province ? <Badge>Provincia</Badge> : <span className="text-[12.5px]">{(z.districts ?? []).join(", ") || "—"}</span> },
+    { key: "name", header: "Zona", cardTitle: true, render: (z) => <div><div className="font-medium">{z.name}</div><div className="font-mono text-[13.5px] text-muted">{z.code}</div></div> },
+    { key: "cubre", header: "Cubre", render: (z) => z.polygon?.length ? <Badge tone="info">Polígono</Badge> : z.province ? <Badge>Provincia</Badge> : <span className="text-[13.5px]">{(z.districts ?? []).join(", ") || "—"}</span> },
     { key: "local", header: "Local", hideOnMobile: true, render: (z) => z.local ?? "—" },
     { key: "delivery_fee", header: "Tarifa", align: "right", render: (z) => soles(z.delivery_fee) },
     { key: "min", header: "Mínimo", align: "right", hideOnMobile: true, render: (z) => soles(z.min_order_amount) },
@@ -113,8 +113,8 @@ export default function ZonasDeReparto() {
           <MapaZonas zonas={enMapa} seleccion={elegida} onSelect={(id) => { setElegida(id); if (ed && !dibujando) editar(zonas.find((z) => z.id === id)); }}
             dibujo={ed && dibujando ? (ed.polygon ?? []) : null} onPunto={(p) => setEd((e) => e && { ...e, polygon: [...(e.polygon ?? []), p] })} />
           {dibujando
-            ? <p className="text-[12.5px] text-muted">Haz clic en el mapa para agregar cada esquina de la zona ({ed?.polygon?.length ?? 0} puntos; mínimo 3).</p>
-            : <p className="text-[12.5px] text-muted">Las zonas por polígono se dibujan con su borde; las que van por distrito, con un círculo en su centro. Haz clic en una para verla.</p>}
+            ? <p className="text-[13.5px] text-muted">Haz clic en el mapa para agregar cada esquina de la zona ({ed?.polygon?.length ?? 0} puntos; mínimo 3).</p>
+            : <p className="text-[13.5px] text-muted">Las zonas por polígono se dibujan con su borde; las que van por distrito, con un círculo en su centro. Haz clic en una para verla.</p>}
         </section>
 
         {ed && (
@@ -140,13 +140,13 @@ export default function ZonasDeReparto() {
               <Textarea rows={2} value={String(ed.v.districts)} onChange={(e) => set("districts")(e.target.value)} placeholder="Santiago de Surco, Barranco" />
             </Field>
             <div className="space-y-2 sm:col-span-2">
-              <p className="text-[12.5px] font-medium text-muted">Polígono {ed.polygon?.length ? `(${ed.polygon.length} puntos)` : "(sin polígono: va por distrito)"}</p>
+              <p className="text-[13.5px] font-medium text-muted">Polígono {ed.polygon?.length ? `(${ed.polygon.length} puntos)` : "(sin polígono: va por distrito)"}</p>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant={dibujando ? "primary" : "secondary"} icon={Pencil} onClick={() => setDibujando((x) => !x)}>{dibujando ? "Terminar de dibujar" : "Dibujar en el mapa"}</Button>
                 <Button size="sm" icon={Undo2} disabled={!ed.polygon?.length} onClick={() => setEd((e) => e && { ...e, polygon: (e.polygon ?? []).slice(0, -1) })}>Quitar el último punto</Button>
                 <Button size="sm" variant="ghost" disabled={!ed.polygon?.length} onClick={() => setEd((e) => e && { ...e, polygon: null })}>Borrar polígono</Button>
               </div>
-              {errores.polygon && <p className="text-[12.5px] text-bad">{errores.polygon}</p>}
+              {errores.polygon && <p className="text-[13.5px] text-bad">{errores.polygon}</p>}
             </div>
             <div className="sm:col-span-2"><Checkbox checked={Boolean(ed.v.province)} onChange={set("province")} label="Es de provincia" hint="Envío por agencia: no entra al promedio de Lima." /></div>
             <Field label="Estado" required error={errores.status}><Select value={String(ed.v.status)} onChange={(e) => set("status")(e.target.value)} options={[{ value: "ACTIVE", label: "Activa" }, { value: "INACTIVE", label: "Inactiva" }]} /></Field>

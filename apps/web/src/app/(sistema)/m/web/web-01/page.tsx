@@ -74,7 +74,7 @@ function Pantalla() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="truncate text-[15px] font-semibold text-ink">{s.name}</div>
-                  <div className="truncate text-[12.5px] text-muted">{s.url}{s.theme ? ` · ${s.theme}` : ""}</div>
+                  <div className="truncate text-[13.5px] text-muted">{s.url}{s.theme ? ` · ${s.theme}` : ""}</div>
                 </div>
                 <StatusBadge status={s.status} labels={ESTADO_TIENDA} />
               </div>
@@ -87,7 +87,7 @@ function Pantalla() {
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {SINCRONIZA.map(([k, t]) => <Badge key={k} tone={s[k] ? "info" : "neutral"}>{s[k] ? t : `Sin ${t.toLowerCase()}`}</Badge>)}
               </div>
-              <p className={`mt-3 text-[12.5px] ${s.last_test_ok ? "text-ok" : s.last_test_ok === false ? "text-bad" : "text-muted"}`}>
+              <p className={`mt-3 text-[13.5px] ${s.last_test_ok ? "text-ok" : s.last_test_ok === false ? "text-bad" : "text-muted"}`}>
                 {s.last_test_at ? `Prueba de conexión ${s.last_test_ok ? "correcta" : "fallida"} · ${cuando(s.last_test_at)}` : "Sin prueba de conexión"}
               </p>
             </button>
@@ -178,15 +178,15 @@ function FichaTienda({ id, onClose, onCambio, onEditar }: { id: string; onClose:
                     {cn ? <Badge tone={cn.environment === "SANDBOX" ? "info" : "primary"}>{cn.environment === "SANDBOX" ? "Prueba" : "Producción"}</Badge> : <Badge tone="warn">Sin conector</Badge>}
                   </div>
                   {cn && <div className="text-muted">{cn.name}</div>}
-                  {wh && <div className="mt-1 break-all text-[12.5px] text-muted">Webhook: {wh.url}</div>}
+                  {wh && <div className="mt-1 break-all text-[13.5px] text-muted">Webhook: {wh.url}</div>}
                 </div>
               ))}
               {s.credenciales.length > 0 && (
-                <ul className="text-[12.5px] text-muted">
+                <ul className="text-[13.5px] text-muted">
                   {s.credenciales.map((k) => <li key={`${k.conector}-${k.name}`}>{k.conector} · {k.name} v{k.version} · {k.valor}</li>)}
                 </ul>
               )}
-              <p className="text-[12.5px] text-muted">Las claves se cargan y rotan en Integraciones (INT-03) y nunca vuelven al navegador.</p>
+              <p className="text-[13.5px] text-muted">Las claves se cargan y rotan en Integraciones (INT-03) y nunca vuelven al navegador.</p>
             </div>
           </Seccion>
           <Seccion titulo="Historial"><Historial items={s.history} /></Seccion>
@@ -269,23 +269,23 @@ function FormTienda({ tienda, onClose, onGuardada }: { tienda: Detalle | null; o
             </Field>
           </div>
           <fieldset className="space-y-2">
-            <legend className="text-[12.5px] font-medium text-muted">Almacenes de stock (de venta, del local)</legend>
+            <legend className="text-[13.5px] font-medium text-muted">Almacenes de stock (de venta, del local)</legend>
             {!f.establishment_id ? <Vacio>Elige primero el local.</Vacio> : !almacenes.length ? <Vacio>Ese local no tiene almacenes de venta.</Vacio> : (
               <div className="grid gap-2 sm:grid-cols-2">
                 {almacenes.map((w) => <Checkbox key={w.id} label={w.name} checked={f.warehouse_ids.includes(w.id)} onChange={(v) => alternar("warehouse_ids", w.id, v)} />)}
               </div>
             )}
-            {errores.warehouse_ids && <small className="text-[12px] text-bad">{errores.warehouse_ids}</small>}
+            {errores.warehouse_ids && <small className="text-[13.5px] text-bad">{errores.warehouse_ids}</small>}
           </fieldset>
           <fieldset className="space-y-2">
-            <legend className="text-[12.5px] font-medium text-muted">Otras marcas que se venden en esta tienda</legend>
+            <legend className="text-[13.5px] font-medium text-muted">Otras marcas que se venden en esta tienda</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {op.marcas.filter((m) => m.id !== f.brand_id).map((m) => <Checkbox key={m.id} label={m.name} checked={f.brands.includes(m.id)} onChange={(v) => alternar("brands", m.id, v)} />)}
             </div>
-            <p className="text-[12px] text-muted">Un carrito con productos de varias marcas crea un pedido por marca con el mismo pago.</p>
+            <p className="text-[13.5px] text-muted">Un carrito con productos de varias marcas crea un pedido por marca con el mismo pago.</p>
           </fieldset>
           <fieldset className="space-y-2">
-            <legend className="text-[12.5px] font-medium text-muted">Qué se sincroniza</legend>
+            <legend className="text-[13.5px] font-medium text-muted">Qué se sincroniza</legend>
             <div className="grid grid-cols-2 gap-2">
               {SINCRONIZA.map(([k, t]) => <Checkbox key={k} label={t} checked={Boolean(f[k as keyof Form])} onChange={(v) => poner(k as keyof Form, v as never)} />)}
             </div>
@@ -300,7 +300,7 @@ function FormTienda({ tienda, onClose, onGuardada }: { tienda: Detalle | null; o
                 options={op.conectores.filter((c) => c.kind === "PAYMENTS").map((c) => ({ value: c.id, label: `${c.name}${c.environment === "SANDBOX" ? " (prueba)" : ""}` }))} />
             </Field>
           </div>
-          <p className="text-[12px] text-muted">
+          <p className="text-[13.5px] text-muted">
             <RefreshCw size={12} className="mr-1 inline" aria-hidden="true" />
             Si cambias el conector o la URL, hay que volver a probar la conexión.
           </p>

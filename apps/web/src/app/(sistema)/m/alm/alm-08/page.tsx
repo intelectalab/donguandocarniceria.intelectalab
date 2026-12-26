@@ -40,7 +40,7 @@ export default function Conteos() {
     { key: "count_type", header: "Tipo", hideOnMobile: true, render: (c) => <span>{etiqueta(TIPO_CONTEO, c.count_type)}{c.blind && <Badge tone="info">Ciego</Badge>}</span> },
     { key: "counted_lines", header: "Avance", align: "right", render: (c) => `${c.counted_lines} / ${c.lines}` },
     { key: "diff_lines", header: "Con diferencia", align: "right", hideOnMobile: true, render: (c) => c.diff_lines ? <span className="text-warn">{c.diff_lines}</span> : "—" },
-    { key: "counted_by_name", header: "Contó", hideOnMobile: true, render: (c) => c.counted_by_name ? <div><p>{c.counted_by_name}</p>{c.counted_at && <p className="text-[12px] text-muted">{fechaHora(c.counted_at)}</p>}</div> : "—" },
+    { key: "counted_by_name", header: "Contó", hideOnMobile: true, render: (c) => c.counted_by_name ? <div><p>{c.counted_by_name}</p>{c.counted_at && <p className="text-[13.5px] text-muted">{fechaHora(c.counted_at)}</p>}</div> : "—" },
     { key: "approved_by_name", header: "Aprobó", hideOnMobile: true, render: (c) => c.approved_by_name ?? "—" },
     { key: "status", header: "Estado", sortable: true, render: (c) => <StatusBadge status={c.status} labels={CONTEO} /> },
   ];
@@ -90,7 +90,7 @@ function Nuevo({ op, almacenInicial, onClose, onCreado }: { op: Opciones; almace
         <Field label="Tipo"><Select value={tipo} onChange={(e) => setTipo(e.target.value)} options={TIPO_CONTEO} /></Field>
         <Checkbox checked={ciego} onChange={setCiego} label="Conteo ciego" hint="Quien cuenta no ve la cantidad del sistema" />
         <Field label="Notas"><Textarea rows={2} value={notas} onChange={(e) => setNotas(e.target.value)} /></Field>
-        <p className="text-[12px] text-muted">Se cuentan todos los saldos del almacén al momento de crear el conteo.</p>
+        <p className="text-[13.5px] text-muted">Se cuentan todos los saldos del almacén al momento de crear el conteo.</p>
       </div>
     </Modal>
   );
@@ -123,7 +123,7 @@ function Ficha({ id, onClose, onCambio }: { id: string; onClose: () => void; onC
   }
 
   const columnas: Column<LineaC>[] = [
-    { key: "sku", header: "Producto", cardTitle: true, render: (l) => <div className={`min-w-[160px] ${foco === l.id ? "text-primary" : ""}`}><p>{l.variant_name}</p><p className="font-mono text-[12px] text-muted">{l.sku}{l.lot_code ? ` · ${l.lot_code}` : ""}</p></div> },
+    { key: "sku", header: "Producto", cardTitle: true, render: (l) => <div className={`min-w-[160px] ${foco === l.id ? "text-primary" : ""}`}><p>{l.variant_name}</p><p className="font-mono text-[13.5px] text-muted">{l.sku}{l.lot_code ? ` · ${l.lot_code}` : ""}</p></div> },
     ...(c?.hidden_system ? [] : [{ key: "system_qty", header: "Sistema", align: "right", render: (l: LineaC) => <Cant v={l.system_qty} modo={l.sale_mode} /> }] as Column<LineaC>[]),
     {
       key: "counted_qty", header: "Contado", align: "right", render: (l) => abierto ? (

@@ -48,7 +48,7 @@ export default function Conciliacion() {
       render: (f) => (
         <div>
           <span className="font-semibold text-ink">{f.invoice_number}</span>
-          <span className="block text-[12px] text-muted">{f.empresa}</span>
+          <span className="block text-[13.5px] text-muted">{f.empresa}</span>
         </div>
       ),
     },

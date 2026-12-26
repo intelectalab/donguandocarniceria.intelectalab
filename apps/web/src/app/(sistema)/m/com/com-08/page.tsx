@@ -24,7 +24,7 @@ export default function CruceTresVias() {
   const [abierto, setAbierto] = useState<Fila | null>(null);
   const columnas: Column<Fila>[] = [
     { key: "doc_number", header: "Comprobante", sortable: true, render: (f) => <span className="font-mono">{f.doc_number}</span> },
-    { key: "supplier_name", header: "Proveedor", sortable: true, cardTitle: true, render: (f) => <div className="min-w-[150px]"><p className="font-medium">{f.supplier_name}</p><p className="text-[12px] text-muted">{f.po_number}</p></div> },
+    { key: "supplier_name", header: "Proveedor", sortable: true, cardTitle: true, render: (f) => <div className="min-w-[150px]"><p className="font-medium">{f.supplier_name}</p><p className="text-[13.5px] text-muted">{f.po_number}</p></div> },
     { key: "issue_date", header: "Emisión", sortable: true, hideOnMobile: true, render: (f) => fecha(f.issue_date) },
     { key: "po_total", header: "Orden", align: "right", render: (f) => soles(f.po_total) },
     { key: "received_total", header: "Recibido", align: "right", hideOnMobile: true, render: (f) => soles(f.received_total) },

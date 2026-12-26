@@ -57,11 +57,11 @@ export default function CostoTotal() {
     }
   }
   const columnas: Column<Fila>[] = [
-    { key: "vehiculo", header: "Vehículo", cardTitle: true, render: (f) => <span className="flex flex-col"><AlVehiculo id={f.vehicle_id}>{f.vehiculo}</AlVehiculo><span className="text-[12px] text-muted">{f.modalidad}</span></span> },
+    { key: "vehiculo", header: "Vehículo", cardTitle: true, render: (f) => <span className="flex flex-col"><AlVehiculo id={f.vehicle_id}>{f.vehiculo}</AlVehiculo><span className="text-[13.5px] text-muted">{f.modalidad}</span></span> },
     { key: "combustible", header: "Combustible", align: "right", hideOnMobile: true, render: (f) => s(f.combustible) },
     { key: "mantenimiento", header: "Mantenim.", align: "right", hideOnMobile: true, render: (f) => s(f.mantenimiento) },
     { key: "alquiler", header: "Alquiler", align: "right", hideOnMobile: true, render: (f) => (
-      <span className="flex flex-col items-end">{s(f.alquiler)}{f.alquiler_devengado && <span className="text-[11px] text-muted">estimado</span>}</span>
+      <span className="flex flex-col items-end">{s(f.alquiler)}{f.alquiler_devengado && <span className="text-[13px] text-muted">estimado</span>}</span>
     ) },
     { key: "depreciacion", header: "Deprec.", align: "right", hideOnMobile: true, render: (f) => s(f.depreciacion) },
     { key: "conductor", header: "Conductor", align: "right", hideOnMobile: true, render: (f) => s(f.conductor) },
@@ -75,9 +75,9 @@ export default function CostoTotal() {
   ];
   const colComp: Column<Comparativo>[] = [
     { key: "zona", header: "Zona", cardTitle: true, render: (c) => <span className="font-medium">{c.zona}</span> },
-    { key: "propio", header: "Propio", align: "right", render: (c) => <span className="flex flex-col items-end">{s(c.propio)}<span className="text-[11px] text-muted">{c.entregas_propio} entregas</span></span> },
-    { key: "alquilado", header: "Alquilado", align: "right", render: (c) => <span className="flex flex-col items-end">{s(c.alquilado)}<span className="text-[11px] text-muted">{c.entregas_alquilado} entregas</span></span> },
-    { key: "tercero", header: "Tercero", align: "right", render: (c) => <span className="flex flex-col items-end">{s(c.tercero)}<span className="text-[11px] text-muted">{c.empresa ?? "sin tarifa"}</span></span> },
+    { key: "propio", header: "Propio", align: "right", render: (c) => <span className="flex flex-col items-end">{s(c.propio)}<span className="text-[13px] text-muted">{c.entregas_propio} entregas</span></span> },
+    { key: "alquilado", header: "Alquilado", align: "right", render: (c) => <span className="flex flex-col items-end">{s(c.alquilado)}<span className="text-[13px] text-muted">{c.entregas_alquilado} entregas</span></span> },
+    { key: "tercero", header: "Tercero", align: "right", render: (c) => <span className="flex flex-col items-end">{s(c.tercero)}<span className="text-[13px] text-muted">{c.empresa ?? "sin tarifa"}</span></span> },
     { key: "mejor", header: "Más barato", render: (c) => (c.mejor ? <Badge tone="ok">{c.mejor}</Badge> : "—") },
   ];
   const modal = Object.entries(k?.por_modalidad ?? {});

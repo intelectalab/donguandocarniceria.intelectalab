@@ -27,9 +27,9 @@ export default function Transferencias() {
 
   const columnas: Column<FilaTransferencia>[] = [
     { key: "number", header: "Número", sortable: true, cardTitle: true, render: (t) => <span className="font-mono font-semibold">{t.number}</span> },
-    { key: "requested_at", header: "Solicitada", sortable: true, render: (t) => <div><p className="whitespace-nowrap">{fechaHora(t.requested_at)}</p>{t.requested_by_name && <p className="text-[12px] text-muted">{t.requested_by_name}</p>}</div> },
-    { key: "from_code", header: "Origen → destino", render: (t) => <div><p className="font-mono">{t.from_code} → {t.to_code}</p>{t.between_sites ? <Badge tone="info">Entre locales</Badge> : <span className="text-[12px] text-muted">Mismo local</span>}</div> },
-    { key: "content", header: "Contenido", hideOnMobile: true, render: (t) => <span className="font-mono text-[12px]">{t.content ?? "—"}</span> },
+    { key: "requested_at", header: "Solicitada", sortable: true, render: (t) => <div><p className="whitespace-nowrap">{fechaHora(t.requested_at)}</p>{t.requested_by_name && <p className="text-[13.5px] text-muted">{t.requested_by_name}</p>}</div> },
+    { key: "from_code", header: "Origen → destino", render: (t) => <div><p className="font-mono">{t.from_code} → {t.to_code}</p>{t.between_sites ? <Badge tone="info">Entre locales</Badge> : <span className="text-[13.5px] text-muted">Mismo local</span>}</div> },
+    { key: "content", header: "Contenido", hideOnMobile: true, render: (t) => <span className="font-mono text-[13.5px]">{t.content ?? "—"}</span> },
     { key: "guide_number", header: "Guía", render: (t) => t.requires_guide ? (t.guide_number ?? <Badge tone="warn">Falta</Badge>) : <span className="text-muted">No aplica</span> },
     { key: "diff_qty", header: "Diferencia", align: "right", hideOnMobile: true, render: (t) => Math.abs(Number(t.diff_qty ?? 0)) > 0.0005 ? <span className="text-bad">{numero(t.diff_qty, 3)}</span> : <span className="text-muted">—</span> },
     { key: "status", header: "Estado", sortable: true, render: (t) => <StatusBadge status={t.status} labels={TRANSFERENCIA} /> },

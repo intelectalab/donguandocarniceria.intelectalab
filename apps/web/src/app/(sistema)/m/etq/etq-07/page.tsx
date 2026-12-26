@@ -34,11 +34,11 @@ export default function Seguimiento() {
   const registra = abierto && (op?.can.start_recall || op?.can.close_recall) && permite("PUT", "/v1/etq/contactos/_");
   const verAviso = async (c: Contacto) => { try { setAviso({ c, a: await api<Aviso>(`/v1/etq/contactos/${c.id}/aviso`) }); } catch (e) { toast.error(mensajeDe(e)); } };
   const columnas: Column<Contacto>[] = [
-    { key: "customer_name", header: "Cliente", cardTitle: true, render: (c) => <div><p className="font-medium">{c.customer_name ?? "Sin identificar"}</p><p className="text-[12px] text-muted">{c.phone ?? "Sin teléfono"}</p></div> },
-    { key: "document_number", header: "Compra", render: (c) => <div><p>{c.document_number ?? "—"}</p><p className="text-[12px] text-muted">{c.order_number ? `Pedido ${c.order_number}` : ""}</p></div> },
-    { key: "lot_code", header: "Lote", hideOnMobile: true, render: (c) => <span className="font-mono text-[12.5px]">{c.lot_code}</span> },
-    { key: "weight_kg", header: "Kg", align: "right", render: (c) => <span>{kg(c.weight_kg)}{c.recovered_kg !== null && <span className="block text-[12px] text-ok">{kg(c.recovered_kg)} recup.</span>}</span> },
-    { key: "status", header: "Resultado", render: (c) => <div><StatusBadge status={c.status} labels={ESTADO_CONTACTO} />{c.contact_notes && <p className="mt-0.5 max-w-[240px] text-[12px] text-muted line-clamp-2">{c.contact_notes}</p>}</div> },
+    { key: "customer_name", header: "Cliente", cardTitle: true, render: (c) => <div><p className="font-medium">{c.customer_name ?? "Sin identificar"}</p><p className="text-[13.5px] text-muted">{c.phone ?? "Sin teléfono"}</p></div> },
+    { key: "document_number", header: "Compra", render: (c) => <div><p>{c.document_number ?? "—"}</p><p className="text-[13.5px] text-muted">{c.order_number ? `Pedido ${c.order_number}` : ""}</p></div> },
+    { key: "lot_code", header: "Lote", hideOnMobile: true, render: (c) => <span className="font-mono text-[13.5px]">{c.lot_code}</span> },
+    { key: "weight_kg", header: "Kg", align: "right", render: (c) => <span>{kg(c.weight_kg)}{c.recovered_kg !== null && <span className="block text-[13.5px] text-ok">{kg(c.recovered_kg)} recup.</span>}</span> },
+    { key: "status", header: "Resultado", render: (c) => <div><StatusBadge status={c.status} labels={ESTADO_CONTACTO} />{c.contact_notes && <p className="mt-0.5 max-w-[240px] text-[13.5px] text-muted line-clamp-2">{c.contact_notes}</p>}</div> },
     { key: "acc", header: "", render: (c) => <span className="flex flex-wrap gap-1">
       {c.phone && <Button size="sm" variant="ghost" icon={MessageCircle} onClick={(e) => { e.stopPropagation(); void verAviso(c); }}>Aviso</Button>}
       {registra && <Button size="sm" onClick={(e) => { e.stopPropagation(); setContacto(c); }}>Resultado</Button>}
@@ -86,7 +86,7 @@ export default function Seguimiento() {
         footer={<><Button variant="ghost" onClick={() => setAviso(null)}>Cerrar</Button>{aviso.a.whatsapp_url && <Button variant="primary" icon={MessageCircle} onClick={() => window.open(aviso.a.whatsapp_url ?? "", "_blank", "noopener")}>Abrir WhatsApp</Button>}</>}>
         <div className="space-y-3">
           <p className="rounded-xl bg-surface-2 p-3 text-[14px] whitespace-pre-line">{aviso.a.text}</p>
-          <p className="text-[12.5px] text-muted">Se abre WhatsApp con el mensaje listo para {aviso.a.phone}. Después registra el resultado del contacto.</p>
+          <p className="text-[13.5px] text-muted">Se abre WhatsApp con el mensaje listo para {aviso.a.phone}. Después registra el resultado del contacto.</p>
         </div>
       </Modal>}
       {cerrar && r && <Cierre r={r} onClose={() => setCerrar(false)} onListo={() => { setCerrar(false); recargar(); }} />}

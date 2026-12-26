@@ -45,7 +45,7 @@ export const abrirAyuda = (pantalla?: string) => window.dispatchEvent(new Custom
 function Seccion({ icono: Icono, titulo, children }: { icono: typeof CircleHelp; titulo: string; children: ReactNode }) {
   return (
     <section className="grid gap-2.5">
-      <h3 className="flex items-center gap-2 text-[11.5px] font-semibold tracking-[0.08em] text-muted uppercase">
+      <h3 className="flex items-center gap-2 text-[13px] font-semibold text-muted">
         <Icono size={14} aria-hidden="true" />
         {titulo}
       </h3>
@@ -57,7 +57,7 @@ function Seccion({ icono: Icono, titulo, children }: { icono: typeof CircleHelp;
 /** Video de un módulo con sus subtítulos en la imagen. Se descarga recién al darle reproducir. */
 export function VideoDelModulo({ video }: { video: VideoAyuda }) {
   return (
-    <figure className="grid gap-2 rounded-[10px] border border-line bg-surface p-3">
+    <figure className="grid gap-2 rounded-lg border border-line bg-surface p-3">
       <figcaption className="flex items-start gap-2 text-[13.5px] font-semibold text-ink">
         <Video size={16} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
         <span>{video.titulo} <span className="font-normal whitespace-nowrap text-muted">· {video.duracion}</span></span>
@@ -68,7 +68,7 @@ export function VideoDelModulo({ video }: { video: VideoAyuda }) {
   );
 }
 
-/** Ficha de ayuda de una pantalla: qué haces, botones clave, paso a paso y dudas. Se usa en el centro y en el panel. */
+/** Ficha de ayuda de una pantalla: qué haces, paso a paso, botones clave y dudas. Se usa en el centro y en el panel. */
 export function FichaPantalla({ pantalla, compacta = false }: { pantalla: PantallaConAyuda; compacta?: boolean }) {
   const { ayuda } = pantalla;
   return (
@@ -76,32 +76,45 @@ export function FichaPantalla({ pantalla, compacta = false }: { pantalla: Pantal
       {(pantalla.bloqueo || (pantalla.aplicaA && pantalla.aplicaA.length > 0)) && (
         <div className="grid gap-2">
           {pantalla.bloqueo && (
-            <p className="flex items-start gap-2 rounded-[10px] border border-line bg-surface-2 px-3.5 py-2.5 text-[13px] text-muted">
+            <p className="flex items-start gap-2 rounded-lg border border-line bg-surface-2 px-3.5 py-2.5 text-[13px] text-muted">
               <Lock size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
               <span>{pantalla.bloqueo} Puedes leer su ayuda, pero no abrirla.</span>
             </p>
           )}
           {pantalla.aplicaA && pantalla.aplicaA.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 flex items-center gap-1.5 text-[12px] text-muted"><Users size={14} aria-hidden="true" /> Aplica a:</span>
+              <span className="mr-1 flex items-center gap-1.5 text-[13.5px] text-muted"><Users size={14} aria-hidden="true" /> Aplica a:</span>
               {pantalla.aplicaA.map((r) => (
-                <span key={r} className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[12px] text-ink">{r}</span>
+                <span key={r} className="rounded-lg border border-line bg-surface px-2.5 py-0.5 text-[13.5px] text-ink">{r}</span>
               ))}
             </div>
           )}
         </div>
       )}
 
-      <div className="rounded-[10px] border border-primary/25 bg-primary-soft px-4 py-3">
+      <div className="rounded-lg border border-primary/25 bg-primary-soft px-4 py-3">
         <p className="text-[13px] font-semibold text-primary">¿Qué estás haciendo en «{pantalla.name}»?</p>
         <p className="mt-1 text-[14px] leading-relaxed text-ink">{ayuda.queHaces}</p>
       </div>
+
+      {ayuda.pasos.length > 0 && (
+        <Seccion icono={ListChecks} titulo="Paso a paso">
+          <ol className="grid gap-2">
+            {ayuda.pasos.map((p, i) => (
+              <li key={i} className="flex gap-3 text-[13.5px] leading-relaxed text-ink">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[13.5px] font-semibold text-muted">{i + 1}</span>
+                <span className="pt-0.5">{p}</span>
+              </li>
+            ))}
+          </ol>
+        </Seccion>
+      )}
 
       {ayuda.acciones.length > 0 && (
         <Seccion icono={MousePointerClick} titulo="Acciones clave y botones">
           <ul className={`grid gap-2.5 ${compacta ? "" : "sm:grid-cols-2"}`}>
             {ayuda.acciones.map((a) => (
-              <li key={a.boton} className="rounded-[10px] border border-line bg-surface px-3.5 py-3">
+              <li key={a.boton} className="rounded-lg border border-line bg-surface px-3.5 py-3">
                 <p className="flex items-center gap-2 text-[13.5px] font-semibold text-ink">
                   <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
                   {a.boton}
@@ -110,19 +123,6 @@ export function FichaPantalla({ pantalla, compacta = false }: { pantalla: Pantal
               </li>
             ))}
           </ul>
-        </Seccion>
-      )}
-
-      {ayuda.pasos.length > 0 && (
-        <Seccion icono={ListChecks} titulo="Paso a paso">
-          <ol className="grid gap-2">
-            {ayuda.pasos.map((p, i) => (
-              <li key={i} className="flex gap-3 text-[13.5px] leading-relaxed text-ink">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[12px] font-semibold text-muted">{i + 1}</span>
-                <span className="pt-0.5">{p}</span>
-              </li>
-            ))}
-          </ol>
         </Seccion>
       )}
 
@@ -140,12 +140,12 @@ export function Preguntas({ preguntas }: { preguntas: (DudaAyuda & { modulo?: st
   return (
     <div className="grid gap-2">
       {preguntas.map((p) => (
-        <details key={`${p.modulo ?? ""}${p.pregunta}`} className="group rounded-[10px] border border-line bg-surface">
+        <details key={`${p.modulo ?? ""}${p.pregunta}`} className="group rounded-lg border border-line bg-surface">
           <summary className="flex cursor-pointer list-none items-start gap-3 px-3.5 py-3 text-[13.5px] font-medium text-ink [&::-webkit-details-marker]:hidden">
             <CircleHelp size={16} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               {p.pregunta}
-              {p.modulo && <span className="mt-0.5 block text-[11.5px] font-normal text-muted">{p.modulo}</span>}
+              {p.modulo && <span className="mt-0.5 block text-[13px] font-normal text-muted">{p.modulo}</span>}
             </span>
             <ChevronDown size={16} className="mt-0.5 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" />
           </summary>
@@ -163,7 +163,7 @@ export function BuscadorAyuda({ value, onChange, placeholder }: { value: string;
       <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden="true" />
       <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label="Buscar en el manual"
         maxLength={80}
-        className="h-10 w-full rounded-[9px] border border-line bg-surface pr-9 pl-9 text-[14px] text-ink outline-none placeholder:text-muted focus:border-primary [&::-webkit-search-cancel-button]:hidden" />
+        className="h-10 w-full rounded-lg border border-line bg-surface pr-9 pl-9 text-[14px] text-ink outline-none placeholder:text-muted focus:border-primary [&::-webkit-search-cancel-button]:hidden" />
       {value && (
         <button type="button" onClick={() => onChange("")} aria-label="Borrar la búsqueda" title="Borrar la búsqueda"
           className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-ink">
@@ -191,7 +191,7 @@ export function ListaLateral({ etiqueta, titulo, activo, children }: { etiqueta:
   }, [activo]);
   return (
     <nav aria-label={etiqueta} className="grid gap-1.5 lg:sticky lg:top-4">
-      <h2 className="px-1 text-[12px] font-semibold tracking-[0.08em] text-muted uppercase">{titulo}</h2>
+      <h2 className="px-1 text-[13.5px] font-semibold text-muted">{titulo}</h2>
       <div ref={caja} className="relative grid max-h-[45vh] gap-1.5 overflow-y-auto overscroll-contain pr-1 lg:max-h-[calc(100vh-10rem)]">
         {children}
       </div>
@@ -201,7 +201,7 @@ export function ListaLateral({ etiqueta, titulo, activo, children }: { etiqueta:
 
 export function SinResultados({ q }: { q: string }) {
   return (
-    <div className="rounded-[10px] border border-dashed border-line px-4 py-6 text-center text-[13.5px] text-muted">
+    <div className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-[13.5px] text-muted">
       No encontramos ayuda para «{q}». Prueba con otra palabra, por ejemplo el nombre de un botón o de la pantalla.
     </div>
   );

@@ -117,7 +117,7 @@ export function MapPicker({ value, onChange, references = [], height = 260, disa
 
   if (fallo) {
     return (
-      <div style={{ height }} className="flex flex-col items-center justify-center gap-2 rounded-[9px] border border-dashed border-line bg-surface-2 px-4 text-center text-[13px] text-muted">
+      <div style={{ height }} className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-surface-2 px-4 text-center text-[13px] text-muted">
         <MapPin size={20} aria-hidden="true" />
         <p>No se pudo cargar el mapa. Revisa la conexión o escribe la latitud y la longitud.</p>
         <button type="button" onClick={() => { setFallo(false); setIntento((n) => n + 1); }} className="cursor-pointer font-medium text-primary hover:underline">Reintentar</button>
@@ -127,7 +127,7 @@ export function MapPicker({ value, onChange, references = [], height = 260, disa
 
   return (
     <div className="isolate">
-      <div ref={holder} style={{ height }} className="overflow-hidden rounded-[9px] border border-line"
+      <div ref={holder} style={{ height }} className="overflow-hidden rounded-lg border border-line"
         role="application" aria-label="Mapa: haz clic para fijar la ubicación" />
       {!disabled && <p className="mt-1.5 text-[12px] text-muted">{value ? "Arrastra el pin para ajustarlo." : "Haz clic en el mapa para fijar la ubicación."}</p>}
     </div>

@@ -85,7 +85,7 @@ export default function SandboxDeLaApi() {
 
   const colClaves: Column<ClaveTest>[] = [
     { key: "name", header: "Nombre", cardTitle: true, render: (k) => <Link href={`/m/api/api-03?id=${k.id}`} className="font-semibold text-ink hover:text-primary">{k.name}</Link> },
-    { key: "prefix", header: "Prefijo", render: (k) => <span className="font-mono text-[12px] text-muted">{k.prefix}…</span> },
+    { key: "prefix", header: "Prefijo", render: (k) => <span className="font-mono text-[13.5px] text-muted">{k.prefix}…</span> },
     { key: "expires_at", header: "Vence", render: (k) => fecha(k.expires_at) },
     { key: "status", header: "Estado", render: (k) => <Badge tone={TONO_ESTADO[k.status]}>{k.estado}</Badge> },
   ];
@@ -94,9 +94,9 @@ export default function SandboxDeLaApi() {
     { key: "number", header: "Pedido", cardTitle: true, render: (o) => <span className="font-mono font-semibold text-ink">{o.number}</span> },
     { key: "created_at", header: "Creado", render: (o) => fechaHora(o.created_at) },
     { key: "customer", header: "Cliente", render: (o) => o.customer?.name || "—" },
-    { key: "external_ref", header: "Ref. externa", render: (o) => <span className="font-mono text-[12px] text-muted">{o.external_ref || "—"}</span> },
+    { key: "external_ref", header: "Ref. externa", render: (o) => <span className="font-mono text-[13.5px] text-muted">{o.external_ref || "—"}</span> },
     { key: "estimated_total", header: "Total", align: "right", render: (o) => soles(o.estimated_total) },
-    { key: "api_key", header: "Clave", render: (o) => <span className="font-mono text-[12px] text-muted">{o.api_key || "demostración"}</span> },
+    { key: "api_key", header: "Clave", render: (o) => <span className="font-mono text-[13.5px] text-muted">{o.api_key || "demostración"}</span> },
     {
       key: "status", header: "Estado",
       render: (o) => (
@@ -119,21 +119,21 @@ export default function SandboxDeLaApi() {
 
   const colMsgs: Column<MsgSbx>[] = [
     { key: "at", header: "Fecha", render: (m) => fechaHora(m.at) },
-    { key: "to", header: "Para", render: (m) => <span className="font-mono text-[12px]">{m.to}</span> },
-    { key: "template", header: "Plantilla", render: (m) => <span className="font-mono text-[12px]">{m.template}</span> },
-    { key: "ref", header: "Pedido", render: (m) => <span className="font-mono text-[12px] font-semibold">{m.ref}</span> },
+    { key: "to", header: "Para", render: (m) => <span className="font-mono text-[13.5px]">{m.to}</span> },
+    { key: "template", header: "Plantilla", render: (m) => <span className="font-mono text-[13.5px]">{m.template}</span> },
+    { key: "ref", header: "Pedido", render: (m) => <span className="font-mono text-[13.5px] font-semibold">{m.ref}</span> },
     { key: "note", header: "Proveedor", render: (m) => m.note },
   ];
 
   const colClientes: Column<ClienteSbx>[] = [
-    { key: "id", header: "ID", render: (c) => <span className="font-mono text-[12px] font-semibold">{c.id}</span> },
+    { key: "id", header: "ID", render: (c) => <span className="font-mono text-[13.5px] font-semibold">{c.id}</span> },
     { key: "name", header: "Nombre", cardTitle: true, render: (c) => c.name },
-    { key: "doc_number", header: "Documento", render: (c) => <span className="font-mono text-[12px]">{c.doc_type} {c.doc_number}</span> },
-    { key: "addresses", header: "Direcciones", render: (c) => <span className="font-mono text-[12px] text-muted">{c.addresses.map((a) => a.id).join(", ") || "—"}</span> },
+    { key: "doc_number", header: "Documento", render: (c) => <span className="font-mono text-[13.5px]">{c.doc_type} {c.doc_number}</span> },
+    { key: "addresses", header: "Direcciones", render: (c) => <span className="font-mono text-[13.5px] text-muted">{c.addresses.map((a) => a.id).join(", ") || "—"}</span> },
   ];
 
   const colProductos: Column<ProdSbx>[] = [
-    { key: "sku", header: "SKU", cardTitle: true, render: (p) => <span className="font-mono text-[12px] font-semibold">{p.sku}</span> },
+    { key: "sku", header: "SKU", cardTitle: true, render: (p) => <span className="font-mono text-[13.5px] font-semibold">{p.sku}</span> },
     { key: "name", header: "Producto", render: (p) => p.name },
     { key: "price", header: "Precio", align: "right", render: (p) => `${soles(p.price)}${p.basis === "KG" ? "/kg" : ""}` },
     { key: "stock", header: "Stock", align: "right", render: (p) => numero(p.stock) },
@@ -169,7 +169,7 @@ export default function SandboxDeLaApi() {
                   { label: "Comprobantes", value: "OSE FAKE · acepta al instante, nunca llega a SUNAT" },
                   { label: "Mensajería", value: `Proveedor FAKE · ${numero(sbx.cifras.mensajes)} mensaje(s) simulados, ninguno a clientes reales` },
                   { label: "Pagos", value: "Pasarela FAKE" },
-                  { label: "Host", value: <span className="font-mono text-[12.5px]">{sbx.host}</span> },
+                  { label: "Host", value: <span className="font-mono text-[13.5px]">{sbx.host}</span> },
                   {
                     label: "Datos de demostración",
                     value: `${sbx.cifras.clientes} clientes · ${sbx.cifras.productos} productos · ${sbx.cifras.pedidos} pedidos · ${sbx.cifras.comprobantes} comprobantes`,
@@ -181,7 +181,7 @@ export default function SandboxDeLaApi() {
             <section className="grid content-start gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-[14px] font-semibold text-ink">Claves de prueba</h2>
-                <Link href="/m/api/api-02" className="text-[12.5px] font-semibold text-primary hover:underline">Crear clave de prueba</Link>
+                <Link href="/m/api/api-02" className="text-[13.5px] font-semibold text-primary hover:underline">Crear clave de prueba</Link>
               </div>
               <DataTable
                 rowKey={(k) => k.id}

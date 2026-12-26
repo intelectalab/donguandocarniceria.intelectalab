@@ -32,7 +32,7 @@ export function BuscarCliente({ cliente, onElegir }: { cliente: Cliente | null; 
         <UserRound size={18} className="shrink-0 text-primary" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[13.5px] font-medium text-ink">{cliente.trade_name || cliente.full_name}</div>
-          <div className="truncate text-[12px] text-muted">
+          <div className="truncate text-[13.5px] text-muted">
             {[cliente.doc_type && cliente.doc_number ? `${cliente.doc_type} ${cliente.doc_number}` : "Sin documento", cliente.phone, cliente.saldo > 0 ? `saldo a favor ${soles(cliente.saldo)}` : null].filter(Boolean).join(" · ")}
           </div>
         </div>
@@ -53,7 +53,7 @@ export function BuscarCliente({ cliente, onElegir }: { cliente: Cliente | null; 
             <button key={c.id} type="button" onClick={() => { onElegir(c); setQ(""); setLista([]); }}
               className="block w-full cursor-pointer px-3 py-2 text-left hover:bg-surface-2">
               <div className="text-[13.5px] text-ink">{c.trade_name || c.full_name}{c.status !== "ACTIVE" && <span className="text-bad"> · {c.status === "BLOCKED" ? "bloqueado" : c.status.toLowerCase()}</span>}</div>
-              <div className="text-[12px] text-muted">{[c.doc_type && c.doc_number ? `${c.doc_type} ${c.doc_number}` : null, c.phone, c.saldo > 0 ? `saldo ${soles(c.saldo)}` : null].filter(Boolean).join(" · ")}</div>
+              <div className="text-[13.5px] text-muted">{[c.doc_type && c.doc_number ? `${c.doc_type} ${c.doc_number}` : null, c.phone, c.saldo > 0 ? `saldo ${soles(c.saldo)}` : null].filter(Boolean).join(" · ")}</div>
             </button>
           ))}
         </div>

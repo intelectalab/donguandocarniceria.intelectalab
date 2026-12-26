@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Cookie } from "lucide-react";
 
 // Google Analytics en la página pública, solo con permiso (ley peruana de protección de datos):
 //  - El ID sale de NEXT_PUBLIC_GA_ID (G-XXXXXXXXXX). Sin él no hay aviso ni código de Google.
@@ -86,17 +85,16 @@ export function AvisoCookies() {
   if (!conAnalitica || eleccion !== null || !listo) return null;
   return (
     <div role="region" aria-label="Aviso de cookies"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 shadow-[0_-8px_30px_rgba(40,8,18,.10)] backdrop-blur">
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface">
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-        <Cookie size={18} className="shrink-0 text-primary" aria-hidden="true" />
-        <p className="min-w-0 flex-1 text-[13.5px] text-ink">
+        <p className="min-w-0 flex-1 text-[16px] text-ink">
           Usamos cookies para medir las visitas y mejorar la página. Solo se activan si aceptas.
         </p>
         <div className="flex gap-2">
-          <button type="button" onClick={() => guardar("necesarias")} className="cursor-pointer rounded-lg px-3 py-2 text-[13.5px] font-medium text-ink hover:bg-surface-2">
+          <button type="button" onClick={() => guardar("necesarias")} className="cursor-pointer rounded-lg px-3 py-2 text-[16px] font-medium text-ink hover:bg-surface-2">
             Solo necesarias
           </button>
-          <button type="button" onClick={() => guardar("todas")} className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-[13.5px] font-semibold text-primary-ink hover:brightness-110">
+          <button type="button" onClick={() => guardar("todas")} className="cursor-pointer rounded-lg bg-primary px-4 py-2 text-[16px] font-semibold text-primary-ink hover:brightness-110">
             Aceptar
           </button>
         </div>

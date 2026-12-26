@@ -79,15 +79,15 @@ function Leads() {
     }
   }
   const columnas: Column<Lead>[] = [
-    { key: "nombre", sortable: true, header: "Lead", cardTitle: true, render: (l) => <div><p className="font-semibold text-ink">{l.full_name}</p><p className="font-mono text-[12px] text-muted">{l.phone ?? "—"}</p></div> },
-    { key: "source", header: "Red", render: (l) => <span className="text-[12.5px]">{l.source_name}</span> },
-    { key: "canal", sortable: true, header: "Número", hideOnMobile: true, render: (l) => <span className="text-[12.5px]">{l.canal ?? "Cargado a mano"}</span> },
-    { key: "marca", sortable: true, header: "Marca", hideOnMobile: true, render: (l) => <span className="text-[12.5px]">{l.marca}</span> },
+    { key: "nombre", sortable: true, header: "Lead", cardTitle: true, render: (l) => <div><p className="font-semibold text-ink">{l.full_name}</p><p className="font-mono text-[13.5px] text-muted">{l.phone ?? "—"}</p></div> },
+    { key: "source", header: "Red", render: (l) => <span className="text-[13.5px]">{l.source_name}</span> },
+    { key: "canal", sortable: true, header: "Número", hideOnMobile: true, render: (l) => <span className="text-[13.5px]">{l.canal ?? "Cargado a mano"}</span> },
+    { key: "marca", sortable: true, header: "Marca", hideOnMobile: true, render: (l) => <span className="text-[13.5px]">{l.marca}</span> },
     { key: "ad_code", header: "Anuncio", render: (l) => (l.ad_code ? <Badge tone="info">{l.ad_code}</Badge> : <span className="text-muted">Orgánico</span>) },
-    { key: "vendedora", sortable: true, header: "Vendedora", hideOnMobile: true, render: (l) => <span className="text-[12.5px]">{l.vendedora ?? "—"}</span> },
+    { key: "vendedora", sortable: true, header: "Vendedora", hideOnMobile: true, render: (l) => <span className="text-[13.5px]">{l.vendedora ?? "—"}</span> },
     { key: "primer_contacto", sortable: true, header: "Primer contacto", render: (l) => <span className="whitespace-nowrap">{fechaHora(l.first_contact_at)}</span> },
     { key: "estado", sortable: true, header: "Estado", render: (l) => <StatusBadge status={l.status} labels={ESTADOS} /> },
-    { key: "motivo", header: "Motivo", hideOnMobile: true, render: (l) => l.lost_name ? <span className="text-[12.5px]">{l.lost_name}</span> : <span className="text-muted">—</span> },
+    { key: "motivo", header: "Motivo", hideOnMobile: true, render: (l) => l.lost_name ? <span className="text-[13.5px]">{l.lost_name}</span> : <span className="text-muted">—</span> },
   ];
   const o = lista?.opciones;
   return (
@@ -99,9 +99,9 @@ function Leads() {
           {lista.embudo.map((e) => (
             <button key={e.estado} type="button" onClick={() => setF({ ...f, estado: f.estado === e.estado ? "" : e.estado })}
               className={`grid cursor-pointer gap-1 rounded-xl border-2 bg-surface p-3 text-left shadow-card hover:brightness-105 ${f.estado === e.estado ? "border-primary" : TONO_EMBUDO[e.estado] ?? "border-line"}`}>
-              <span className="text-[11.5px] font-semibold uppercase tracking-wide text-muted">{e.nombre}</span>
+              <span className="text-[13px] font-semibold text-muted">{e.nombre}</span>
               <span className="text-[22px] font-semibold tabular-nums text-ink">{numero(e.n)}</span>
-              <span className="text-[11.5px] text-muted">{total ? porcentaje((e.n / total) * 100) : "—"}</span>
+              <span className="text-[13px] text-muted">{total ? porcentaje((e.n / total) * 100) : "—"}</span>
             </button>
           ))}
         </div>
@@ -110,10 +110,10 @@ function Leads() {
         <div role="group" aria-label="Ver como" className="inline-flex rounded-full bg-surface-2 p-1">
           {([["kanban", "Kanban"], ["lista", "Lista"]] as const).map(([v, nombre]) => (
             <button key={v} type="button" aria-pressed={vista === v} onClick={() => setVista(v)}
-              className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${vista === v ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"}`}>{nombre}</button>
+              className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${vista === v ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink"}`}>{nombre}</button>
           ))}
         </div>
-        {tablero && lista?.puede && <span className="text-[12.5px] text-muted">Arrastra una tarjeta a otra columna o usa sus botones. «Ganado» solo con un pedido desde el chat.</span>}
+        {tablero && lista?.puede && <span className="text-[13.5px] text-muted">Arrastra una tarjeta a otra columna o usa sus botones. «Ganado» solo con un pedido desde el chat.</span>}
       </div>
       {lista && <Alert tone="info">Conversión del mes: {lista.conversion.pct === null ? "sin leads nuevos este mes" : `${porcentaje(lista.conversion.pct, 1)} (${lista.conversion.ganados} ganados de ${lista.conversion.creados} leads)`}.</Alert>}
       <DataTable {...pag.orden} rowKey={(l) => l.id} columns={columnas} rows={tablero ? [] : lista?.data ?? []} pagination={tablero ? undefined : pag.props(lista)} loading={!tablero && !lista && !error} error={tablero ? undefined : error} onRetry={cargar}
@@ -212,11 +212,11 @@ function Tablero({ lista, onVer, onMover }: { lista: Lista; onVer: (l: Lead) => 
               <h2 className="text-[13.5px] font-semibold text-ink">{ESTADOS[col][0]}</h2>
               <Badge tone={col === "WON" ? "ok" : col === "LOST" ? "bad" : "neutral"}>{numero(n)}</Badge>
             </header>
-            {items.length === 0 && <p className="px-1 py-3 text-[12.5px] text-muted">Sin leads.</p>}
+            {items.length === 0 && <p className="px-1 py-3 text-[13.5px] text-muted">Sin leads.</p>}
             {items.map((l) => (
               <article key={l.id} role="button" tabIndex={0} draggable={movible(l)} onClick={() => onVer(l)} onKeyDown={(e) => { if (e.key === "Enter") onVer(l); }}
                 onDragStart={(e) => { e.dataTransfer.setData("text/plain", l.id); setArrastrando(l.id); }} onDragEnd={() => { setArrastrando(null); setSobre(null); }}
-                className={`grid cursor-pointer gap-1 rounded-lg border border-line bg-surface p-2.5 text-[12.5px] shadow-card hover:border-primary/50 ${arrastrando === l.id ? "opacity-50" : ""}`}>
+                className={`grid cursor-pointer gap-1 rounded-lg border border-line bg-surface p-2.5 text-[13.5px] shadow-card hover:border-primary/50 ${arrastrando === l.id ? "opacity-50" : ""}`}>
                 <div className="flex items-start justify-between gap-2">
                   <b className="text-[13px] text-ink">{l.full_name || l.phone || "Contacto"}</b>
                   <Badge tone="info">{l.source_name}</Badge>
@@ -226,13 +226,13 @@ function Tablero({ lista, onVer, onMover }: { lista: Lista; onVer: (l: Lead) => 
                 {l.lost_name && <span className="text-muted">{l.lost_name}</span>}
                 {lista.puede && ["NEW", "CONTACTED", "QUALIFIED"].includes(l.status) && (
                   <div className="mt-1 flex flex-wrap gap-1.5" onClick={(e) => e.stopPropagation()}>
-                    {l.conversacion && <Link href={`/m/crm/crm-02?id=${l.conversacion}`} className="inline-flex h-8 items-center rounded-lg border border-line px-2.5 text-[12.5px] font-semibold text-primary hover:bg-surface-2">Chat</Link>}
+                    {l.conversacion && <Link href={`/m/crm/crm-02?id=${l.conversacion}`} className="inline-flex h-8 items-center rounded-lg border border-line px-2.5 text-[13.5px] font-semibold text-primary hover:bg-surface-2">Chat</Link>}
                     {l.status !== "QUALIFIED" && <Button size="sm" variant="primary" onClick={() => onMover(l, l.status === "NEW" ? "CONTACTED" : "QUALIFIED")}>{l.status === "NEW" ? "Contactado" : "Calificado"}</Button>}
                   </div>
                 )}
               </article>
             ))}
-            {n > items.length && <p className="px-1 text-[11.5px] text-muted">y {numero(n - items.length)} más en la lista</p>}
+            {n > items.length && <p className="px-1 text-[13px] text-muted">y {numero(n - items.length)} más en la lista</p>}
           </section>
         );
       })}

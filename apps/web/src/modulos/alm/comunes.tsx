@@ -46,7 +46,7 @@ export function FiltroFecha({ label, value, onChange }: { label: string; value: 
 /** Cantidad con su unidad (und o kg). */
 export function Cant({ v, modo, signo }: { v: Num; modo?: string | null; signo?: boolean }) {
   const n = Number(v ?? 0);
-  return <span className="whitespace-nowrap tabular-nums">{signo && n > 0 ? "+" : ""}{numero(v, modo === "KG" ? 3 : undefined)} <span className="text-[11.5px] text-muted">{unidad(modo)}</span></span>;
+  return <span className="whitespace-nowrap tabular-nums">{signo && n > 0 ? "+" : ""}{numero(v, modo === "KG" ? 3 : undefined)} <span className="text-[13px] text-muted">{unidad(modo)}</span></span>;
 }
 
 /** Días de vida: negativo es vencido. */
@@ -72,8 +72,8 @@ export function BuscaVariante({ value, onChange, invalid }: { value: Variante | 
 
   if (value) {
     return (
-      <div className="flex min-h-10 items-center gap-2 rounded-[9px] border border-line bg-surface px-3 py-2 text-[13.5px]">
-        <span className="font-mono text-[12px] text-muted">{value.sku}</span>
+      <div className="flex min-h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-[13.5px]">
+        <span className="font-mono text-[13.5px] text-muted">{value.sku}</span>
         <span className="min-w-0 flex-1 truncate">{value.name}</span>
         <button type="button" aria-label="Cambiar producto" onClick={() => onChange(null)} className="cursor-pointer text-muted hover:text-ink"><X size={15} /></button>
       </div>
@@ -85,14 +85,14 @@ export function BuscaVariante({ value, onChange, invalid }: { value: Variante | 
       <Input value={q} onChange={(e) => { setQ(e.target.value); setAbierto(true); }} onFocus={() => setAbierto(true)}
         onBlur={() => setTimeout(() => setAbierto(false), 150)} placeholder="SKU, nombre o código de barras" className="pl-9" aria-invalid={invalid || undefined} />
       {abierto && lista.length > 0 && (
-        <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-[9px] border border-line bg-surface py-1 shadow-card">
+        <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-line bg-surface py-1 shadow-card">
           {lista.map((v) => (
             <li key={v.id}>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange(v); setQ(""); setAbierto(false); }}
                 className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-surface-2">
-                <span className="font-mono text-[11.5px] text-muted">{v.sku}</span>
+                <span className="font-mono text-[13px] text-muted">{v.sku}</span>
                 <span className="min-w-0 flex-1 truncate">{v.name}</span>
-                <span className="text-[11.5px] text-muted">{unidad(v.sale_mode)}</span>
+                <span className="text-[13px] text-muted">{unidad(v.sale_mode)}</span>
               </button>
             </li>
           ))}

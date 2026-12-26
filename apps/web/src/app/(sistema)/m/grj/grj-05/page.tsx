@@ -59,7 +59,7 @@ export default function Conciliacion() {
           </div>}
           {op?.can.close && <div className="mt-3"><Button variant="primary" icon={Lock} disabled={c.issues.length > 0} onClick={() => accion({ title: `¿Cerrar la conciliación de ${nombreMes(mes)}?`, message: "Queda como respaldo del cierre contable del mes.", confirmLabel: "Cerrar" },
             () => api("/v1/grj/conciliacion/cerrar", { method: "POST", body: { month: mes } }), "Conciliación cerrada", recargar)}>Cerrar conciliación</Button>
-            {c.issues.length > 0 && <p className="mt-1 text-[12.5px] text-muted">Se cierra cuando no queden envíos por recibir, en disputa o sin motivo.</p>}</div>}
+            {c.issues.length > 0 && <p className="mt-1 text-[13.5px] text-muted">Se cierra cuando no queden envíos por recibir, en disputa o sin motivo.</p>}</div>}
         </Seccion>}
         <Seccion titulo="Meses anteriores">
           <DataTable rows={c.history} rowKey={(h) => h.id} empty="Sin historial." onRowClick={(h) => setMes(h.period.slice(0, 7))} columns={[

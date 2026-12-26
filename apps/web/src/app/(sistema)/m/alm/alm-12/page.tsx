@@ -32,10 +32,10 @@ export default function EnTransito() {
 
   const columnas: Column<FilaTransferencia>[] = [
     { key: "number", header: "Número", sortable: true, cardTitle: true, render: (t) => <span className="font-mono font-semibold">{t.number}</span> },
-    { key: "from_code", header: "Origen → destino", render: (t) => <div><p className="font-mono">{t.from_code} → {t.to_code}</p><p className="text-[12px] text-muted">{t.to_name}</p></div> },
-    { key: "content", header: "Contenido", hideOnMobile: true, render: (t) => <span className="font-mono text-[12px]">{t.content ?? "—"}</span> },
+    { key: "from_code", header: "Origen → destino", render: (t) => <div><p className="font-mono">{t.from_code} → {t.to_code}</p><p className="text-[13.5px] text-muted">{t.to_name}</p></div> },
+    { key: "content", header: "Contenido", hideOnMobile: true, render: (t) => <span className="font-mono text-[13.5px]">{t.content ?? "—"}</span> },
     { key: "guide_number", header: "Guía", render: (t) => t.guide_number ?? "—" },
-    { key: "dispatched_at", header: "Despachada", sortable: true, render: (t) => <div><p>{fechaHora(t.dispatched_at)}</p>{t.dispatched_by_name && <p className="text-[12px] text-muted">{t.dispatched_by_name}</p>}</div> },
+    { key: "dispatched_at", header: "Despachada", sortable: true, render: (t) => <div><p>{fechaHora(t.dispatched_at)}</p>{t.dispatched_by_name && <p className="text-[13.5px] text-muted">{t.dispatched_by_name}</p>}</div> },
     { key: "hours_in_transit", header: "En tránsito", sortable: true, align: "right", render: (t) => <Antiguedad h={Number(t.hours_in_transit ?? 0)} /> },
     ...(costos ? [{ key: "value", header: "Valor", align: "right", render: (t: FilaTransferencia) => soles(t.value) }] as Column<FilaTransferencia>[] : []),
     ...(recibe ? [{ key: "acciones", header: "", align: "right", render: (t: FilaTransferencia) => <IconButton icon={PackageCheck} label={`Recibir ${t.number}`} onClick={(e) => { e.stopPropagation(); setAbierta(t.id); }} /> }] as Column<FilaTransferencia>[] : []),
@@ -56,7 +56,7 @@ export default function EnTransito() {
       <section className="space-y-2">
         <h2 className="text-[15px] font-semibold">Saldo del almacén de tránsito</h2>
         <DataTable rows={saldos.datos?.data ?? []} loading={saldos.cargando} error={saldos.error} onRetry={saldos.recargar} empty="El almacén de tránsito está vacío." columns={[
-          { key: "sku", header: "Producto", cardTitle: true, render: (b) => <div className="min-w-[160px]"><p>{b.variant_name}</p><p className="font-mono text-[12px] text-muted">{b.sku}</p></div> },
+          { key: "sku", header: "Producto", cardTitle: true, render: (b) => <div className="min-w-[160px]"><p>{b.variant_name}</p><p className="font-mono text-[13.5px] text-muted">{b.sku}</p></div> },
           { key: "lot_code", header: "Lote", render: (b) => b.lot_code ? <span className="font-mono">{b.lot_code}</span> : "—" },
           { key: "expiry_date", header: "Vence", render: (b) => b.expiry_date ? <div><p>{fecha(b.expiry_date)}</p><Dias d={b.days_left} /></div> : "—" },
           { key: "qty", header: "Cantidad", align: "right", render: (b) => <Cant v={b.qty} modo={b.sale_mode} /> },

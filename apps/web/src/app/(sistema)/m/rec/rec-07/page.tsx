@@ -59,7 +59,7 @@ function Detalle({ v, costos, onCambio }: { v: Version; costos: boolean; onCambi
             {r.checks.map((x, i) => (
               <li key={i} className="flex items-start gap-2 text-[13px]">
                 <Badge tone={TONO[x.level][1]}>{TONO[x.level][0]}</Badge>
-                <span><b className="font-mono text-[12px]">{x.code}</b> {x.msg}</span>
+                <span><b className="font-mono text-[13.5px]">{x.code}</b> {x.msg}</span>
               </li>
             ))}
             <li className="flex items-start gap-2 text-[13px]">

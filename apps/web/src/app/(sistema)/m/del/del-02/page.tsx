@@ -61,7 +61,7 @@ function Pantalla() {
             <TarjetaRuta key={r.id} r={r} onClick={() => router.push(`${R.hoja}?id=${r.id}`)}>
               {["PLANNED", "LOADING"].includes(r.status) && op.datos?.puede.planificar
                 ? <Formulario r={r} op={op.datos} onListo={rutas.recargar} />
-                : <p className="text-[12.5px] text-muted">La ruta ya salió: la asignación no cambia.</p>}
+                : <p className="text-[13.5px] text-muted">La ruta ya salió: la asignación no cambia.</p>}
             </TarjetaRuta>
           ))}
         </div>
@@ -118,7 +118,7 @@ function Formulario({ r, op, onListo }: { r: RutaResumen; op: Opciones; onListo:
           </Field>
           {/* Sin vehículos de esta modalidad en el local: lleva a crearlo y vuelve a esta asignación del mismo día. */}
           {!vehiculos.length && (
-            <p className="-mt-1 text-[12.5px] text-muted">
+            <p className="-mt-1 text-[13.5px] text-muted">
               No hay vehículos {modo === "RENTED" ? "alquilados" : "propios"} en {op.locales.find((l) => l.id === r.establishment_id)?.name ?? "este local"}.{" "}
               {op.puede.vehiculos && (
                 <Link className="font-semibold text-primary underline underline-offset-2"

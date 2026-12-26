@@ -20,11 +20,11 @@ export default function Retiros() {
   const lista = useListado<Retiro>("/v1/etq/retiros", { orden: "-initiated_at", filtros: { status: estado } });
   const columnas: Column<Retiro>[] = [
     { key: "number", header: "Número", sortable: true, render: (r) => <span className="font-mono font-semibold whitespace-nowrap">{r.number}</span> },
-    { key: "reason", header: "Motivo", cardTitle: true, render: (r) => <div className="min-w-[220px]"><p className="line-clamp-2">{r.reason}</p><p className="text-[12px] text-muted">{RIESGO[r.risk_class] ?? r.risk_class}</p></div> },
-    { key: "lot_codes", header: "Lotes", render: (r) => <span className="font-mono text-[12.5px]">{r.lot_codes ?? "—"}</span> },
-    { key: "initiated_at", header: "Iniciado", sortable: true, render: (r) => <span className="whitespace-nowrap">{fechaHora(r.initiated_at)}<span className="block text-[12px] text-muted">{r.initiated_by_name ?? ""}</span></span> },
+    { key: "reason", header: "Motivo", cardTitle: true, render: (r) => <div className="min-w-[220px]"><p className="line-clamp-2">{r.reason}</p><p className="text-[13.5px] text-muted">{RIESGO[r.risk_class] ?? r.risk_class}</p></div> },
+    { key: "lot_codes", header: "Lotes", render: (r) => <span className="font-mono text-[13.5px]">{r.lot_codes ?? "—"}</span> },
+    { key: "initiated_at", header: "Iniciado", sortable: true, render: (r) => <span className="whitespace-nowrap">{fechaHora(r.initiated_at)}<span className="block text-[13.5px] text-muted">{r.initiated_by_name ?? ""}</span></span> },
     { key: "customers", header: "Contacto", sortable: true, render: (r) => <Avance hechos={r.contacts_done} total={r.contacts} /> },
-    { key: "recovered_kg", header: "Recuperado", align: "right", hideOnMobile: true, render: (r) => <span>{kg(r.recovered_kg)}<span className="block text-[12px] text-muted">de {kg(r.sold_kg)} ({Number(r.sold_kg) ? porcentaje(Number(r.recovered_kg) / Number(r.sold_kg) * 100, 0) : "—"})</span></span> },
+    { key: "recovered_kg", header: "Recuperado", align: "right", hideOnMobile: true, render: (r) => <span>{kg(r.recovered_kg)}<span className="block text-[13.5px] text-muted">de {kg(r.sold_kg)} ({Number(r.sold_kg) ? porcentaje(Number(r.recovered_kg) / Number(r.sold_kg) * 100, 0) : "—"})</span></span> },
     { key: "status", header: "Estado", render: (r) => <StatusBadge status={r.status} labels={ESTADO_RETIRO} /> },
   ];
   return (

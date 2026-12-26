@@ -116,7 +116,7 @@ export default function Bandeja() {
             <div className="flex gap-1">
               {[["OPEN", "Abiertas"], ["CLOSED", "Cerradas"], ["ALL", "Todas"]].map(([v, l]) => (
                 <button key={v} type="button" onClick={() => setF({ ...f, estado: v })}
-                  className={`cursor-pointer rounded-full px-3 py-1 text-[12.5px] font-semibold ${f.estado === v ? "bg-primary text-primary-ink" : "bg-surface-2 text-ink hover:brightness-95"}`}>{l}</button>
+                  className={`cursor-pointer rounded-lg px-3 py-1 text-[13.5px] font-semibold ${f.estado === v ? "bg-primary text-primary-ink" : "bg-surface-2 text-ink hover:brightness-95"}`}>{l}</button>
               ))}
             </div>
             <div className="relative">
@@ -147,14 +147,14 @@ export default function Bandeja() {
                   <span className="grid size-10 place-items-center rounded-full border-2 bg-surface-2 text-[13px] font-semibold text-ink" style={{ borderColor: x.brand_color ?? "var(--color-line)" }}>{iniciales(x.contacto)}</span>
                   <span className="grid min-w-0 gap-0.5">
                     <span className="truncate text-[13.5px] font-semibold text-ink">{x.contacto}</span>
-                    <span className="truncate text-[12.5px] text-muted">{x.ultimo?.texto ?? "—"}</span>
+                    <span className="truncate text-[13.5px] text-muted">{x.ultimo?.texto ?? "—"}</span>
                     <span className="flex flex-wrap gap-1">
                       <RedEtiqueta kind={x.kind} nombre={x.channel_name} />
-                      {x.por_anuncio && <span className="rounded-md bg-info/15 px-1.5 py-0.5 text-[11px] text-info">Anuncio {x.ad_code ?? ""}</span>}
-                      {!x.es_cliente && <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink">Lead</span>}
+                      {x.por_anuncio && <span className="rounded-md bg-info/15 px-1.5 py-0.5 text-[13px] text-info">Anuncio {x.ad_code ?? ""}</span>}
+                      {!x.es_cliente && <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-[13px] text-ink">Lead</span>}
                     </span>
                   </span>
-                  <span className="grid justify-items-end gap-1 text-[11px] text-muted">
+                  <span className="grid justify-items-end gap-1 text-[13px] text-muted">
                     <span>{x.ultimo ? hora(x.ultimo.at) : ""}</span>
                     {x.espera_min > 0 ? <Badge tone={x.espera_min > (lista.limite ?? 15) ? "bad" : "warn"}>{x.espera_min >= 720 && x.last_inbound_at ? `Desde ${fecha(x.last_inbound_at).slice(0, 5)}` : duracion(x.espera_min)}</Badge>
                       : x.status === "CLOSED" ? <Badge tone="neutral">Cerrada</Badge>
@@ -167,7 +167,7 @@ export default function Bandeja() {
             ))}
           </ul>
           {lista && lista.last_page > 1 && (
-            <div className="flex items-center justify-between border-t border-line px-3 py-2 text-[12.5px] text-muted">
+            <div className="flex items-center justify-between border-t border-line px-3 py-2 text-[13.5px] text-muted">
               <span>{lista.total} chats</span>
               <span className="flex gap-1">
                 <Button size="sm" variant="ghost" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>Anterior</Button>

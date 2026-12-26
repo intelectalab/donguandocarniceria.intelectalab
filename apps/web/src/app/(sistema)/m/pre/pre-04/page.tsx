@@ -96,7 +96,7 @@ function Armado({ t, poner }: { t: Tarea; poner: (t: Tarea) => void }) {
         </Alert>
       ) : puedeArmar ? (
         <Seccion>
-          <p className="mb-2 text-[12.5px] text-muted">Escanea la etiqueta de cada paquete. Sin escáner, usa «Registrar a mano» en la línea del producto.</p>
+          <p className="mb-2 text-[13.5px] text-muted">Escanea la etiqueta de cada paquete. Sin escáner, usa «Registrar a mano» en la línea del producto.</p>
           <Escaner onLeer={(c) => { void leer(c); }} ocupado={ocupado} placeholder="Escanea el código"
             extra={
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -122,7 +122,7 @@ function Armado({ t, poner }: { t: Tarea; poner: (t: Tarea) => void }) {
             <div className="min-w-0 flex-1">
               <p className={`text-[18px] font-bold ${aviso.ok ? "text-ok" : aviso.fefo ? "text-warn" : "text-bad"}`}>{aviso.titulo}</p>
               <p className="text-[14px] text-ink">{aviso.texto}</p>
-              {aviso.codigo && <p className="mt-1 font-mono text-[12px] text-muted">{aviso.codigo}</p>}
+              {aviso.codigo && <p className="mt-1 font-mono text-[13.5px] text-muted">{aviso.codigo}</p>}
               {aviso.fuera !== undefined && (
                 <p className="mt-1 text-[13px] font-semibold text-warn">
                   Peso fuera de tolerancia{aviso.fuera != null ? ` (${aviso.fuera > 0 ? "+" : ""}${porcentaje(aviso.fuera, 1)})` : ""}: hay que avisar al cliente antes de despachar (PED-07).
@@ -130,7 +130,7 @@ function Armado({ t, poner }: { t: Tarea; poner: (t: Tarea) => void }) {
               )}
               {aviso.fefo && aviso.scanId && (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="text-[12.5px] text-muted">Toma el lote sugerido o pide autorización a la supervisora (PRE-12).</span>
+                  <span className="text-[13.5px] text-muted">Toma el lote sugerido o pide autorización a la supervisora (PRE-12).</span>
                   {can("pre.fefo.override") && <Button size="sm" icon={ShieldCheck} loading={ocupado} onClick={() => autorizar(aviso.scanId!)}>Autorizar este lote</Button>}
                 </div>
               )}
@@ -146,22 +146,22 @@ function Armado({ t, poner }: { t: Tarea; poner: (t: Tarea) => void }) {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[14.5px] font-semibold text-ink">{l.name}</p>
-                  <p className="text-[12px] text-muted">
+                  <p className="text-[13.5px] text-muted">
                     <span className="font-mono">{l.sku}</span>
                     {l.lote_sugerido && !l.complete ? <> · FEFO <b className="font-mono text-ink">{l.lote_sugerido.code}</b> ({fecha(l.lote_sugerido.vence)}, {l.lote_sugerido.almacen})</> : null}
                   </p>
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-[16px] font-bold text-ink">{hecho(l)} <span className="text-[13px] font-normal text-muted">de {cantidad(l)}</span></p>
-                  {l.weighted && l.sale_mode !== "KG" && <p className="text-[12px] text-muted">{kg(l.weighed_kg ?? 0)} de ~{kg(l.est_weight_kg)}</p>}
+                  {l.weighted && l.sale_mode !== "KG" && <p className="text-[13.5px] text-muted">{kg(l.weighed_kg ?? 0)} de ~{kg(l.est_weight_kg)}</p>}
                 </div>
               </div>
-              {l.cut_notes && <p className="mt-1 text-[12.5px] text-warn">Corte: {l.cut_notes}</p>}
+              {l.cut_notes && <p className="mt-1 text-[13.5px] text-warn">Corte: {l.cut_notes}</p>}
               <div className="mt-2 flex items-center gap-2">
                 <Avance valor={l.avance} />
                 <StatusBadge status={l.status} labels={LINEA} />
               </div>
-              {l.short_reason && l.status !== "SHORT_APPROVED" && <p className="mt-1 text-[12.5px] text-info">Faltante por aprobar: {l.short_reason}</p>}
+              {l.short_reason && l.status !== "SHORT_APPROVED" && <p className="mt-1 text-[13.5px] text-info">Faltante por aprobar: {l.short_reason}</p>}
               {puedeArmar && !l.complete && !l.short_requested_at && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button size="sm" variant="primary" icon={Hand} onClick={() => setAMano(l)}>Registrar a mano</Button>
@@ -205,7 +205,7 @@ function AMano({ l, ocupado, onClose, registrar }: { l: Linea; ocupado: boolean;
         <Field label="Lote" required={l.requires_lot} hint={l.lote_sugerido ? `Sugerido por vencimiento: ${l.lote_sugerido.code} (${fecha(l.lote_sugerido.vence)})` : undefined}>
           <Input value={lote} onChange={(e) => setLote(e.target.value.toUpperCase())} className="font-mono" />
         </Field>
-        <p className="text-[12.5px] text-muted">Queda registrado como armado a mano, con tu nombre y la hora.</p>
+        <p className="text-[13.5px] text-muted">Queda registrado como armado a mano, con tu nombre y la hora.</p>
       </form>
     </Modal>
   );
@@ -236,7 +236,7 @@ function Faltante({ l, onClose, onListo }: { l: Linea; onClose: () => void; onLi
         <Field label="Motivo" required hint="Por ejemplo «no hay stock en cámara» o «el lote está en cuarentena»">
           <Textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={255} rows={3} autoFocus />
         </Field>
-        <p className="text-[12.5px] text-muted">La supervisora lo aprueba (no quien arma) y se avisa a la vendedora para hablar con el cliente.</p>
+        <p className="text-[13.5px] text-muted">La supervisora lo aprueba (no quien arma) y se avisa a la vendedora para hablar con el cliente.</p>
       </form>
     </Modal>
   );

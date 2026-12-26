@@ -95,7 +95,7 @@ export default function ImportacionesDeGasto() {
     { key: "status", header: "Estado", render: (r) => <Badge tone={TONO_ESTADO[r.status]}>{r.estado}</Badge> },
     {
       key: "error", header: "Detalle / error", hideOnMobile: true,
-      render: (r) => r.error ? <span className="max-w-[260px] truncate text-[12px] text-bad" title={r.error}>{r.error}</span> : <span className="text-[12px] text-muted">{r.user}</span>,
+      render: (r) => r.error ? <span className="max-w-[260px] truncate text-[13.5px] text-bad" title={r.error}>{r.error}</span> : <span className="text-[13.5px] text-muted">{r.user}</span>,
     },
   ];
 

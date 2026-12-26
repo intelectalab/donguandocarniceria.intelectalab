@@ -62,10 +62,10 @@ function Pantalla() {
         <FiltroFecha etiqueta="Fecha" value={fecha} max={hoyLima()} onChange={(v) => { setFecha(v || hoyLima()); setIdx(null); setIdxMapa(null); }} />
       </div>
       {datos && datos.dias_con_recorrido.length > 0 && (
-        <p className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted">Días con recorrido:
+        <p className="flex flex-wrap items-center gap-1.5 text-[13.5px] text-muted">Días con recorrido:
           {datos.dias_con_recorrido.map((d) => (
             <button key={d} type="button" onClick={() => { setFecha(d); setIdx(null); setIdxMapa(null); }}
-              className={`cursor-pointer rounded-full border px-2 py-0.5 ${d === fecha ? "border-primary text-primary" : "border-line text-ink hover:border-primary"}`}>{d.slice(8, 10)}/{d.slice(5, 7)}</button>
+              className={`cursor-pointer rounded-lg border px-2 py-0.5 ${d === fecha ? "border-primary text-primary" : "border-line text-ink hover:border-primary"}`}>{d.slice(8, 10)}/{d.slice(5, 7)}</button>
           ))}
         </p>
       )}
@@ -84,7 +84,7 @@ function Pantalla() {
                 <div className="mt-3 space-y-1">
                   <input type="range" min={0} max={pts.length - 1} value={idx ?? 0} aria-label="Momento del recorrido" className="w-full accent-[var(--primary)]"
                     onChange={(e) => setIdx(Number(e.target.value))} onMouseUp={fijar} onTouchEnd={fijar} onKeyUp={fijar} />
-                  <p className="text-[12.5px] text-ink">{actual ? `${hora(actual.t)} · ${numero(actual.v, 0)} km/h` : `Desde ${hora(pts[0].t)} hasta ${hora(pts[pts.length - 1].t)}`}
+                  <p className="text-[13.5px] text-ink">{actual ? `${hora(actual.t)} · ${numero(actual.v, 0)} km/h` : `Desde ${hora(pts[0].t)} hasta ${hora(pts[pts.length - 1].t)}`}
                     <span className="text-muted"> · pines: local (gris), entregas (número), detenciones (puntos ámbar)</span></p>
                 </div>
               </Seccion>

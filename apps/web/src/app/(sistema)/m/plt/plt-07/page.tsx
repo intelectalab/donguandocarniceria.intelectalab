@@ -141,16 +141,16 @@ function Area({ titulo, centros, cargando, limite, onAbrir, onHijo }: {
       <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 py-1 ${c.status !== "ACTIVE" ? "opacity-55" : ""}`} style={{ paddingLeft: nivel * 16 }}>
         {onAbrir ? (
           <button type="button" onClick={() => onAbrir(c)} className="cursor-pointer text-left text-[13px] hover:text-primary hover:underline">
-            <span className="font-mono text-[12px] font-semibold">{c.code}</span> {c.name}
+            <span className="font-mono text-[13.5px] font-semibold">{c.code}</span> {c.name}
           </button>
         ) : (
-          <span className="text-[13px]"><span className="font-mono text-[12px] font-semibold">{c.code}</span> {c.name}</span>
+          <span className="text-[13px]"><span className="font-mono text-[13.5px] font-semibold">{c.code}</span> {c.name}</span>
         )}
         {c.establishment_name && <Badge tone="info">{c.establishment_name}</Badge>}
         {c.brand_name && <Badge tone="primary">{c.brand_name.split(" · ")[0]}</Badge>}
         {c.status !== "ACTIVE" && <Badge>Inactivo</Badge>}
         {onHijo && c.nivel < limite && (
-          <button type="button" onClick={() => onHijo(c)} className="cursor-pointer text-[12px] text-muted hover:text-primary hover:underline">+ hijo</button>
+          <button type="button" onClick={() => onHijo(c)} className="cursor-pointer text-[13.5px] text-muted hover:text-primary hover:underline">+ hijo</button>
         )}
       </div>
       {hijosDe(c.id).length > 0 && <ul>{hijosDe(c.id).map((h) => nodo(h, nivel + 1))}</ul>}

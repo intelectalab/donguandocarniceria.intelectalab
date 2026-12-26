@@ -104,7 +104,7 @@ export default function Armazon() {
             {tema ? <VistaArmazon t={tema.light} marca={marcaVista?.name ?? me.tenant.name} codigo={marcaVista?.code ?? ""} local={localNombre}
               usuario={`${me.user.name} · ${me.user.role_name ?? me.user.role}`} modulos={filas.filter((f) => f.enMenu).map((f) => `${f.code} ${f.nombre}`)} />
               : <p className="text-[13px] text-muted">Sin colores guardados: rige la paleta del sistema.</p>}
-            <p className="mt-3 text-[12.5px] text-muted">
+            <p className="mt-3 text-[13.5px] text-muted">
               Los colores salen de <Link href="/m/plt/plt-06" className="text-primary hover:underline">Colores por marca</Link>. Una marca sin colores propios usa los generales.
             </p>
           </div>
@@ -114,23 +114,23 @@ export default function Armazon() {
           <h2 className="border-b border-line px-4 py-3 text-[14px] font-semibold">Tus preferencias</h2>
           <div className="grid gap-4 p-4">
             <label className="grid gap-1.5">
-              <span className="text-[12.5px] font-medium text-muted">Marca</span>
+              <span className="text-[13.5px] font-medium text-muted">Marca</span>
               <Select value={marca} onChange={(e) => setMarca(e.target.value)}
                 options={[...(me.brands.length > 1 ? [{ value: "ALL", label: "Todas las marcas" }] : []), ...me.brands.map((b) => ({ value: b.id, label: b.name }))]} />
-              <small className="text-[12px] text-muted">Solo las de tu alcance; las inactivas o separadas no aparecen.</small>
+              <small className="text-[13.5px] text-muted">Solo las de tu alcance; las inactivas o separadas no aparecen.</small>
             </label>
             <label className="grid gap-1.5">
-              <span className="text-[12.5px] font-medium text-muted">Local</span>
+              <span className="text-[13.5px] font-medium text-muted">Local</span>
               <Select value={local} onChange={(e) => setLocal(e.target.value)}
                 options={[...(me.establishments.length > 1 ? [{ value: "ALL", label: "Todos los locales" }] : []), ...me.establishments.map((e) => ({ value: e.id, label: e.short }))]} />
             </label>
             <label className="grid gap-1.5">
-              <span className="text-[12.5px] font-medium text-muted">Modo de color</span>
+              <span className="text-[13.5px] font-medium text-muted">Modo de color</span>
               <Select value={modo} onChange={(e) => guardarModo(e.target.value)} options={MODOS} />
-              <small className="text-[12px] text-muted">Se guarda en este navegador. «El del sistema» sigue la configuración de tu equipo.</small>
+              <small className="text-[13.5px] text-muted">Se guarda en este navegador. «El del sistema» sigue la configuración de tu equipo.</small>
             </label>
-            <p className="text-[12.5px] text-muted">
-              Atajo: <kbd className="rounded border border-line bg-surface-2 px-1.5 font-mono text-[11.5px]">Ctrl K</kbd> abre la búsqueda.
+            <p className="text-[13.5px] text-muted">
+              Atajo: <kbd className="rounded border border-line bg-surface-2 px-1.5 font-mono text-[13px]">Ctrl K</kbd> abre la búsqueda.
             </p>
           </div>
         </section>
@@ -154,11 +154,11 @@ export default function Armazon() {
                 <div className="min-w-0 flex-1">
                   <p className="text-[13.5px] font-semibold">{sinCodigos(n.title)}</p>
                   <p className="text-[13px]">{sinCodigos(n.body)}</p>
-                  <p className="text-[12px] text-muted">{n.module ? `${n.module} · ` : ""}{fechaHora(n.created_at)}{n.read ? " · leída" : ""}</p>
+                  <p className="text-[13.5px] text-muted">{n.module ? `${n.module} · ` : ""}{fechaHora(n.created_at)}{n.read ? " · leída" : ""}</p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
-                  {n.link && <Link href={n.link} onClick={() => !n.read && leer(n)} className="text-[12.5px] font-medium text-primary hover:underline">Abrir</Link>}
-                  {!n.read && <button type="button" onClick={() => leer(n)} className="cursor-pointer text-[12.5px] text-muted hover:text-ink hover:underline">Marcar leída</button>}
+                  {n.link && <Link href={n.link} onClick={() => !n.read && leer(n)} className="text-[13.5px] font-medium text-primary hover:underline">Abrir</Link>}
+                  {!n.read && <button type="button" onClick={() => leer(n)} className="cursor-pointer text-[13.5px] text-muted hover:text-ink hover:underline">Marcar leída</button>}
                 </div>
               </li>
             ))}
@@ -178,22 +178,22 @@ export default function Armazon() {
 function VistaArmazon({ t, marca, codigo, local, usuario, modulos }:
   { t: Colores; marca: string; codigo: string; local: string; usuario: string; modulos: string[] }) {
   return (
-    <div className="overflow-hidden rounded-[10px] border border-line" style={{ background: t.background, color: t.text }}>
+    <div className="overflow-hidden rounded-lg border border-line" style={{ background: t.background, color: t.text }}>
       <div className="flex flex-wrap items-center gap-2.5 px-3.5 py-2.5" style={{ background: t.primary, color: t.on_primary }}>
-        <span className="grid size-7 place-items-center rounded-full text-[11px] font-extrabold" style={{ background: t.accent, color: t.primary_dark }}>{codigo || "·"}</span>
+        <span className="grid size-7 place-items-center rounded-full text-[13px] font-extrabold" style={{ background: t.accent, color: t.primary_dark }}>{codigo || "·"}</span>
         <b className="text-[13.5px]">{marca}</b>
-        <span className="text-[12.5px] opacity-85">· {local}</span>
-        <span className="ml-auto truncate text-[12px] opacity-90">{usuario}</span>
+        <span className="text-[13.5px] opacity-85">· {local}</span>
+        <span className="ml-auto truncate text-[13.5px] opacity-90">{usuario}</span>
       </div>
       <div className="grid min-h-[170px] grid-cols-[minmax(0,140px)_minmax(0,1fr)]">
-        <div className="grid content-start gap-1 p-2.5 text-[12px]" style={{ background: t.primary_dark, color: t.on_primary }}>
+        <div className="grid content-start gap-1 p-2.5 text-[13.5px]" style={{ background: t.primary_dark, color: t.on_primary }}>
           {modulos.slice(0, 7).map((m) => <span key={m} className="truncate">{m}</span>)}
           {modulos.length > 7 && <span className="opacity-70">+{modulos.length - 7} módulos</span>}
         </div>
         <div className="grid content-start gap-2 p-3" style={{ background: t.surface }}>
           <b className="text-[13px]">Contenido de la pantalla</b>
-          <span className="text-[12.5px] opacity-80">Tablas, formularios y cifras con estos colores.</span>
-          <span className="justify-self-start rounded-md px-3 py-1.5 text-[12.5px] font-semibold" style={{ background: t.primary, color: t.on_primary }}>Botón principal</span>
+          <span className="text-[13.5px] opacity-80">Tablas, formularios y cifras con estos colores.</span>
+          <span className="justify-self-start rounded-md px-3 py-1.5 text-[13.5px] font-semibold" style={{ background: t.primary, color: t.on_primary }}>Botón principal</span>
         </div>
       </div>
     </div>

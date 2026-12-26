@@ -74,7 +74,7 @@ export function SerieDetalle({ serie, puedeEditar, onClose, onCambio }:
               <li key={d.id} className="flex items-baseline justify-between gap-3 py-2">
                 <div className="min-w-0">
                   <p className="font-mono font-medium">{d.full_number}</p>
-                  <p className="truncate text-[12px] text-muted">{d.customer_name ?? "Sin cliente"} · {fecha(d.issue_date)}</p>
+                  <p className="truncate text-[13.5px] text-muted">{d.customer_name ?? "Sin cliente"} · {fecha(d.issue_date)}</p>
                 </div>
                 <span className="shrink-0 tabular-nums">{soles(d.total)}</span>
               </li>

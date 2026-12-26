@@ -102,11 +102,11 @@ export default function TipoDeCambio() {
             <SelectorMes meses={mesesEntre(datos.meses_desde < datos.mes ? datos.meses_desde : datos.mes, datos.hoy.slice(0, 7))} actual={datos.mes} onChange={setMes} />
           </div>
           <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
-            {DIAS.map((d) => <div key={d} className="text-center text-[11.5px] text-muted">{d}</div>)}
+            {DIAS.map((d) => <div key={d} className="text-center text-[13px] text-muted">{d}</div>)}
             {Array.from({ length: huecos }, (_, i) => <div key={`h${i}`} />)}
             {datos.dias.map((d) => <Celda key={d.date} dia={d} onClick={() => setDia(d)} />)}
           </div>
-          <p className="mt-3 text-[12px] text-muted">Clic en un día para ver o corregir. En rojo, los días hábiles sin carga; en ámbar, los corregidos. La flecha indica la venta que se usa ese día.</p>
+          <p className="mt-3 text-[13.5px] text-muted">Clic en un día para ver o corregir. En rojo, los días hábiles sin carga; en ámbar, los corregidos. La flecha indica la venta que se usa ese día.</p>
         </section>
       )}
 
@@ -172,15 +172,15 @@ function Celda({ dia, onClick }: { dia: Dia; onClick: () => void }) {
     <button type="button" onClick={onClick} title={dia.feriado ?? undefined}
       className={`min-h-[58px] min-w-0 cursor-pointer overflow-hidden rounded-md border border-line p-1 text-left hover:border-primary sm:p-1.5 ${fondo}`}>
       <div className="flex items-start justify-between gap-0.5">
-        <b className="text-[12px]">{Number(dia.date.slice(8))}</b>
-        {f && <span className="hidden text-[10px] text-muted sm:inline">{f.loaded_via === "SUNAT" ? "SUNAT" : f.loaded_via === "MANUAL" ? "manual" : "import."}</span>}
+        <b className="text-[13.5px]">{Number(dia.date.slice(8))}</b>
+        {f && <span className="hidden text-[12.5px] text-muted sm:inline">{f.loaded_via === "SUNAT" ? "SUNAT" : f.loaded_via === "MANUAL" ? "manual" : "import."}</span>}
       </div>
       {f ? (
-        <div className="font-mono text-[10.5px] leading-tight sm:text-[11.5px]">{tc(f.buy)}<br /><b>{tc(f.sell)}</b></div>
+        <div className="font-mono text-[12.5px] leading-tight sm:text-[11.5px]">{tc(f.buy)}<br /><b>{tc(f.sell)}</b></div>
       ) : !dia.futuro && (
-        <div className={`text-[10.5px] leading-tight sm:text-[11.5px] ${dia.habil ? "text-bad" : "text-muted"}`}>
+        <div className={`text-[12.5px] leading-tight sm:text-[11.5px] ${dia.habil ? "text-bad" : "text-muted"}`}>
           {dia.habil ? "Sin carga" : dia.feriado ? "Feriado" : "No publica"}
-          {dia.respaldo && <div className="font-mono text-[10px]">→ {tc(dia.respaldo.sell)}</div>}
+          {dia.respaldo && <div className="font-mono text-[12.5px]">→ {tc(dia.respaldo.sell)}</div>}
         </div>
       )}
     </button>

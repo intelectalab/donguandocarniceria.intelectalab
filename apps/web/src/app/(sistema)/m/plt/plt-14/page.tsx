@@ -64,7 +64,7 @@ export default function Asistente() {
           <ol className="mt-4 flex flex-wrap gap-2">
             {datos.pasos.map((p, i) => (
               <li key={p.key}>
-                <a href={`#paso-${p.key}`} onClick={(e) => { e.preventDefault(); irA(p.key); }} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-medium ${p.ok
+                <a href={`#paso-${p.key}`} onClick={(e) => { e.preventDefault(); irA(p.key); }} className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-[13.5px] font-medium ${p.ok
                   ? "border-ok/30 bg-ok-soft text-ok" : i === siguiente ? "border-primary bg-primary-soft text-primary" : "border-line text-muted"}`}>
                   {p.ok ? <CheckCircle2 size={14} aria-hidden="true" /> : <span className="tabular-nums">{i + 1}.</span>}
                   {p.titulo}
@@ -86,7 +86,7 @@ export default function Asistente() {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2.5">
               <h2 className="mr-auto text-[14px] font-semibold">{i + 1}. {p.titulo}</h2>
               <Badge tone={p.ok ? "ok" : "warn"}>{p.listos} de {p.total}</Badge>
-              <Link href={p.url} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-primary hover:underline">
+              <Link href={p.url} className="inline-flex items-center gap-1 text-[13.5px] font-medium text-primary hover:underline">
                 {p.ok ? "Ver" : "Completar"} en su pantalla <ArrowRight size={13} aria-hidden="true" />
               </Link>
             </div>
@@ -97,7 +97,7 @@ export default function Asistente() {
                   <li key={c.label} className="flex min-w-0 items-start gap-2 text-[13px]">
                     <Marca ok={c.ok} />
                     <span className="min-w-0 flex-1 break-words">{c.label}</span>
-                    {c.detalle && <span className="shrink-0 text-[12px] text-muted">{c.detalle}</span>}
+                    {c.detalle && <span className="shrink-0 text-[13.5px] text-muted">{c.detalle}</span>}
                   </li>
                 ))}
               </ul>
@@ -108,7 +108,7 @@ export default function Asistente() {
                   <li key={c.label} className="grid min-w-0 grid-cols-[16px_minmax(0,1fr)] items-start gap-x-2.5 text-[13.5px] @md:grid-cols-[16px_minmax(0,1fr)_auto]">
                     <Marca ok={c.ok} />
                     <span className={c.ok ? "" : "font-medium"}>{c.label}</span>
-                    {c.detalle && <span className={`col-start-2 text-[12px] break-words @md:col-start-3 @md:max-w-[16rem] @md:text-right ${c.ok ? "text-muted" : "text-warn"}`}>{c.detalle}</span>}
+                    {c.detalle && <span className={`col-start-2 text-[13.5px] break-words @md:col-start-3 @md:max-w-[16rem] @md:text-right ${c.ok ? "text-muted" : "text-warn"}`}>{c.detalle}</span>}
                   </li>
                 ))}
               </ul>

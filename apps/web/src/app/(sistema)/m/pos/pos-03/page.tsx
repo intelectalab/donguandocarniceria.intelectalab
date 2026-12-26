@@ -60,7 +60,7 @@ export default function IngresoPeso() {
                   className={`flex w-full cursor-pointer items-center justify-between gap-2 px-2 py-2.5 text-left hover:bg-surface-2 ${producto?.id === p.id ? "bg-primary-soft" : ""}`}>
                   <span className="min-w-0">
                     <span className="block truncate text-[13.5px] text-ink">{p.name}</span>
-                    <span className="block text-[12px] text-muted">
+                    <span className="block text-[13.5px] text-muted">
                       {p.marca}{p.min_weight_kg !== null && p.max_weight_kg !== null ? ` · ${kg(p.min_weight_kg)} a ${kg(p.max_weight_kg)}` : ""}
                     </span>
                   </span>

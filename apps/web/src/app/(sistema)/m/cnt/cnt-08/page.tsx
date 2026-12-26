@@ -25,11 +25,11 @@ export default function EnviosSire() {
   const [paso, setPaso] = useState<{ envio: Envio; tipo: "ticket" | "resultado" } | null>(null);
   const listo = () => { recargar(); c.recargar(); };
   const columnas: Column<Envio>[] = [
-    { key: "period", header: "Período", cardTitle: true, render: (e) => <div className="min-w-[180px]"><p className="font-medium">{REGISTRO[e.register] ?? e.register}</p><p className="text-[12px] text-muted">{nombreMes(e.period)}</p></div> },
+    { key: "period", header: "Período", cardTitle: true, render: (e) => <div className="min-w-[180px]"><p className="font-medium">{REGISTRO[e.register] ?? e.register}</p><p className="text-[13.5px] text-muted">{nombreMes(e.period)}</p></div> },
     { key: "action", header: "Acción", render: (e) => ACCION_SIRE[e.action] ?? e.action },
-    { key: "file_name", header: "Archivo", hideOnMobile: true, render: (e) => <span className="text-[12.5px]">{e.file_name ?? "—"}<span className="block text-muted">{numero(e.line_count)} comprobantes{e.adjustments ? ` · ${e.adjustments} ajustes` : ""}</span></span> },
-    { key: "ticket", header: "Ticket y constancia", render: (e) => <span className="text-[12.5px]">{e.ticket ?? "—"}{e.receipt_number && <span className="block text-muted">{e.receipt_number}</span>}</span> },
-    { key: "generated_at", header: "Fechas", hideOnMobile: true, render: (e) => <span className="text-[12.5px] text-muted">Preparado {fechaHora(e.generated_at)}{e.submitted_at && <span className="block">Presentado {fechaHora(e.submitted_at)}</span>}</span> },
+    { key: "file_name", header: "Archivo", hideOnMobile: true, render: (e) => <span className="text-[13.5px]">{e.file_name ?? "—"}<span className="block text-muted">{numero(e.line_count)} comprobantes{e.adjustments ? ` · ${e.adjustments} ajustes` : ""}</span></span> },
+    { key: "ticket", header: "Ticket y constancia", render: (e) => <span className="text-[13.5px]">{e.ticket ?? "—"}{e.receipt_number && <span className="block text-muted">{e.receipt_number}</span>}</span> },
+    { key: "generated_at", header: "Fechas", hideOnMobile: true, render: (e) => <span className="text-[13.5px] text-muted">Preparado {fechaHora(e.generated_at)}{e.submitted_at && <span className="block">Presentado {fechaHora(e.submitted_at)}</span>}</span> },
     { key: "status", header: "Estado", render: (e) => <StatusBadge status={e.status} labels={ENVIO_SIRE} /> },
     { key: "paso", header: "", render: (e) => e.status === "PREPARED" && op?.can.submit ? <Button size="sm" onClick={(x) => { x.stopPropagation(); setPaso({ envio: e, tipo: "ticket" }); }}>Marcar presentado</Button>
       : e.status === "SUBMITTED" && op?.can.submit ? <Button size="sm" onClick={(x) => { x.stopPropagation(); setPaso({ envio: e, tipo: "resultado" }); }}>Registrar respuesta</Button> : null },

@@ -64,14 +64,14 @@ function Bitacora() {
   const columnas: Column<Evento>[] = [
     { key: "received_at", sortable: true, header: "Recibido", render: (e) => <span className="whitespace-nowrap">{fechaHora(e.received_at)}</span> },
     { key: "connector", sortable: true, header: "Conector", cardTitle: true, render: (e) => <span className="font-semibold text-ink">{e.connector_name ?? "—"}</span> },
-    { key: "event_key", sortable: true, header: "Clave", render: (e) => <span className="font-mono text-[12px]" title={e.event_key ?? ""}>{(e.event_key ?? "—").slice(0, 22)}</span> },
+    { key: "event_key", sortable: true, header: "Clave", render: (e) => <span className="font-mono text-[13.5px]" title={e.event_key ?? ""}>{(e.event_key ?? "—").slice(0, 22)}</span> },
     { key: "module", sortable: true, header: "Módulo", hideOnMobile: true, render: (e) => nombreModulo(e.owner_module) },
     { key: "duplicates", sortable: true, header: "Repetidos", align: "right", hideOnMobile: true, render: (e) => e.duplicates },
     { key: "attempts", sortable: true, header: "Intentos", align: "right", hideOnMobile: true, render: (e) => e.attempts },
     { key: "segundos", sortable: true, header: "Proceso", align: "right", hideOnMobile: true, render: (e) => (e.segundos === null ? <span className="text-muted">—</span> : segundos(e.segundos)) },
     { key: "status", sortable: true, header: "Estado", render: (e) => <StatusBadge status={e.status} labels={ESTADOS} /> },
     { key: "last_error", sortable: true, header: "Resultado o error", render: (e) => (
-      <span className={`text-[12.5px] ${e.last_error ? "text-bad" : ""}`}>{e.last_error ?? e.result ?? ""}</span>
+      <span className={`text-[13.5px] ${e.last_error ? "text-bad" : ""}`}>{e.last_error ?? e.result ?? ""}</span>
     ) },
   ];
 
@@ -148,17 +148,17 @@ function FichaWebhook({ id, reprocesa, onClose, onCambio }: { id: string; reproc
             { label: "Repetidos", value: w.duplicates ? `${w.duplicates}${w.last_duplicate_at ? ` · el último ${fechaHora(w.last_duplicate_at)}` : ""}` : "0" },
             { label: "Estado", value: <StatusBadge status={w.status} labels={ESTADOS} /> },
             { label: "Módulo", value: nombreModulo(w.owner_module) },
-            { label: "Clave", value: <span className="font-mono text-[12px] break-all">{w.event_key ?? "—"}</span> },
+            { label: "Clave", value: <span className="font-mono text-[13.5px] break-all">{w.event_key ?? "—"}</span> },
             ...(w.result ? [{ label: "Resultado", value: w.result }] : []),
             ...(w.last_error ? [{ label: "Error", value: <span className="text-bad">{w.last_error}</span> }] : []),
           ]} />
           <section className="grid gap-2">
             <h3 className="text-[14px] font-semibold text-ink">Cabeceras</h3>
-            <pre className="max-h-56 overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-[12px] leading-relaxed text-ink">{JSON.stringify(w.headers, null, 2)}</pre>
+            <pre className="max-h-56 overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-[13.5px] leading-relaxed text-ink">{JSON.stringify(w.headers, null, 2)}</pre>
           </section>
           <section className="grid gap-2">
             <h3 className="text-[14px] font-semibold text-ink">Cuerpo crudo</h3>
-            <pre className="max-h-96 overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-[12px] leading-relaxed text-ink">{legible(w.body)}</pre>
+            <pre className="max-h-96 overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-[13.5px] leading-relaxed text-ink">{legible(w.body)}</pre>
           </section>
         </div>
       )}

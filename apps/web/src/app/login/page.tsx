@@ -20,7 +20,7 @@ export default function LoginPage() {
   // useSearchParams (?volver=…) necesita un límite de Suspense.
   return (
     <Suspense>
-      <LoginForm inicioUrl={`${sitio}/`} planesUrl={`${sitio}/#precios`} />
+      <LoginForm inicioUrl={`${sitio}/`} planesUrl={`${sitio}/precios`} />
     </Suspense>
   );
 }

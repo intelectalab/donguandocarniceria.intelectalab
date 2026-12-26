@@ -57,7 +57,7 @@ export default function Supervision() {
         <FiltroFecha etiqueta="Día" visible value={f.dia || p?.dia || ""} max={p?.hoy} onChange={(v) => setF({ ...f, dia: v })} />
         <div className="w-full sm:w-[200px]"><FiltroSelect etiqueta="Marca" todos="todas" ancho={200} value={f.marca} onChange={(v) => setF({ ...f, marca: v, canal: "" })} options={p?.opciones.marcas ?? []} /></div>
         <div className="w-full sm:w-[240px]"><FiltroSelect etiqueta="Número" ancho={240} value={f.canal} onChange={(v) => setF({ ...f, canal: v })} options={p?.opciones.canales ?? []} /></div>
-        {p && f.dia && f.dia !== p.hoy && <p className="text-[12px] text-muted">La primera respuesta y los pedidos son del {fecha(p.dia)}; la cola y los chats sin responder son de ahora.</p>}
+        {p && f.dia && f.dia !== p.hoy && <p className="text-[13.5px] text-muted">La primera respuesta y los pedidos son del {fecha(p.dia)}; la cola y los chats sin responder son de ahora.</p>}
       </div>
       {error && <Alert tone="bad">{error}</Alert>}
       {c && lim && (
@@ -111,9 +111,9 @@ function TablaChats({ tipo, titulo, vacio, filtros, panel, vuelta, onCambio }: {
     }
   }
   const columnas: Column<Chat>[] = [
-    { key: "contacto", sortable: true, header: "Contacto", cardTitle: true, render: (x) => <div><p className="font-semibold text-ink">{x.contacto}</p>{x.celular && <p className="font-mono text-[12px] text-muted">{x.celular}</p>}</div> },
-    { key: "canal", sortable: true, header: "Número", render: (x) => <div className="text-[12.5px]"><RedEtiqueta kind={x.kind} nombre={x.canal.replace(/^[^·]+·\s*/, "")} /><p className="mt-0.5 text-[11.5px] text-muted">{x.entrada}</p></div> },
-    { key: "atiende", sortable: true, header: "Atiende", hideOnMobile: true, render: (x) => <span className="text-[12.5px]">{x.atiende ?? <span className="text-muted">En cola</span>}</span> },
+    { key: "contacto", sortable: true, header: "Contacto", cardTitle: true, render: (x) => <div><p className="font-semibold text-ink">{x.contacto}</p>{x.celular && <p className="font-mono text-[13.5px] text-muted">{x.celular}</p>}</div> },
+    { key: "canal", sortable: true, header: "Número", render: (x) => <div className="text-[13.5px]"><RedEtiqueta kind={x.kind} nombre={x.canal.replace(/^[^·]+·\s*/, "")} /><p className="mt-0.5 text-[13px] text-muted">{x.entrada}</p></div> },
+    { key: "atiende", sortable: true, header: "Atiende", hideOnMobile: true, render: (x) => <span className="text-[13.5px]">{x.atiende ?? <span className="text-muted">En cola</span>}</span> },
     { key: "espera", sortable: true, header: "Esperando", align: "right", render: (x) => <Badge tone="bad">{duracion(x.espera)}</Badge> },
     { key: "acciones", header: "", align: "right", hideInCard: false, render: (x) => panel.puede.reasignar ? (
       <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
@@ -123,7 +123,7 @@ function TablaChats({ tipo, titulo, vacio, filtros, panel, vuelta, onCambio }: {
   ];
   return (
     <section className="grid min-w-0 content-start gap-2">
-      <h2 className="text-[14px] font-semibold text-ink">{titulo}{r ? <span className="ml-2 text-[12.5px] font-normal text-muted">{numero(r.total)}</span> : null}</h2>
+      <h2 className="text-[14px] font-semibold text-ink">{titulo}{r ? <span className="ml-2 text-[13.5px] font-normal text-muted">{numero(r.total)}</span> : null}</h2>
       <DataTable {...pag.orden} columns={columnas} rows={r?.data ?? []} pagination={pag.props(r)} loading={!r && !error} error={error} onRetry={cargar} empty={vacio}
         onRowClick={(x) => router.push(`/m/crm/crm-02?id=${x.id}`)} search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar contacto, celular o vendedora…" }} />
       {reasignar && <Reasignar chat={reasignar} onClose={() => setReasignar(null)} onListo={() => { setReasignar(null); cargar(); onCambio(); }} />}
@@ -185,14 +185,14 @@ function TablaVendedoras({ filtros, panel, vuelta, onCambio }: { filtros: string
     }
   }
   const columnas: Column<Vendedora>[] = [
-    { key: "nombre", sortable: true, header: "Vendedora", cardTitle: true, render: (v) => <div><p className="font-semibold text-ink">{v.nombre}</p><p className="text-[11.5px] text-muted">{v.numeros}</p></div> },
+    { key: "nombre", sortable: true, header: "Vendedora", cardTitle: true, render: (v) => <div><p className="font-semibold text-ink">{v.nombre}</p><p className="text-[13px] text-muted">{v.numeros}</p></div> },
     { key: "estado", sortable: true, header: "Estado", render: (v) => panel.puede.estado ? (
       <div onClick={(e) => e.stopPropagation()} className="w-[150px]">
         <Select aria-label={`Estado de ${v.nombre}`} value={v.estado} onChange={(e) => cambiar(v, e.target.value)} options={panel.opciones.estados} />
       </div>) : <StatusBadge status={v.estado} labels={ESTADOS} /> },
     { key: "abiertos", sortable: true, header: "Abiertos / tope", render: (v) => (
       <div className="min-w-[120px]" title="Chats abiertos en todos sus números sobre su tope">
-        <span className="text-[12.5px] tabular-nums">{v.abiertos} / {v.tope}</span>
+        <span className="text-[13.5px] tabular-nums">{v.abiertos} / {v.tope}</span>
         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2"><div className={`h-full ${v.abiertos >= v.tope ? "bg-bad" : v.abiertos >= v.tope * 0.8 ? "bg-warn" : "bg-ok"}`} style={{ width: `${Math.min(100, (v.abiertos / Math.max(1, v.tope)) * 100)}%` }} /></div>
       </div>) },
     { key: "sin_responder", sortable: true, header: "Sin responder", align: "right", render: (v) => v.sin_responder ? <Badge tone="bad">{v.sin_responder}</Badge> : <span className="tabular-nums">0</span> },
@@ -202,7 +202,7 @@ function TablaVendedoras({ filtros, panel, vuelta, onCambio }: { filtros: string
   ];
   return (
     <section className="grid min-w-0 content-start gap-2">
-      <h2 className="text-[14px] font-semibold text-ink">Vendedoras{r ? <span className="ml-2 text-[12.5px] font-normal text-muted">{numero(r.total)}</span> : null}</h2>
+      <h2 className="text-[14px] font-semibold text-ink">Vendedoras{r ? <span className="ml-2 text-[13.5px] font-normal text-muted">{numero(r.total)}</span> : null}</h2>
       <DataTable {...pag.orden} columns={columnas} rows={r?.data ?? []} pagination={pag.props(r)} loading={!r && !error} error={error} onRetry={cargar}
         empty="Ninguna vendedora atiende estos números." search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar vendedora o número…" }}
         toolbar={<FiltroSelect etiqueta="Estado" ancho={170} value={estado} onChange={setEstado} options={panel.opciones.estados} />} />

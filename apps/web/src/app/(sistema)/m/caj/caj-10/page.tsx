@@ -21,9 +21,9 @@ export default function SaldosAFavor() {
   const { datos: extra, recargar: recargarExtra } = useDatos<Extra>("/v1/caj/saldos?per_page=1");
   const columnas: Column<Fila>[] = [
     { key: "full_name", header: "Cliente", sortable: true, cardTitle: true, render: (c) => (
-      <div className="min-w-0"><div className="font-medium">{c.full_name}</div><div className="text-[12px] text-muted">{c.doc_type !== "NONE" ? `${c.doc_type} ${c.doc_number ?? ""}` : "Sin documento"}{c.phone ? ` · ${c.phone}` : ""}</div></div>
+      <div className="min-w-0"><div className="font-medium">{c.full_name}</div><div className="text-[13.5px] text-muted">{c.doc_type !== "NONE" ? `${c.doc_type} ${c.doc_number ?? ""}` : "Sin documento"}{c.phone ? ` · ${c.phone}` : ""}</div></div>
     ) },
-    { key: "ultimo", header: "Último movimiento", sortable: true, render: (c) => <span className="text-[13px]">{fechaHora(c.ultimo)}<span className="block text-[12px] text-muted">{c.movimientos} movimientos</span></span> },
+    { key: "ultimo", header: "Último movimiento", sortable: true, render: (c) => <span className="text-[13px]">{fechaHora(c.ultimo)}<span className="block text-[13.5px] text-muted">{c.movimientos} movimientos</span></span> },
     { key: "saldo", header: "Saldo a favor", sortable: true, align: "right", render: (c) => <span className="font-semibold tabular-nums text-ok">{soles(c.saldo)}</span> },
   ];
   return (
@@ -61,8 +61,8 @@ function VerSaldo({ id, cuentas, onClose, onCambio }: { id: string; cuentas: Ext
                 <li key={m.id} className="flex items-start justify-between gap-3 py-2 text-[13px]">
                   <div className="min-w-0">
                     <div>{m.tipo}{m.pedido ? ` · pedido ${m.pedido}` : ""}{m.comprobante ? ` · ${m.comprobante}` : ""}{m.cobro ? ` · ${m.cobro}` : ""}</div>
-                    <div className="text-[12px] text-muted">{fechaHora(m.at)} · {m.user ?? "—"}{m.cuenta ? ` · ${m.cuenta}` : ""}{m.refund_reference ? ` · op. ${m.refund_reference}` : ""}</div>
-                    {m.reason && <div className="text-[12px] text-muted">{m.reason}</div>}
+                    <div className="text-[13.5px] text-muted">{fechaHora(m.at)} · {m.user ?? "—"}{m.cuenta ? ` · ${m.cuenta}` : ""}{m.refund_reference ? ` · op. ${m.refund_reference}` : ""}</div>
+                    {m.reason && <div className="text-[13.5px] text-muted">{m.reason}</div>}
                   </div>
                   <span className={`shrink-0 tabular-nums ${n(m.amount) < 0 ? "text-bad" : "text-ok"}`}>{n(m.amount) < 0 ? "−" : "+"}{soles(Math.abs(n(m.amount)))}</span>
                 </li>
@@ -143,7 +143,7 @@ function Devolver({ clienteId, saldo, cuentas, onListo }: { clienteId: string; s
 
   return (
     <Seccion>
-      <p className="mb-3 text-[12.5px] text-muted">Registra la devolución después de hacer la transferencia o el Yape al cliente. Sale de la cuenta elegida.</p>
+      <p className="mb-3 text-[13.5px] text-muted">Registra la devolución después de hacer la transferencia o el Yape al cliente. Sale de la cuenta elegida.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Monto (S/)" required error={errores.amount} hint={`Saldo ${soles(saldo)}`}>
           <Input type="number" inputMode="decimal" min={0} step="0.01" max={saldo} value={f.amount} onChange={(e) => poner("amount", e.target.value)} className="text-right tabular-nums" />

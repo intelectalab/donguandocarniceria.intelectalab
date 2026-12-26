@@ -114,7 +114,7 @@ export default function Planificador() {
                   <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-2 px-4 py-2.5">
                     <div>
                       <p className="text-[13.5px] font-semibold text-ink">{g.local}</p>
-                      <p className="text-[12px] text-muted">Franja {g.franja} · {g.pedidos.length} pedido(s)</p>
+                      <p className="text-[13.5px] text-muted">Franja {g.franja} · {g.pedidos.length} pedido(s)</p>
                     </div>
                     {gestiona && (
                       <Checkbox checked={todos} onChange={(v) => setMarcados((m) => ({ ...m, [k]: v ? g.pedidos.map((x) => x.id) : [] }))} label="Todos" />
@@ -129,7 +129,7 @@ export default function Planificador() {
                         )}
                         <button type="button" onClick={() => router.push(`/m/ped/ped-03?id=${x.id}`)} className="min-w-0 flex-1 cursor-pointer text-left">
                           <span className="block text-[13.5px] font-medium text-ink">{x.number} <span className="font-normal text-muted">· {x.cliente}</span></span>
-                          <span className="block text-[12px] text-muted">{x.marca} · {x.zona ?? "sin zona"} · {numero(x.unidades)} u · {kg(x.kg)}</span>
+                          <span className="block text-[13.5px] text-muted">{x.marca} · {x.zona ?? "sin zona"} · {numero(x.unidades)} u · {kg(x.kg)}</span>
                         </button>
                         {x.sin_stock && <Badge tone="warn">Sin stock</Badge>}
                       </li>
@@ -137,7 +137,7 @@ export default function Planificador() {
                   </ul>
                   {gestiona && (
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5">
-                      <span className="text-[12.5px] text-muted">{sel.length ? `${sel.length} elegido(s) · ${kg(kgSel)}` : "Elige los pedidos de la ola"}</span>
+                      <span className="text-[13.5px] text-muted">{sel.length ? `${sel.length} elegido(s) · ${kg(kgSel)}` : "Elige los pedidos de la ola"}</span>
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" icon={Plus} disabled={!sel.length} loading={ocupado === k + "false"} onClick={() => crear(g, false)}>Crear en borrador</Button>
                         <Button size="sm" variant="primary" icon={Play} disabled={!sel.length} loading={ocupado === k + "true"} onClick={() => crear(g, true)}>Crear y liberar</Button>
@@ -162,7 +162,7 @@ export default function Planificador() {
                       <span className="text-[14px] font-semibold text-ink">{w.number}</span>
                       <StatusBadge status={w.status} labels={OLA} />
                     </span>
-                    <span className="block text-[12px] text-muted">{w.local} · {w.almacen ?? "—"} · franja {w.franja} · {w.pedidos} pedido(s) · {w.verificados} verificado(s)</span>
+                    <span className="block text-[13.5px] text-muted">{w.local} · {w.almacen ?? "—"} · franja {w.franja} · {w.pedidos} pedido(s) · {w.verificados} verificado(s)</span>
                   </button>
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="ghost" onClick={() => router.push(`${R.consolidada}?ola=${w.id}`)}>Lista consolidada</Button>
@@ -177,7 +177,7 @@ export default function Planificador() {
                   </div>
                 </div>
                 {w.status !== "DRAFT" && w.status !== "CANCELLED" && <Avance valor={w.avance} />}
-                {w.cancel_reason && <p className="text-[12px] text-muted">Motivo: {w.cancel_reason}</p>}
+                {w.cancel_reason && <p className="text-[13.5px] text-muted">Motivo: {w.cancel_reason}</p>}
               </li>
             ))}
           </ul>
@@ -218,7 +218,7 @@ function DetalleOla({ id, gestiona, onClose, onCambio }: { id: string; gestiona:
             <li key={t.id} className="flex items-center gap-3 py-2.5">
               <button type="button" onClick={() => router.push(`${R.ticket}?id=${t.id}`)} className="min-w-0 flex-1 cursor-pointer text-left">
                 <span className="block text-[13.5px] font-medium text-ink">{t.pedido} <span className="font-normal text-muted">· {t.cliente}</span></span>
-                <span className="block text-[12px] text-muted">{t.ruta ? `Ruta ${t.ruta} · parada ${t.parada ?? "—"}` : "Sin ruta todavía"}{t.preparador ? ` · ${t.preparador}` : ""}</span>
+                <span className="block text-[13.5px] text-muted">{t.ruta ? `Ruta ${t.ruta} · parada ${t.parada ?? "—"}` : "Sin ruta todavía"}{t.preparador ? ` · ${t.preparador}` : ""}</span>
               </button>
               <span className="flex w-24 shrink-0 flex-col items-end gap-1">
                 <StatusBadge status={t.estado} labels={TAREA} />

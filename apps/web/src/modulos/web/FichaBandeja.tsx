@@ -92,7 +92,7 @@ export function FichaBandeja({ id, enPanel = false }: { id: string; enPanel?: bo
       {b.status === "ERROR" && (
         <Alert tone="bad" title={ERRORES[b.error_code ?? ""] ?? "Error"}>
           {b.error_detail}
-          <div className="mt-1 text-[12.5px]">
+          <div className="mt-1 text-[13.5px]">
             {b.manual_only ? "Ya no se reintenta solo: resuélvelo y reprocesa." : `Reintentos automáticos: ${b.auto_attempts} de ${b.reintentos_max}.`} Intentos en total: {b.attempts}.
           </div>
         </Alert>
@@ -113,7 +113,7 @@ export function FichaBandeja({ id, enPanel = false }: { id: string; enPanel?: bo
                   <li key={s} className="flex flex-wrap items-center justify-between gap-2 py-2 text-[13.5px]">
                     <span className="font-medium">{s}</span>
                     {b.puede_mapear ? <Button size="sm" icon={Link2} onClick={() => setVincular(s)}>Vincular</Button>
-                      : <span className="text-[12.5px] text-muted">Pide a marketing que lo vincule en Mapeo (WEB-02).</span>}
+                      : <span className="text-[13.5px] text-muted">Pide a marketing que lo vincule en Mapeo (WEB-02).</span>}
                   </li>
                 ))}
               </ul>
@@ -133,7 +133,7 @@ export function FichaBandeja({ id, enPanel = false }: { id: string; enPanel?: bo
                   <li key={k} className="flex items-start justify-between gap-3 py-2 text-[13px]">
                     <div className="min-w-0">
                       <div className="font-medium">{l.name ?? "—"}</div>
-                      <div className="text-[12px] text-muted">{l.sku ?? "sin SKU"} · {l.quantity} × {soles(Number(l.price ?? 0))}{l.variante && l.mapeo === "OK" ? ` · ${l.variante}` : ""}</div>
+                      <div className="text-[13.5px] text-muted">{l.sku ?? "sin SKU"} · {l.quantity} × {soles(Number(l.price ?? 0))}{l.variante && l.mapeo === "OK" ? ` · ${l.variante}` : ""}</div>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
                       <span className="tabular-nums">{soles(Number(l.total ?? 0))}</span>
@@ -157,12 +157,12 @@ export function FichaBandeja({ id, enPanel = false }: { id: string; enPanel?: bo
                       <Link className="font-medium text-primary underline" href={`/m/ped/ped-03?id=${o.id}`}>{o.number}</Link>
                       <StatusBadge status={o.status} labels={ESTADO_PEDIDO} />
                     </div>
-                    <div className="text-[12px] text-muted">
+                    <div className="text-[13.5px] text-muted">
                       {o.marca ?? "—"} · {soles(Number(o.estimated_total))} · pagado {soles(Number(o.paid_amount ?? 0))}
                       {o.discount_total && Number(o.discount_total) > 0 ? ` · descuento ${soles(Number(o.discount_total))}${o.discount_reason ? ` (${o.discount_reason})` : ""}` : ""}
                     </div>
-                    {o.faltan.length > 0 && <div className="mt-1 text-[12px] text-warn">En borrador, falta: {o.faltan.map((x) => x.texto).join(", ")}</div>}
-                    {o.status === "DRAFT" && !o.faltan.length && <div className="mt-1 text-[12px] text-warn">En borrador: el motivo está en el historial (por ejemplo, sin stock). Se confirma en Pedidos.</div>}
+                    {o.faltan.length > 0 && <div className="mt-1 text-[13.5px] text-warn">En borrador, falta: {o.faltan.map((x) => x.texto).join(", ")}</div>}
+                    {o.status === "DRAFT" && !o.faltan.length && <div className="mt-1 text-[13.5px] text-warn">En borrador: el motivo está en el historial (por ejemplo, sin stock). Se confirma en Pedidos.</div>}
                   </li>
                 ))}
               </ul>
@@ -176,7 +176,7 @@ export function FichaBandeja({ id, enPanel = false }: { id: string; enPanel?: bo
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-[13px]">
                     <div className="min-w-0">
                       {enPanel ? <span className="font-medium">{p.external_payment_id}</span> : <Link className="font-medium text-primary underline" href={`/m/web/web-06?id=${p.id}`}>{p.external_payment_id}</Link>}
-                      <div className="text-[12px] text-muted">{cuando(p.date_created)} · {MEDIO_MP[p.payment_method ?? ""] ?? p.payment_method ?? "—"} · {soles(Number(p.amount))}{p.cobro ? ` · cobro ${p.cobro}` : ""}</div>
+                      <div className="text-[13.5px] text-muted">{cuando(p.date_created)} · {MEDIO_MP[p.payment_method ?? ""] ?? p.payment_method ?? "—"} · {soles(Number(p.amount))}{p.cobro ? ` · cobro ${p.cobro}` : ""}</div>
                     </div>
                     <StatusBadge status={p.status} labels={ESTADO_PAGO} />
                   </li>

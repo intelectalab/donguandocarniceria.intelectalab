@@ -39,7 +39,7 @@ export function LineaPorDia({ dias, valor, meta, formato, titulo }: {
       <div className="relative border-b border-line" style={{ height: ALTO }}>
         {meta !== undefined && (
           <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-warn" style={{ top: y(meta) }}>
-            <span className="absolute -top-4 right-0 text-[11px] text-muted">Meta {formato(meta)}</span>
+            <span className="absolute -top-4 right-0 text-[13px] text-muted">Meta {formato(meta)}</span>
           </div>
         )}
         <svg viewBox={`0 0 100 ${ALTO}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
@@ -57,7 +57,7 @@ export function LineaPorDia({ dias, valor, meta, formato, titulo }: {
                   <>
                     <span aria-hidden="true" className={`absolute left-1/2 size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface transition-transform group-hover:scale-125 ${alto ? "bg-warn" : "bg-primary"}`}
                       style={{ top: y(v) }} />
-                    <span className="pointer-events-none absolute left-1/2 hidden -translate-x-1/2 rounded-md border border-line bg-surface px-1.5 py-0.5 text-[11px] whitespace-nowrap text-ink shadow-card group-hover:block"
+                    <span className="pointer-events-none absolute left-1/2 hidden -translate-x-1/2 rounded-md border border-line bg-surface px-1.5 py-0.5 text-[13px] whitespace-nowrap text-ink shadow-card group-hover:block"
                       style={{ top: Math.max(0, y(v) - 30) }}>{formato(v)}</span>
                   </>
                 )}
@@ -66,7 +66,7 @@ export function LineaPorDia({ dias, valor, meta, formato, titulo }: {
           })}
         </div>
       </div>
-      <div className="flex">{dias.map((d, i) => <span key={d} className="flex-1 text-center text-[10.5px] text-muted tabular-nums">{eje(dias, i)}</span>)}</div>
+      <div className="flex">{dias.map((d, i) => <span key={d} className="flex-1 text-center text-[12.5px] text-muted tabular-nums">{eje(dias, i)}</span>)}</div>
     </figure>
   );
 }
@@ -82,7 +82,7 @@ export function BarrasPorDia({ dias, valor, meta, formato, titulo }: {
       <div className="relative flex items-end gap-1.5 border-b border-line" style={{ height: ALTO }}>
         {meta !== undefined && (
           <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-warn" style={{ bottom: (meta / max) * ALTO }}>
-            <span className="absolute -top-4 right-0 text-[11px] text-muted">Meta {formato(meta)}</span>
+            <span className="absolute -top-4 right-0 text-[13px] text-muted">Meta {formato(meta)}</span>
           </div>
         )}
         {dias.map((d, i) => {
@@ -97,7 +97,7 @@ export function BarrasPorDia({ dias, valor, meta, formato, titulo }: {
           );
         })}
       </div>
-      <div className="flex gap-1.5">{dias.map((d, i) => <span key={d} className="flex-1 text-center text-[10.5px] text-muted tabular-nums">{eje(dias, i)}</span>)}</div>
+      <div className="flex gap-1.5">{dias.map((d, i) => <span key={d} className="flex-1 text-center text-[12.5px] text-muted tabular-nums">{eje(dias, i)}</span>)}</div>
     </figure>
   );
 }
@@ -110,7 +110,7 @@ export function BarrasApiladas({ dias, series, titulo }: {
   const max = Math.max(1, ...totales) * 1.1;
   return (
     <figure className="grid gap-2" aria-label={titulo}>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] text-muted">
         {series.map((s) => <li key={s.nombre} className="flex items-center gap-1.5"><span aria-hidden="true" className={`size-2.5 rounded-sm ${s.clase}`} />{s.nombre}</li>)}
       </ul>
       <div className="flex items-end gap-1.5 border-b border-line" style={{ height: ALTO }}>
@@ -123,7 +123,7 @@ export function BarrasApiladas({ dias, series, titulo }: {
           </div>
         ))}
       </div>
-      <div className="flex gap-1.5">{dias.map((d, i) => <span key={d} className="flex-1 text-center text-[10.5px] text-muted tabular-nums">{eje(dias, i)}</span>)}</div>
+      <div className="flex gap-1.5">{dias.map((d, i) => <span key={d} className="flex-1 text-center text-[12.5px] text-muted tabular-nums">{eje(dias, i)}</span>)}</div>
     </figure>
   );
 }

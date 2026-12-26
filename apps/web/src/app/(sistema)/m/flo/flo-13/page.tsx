@@ -41,7 +41,7 @@ export default function Temperatura() {
   const columnas: Column<Excursion>[] = [
     { key: "inicio", header: "Excursión", cardTitle: true, render: (e) => (
       <span className="flex flex-col"><span className="font-medium">{fmtFecha(e.inicio.slice(0, 10))} · {hora(e.inicio)} a {e.sigue ? "sigue" : hora(e.fin)}</span>
-        <span className="text-[12px] text-muted">{e.jornada ?? "sin jornada"}</span></span>
+        <span className="text-[13.5px] text-muted">{e.jornada ?? "sin jornada"}</span></span>
     ) },
     { key: "minutos", header: "Minutos", align: "right", render: (e) => <span className={e.grave ? "font-semibold text-bad" : ""}>{e.minutos} min</span> },
     { key: "max", header: "Máx.", align: "right", render: (e) => grados(e.max) },
@@ -76,7 +76,7 @@ export default function Temperatura() {
             {cargando ? <Vacio>Cargando…</Vacio> : (
               <SerieTiempo puntos={lect.map((l) => ({ t: l.t, v: l.c }))} min={datos?.rango?.min} max={datos?.rango?.max} unidad="°C" alto={200} titulo="Temperatura durante el día" />
             )}
-            <p className="mt-2 text-[12px] text-muted">La banda verde es el rango permitido. Los puntos rojos están fuera de rango.</p>
+            <p className="mt-2 text-[13.5px] text-muted">La banda verde es el rango permitido. Los puntos rojos están fuera de rango.</p>
           </Seccion>
           <Seccion titulo="Excursiones de los últimos 45 días">
             <DataTable rows={datos?.excursiones ?? []} columns={columnas} rowKey={(e) => `${e.trip_id ?? ""}${e.inicio}`} loading={cargando} empty={<Vacio>Sin salidas de rango. La cadena de frío se mantuvo.</Vacio>} />

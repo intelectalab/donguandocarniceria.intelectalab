@@ -93,8 +93,8 @@ function Hoy() {
                     <button type="button" onClick={() => router.push(`${R.ticket}?id=${t.id}`)} className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 py-2.5 text-left">
                       <span className="min-w-0">
                         <span className="block text-[13.5px] font-medium text-ink">{t.pedido} · {t.cliente}</span>
-                        <span className="block text-[12px] text-muted">{t.ola} · franja {t.franja ?? "—"} · listo a las {t.listo_a ?? "—"}{t.preparador ? ` · ${t.preparador}` : ""}</span>
-                        {t.stock_error && <span className="block text-[12px] text-bad">Stock: {t.stock_error}</span>}
+                        <span className="block text-[13.5px] text-muted">{t.ola} · franja {t.franja ?? "—"} · listo a las {t.listo_a ?? "—"}{t.preparador ? ` · ${t.preparador}` : ""}</span>
+                        {t.stock_error && <span className="block text-[13.5px] text-bad">Stock: {t.stock_error}</span>}
                       </span>
                       <span className="flex items-center gap-2">{t.atrasado && <Badge tone="bad">Atrasado</Badge>}<StatusBadge status={t.estado} labels={TAREA} /></span>
                     </button>
@@ -148,7 +148,7 @@ function Barras({ titulo, filas }: { titulo: string; filas: { k: string; v: numb
         <ul className="space-y-2.5">
           {filas.map((f) => (
             <li key={f.k} className="space-y-1">
-              <div className="flex items-baseline justify-between gap-2 text-[12.5px]"><span className="truncate text-ink">{f.k}</span><span className="shrink-0 font-semibold text-ink tabular-nums">{f.t}</span></div>
+              <div className="flex items-baseline justify-between gap-2 text-[13.5px]"><span className="truncate text-ink">{f.k}</span><span className="shrink-0 font-semibold text-ink tabular-nums">{f.t}</span></div>
               <div className="h-2 rounded-full bg-surface-2"><div className="h-full rounded-full bg-primary" style={{ width: `${(f.v / max) * 100}%` }} /></div>
             </li>
           ))}

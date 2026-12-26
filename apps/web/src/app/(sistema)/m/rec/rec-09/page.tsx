@@ -27,7 +27,7 @@ export default function CostoReceta() {
   if (!can("rec.cost.view")) return <Alert tone="info">Ver el costo de las recetas pide el permiso de costos (jefe de producción, gerencia o contabilidad).</Alert>;
   const k = datos?.kpi;
   const columnas: Column<Fila>[] = [
-    { key: "code", header: "Receta", cardTitle: true, render: (f) => <div className="min-w-[180px]"><p className="font-medium">{f.code} · {f.name} v{f.version}</p><p className="text-[12px] text-muted">{f.brand_name}</p></div> },
+    { key: "code", header: "Receta", cardTitle: true, render: (f) => <div className="min-w-[180px]"><p className="font-medium">{f.code} · {f.name} v{f.version}</p><p className="text-[13.5px] text-muted">{f.brand_name}</p></div> },
     { key: "standard_cost_per_kg", header: "Al aprobar", align: "right", render: (f) => soles(f.standard_cost_per_kg) },
     { key: "cost_today_per_kg", header: "Hoy", align: "right", render: (f) => soles(f.cost_today_per_kg) },
     { key: "variation_pct", header: "Variación", align: "right", render: (f) => <b className={f.alert ? "text-bad" : ""}>{signo(f.variation_pct)}{porcentaje(f.variation_pct, 2)}</b> },

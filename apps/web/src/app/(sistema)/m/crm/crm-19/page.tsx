@@ -118,15 +118,15 @@ export default function FormulariosWeb() {
   }
 
   const colForms: Column<Formulario>[] = [
-    { key: "name", header: "Formulario", cardTitle: true, render: (f) => <div><p className="font-semibold text-ink">{f.name}</p><p className="text-[12px] text-muted">{f.marca}</p></div> },
+    { key: "name", header: "Formulario", cardTitle: true, render: (f) => <div><p className="font-semibold text-ink">{f.name}</p><p className="text-[13.5px] text-muted">{f.marca}</p></div> },
     { key: "url", header: "Dirección para el webhook", render: (f) => (
       <span className="flex items-start gap-1">
-        <code className="font-mono text-[11.5px] break-all text-ink">{f.url}</code>
+        <code className="font-mono text-[13px] break-all text-ink">{f.url}</code>
         <IconButton icon={Copy} label={`Copiar la dirección de ${f.name}`} onClick={(e) => { e.stopPropagation(); copiar(f.url); }} />
       </span>
     ) },
     { key: "received", header: "Recibidos", align: "right", render: (f) => <span className="tabular-nums">{numero(f.received)}</span> },
-    { key: "last_at", header: "Último", hideOnMobile: true, render: (f) => <span className="text-[12.5px]">{f.last_at ? fechaHora(f.last_at) : "—"}</span> },
+    { key: "last_at", header: "Último", hideOnMobile: true, render: (f) => <span className="text-[13.5px]">{f.last_at ? fechaHora(f.last_at) : "—"}</span> },
     { key: "status", header: "Estado", render: (f) => f.status === "ACTIVE" ? <Badge tone="ok">Activo</Badge> : <Badge tone="warn">Pausado</Badge> },
     ...(puede ? [{ key: "acciones", header: "", align: "right" as const, render: (f: Formulario) => (
       <span className="flex justify-end gap-0.5">
@@ -137,17 +137,17 @@ export default function FormulariosWeb() {
   ];
 
   const colLeads: Column<LeadWeb>[] = [
-    { key: "first_contact_at", header: "Llegó", render: (l) => <span className="text-[12.5px] whitespace-nowrap">{fechaHora(l.first_contact_at)}</span> },
+    { key: "first_contact_at", header: "Llegó", render: (l) => <span className="text-[13.5px] whitespace-nowrap">{fechaHora(l.first_contact_at)}</span> },
     { key: "full_name", header: "Contacto", cardTitle: true, render: (l) => (
       <div>
-        <p className="font-semibold text-ink">{l.full_name}{l.forms_count > 1 && <span className="ml-1.5 text-[11.5px] font-normal text-muted">({l.forms_count} envíos)</span>}</p>
-        <p className="text-[12px] text-muted">{[l.phone, l.email].filter(Boolean).join(" · ")}</p>
+        <p className="font-semibold text-ink">{l.full_name}{l.forms_count > 1 && <span className="ml-1.5 text-[13px] font-normal text-muted">({l.forms_count} envíos)</span>}</p>
+        <p className="text-[13.5px] text-muted">{[l.phone, l.email].filter(Boolean).join(" · ")}</p>
       </div>
     ) },
-    { key: "form_name", header: "Formulario", render: (l) => <div><p className="text-[12.5px]">{l.form_name ?? "—"}</p>{l.marca && <p className="text-[11.5px] text-muted">{l.marca}</p>}</div> },
-    { key: "campana", header: "Campaña", render: (l) => <span className="text-[12.5px]">{l.campana ?? "—"}</span> },
+    { key: "form_name", header: "Formulario", render: (l) => <div><p className="text-[13.5px]">{l.form_name ?? "—"}</p>{l.marca && <p className="text-[13px] text-muted">{l.marca}</p>}</div> },
+    { key: "campana", header: "Campaña", render: (l) => <span className="text-[13.5px]">{l.campana ?? "—"}</span> },
     { key: "page_url", header: "Página", hideOnMobile: true, render: (l) => l.page_url
-      ? <span className="block max-w-[220px] truncate text-[12px] text-muted" title={l.page_url}>{l.page_url.replace(/^https?:\/\//, "")}</span> : <span className="text-muted">—</span> },
+      ? <span className="block max-w-[220px] truncate text-[13.5px] text-muted" title={l.page_url}>{l.page_url.replace(/^https?:\/\//, "")}</span> : <span className="text-muted">—</span> },
     { key: "status", header: "Estado", render: (l) => <Badge tone={TONO_LEAD[l.status] ?? "neutral"}>{l.status_name}</Badge> },
   ];
 
@@ -212,7 +212,7 @@ export default function FormulariosWeb() {
           footer={<><Button icon={Copy} onClick={() => copiar(creado.url)}>Copiar</Button><Button variant="primary" onClick={() => setCreado(null)}>Listo</Button></>}>
           <div className="grid gap-3">
             <p className="text-[13.5px]">Pega esta dirección en el webhook del formulario:</p>
-            <code className="rounded-lg bg-surface-2 p-3 font-mono text-[12.5px] break-all text-ink">{creado.url}</code>
+            <code className="rounded-lg bg-surface-2 p-3 font-mono text-[13.5px] break-all text-ink">{creado.url}</code>
           </div>
         </Modal>
       )}

@@ -94,7 +94,7 @@ export function UiHost() {
             const { clase, Icono } = TONOS[tono];
             return (
               <div key={id} role={tono === "bad" ? "alert" : "status"}
-                className={`pointer-events-auto flex w-full max-w-[380px] items-start gap-2.5 rounded-xl border px-3.5 py-3 text-[13.5px] shadow-card ${clase}`}>
+                className={`pointer-events-auto flex w-full max-w-[380px] items-start gap-2.5 rounded-lg border px-3.5 py-3 text-[15px] shadow-[0_8px_24px_rgba(40,8,18,0.18)] ${clase}`}>
                 <Icono size={17} className="mt-px shrink-0" aria-hidden="true" />
                 <p className="min-w-0 flex-1 text-ink">{texto}</p>
                 <button type="button" onClick={() => cerrarAviso(id)} aria-label="Cerrar aviso" className="cursor-pointer text-muted hover:text-ink">
@@ -130,7 +130,7 @@ function DialogoConfirmar({ title, message, confirmLabel = "Confirmar", danger, 
       </>}>
       <form id="ui-confirmar" onSubmit={enviar} className="grid gap-4">
         {message && (
-          <p className="flex gap-2.5 text-[13.5px] text-ink">
+          <p className="flex gap-2.5 text-[16px] text-ink">
             {danger && <AlertTriangle size={18} className="mt-px shrink-0 text-bad" aria-hidden="true" />}
             {message}
           </p>

@@ -82,10 +82,10 @@ function Exportaciones() {
     { key: "number", sortable: true, header: "N.º", cardTitle: true, render: (x) => <span className="font-mono font-semibold text-ink">{x.number}</span> },
     { key: "requested_at", sortable: true, header: "Solicitada", render: (x) => <span className="whitespace-nowrap">{fechaHora(x.requested_at)}</span> },
     { key: "requested_by", sortable: true, header: "Solicitante", render: (x) => x.requested_by },
-    { key: "report_name", sortable: true, header: "Reporte", render: (x) => <span className="text-[12.5px]">{x.report_name}</span> },
+    { key: "report_name", sortable: true, header: "Reporte", render: (x) => <span className="text-[13.5px]">{x.report_name}</span> },
     { key: "rows_count", sortable: true, header: "Filas", align: "right", render: (x) => numero(x.rows_count) },
     { key: "personales", header: "Datos personales", render: (x) => (x.contains_personal_data ? <Badge tone="warn">Sí</Badge> : <span className="text-muted">No</span>) },
-    { key: "reason", header: "Motivo", hideOnMobile: true, render: (x) => <span className="text-[12.5px]">{x.reason}</span> },
+    { key: "reason", header: "Motivo", hideOnMobile: true, render: (x) => <span className="text-[13.5px]">{x.reason}</span> },
     { key: "status", sortable: true, header: "Estado", render: (x) => <StatusBadge status={x.status} labels={ESTADOS} /> },
     { key: "acciones", header: "", align: "right", render: (x) => (
       <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
@@ -214,7 +214,7 @@ function FichaExportacion({ id, horas, onClose, onCambio }: { id: string; horas:
             { label: "Aprobada por", value: x.approved_by ? `${x.approved_by} · ${fechaHora(x.approved_at!)}` : "—" },
             ...(x.reject_reason ? [{ label: "Rechazo", value: `${x.rejected_by ?? ""}: ${x.reject_reason}` }] : []),
             { label: "Enlace hasta", value: x.link_expires_at ? fechaHora(x.link_expires_at) : "—" },
-            { label: "Archivo", value: <span className="font-mono text-[12px]">{x.file_name}</span> },
+            { label: "Archivo", value: <span className="font-mono text-[13.5px]">{x.file_name}</span> },
             { label: "Marca de agua", value: x.watermark },
             { label: "Descargas", value: x.downloads.length ? x.downloads.map((d) => `${d.by} · ${fechaHora(d.at)}`).join("; ") : "Ninguna" },
           ]} />

@@ -27,11 +27,11 @@ export default function Ordenes() {
 
   const columnas: Column<Orden>[] = [
     { key: "number", header: "Orden", sortable: true, render: (o) => <span className="font-mono font-semibold">{o.number}</span> },
-    { key: "equipment_code", header: "Equipo", sortable: true, render: (o) => <div className="min-w-[140px]"><p className="font-mono">{o.equipment_code}</p><p className="text-[12px] text-muted">{o.equipment_name}</p></div> },
+    { key: "equipment_code", header: "Equipo", sortable: true, render: (o) => <div className="min-w-[140px]"><p className="font-mono">{o.equipment_code}</p><p className="text-[13.5px] text-muted">{o.equipment_name}</p></div> },
     { key: "kind", header: "Tipo", render: (o) => <StatusBadge status={o.kind} labels={TIPO_ORDEN} /> },
     { key: "description", header: "Falla o actividad", cardTitle: true, render: (o) => <span className="line-clamp-2 min-w-[200px] max-w-[320px]">{o.description}</span> },
     { key: "urgency", header: "Urgencia", hideOnMobile: true, render: (o) => <StatusBadge status={o.urgency} labels={URGENCIA} /> },
-    { key: "reported_at", header: "Reportada", sortable: true, render: (o) => <span className="whitespace-nowrap">{fechaHora(o.reported_at)}<span className="block text-[12px] text-muted">{o.reported_by_name}</span></span> },
+    { key: "reported_at", header: "Reportada", sortable: true, render: (o) => <span className="whitespace-nowrap">{fechaHora(o.reported_at)}<span className="block text-[13.5px] text-muted">{o.reported_by_name}</span></span> },
     { key: "downtime_hours", header: "Parada", align: "right", hideOnMobile: true, render: (o) => o.downtime_hours != null ? `${numero(o.downtime_hours, 1)} h` : "—" },
     { key: "total_cost", header: "Costo", sortable: true, align: "right", render: (o) => o.status === "DONE" ? soles(o.total_cost) : "—" },
     { key: "status", header: "Estado", sortable: true, render: (o) => <StatusBadge status={o.status} labels={ESTADO_ORDEN} /> },

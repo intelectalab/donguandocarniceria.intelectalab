@@ -113,16 +113,16 @@ export default function RevisionDeAccesos() {
 
   const columnas: Column<Item>[] = [
     { key: "name", sortable: true, header: "Usuario", cardTitle: true, render: (i) => (
-      <div className="min-w-0"><p className="font-semibold text-ink">{i.name}</p><p className="text-[12px] text-muted">{i.email}</p></div>
+      <div className="min-w-0"><p className="font-semibold text-ink">{i.name}</p><p className="text-[13.5px] text-muted">{i.email}</p></div>
     ) },
-    { key: "role", sortable: true, header: "Rol", render: (i) => <span className="text-[12.5px]">{i.role_name}</span> },
-    { key: "alcance", sortable: true, header: "Alcance", hideOnMobile: true, render: (i) => <span className="text-[12px] text-muted">{i.alcance}</span> },
+    { key: "role", sortable: true, header: "Rol", render: (i) => <span className="text-[13.5px]">{i.role_name}</span> },
+    { key: "alcance", sortable: true, header: "Alcance", hideOnMobile: true, render: (i) => <span className="text-[13.5px] text-muted">{i.alcance}</span> },
     { key: "last_login", sortable: true, header: "Último ingreso", render: (i) => (
-      <span className={`whitespace-nowrap text-[12.5px] ${i.inactivo ? "font-semibold text-bad" : ""}`}>
+      <span className={`whitespace-nowrap text-[13.5px] ${i.inactivo ? "font-semibold text-bad" : ""}`}>
         {i.last_login ? `${fecha(i.last_login)} (hace ${i.days_inactive} días)` : `Nunca (creado hace ${i.days_inactive} días)`}
       </span>
     ) },
-    { key: "flags", sortable: true, header: "Hallazgos", render: (i) => (i.flags.length ? <span className="text-[12px] text-warn">{i.flags.join("; ")}</span> : <span className="text-muted">—</span>) },
+    { key: "flags", sortable: true, header: "Hallazgos", render: (i) => (i.flags.length ? <span className="text-[13.5px] text-warn">{i.flags.join("; ")}</span> : <span className="text-muted">—</span>) },
     { key: "proposal", sortable: true, header: "Propuesta", render: (i) => <Badge tone={DECISION[i.proposal][1]} dot>{DECISION[i.proposal][0]}</Badge> },
     { key: "decision", sortable: true, header: "Decisión", render: (i) => (puede && abierta
       ? <div onClick={(e) => e.stopPropagation()} className="min-w-[130px]"><Select value={i.decision} onChange={(e) => decidir(i, e.target.value as Decision)} options={OPCIONES} aria-label={`Decisión sobre ${i.name}`} /></div>
@@ -136,7 +136,7 @@ export default function RevisionDeAccesos() {
     { key: "revisados", sortable: true, header: "Revisados", align: "right", render: (r) => numero(r.revisados) },
     { key: "desactivados", sortable: true, header: "Desactivados", align: "right", render: (r) => numero(r.desactivados) },
     { key: "a_tiempo", header: "A tiempo", render: (r) => (r.a_tiempo ? <Badge tone="ok" dot>Sí</Badge> : <Badge tone="bad" dot>Tarde</Badge>) },
-    { key: "findings", header: "Hallazgos", hideOnMobile: true, render: (r) => <span className="line-clamp-2 max-w-[420px] text-[12.5px]">{r.findings}</span> },
+    { key: "findings", header: "Hallazgos", hideOnMobile: true, render: (r) => <span className="line-clamp-2 max-w-[420px] text-[13.5px]">{r.findings}</span> },
   ];
 
   const c = p?.cifras;
@@ -162,7 +162,7 @@ export default function RevisionDeAccesos() {
         <section className="grid gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-[15px] font-semibold text-ink">{abierta.number} · abierta el {fecha(abierta.opened_at)}</h2>
-            <p className="text-[12.5px] text-muted">{puede ? "La decisión se guarda al elegirla. Haz clic en una fila para dejar una nota." : "Solo la gerencia y administración del sistema deciden y cierran la revisión."}</p>
+            <p className="text-[13.5px] text-muted">{puede ? "La decisión se guarda al elegirla. Haz clic en una fila para dejar una nota." : "Solo la gerencia y administración del sistema deciden y cierran la revisión."}</p>
           </div>
           <DataTable {...ord.orden} rowKey={(i) => i.user_id} columns={columnas} rows={pagina.filas} pagination={pagina.props} onRowClick={puede ? setNota : undefined}
             empty="Nadie coincide con estos filtros."
@@ -240,9 +240,9 @@ function DetalleRevision({ id, onClose }: { id: string; onClose: () => void }) {
           <DataTable columns={[
             { key: "name", header: "Usuario", cardTitle: true, render: (i) => i.name },
             { key: "role", header: "Rol", render: (i) => i.role_name },
-            { key: "flags", header: "Hallazgos", hideOnMobile: true, render: (i) => (i.flags?.length ? <span className="text-[12px] text-warn">{i.flags.join("; ")}</span> : <span className="text-muted">—</span>) },
+            { key: "flags", header: "Hallazgos", hideOnMobile: true, render: (i) => (i.flags?.length ? <span className="text-[13.5px] text-warn">{i.flags.join("; ")}</span> : <span className="text-muted">—</span>) },
             { key: "decision", header: "Decisión", render: (i) => i.decision_name },
-            { key: "resultado", header: "Resultado", hideOnMobile: true, render: (i) => <span className="text-[12px]">{i.resultado ?? i.note ?? "—"}</span> },
+            { key: "resultado", header: "Resultado", hideOnMobile: true, render: (i) => <span className="text-[13.5px]">{i.resultado ?? i.note ?? "—"}</span> },
           ] as Column<Detalle["items"][number]>[]} rowKey={(i) => `${i.user_id ?? ""}-${i.name}`} rows={filas} empty="Nadie coincide."
             search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar persona o decisión…" }} />
         </div>

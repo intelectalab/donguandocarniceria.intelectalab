@@ -64,7 +64,7 @@ export default function TelefonoEnLaApp() {
       <div className="grid gap-5 lg:grid-cols-[420px_1fr]">
         <section className="grid content-start gap-4 rounded-2xl border border-line bg-surface p-4 shadow-card">
           <div className="flex items-start justify-between gap-2">
-            <div><p className="text-[15px] font-semibold text-ink">Central {t.central ?? ""}</p><p className="text-[12px] text-muted">{t.proveedor} · {t.en_horario ? "en horario de atención" : "fuera de horario"}</p></div>
+            <div><p className="text-[15px] font-semibold text-ink">Central {t.central ?? ""}</p><p className="text-[13.5px] text-muted">{t.proveedor} · {t.en_horario ? "en horario de atención" : "fuera de horario"}</p></div>
             <Badge tone={t.en_vivo ? "ok" : "warn"}>{t.en_vivo ? "En línea" : "Sin servicio"}</Badge>
           </div>
           {actual && ficha ? (
@@ -75,24 +75,24 @@ export default function TelefonoEnLaApp() {
                   <p className="font-semibold text-ink">{ficha.nombre}</p>
                   <p className="text-muted">{ficha.pedidos} pedidos{ficha.ultimo ? ` · último el ${fecha(ficha.ultimo)}` : ""}</p>
                   {ficha.en_curso.length > 0 && <p>En curso: {ficha.en_curso.map((o) => o.number).join(", ")}</p>}
-                  <Link href={`/m/crm/crm-04?id=${ficha.id}`} className="mt-1 w-fit text-[12.5px] font-semibold text-primary hover:underline">Abrir la ficha 360</Link>
+                  <Link href={`/m/crm/crm-04?id=${ficha.id}`} className="mt-1 w-fit text-[13.5px] font-semibold text-primary hover:underline">Abrir la ficha 360</Link>
                 </div>
               ) : (
                 <div className="grid gap-1 text-[13px]">
                   <p className="font-semibold text-ink">{ficha.nombre}</p>
                   <p className="text-muted">{ficha.nuevo ? "Número nuevo: se creó el lead con origen teléfono." : "Lead ya registrado."}</p>
-                  <Link href={`/m/crm/crm-05?id=${ficha.id}`} className="mt-1 w-fit text-[12.5px] font-semibold text-primary hover:underline">Abrir el lead</Link>
+                  <Link href={`/m/crm/crm-05?id=${ficha.id}`} className="mt-1 w-fit text-[13.5px] font-semibold text-primary hover:underline">Abrir el lead</Link>
                 </div>
               )}
               {actual.tarea && <Alert tone="warn">Quedó la tarea de devolver la llamada, vence a las {fechaHora(actual.tarea.vence).slice(-5)}. Está en Mis tareas.</Alert>}
-              {actual.llamada.notice_played && <p className="text-[12px] text-muted">El cliente escuchó el aviso de grabación antes de hablar.</p>}
+              {actual.llamada.notice_played && <p className="text-[13.5px] text-muted">El cliente escuchó el aviso de grabación antes de hablar.</p>}
               <Button icon={PhoneOff} variant="ghost" onClick={() => setActual(null)}>Colgar</Button>
             </div>
           ) : t.simulador && !puedeAtender ? (
             <Alert tone="info">Tu rol no atiende llamadas en la app: aquí ves las últimas que entraron.</Alert>
           ) : t.simulador ? (
             <div className="grid gap-3">
-              <p className="text-[12px] text-muted">Entorno de prueba: el proveedor todavía no está contratado, así que aquí simulas que alguien llama.</p>
+              <p className="text-[13.5px] text-muted">Entorno de prueba: el proveedor todavía no está contratado, así que aquí simulas que alguien llama.</p>
               <Field label="Quién llama" hint="Un celular; si es de un cliente, se abre su ficha. Vacío: un número desconocido.">
                 <Input value={d.from} onChange={(e) => setD({ ...d, from: e.target.value })} placeholder="955 500 777" />
               </Field>
@@ -116,9 +116,9 @@ export default function TelefonoEnLaApp() {
           {t.ultimas.length === 0 && <p className="text-[13px] text-muted">Todavía no hay llamadas.</p>}
           <ul className="grid gap-1.5">
             {t.ultimas.map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-[12.5px]">
+              <li key={c.id} className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-[13.5px]">
                 <span className="min-w-0"><b className="block truncate text-ink">{c.cliente ?? c.lead ?? c.from_e164}</b><span className="font-mono text-muted">{c.from_e164} · {fechaHora(c.started_at)}</span></span>
-                <span className="text-right"><Badge tone={TONO[c.status] ?? "neutral"}>{c.estado}</Badge><span className="block text-[11.5px] text-muted">{c.vendedora ?? "—"}{c.duration_seconds ? ` · ${segundos(c.duration_seconds)}` : ""}</span></span>
+                <span className="text-right"><Badge tone={TONO[c.status] ?? "neutral"}>{c.estado}</Badge><span className="block text-[13px] text-muted">{c.vendedora ?? "—"}{c.duration_seconds ? ` · ${segundos(c.duration_seconds)}` : ""}</span></span>
               </li>
             ))}
           </ul>

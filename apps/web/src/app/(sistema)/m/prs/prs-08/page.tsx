@@ -64,10 +64,10 @@ function Pantalla() {
     { key: "name", header: "Concepto", cardTitle: true, render: (x) => (
       <span className="flex flex-col">
         <AlDetalle concepto={x.concept_id} mes={mes} al={al}>{x.name}</AlDetalle>
-        <span className="text-[12px] text-muted">{x.dimension}{x.fixed ? " · fijo" : ""}{x.sin_linea ? " · sin línea" : ""}</span>
+        <span className="text-[13.5px] text-muted">{x.dimension}{x.fixed ? " · fijo" : ""}{x.sin_linea ? " · sin línea" : ""}</span>
       </span>) },
     { key: "budget", header: "Presupuesto", align: "right", render: (x) => s0(x.budget) },
-    { key: "actual", header: "Real a la fecha", align: "right", render: (x) => <span>{s0(x.actual)}{x.pct_real !== null && <span className="block text-[11px] text-muted">{porcentaje(x.pct_real, 1)}</span>}</span> },
+    { key: "actual", header: "Real a la fecha", align: "right", render: (x) => <span>{s0(x.actual)}{x.pct_real !== null && <span className="block text-[13px] text-muted">{porcentaje(x.pct_real, 1)}</span>}</span> },
     { key: "forecast", header: "Proyección al cierre", align: "right", render: (x) => <span className="font-medium">{s0(x.forecast)}</span> },
     { key: "status", header: "Semáforo", render: (x) => <span className="flex flex-wrap items-center gap-1"><Semaforo luz={x.light} pct={x.pct} />{x.alerta && <Badge tone="bad">Alerta</Badge>}</span> },
   ];
@@ -86,7 +86,7 @@ function Pantalla() {
       </div>
       {d && !d.version && <Alert tone="warn">El año {mes.slice(0, 4)} no tiene versión aprobada: no hay contra qué proyectar.</Alert>}
       {d && (
-        <p className="text-[12.5px] text-muted">
+        <p className="text-[13.5px] text-muted">
           {d.version ? `${d.version.etiqueta} · ` : ""}{mesLargo(d.mes)} · {d.estado.toLowerCase()} · día {d.transcurridos} de {d.dias} · umbral de alerta {d.umbral} %
         </p>)}
       {mesCerrado && <Alert tone="info">El mes ya terminó: la proyección es igual al real.</Alert>}

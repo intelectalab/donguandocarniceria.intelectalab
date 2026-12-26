@@ -58,11 +58,11 @@ export default function Combos() {
       {datos && !combos.length && <Alert tone="info">No hay combos en las marcas seleccionadas.</Alert>}
 
       {combos.map((c) => (
-        <section key={c.id} className="overflow-hidden rounded-[14px] border border-line bg-surface">
+        <section key={c.id} className="overflow-hidden rounded-lg border border-line bg-surface">
           <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
             <div>
               <h2 className="text-[15px] font-semibold"><span className="font-mono">{c.sku}</span> · {c.name}</h2>
-              <p className="text-[12.5px] text-muted">{c.brand_name} · <Link href={`/m/cat/cat-02?id=${c.product_id}`} className="text-primary underline">Ficha del producto</Link></p>
+              <p className="text-[13.5px] text-muted">{c.brand_name} · <Link href={`/m/cat/cat-02?id=${c.product_id}`} className="text-primary underline">Ficha del producto</Link></p>
             </div>
             {puedeEditar && <Button size="sm" variant="primary" icon={Plus} onClick={() => setDialogo({ tipo: "componente", combo: c, comp: null })}>Agregar componente</Button>}
           </header>
@@ -72,7 +72,7 @@ export default function Combos() {
               : <Alert tone="bad"><CircleAlert size={14} className="mr-1 inline" />{c.revision.problemas.join(" ")}</Alert>}
             <div className="overflow-x-auto">
               <table className="w-full text-[13px]">
-                <thead className="text-left text-[11.5px] uppercase tracking-wide text-muted"><tr className="border-b border-line">
+                <thead className="text-left text-[13px] text-muted"><tr className="border-b border-line">
                   <th className="py-2 pr-3">Componente</th><th className="py-2 pr-3 text-right">Cantidad</th><th className="py-2 pr-3 text-right">Peso est.</th>
                   <th className="py-2 pr-3 text-right">% del precio</th><th className="py-2 pr-3 text-right">Importe</th><th className="py-2 pr-3 text-right">Stock disp.</th>{puedeEditar && <th />}
                 </tr></thead>
@@ -80,7 +80,7 @@ export default function Combos() {
                   {c.componentes.map((x) => (
                     <tr key={x.id} className={`border-b border-line ${puedeEditar ? "cursor-pointer hover:bg-surface-2" : ""}`}
                       onClick={() => puedeEditar && setDialogo({ tipo: "componente", combo: c, comp: x })}>
-                      <td className="py-2 pr-3"><span className="font-mono text-[12px]">{x.sku}</span> · {x.name}</td>
+                      <td className="py-2 pr-3"><span className="font-mono text-[13.5px]">{x.sku}</span> · {x.name}</td>
                       <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap">{numero(x.qty, x.sale_mode === "KG" ? 3 : 0)} {unidad(x.sale_mode)}</td>
                       <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap">{x.est_weight_kg ? kg(x.est_weight_kg) : "—"}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{porcentaje(x.price_share_pct, 1)}</td>

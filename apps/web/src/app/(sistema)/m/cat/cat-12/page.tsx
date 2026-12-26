@@ -51,15 +51,15 @@ function Pantalla() {
       <span className="flex items-center gap-1.5 whitespace-nowrap">{fecha(x.valid_from)}{x.valid_from.slice(0, 10) > hoy && <Badge tone="info">Programado</Badge>}</span>
     ) },
     { key: "sku", header: "SKU", sortable: true, render: (x) => <span className="whitespace-nowrap font-mono">{x.sku}</span> },
-    { key: "variant_name", header: "Variante", cardTitle: true, render: (x) => <div className="min-w-[160px]">{x.variant_name}{x.min_qty ? <div className="text-[12px] text-muted">Tramo desde {numero(x.min_qty, 2)}</div> : null}</div> },
-    { key: "list", header: "Lista", hideOnMobile: true, render: (x) => <div className="min-w-[170px] text-[12.5px]">{x.list_name}</div> },
+    { key: "variant_name", header: "Variante", cardTitle: true, render: (x) => <div className="min-w-[160px]">{x.variant_name}{x.min_qty ? <div className="text-[13.5px] text-muted">Tramo desde {numero(x.min_qty, 2)}</div> : null}</div> },
+    { key: "list", header: "Lista", hideOnMobile: true, render: (x) => <div className="min-w-[170px] text-[13.5px]">{x.list_name}</div> },
     { key: "anterior", header: "Precio anterior", align: "right", render: (x) => x.precio_anterior !== null ? <span className="whitespace-nowrap tabular-nums text-muted">{soles(x.precio_anterior)}</span> : <span className="text-muted">—</span> },
     { key: "price", header: "Precio", align: "right", sortable: true, render: (x) => <b className="whitespace-nowrap tabular-nums">{soles(x.price)}{x.basis === "KG" ? "/kg" : ""}</b> },
     { key: "cambio_pct", header: "Cambio", align: "right", sortable: true, render: (x) => x.cambio_pct === null ? <span className="text-muted">Inicial</span>
       : <Badge tone={x.cambio_pct > 0 ? "warn" : x.cambio_pct < 0 ? "ok" : "neutral"}>{x.cambio_pct > 0 ? "+" : ""}{numero(x.cambio_pct, 1)} %</Badge> },
     { key: "valid_to", header: "Hasta", hideOnMobile: true, render: (x) => x.valid_to ? <span className="whitespace-nowrap">{fecha(x.valid_to)}</span> : <span className="text-muted">Sin fin</span> },
     { key: "created_at", header: "Registró", sortable: true, hideOnMobile: true, render: (x) => (
-      <div className="min-w-[150px] text-[12.5px]"><div>{x.created_by ?? "—"}</div><div className="text-muted">{fechaHora(x.created_at)}</div>{x.reason && <div className="text-muted">{x.reason}</div>}</div>
+      <div className="min-w-[150px] text-[13.5px]"><div>{x.created_by ?? "—"}</div><div className="text-muted">{fechaHora(x.created_at)}</div>{x.reason && <div className="text-muted">{x.reason}</div>}</div>
     ) },
   ];
 

@@ -31,7 +31,9 @@ function variables(t: Colores, oscuro: boolean): string {
     "--side-bg": "var(--side)",
     "--side-flyout": "var(--side)",
     "--side-ring": "var(--side)",
-    "--side-active": "rgb(255 255 255 / 0.11)",
+    // El dorado de la pantalla abierta es de GestionCarnica: con colores propios va un velo blanco, que se lee sobre cualquier marca.
+    "--side-active": "rgb(255 255 255 / 0.16)",
+    "--side-active-ink": "#ffffff",
     "--side-group-active": "rgb(255 255 255 / 0.11)",
     "--side-muted": mezcla("#ffffff", oscuro ? 60 : 72, t.primary),
   };

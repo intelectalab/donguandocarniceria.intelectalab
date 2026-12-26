@@ -54,9 +54,9 @@ export default function TableroProduccion() {
           <Seccion titulo="Producido en los últimos meses">
             <div className="flex h-40 items-end gap-2">
               {t.trend.map((m) => <div key={m.month} className="flex flex-1 flex-col items-center gap-1">
-                <span className="text-[11px] tabular-nums text-muted">{Number(m.produced_kg) ? numero(m.produced_kg, 0) : ""}</span>
+                <span className="text-[13px] tabular-nums text-muted">{Number(m.produced_kg) ? numero(m.produced_kg, 0) : ""}</span>
                 <span className="w-full rounded-t-md bg-primary" style={{ height: `${(Number(m.produced_kg) / maxT) * 100}%`, minHeight: 2 }} />
-                <span className="text-[11.5px] text-muted">{MESES[Number(m.month.slice(5)) - 1]}</span>
+                <span className="text-[13px] text-muted">{MESES[Number(m.month.slice(5)) - 1]}</span>
               </div>)}
             </div>
           </Seccion>

@@ -32,9 +32,9 @@ export default function LotesPorLiberar() {
   const [ver, setVer] = useState<string | null>(null);
   const columnas: Column<Fila>[] = [
     { key: "code", header: "Lote", sortable: true, render: (l) => <span className="font-mono font-semibold">{l.code}</span> },
-    { key: "product_name", header: "Producto", sortable: true, cardTitle: true, render: (l) => <div><p className="font-medium">{l.product_name}</p><p className="text-[12px] text-muted">{l.sku} · {l.production_order_ref ?? "—"}</p></div> },
+    { key: "product_name", header: "Producto", sortable: true, cardTitle: true, render: (l) => <div><p className="font-medium">{l.product_name}</p><p className="text-[13.5px] text-muted">{l.sku} · {l.production_order_ref ?? "—"}</p></div> },
     { key: "production_date", header: "Producido", sortable: true, render: (l) => fecha(l.production_date) },
-    { key: "expiry_date", header: "Vence", sortable: true, render: (l) => <span>{fecha(l.expiry_date)}{l.days_to_expiry !== null && <span className={`block text-[11.5px] ${l.days_to_expiry < 0 ? "text-bad" : "text-muted"}`}>{l.days_to_expiry < 0 ? "vencido" : `${l.days_to_expiry} d`}</span>}</span> },
+    { key: "expiry_date", header: "Vence", sortable: true, render: (l) => <span>{fecha(l.expiry_date)}{l.days_to_expiry !== null && <span className={`block text-[13px] ${l.days_to_expiry < 0 ? "text-bad" : "text-muted"}`}>{l.days_to_expiry < 0 ? "vencido" : `${l.days_to_expiry} d`}</span>}</span> },
     { key: "stock_qty", header: "Stock", align: "right", render: (l) => numero(l.stock_qty, 3) },
     { key: "last_inspection", header: "Inspección", render: (l) => l.last_inspection ? <StatusBadge status={l.last_inspection} labels={RESULTADO} /> : <Badge tone="warn">Sin inspección</Badge> },
     { key: "open_nc", header: "Alertas", render: (l) => <span className="flex flex-wrap gap-1">{l.open_nc > 0 && <Badge tone="bad">{l.open_nc} NC abierta(s)</Badge>}{l.critical_deviation && <Badge tone="bad">Desvío crítico</Badge>}{l.sanitary_authority === "DIGESA" && <Badge>DIGESA</Badge>}</span> },
@@ -85,7 +85,7 @@ function FichaLote({ id, onClose, onCambio }: { id: string; onClose: () => void;
             {decision.startsWith("RELEASE") && <Field label="Mover a" hint="Al liberar, el stock sale de cuarentena"><Select value={mover} placeholder="Dejar donde está" options={d.release_warehouses.map((w) => ({ value: w.id, label: `${w.code} · ${w.name}` }))} onChange={(e) => setMover(e.target.value)} /></Field>}
             {decision === "REJECT" && <Field label="Destino" required><Select value={destino} options={[{ value: "WASTE", label: "Merma" }, { value: "REPROCESS", label: "Reproceso" }]} onChange={(e) => setDestino(e.target.value)} /></Field>}
             <Field label="Motivo u observación" required={decision !== "RELEASE"} className="sm:col-span-2"><Input value={motivo} onChange={(e) => setMotivo(e.target.value)} /></Field>
-            {bloqueaLiberar && <p className="text-[12.5px] text-warn sm:col-span-2">Con los avisos de arriba, la liberación se rechazará: retén el lote o resuelve lo pendiente.</p>}
+            {bloqueaLiberar && <p className="text-[13.5px] text-warn sm:col-span-2">Con los avisos de arriba, la liberación se rechazará: retén el lote o resuelve lo pendiente.</p>}
           </div>
         </Seccion>}
         {!puedeDecidir && <Alert tone="info">Solo Calidad decide sobre el lote.</Alert>}

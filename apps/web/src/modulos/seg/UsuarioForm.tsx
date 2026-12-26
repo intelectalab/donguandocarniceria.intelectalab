@@ -96,8 +96,8 @@ export function UsuarioForm({ usuario, opciones, onGuardado, onCancelar, id = "f
               </div>
             </fieldset>
           </div>
-          <p className="text-[12.5px] text-muted">Elige al menos una marca o un local.</p>
-          {(errores.brand_ids || errores.establishment_ids) && <p className="text-[12.5px] text-bad">{errores.brand_ids ?? errores.establishment_ids}</p>}
+          <p className="text-[13.5px] text-muted">Elige al menos una marca o un local.</p>
+          {(errores.brand_ids || errores.establishment_ids) && <p className="text-[13.5px] text-bad">{errores.brand_ids ?? errores.establishment_ids}</p>}
         </>
       )}
 

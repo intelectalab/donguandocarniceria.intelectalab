@@ -101,7 +101,7 @@ function Pantalla() {
         {datos && !datos.filas.length && <div className="p-4"><Vacio>Esta versión no tiene líneas{f.marca || f.local || f.centro ? " con esos filtros" : ""}. {editable ? "Agrega filas o usa «Carga y copia»." : ""}</Vacio></div>}
         {datos && datos.filas.length > 0 && (
           <div className="max-h-[70vh] overflow-auto">
-            <table className="w-full min-w-[1100px] border-separate border-spacing-0 text-[12.5px]">
+            <table className="w-full min-w-[1100px] border-separate border-spacing-0 text-[13.5px]">
               <thead className="sticky top-0 z-20 bg-surface-2 text-muted">
                 <tr>
                   <th className="sticky left-0 z-30 min-w-[210px] border-b border-line bg-surface-2 px-3 py-2 text-left font-semibold">Concepto · dimensión</th>
@@ -147,7 +147,7 @@ function GrupoFilas({ g, filas, editable, onCelda, onEditar, onQuitar }: { g: Gr
         <tr key={x.key} className="hover:bg-surface-2/40">
           <td className="sticky left-0 z-10 border-b border-line bg-surface px-3 py-1.5">
             <button type="button" className={`text-left ${editable ? "cursor-pointer hover:text-primary" : "cursor-default"}`} onClick={() => editable && onEditar(x)}>
-              <span className="block font-medium">{x.name}</span><span className="block text-[11.5px] text-muted">{x.dimension}</span>
+              <span className="block font-medium">{x.name}</span><span className="block text-[13px] text-muted">{x.dimension}</span>
             </button>
           </td>
           {x.celdas.map((c, i) => (

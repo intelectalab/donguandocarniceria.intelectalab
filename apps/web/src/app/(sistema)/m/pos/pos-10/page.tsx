@@ -62,7 +62,7 @@ export default function VentasDelTurno() {
             {f.doc_type === "CREDIT_NOTE" && <Badge tone="bad">Nota de crédito</Badge>}
             {f.needs_review && <Badge tone="bad">Revisar</Badge>}
           </div>
-          <div className="text-[12px] text-muted">{TIPOS_DOC[f.doc_type] ?? f.doc_type} · {f.pos_ticket ?? "—"} · {f.brand_name}</div>
+          <div className="text-[13.5px] text-muted">{TIPOS_DOC[f.doc_type] ?? f.doc_type} · {f.pos_ticket ?? "—"} · {f.brand_name}</div>
         </div>
       ),
     },
@@ -72,7 +72,7 @@ export default function VentasDelTurno() {
     { key: "total", header: "Total", align: "right", render: (f) => <span className={f.doc_type === "CREDIT_NOTE" ? "text-bad" : ""}>{f.doc_type === "CREDIT_NOTE" ? "− " : ""}{soles(f.total)}</span> },
     {
       key: "sunat_status", header: "SUNAT",
-      render: (f) => <div><StatusBadge status={f.sunat_status} labels={SUNAT} />{f.sunat_status === "PENDING" && <div className="text-[11.5px] text-muted">intento {numero(f.send_attempts)}</div>}</div>,
+      render: (f) => <div><StatusBadge status={f.sunat_status} labels={SUNAT} />{f.sunat_status === "PENDING" && <div className="text-[13px] text-muted">intento {numero(f.send_attempts)}</div>}</div>,
     },
     {
       key: "acciones", header: "", align: "right",

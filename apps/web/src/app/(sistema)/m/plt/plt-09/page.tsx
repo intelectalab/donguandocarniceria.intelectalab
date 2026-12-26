@@ -147,7 +147,7 @@ export default function Periodos() {
                     <b className="text-[14px]">{mayuscula(m.nombre)}</b>
                     <StatusBadge status={m.status} labels={ESTADOS} />
                   </div>
-                  <p className="text-[12.5px] text-muted">
+                  <p className="text-[13.5px] text-muted">
                     {m.status === "CLOSED" ? `Cerrado el ${fecha(m.closed_at)}${m.closed_by ? ` · ${m.closed_by}` : ""}`
                       : pendiente ? `${m.period === siguiente ? "Pendiente de cierre" : `Se cierra después de ${nombreMes(siguiente ?? m.period).split(" de ")[0]}`} · cerrar hasta el ${fecha(m.meta)}`
                       : "Mes en curso: se cierra desde el mes siguiente"}
@@ -223,7 +223,7 @@ function HistorialMes({ mes, empresa, onClose }: { mes: Mes; empresa: string; on
               <li key={e.id} className="relative">
                 <span aria-hidden="true" className="absolute top-1.5 -left-[25px] size-2.5 rounded-full border-2 border-surface bg-primary" />
                 <p className="text-[13.5px] font-semibold">{ACCIONES[e.action][0]}</p>
-                <p className="text-[12px] text-muted">{fechaHora(e.acted_at)} · {e.acted_by_name}</p>
+                <p className="text-[13.5px] text-muted">{fechaHora(e.acted_at)} · {e.acted_by_name}</p>
                 {e.reason && <p className="mt-0.5 text-[13px]">{e.reason}</p>}
               </li>
             ))}

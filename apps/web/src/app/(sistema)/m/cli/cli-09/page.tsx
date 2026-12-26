@@ -63,7 +63,7 @@ export default function Simulador() {
           {modo === "pin" && <>
             <MapaZonas height={400} pin={pin} onPin={setPin} seleccion={t?.zona?.id ?? null}
               zonas={zonas.map((z) => ({ id: z.id, label: z.name, polygon: z.polygon, centro: z.lat != null && z.lng != null ? { lat: z.lat, lng: z.lng } : null, activa: z.status === "ACTIVE" }))} />
-            <p className="text-[12.5px] text-muted">{pin ? <>Pin <span className="font-mono">{numero(pin.lat, 5)}, {numero(pin.lng, 5)}</span></> : "Haz clic en el mapa para poner un pin."}</p>
+            <p className="text-[13.5px] text-muted">{pin ? <>Pin <span className="font-mono">{numero(pin.lat, 5)}, {numero(pin.lng, 5)}</span></> : "Haz clic en el mapa para poner un pin."}</p>
           </>}
           {modo === "distrito" && (
             <Field label="Distrito"><Select value={distrito} onChange={(e) => setDistrito(e.target.value)} placeholder="Elige un distrito" options={distritos.map((d) => ({ value: d, label: d }))} /></Field>
@@ -89,7 +89,7 @@ export default function Simulador() {
                     <li key={l.variant_id} className="flex items-center gap-3 py-2">
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[13.5px]">{v?.name ?? l.variant_id}</div>
-                        <div className="text-[12px] text-muted">{calc ? `${calc.precio != null ? soles(calc.precio) : "Sin precio"}${calc.base ? ` por ${calc.base}` : ""} · ${kg(calc.kg)} · ${soles(calc.importe)}` : v?.sku}</div>
+                        <div className="text-[13.5px] text-muted">{calc ? `${calc.precio != null ? soles(calc.precio) : "Sin precio"}${calc.base ? ` por ${calc.base}` : ""} · ${kg(calc.kg)} · ${soles(calc.importe)}` : v?.sku}</div>
                       </div>
                       <div className="w-[88px]"><Input aria-label="Cantidad" inputMode="decimal" value={l.qty} onChange={(e) => setLineas((x) => x.map((y, j) => (j === i ? { ...y, qty: e.target.value } : y)))} /></div>
                       <Button size="sm" variant="ghost" icon={Trash2} aria-label="Quitar" onClick={() => setLineas((x) => x.filter((_, j) => j !== i))} />

@@ -44,15 +44,15 @@ export default function Conectores() {
   const c = datos?.cifras;
 
   const columnas: Column<Conector>[] = [
-    { key: "name", sortable: true, header: "Conector", cardTitle: true, render: (x) => <div><p className="font-semibold text-ink">{x.name}</p><p className="font-mono text-[12px] text-muted">{x.code}</p></div> },
+    { key: "name", sortable: true, header: "Conector", cardTitle: true, render: (x) => <div><p className="font-semibold text-ink">{x.name}</p><p className="font-mono text-[13.5px] text-muted">{x.code}</p></div> },
     { key: "kind", sortable: true, header: "Tipo", render: (x) => x.kind_name },
-    { key: "adapter", sortable: true, header: "Adaptador", hideOnMobile: true, render: (x) => <span className="text-[12.5px]">{x.adapter_name}</span> },
+    { key: "adapter", sortable: true, header: "Adaptador", hideOnMobile: true, render: (x) => <span className="text-[13.5px]">{x.adapter_name}</span> },
     { key: "brand", sortable: true, header: "Marca · local", hideOnMobile: true, render: (x) => [x.brand_name, x.establishment_name].filter(Boolean).join(" · ") || "Empresa" },
     { key: "environment", sortable: true, header: "Entorno", render: (x) => <Entorno e={x.environment} /> },
     { key: "owner_module", sortable: true, header: "Módulo", hideOnMobile: true, render: (x) => nombreModulo(x.owner_module) },
     { key: "last_ok_at", sortable: true, header: "Última conexión correcta", hideOnMobile: true, render: (x) => (x.last_ok_at ? <span className="whitespace-nowrap">{fechaHora(x.last_ok_at)}</span> : <span className="text-muted">Nunca</span>) },
     { key: "last_error_at", sortable: true, header: "Último error", hideOnMobile: true, render: (x) => (x.last_error
-      ? <span className="text-[12.5px] text-bad">{x.last_error_at ? `${fechaHora(x.last_error_at)} · ` : ""}{x.last_error}</span> : <span className="text-muted">—</span>) },
+      ? <span className="text-[13.5px] text-bad">{x.last_error_at ? `${fechaHora(x.last_error_at)} · ` : ""}{x.last_error}</span> : <span className="text-muted">—</span>) },
     { key: "status", sortable: true, header: "Estado", render: (x) => <EstadoConector c={x} /> },
   ];
 

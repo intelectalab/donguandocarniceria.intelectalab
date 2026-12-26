@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { Banda, ENLACE, T2 } from "@/components/landing/piezas";
 import { TarjetaArticulo } from "./Tarjeta";
 import type { ArticuloResumen } from "@/modulos/blog/publico";
 
@@ -17,15 +17,11 @@ export function UltimosArticulos() {
   }, []);
   if (!lista.length) return null;
   return (
-    <section id="blog" className="mx-auto max-w-[1200px] scroll-mt-24 px-4 py-20 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[13px] font-semibold tracking-[.12em] text-primary uppercase">Del blog</p>
-          <h2 className="mt-2 font-display text-[30px] font-bold leading-tight text-ink sm:text-[38px]">Guías para tu negocio de carne</h2>
-        </div>
-        <Link href="/blog" className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary hover:underline">Ver todos los artículos <ArrowRight size={16} aria-hidden="true" /></Link>
+    <Banda fondo="crema" id="blog">
+      <div className="mb-8 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2.5">
+        <h2 className={T2}>Del blog</h2><Link href="/blog" className={`${ENLACE} text-[19px]`}>Ver todos los artículos</Link>
       </div>
-      <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{lista.map((a) => <TarjetaArticulo key={a.slug} a={a} />)}</div>
-    </section>
+      <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">{lista.map((a) => <TarjetaArticulo key={a.slug} a={a} />)}</div>
+    </Banda>
   );
 }

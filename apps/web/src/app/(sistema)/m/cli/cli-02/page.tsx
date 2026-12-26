@@ -167,7 +167,7 @@ function Pantalla() {
             { label: "Cliente desde", value: fecha(c.first_order_at ?? c.created_at) },
             { label: "Estado", value: fusionado ? <Badge>Fusionado</Badge> : <StatusBadge status={c.status} labels={ESTADOS_CLIENTE} /> },
           ]} />
-          {c.notes && <p className="mt-3 text-[12.5px] whitespace-pre-line text-muted">{c.notes}</p>}
+          {c.notes && <p className="mt-3 text-[13.5px] whitespace-pre-line text-muted">{c.notes}</p>}
           <EtiquetasCliente clienteId={c.id} etiquetas={c.etiquetas ?? []} puedeEditar={puedeEditar} onCambio={recargar} />
         </section>
 
@@ -177,17 +177,17 @@ function Pantalla() {
               <h2 className="text-[14px] font-semibold">Publicidad (Ley 29733)</h2>
               <div className="mt-1 flex items-center gap-2">
                 {c.marketing_opt_in ? <Badge tone="ok">Acepta campañas</Badge> : <Badge>No recibe campañas</Badge>}
-                <span className="text-[12px] text-muted">{c.marketing_opt_in_at ? `Registrado ${fechaHora(c.marketing_opt_in_at)}` : "Sin registro de fecha"}</span>
+                <span className="text-[13.5px] text-muted">{c.marketing_opt_in_at ? `Registrado ${fechaHora(c.marketing_opt_in_at)}` : "Sin registro de fecha"}</span>
               </div>
             </div>
             {editar && <Button size="sm" onClick={consentimiento}>{c.marketing_opt_in ? "Registrar baja" : "Registrar alta"}</Button>}
           </div>
-          <p className="mb-3 text-[12.5px] text-muted">Sin consentimiento no recibe campañas; el aviso y la confirmación de su pedido sí se envían.</p>
+          <p className="mb-3 text-[13.5px] text-muted">Sin consentimiento no recibe campañas; el aviso y la confirmación de su pedido sí se envían.</p>
           {c.consentimientos.length > 0 && (
             <ol className="space-y-2 border-l border-line pl-3">
               {c.consentimientos.map((x) => (
                 <li key={x.id} className="text-[13px]">
-                  <div className="text-[12px] text-muted">{fechaHora(x.recorded_at)} · {etiqueta(CANALES, x.channel)}{x.recorded_by ? ` · ${x.recorded_by}` : ""}</div>
+                  <div className="text-[13.5px] text-muted">{fechaHora(x.recorded_at)} · {etiqueta(CANALES, x.channel)}{x.recorded_by ? ` · ${x.recorded_by}` : ""}</div>
                   <div>{x.granted ? "Alta" : "Baja"} · {x.evidence_text}</div>
                 </li>
               ))}
@@ -259,12 +259,12 @@ function Comprobantes({ id }: { id: string }) {
 
 /** Barras horizontales simples (pedidos por marca o canal). */
 function Barras({ filas }: { filas: { k: string; n: number }[] }) {
-  if (!filas.length) return <p className="text-[12.5px] text-muted">Sin pedidos.</p>;
+  if (!filas.length) return <p className="text-[13.5px] text-muted">Sin pedidos.</p>;
   const max = Math.max(...filas.map((f) => f.n));
   return (
     <ul className="space-y-1.5">
       {filas.map((f) => (
-        <li key={f.k} className="text-[12.5px]">
+        <li key={f.k} className="text-[13.5px]">
           <div className="flex justify-between gap-2"><span className="truncate">{f.k}</span><span className="tabular-nums text-muted">{numero(f.n)}</span></div>
           <div className="mt-0.5 h-1.5 rounded-full bg-surface-2"><div className="h-1.5 rounded-full bg-primary" style={{ width: `${(f.n / max) * 100}%` }} /></div>
         </li>

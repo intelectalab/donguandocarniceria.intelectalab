@@ -66,15 +66,15 @@ function Pantalla() {
 
   const columnas: Column<Fila>[] = [
     { key: "external_payment_id", header: "Transacción", cardTitle: true, render: (t) => (
-      <div className="min-w-0"><div className="font-medium">{t.external_payment_id}</div><div className="text-[12px] text-muted">{cuando(t.date_created)} · web #{t.external_reference}</div></div>
+      <div className="min-w-0"><div className="font-medium">{t.external_payment_id}</div><div className="text-[13.5px] text-muted">{cuando(t.date_created)} · web #{t.external_reference}</div></div>
     ) },
     { key: "payment_method", header: "Medio", hideOnMobile: true, render: (t) => <span className="text-[13px]">{medio(t.payment_method)}</span> },
     { key: "amount", header: "Monto", align: "right", render: (t) => (
       <div className="text-right"><div className="tabular-nums">{soles(n(t.amount))}</div>
-        {t.fee_amount !== null && t.status === "approved" && <div className="text-[11.5px] text-muted">neto {soles(n(t.net_amount))}</div>}</div>
+        {t.fee_amount !== null && t.status === "approved" && <div className="text-[13px] text-muted">neto {soles(n(t.net_amount))}</div>}</div>
     ) },
     { key: "cobro", header: "Cobro en Caja", render: (t) => t.cobro
-      ? <div className="text-[13px]">{t.cobro}{t.pedidos.length ? <div className="text-[12px] text-muted">{t.pedidos.join(", ")}</div> : null}</div>
+      ? <div className="text-[13px]">{t.cobro}{t.pedidos.length ? <div className="text-[13.5px] text-muted">{t.pedidos.join(", ")}</div> : null}</div>
       : <span className="text-[13px] text-muted">{t.status === "approved" ? "Sin cobro" : "—"}</span> },
     { key: "conciliacion", header: "Conciliación", hideOnMobile: true, render: (t) => <StatusBadge status={t.conciliacion} labels={CONCILIACION} /> },
     { key: "status", header: "Estado", render: (t) => (
@@ -163,7 +163,7 @@ function FichaPago({ id, detalles, onClose, onCambio }: { id: string; detalles: 
             <Alert tone="bad" title="Pago rechazado">
               El pedido queda en borrador. Avisa al cliente para que pague de nuevo.
               <div className="mt-2">{d.puede_avisar && <Button size="sm" icon={MessageCircle} loading={trabajando === "avisar"} onClick={avisar}>Avisar por WhatsApp</Button>}
-                {t.customer_notified_at && <span className="ml-2 text-[12px]">Avisado {cuando(t.customer_notified_at)}</span>}</div>
+                {t.customer_notified_at && <span className="ml-2 text-[13.5px]">Avisado {cuando(t.customer_notified_at)}</span>}</div>
             </Alert>
           )}
           {(t.status === "refunded" || t.status === "charged_back") && (
@@ -214,7 +214,7 @@ function FichaPago({ id, detalles, onClose, onCambio }: { id: string; detalles: 
               <ul className="divide-y divide-line">
                 {t.credit_notes!.map((x) => (
                   <li key={x.document_id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-[13px]">
-                    <div className="min-w-0"><div className="font-medium">Sobre {x.full_number} · {soles(x.amount)}</div><div className="text-[12px] text-muted">{x.reason}</div></div>
+                    <div className="min-w-0"><div className="font-medium">Sobre {x.full_number} · {soles(x.amount)}</div><div className="text-[13.5px] text-muted">{x.reason}</div></div>
                     {x.emitida ? <Badge tone="ok">Emitida {x.emitida.full_number}</Badge>
                       : d.puede_nota ? <Link className="inline-flex items-center gap-1 text-[13px] font-medium text-primary underline" href={`/m/fac/fac-05?id=${x.document_id}`}><Undo2 size={14} aria-hidden="true" />Emitir en Facturación</Link>
                         : <Badge tone="warn">Preparada, por emitir</Badge>}

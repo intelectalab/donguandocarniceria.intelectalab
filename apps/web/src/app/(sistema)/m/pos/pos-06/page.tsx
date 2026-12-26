@@ -93,7 +93,7 @@ function ConTurno({ ctx, turnoId }: { ctx: Contexto; turnoId: string }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <Seccion titulo={`Turno ${t.number} · ${t.caja.name}`}>
-        <p className="mb-3 text-[12.5px] text-muted">{t.cashier_name} · abierto {fechaHora(t.opened_at)}</p>
+        <p className="mb-3 text-[13.5px] text-muted">{t.cashier_name} · abierto {fechaHora(t.opened_at)}</p>
         <Renglon label="Fondo inicial" valor={soles(t.esperado.fondo)} />
         <Renglon label="Cobros en efectivo" valor={soles(t.esperado.cobros_efectivo)} />
         <Renglon label="Ingresos de sencillo" valor={`+ ${soles(t.esperado.ingresos)}`} />
@@ -142,7 +142,7 @@ function ConTurno({ ctx, turnoId }: { ctx: Contexto; turnoId: string }) {
               <li key={m.id} className="flex flex-wrap items-start justify-between gap-2 py-2 text-[13.5px]">
                 <div className="min-w-0">
                   <div className="font-medium text-ink">{ctx.movimientos[m.movement_type] ?? m.movement_type}</div>
-                  <div className="text-[12px] text-muted">{fechaHora(m.moved_at)} · {m.user_name} · {m.reason}{m.authorized_by_name ? ` · autorizó ${m.authorized_by_name}` : ""}</div>
+                  <div className="text-[13.5px] text-muted">{fechaHora(m.moved_at)} · {m.user_name} · {m.reason}{m.authorized_by_name ? ` · autorizó ${m.authorized_by_name}` : ""}</div>
                 </div>
                 <span className={`shrink-0 font-semibold tabular-nums ${m.movement_type === "CASH_IN" ? "text-ok" : "text-bad"}`}>
                   {m.movement_type === "CASH_IN" ? "+" : "−"} {soles(n(m.amount))}

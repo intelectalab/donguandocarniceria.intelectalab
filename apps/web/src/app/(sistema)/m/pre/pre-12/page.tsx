@@ -57,7 +57,7 @@ export default function AutorizacionesFefo() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <button type="button" onClick={() => router.push(`${R.ticket}?id=${f.task_id}`)} className="min-w-0 cursor-pointer text-left">
                   <span className="block text-[14px] font-semibold text-ink">{f.order_number} · {f.name}</span>
-                  <span className="block text-[12px] text-muted">{f.ola} · {f.preparador ?? "—"} · {cuando(f.scanned_at)}{f.weight_kg ? ` · ${kg(f.weight_kg)}` : ""}</span>
+                  <span className="block text-[13.5px] text-muted">{f.ola} · {f.preparador ?? "—"} · {cuando(f.scanned_at)}{f.weight_kg ? ` · ${kg(f.weight_kg)}` : ""}</span>
                 </button>
                 {f.resolucion && (
                   f.resolucion.autorizada ? <Badge tone="ok">Autorizado</Badge> : <Badge tone="bad">Negado</Badge>
@@ -68,7 +68,7 @@ export default function AutorizacionesFefo() {
                 <p className="rounded-lg bg-ok-soft px-3 py-2 text-ink">Toca: <b className="font-mono">{f.lote_sugerido ?? "—"}</b> · vence {fecha(f.vence_sugerido)}</p>
               </div>
               {f.resolucion && (
-                <p className="mt-2 text-[12.5px] text-muted">{f.resolucion.supervisora ?? "—"} · {cuando(f.resolucion.at)}{f.resolucion.motivo ? ` · «${f.resolucion.motivo}»` : ""}</p>
+                <p className="mt-2 text-[13.5px] text-muted">{f.resolucion.supervisora ?? "—"} · {cuando(f.resolucion.at)}{f.resolucion.motivo ? ` · «${f.resolucion.motivo}»` : ""}</p>
               )}
               {vista === "PENDIENTES" && autoriza && (
                 <div className="mt-3 flex flex-wrap gap-2">

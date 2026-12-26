@@ -48,7 +48,7 @@ export default function EscanearGlobal({ className }: { className: string }) {
         description="Pedido, lote, producto o equipo: se abre su pantalla.">
         <div className="grid gap-3">
           {abierto && <Escaner onLeer={leer} ocupado={ocupado} placeholder="Escanea o escribe el código" />}
-          {aviso && <p role="status" className="rounded-[9px] border border-line bg-surface-2 px-3 py-2.5 text-[13.5px] text-ink">{aviso}</p>}
+          {aviso && <p role="status" className="rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-[13.5px] text-ink">{aviso}</p>}
         </div>
       </Modal>
     </>

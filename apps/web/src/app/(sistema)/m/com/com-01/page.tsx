@@ -38,7 +38,7 @@ export default function Proveedores() {
   const recargar = () => { lista.recargar(); c.recargar(); olvidarOpcionesCom(); };
 
   const columnas: Column<Fila>[] = [
-    { key: "legal_name", header: "Proveedor", sortable: true, cardTitle: true, render: (f) => <div className="min-w-[180px]"><p className="font-medium">{f.name}</p><p className="text-[12px] text-muted">{f.doc_type} {f.doc_number}</p></div> },
+    { key: "legal_name", header: "Proveedor", sortable: true, cardTitle: true, render: (f) => <div className="min-w-[180px]"><p className="font-medium">{f.name}</p><p className="text-[13.5px] text-muted">{f.doc_type} {f.doc_number}</p></div> },
     { key: "supplier_type", header: "Tipo", sortable: true, render: (f) => TIPO_PROVEEDOR[f.supplier_type] ?? f.supplier_type },
     { key: "sunat_status", header: "SUNAT", render: (f) => <StatusBadge status={f.sunat_status} labels={SUNAT} /> },
     { key: "payment_terms_days", header: "Pago", align: "right", hideOnMobile: true, render: (f) => f.payment_terms_days ? `${f.payment_terms_days} días` : "Contado" },
@@ -97,7 +97,7 @@ function FichaProveedor({ id, op, onClose, onCambio }: { id: string; op: Opcione
           </div>}
         </Alert>}
         <DetailList items={[
-          { label: "Tipo", value: TIPO_PROVEEDOR[p.supplier_type] ?? p.supplier_type }, { label: "SUNAT", value: <span className="flex flex-wrap items-center gap-2"><StatusBadge status={p.sunat_status} labels={SUNAT} />{p.sunat_checked_at && <span className="text-[12px] text-muted">consultado {fecha(p.sunat_checked_at)}</span>}</span> },
+          { label: "Tipo", value: TIPO_PROVEEDOR[p.supplier_type] ?? p.supplier_type }, { label: "SUNAT", value: <span className="flex flex-wrap items-center gap-2"><StatusBadge status={p.sunat_status} labels={SUNAT} />{p.sunat_checked_at && <span className="text-[13.5px] text-muted">consultado {fecha(p.sunat_checked_at)}</span>}</span> },
           { label: "Condición de pago", value: p.payment_terms_days ? `${p.payment_terms_days} días` : "Contado" }, { label: "Centro de costo por defecto", value: p.cost_center_name ?? "—" },
           { label: "Cuenta bancaria", value: p.bank_account ? `${p.bank_name ?? ""} ${p.bank_account}` : "—" },
           { label: "Cuenta de detracciones", value: p.detraction_account ? `Banco de la Nación ${p.detraction_account}` : "Sin registrar" }, { label: "Teléfono y correo", value: [p.phone, p.email].filter(Boolean).join(" · ") || "—" },

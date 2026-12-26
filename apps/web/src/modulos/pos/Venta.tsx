@@ -97,7 +97,7 @@ export function ResultadoVenta({ venta, onNueva }: { venta: VentaHecha; onNueva:
         <CheckCircle2 className="mx-auto text-ok" size={28} />
         <div className="mt-1 text-[15px] font-semibold text-ink">Venta {venta.ticket} cobrada · {soles(venta.total)}</div>
         {venta.vuelto > 0 && <div className="mt-1 text-[22px] font-semibold text-ok">Vuelto {soles(venta.vuelto)}</div>}
-        <div className="mt-1 text-[12.5px] text-muted">{venta.comprobantes.map((c) => c.full_number).join(" · ")}</div>
+        <div className="mt-1 text-[13.5px] text-muted">{venta.comprobantes.map((c) => c.full_number).join(" · ")}</div>
       </div>
       {pendientes > 0 && <Alert tone="warn">El OSE no respondió: entrega el ticket; el comprobante queda en la cola de reintento y se envía solo.</Alert>}
       <div className="flex justify-center"><Button variant="primary" className="h-12 px-8" onClick={onNueva}>Nueva venta</Button></div>

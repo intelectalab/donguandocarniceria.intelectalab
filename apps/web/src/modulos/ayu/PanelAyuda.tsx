@@ -66,7 +66,7 @@ function Contenido({ actual, elegida, onElegir, vista, onVista, onCerrar }: {
         pantalla ? (
           <div className="grid gap-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[12.5px] text-muted">{pantalla.moduloNombre} · <strong className="font-semibold text-ink">{pantalla.name}</strong></p>
+              <p className="text-[13.5px] text-muted">{pantalla.moduloNombre} · <strong className="font-semibold text-ink">{pantalla.name}</strong></p>
               {pantalla.code !== actual && (
                 <Link href={pantalla.href} onClick={onCerrar} className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
                   Ir a esta pantalla <ArrowRight size={14} aria-hidden="true" />
@@ -77,11 +77,11 @@ function Contenido({ actual, elegida, onElegir, vista, onVista, onCerrar }: {
             <FichaPantalla pantalla={pantalla} compacta />
             {modulo && modulo.pantallas.length > 1 && (
               <section className="grid gap-2 border-t border-line pt-4">
-                <h3 className="text-[12.5px] font-semibold text-muted">Otras pantallas de {modulo.name}</h3>
+                <h3 className="text-[13.5px] font-semibold text-muted">Otras pantallas de {modulo.name}</h3>
                 <div className="flex flex-wrap gap-1.5">
                   {modulo.pantallas.filter((p) => p.code !== pantalla.code).map((p) => (
                     <button key={p.code} type="button" onClick={() => onElegir(p.code)}
-                      className="cursor-pointer rounded-full border border-line bg-surface px-3 py-1 text-[12.5px] text-ink transition-colors hover:border-primary hover:text-primary">
+                      className="cursor-pointer rounded-lg border border-line bg-surface px-3 py-1 text-[13.5px] text-ink transition-colors hover:border-primary hover:text-primary">
                       {p.name}
                     </button>
                   ))}
@@ -90,7 +90,7 @@ function Contenido({ actual, elegida, onElegir, vista, onVista, onCerrar }: {
             )}
           </div>
         ) : (
-          <div className="rounded-[10px] border border-dashed border-line px-4 py-6 text-center">
+          <div className="rounded-lg border border-dashed border-line px-4 py-6 text-center">
             <p className="text-[14px] font-medium text-ink">Esta pantalla todavía no tiene ayuda escrita.</p>
             <p className="mt-1 text-[13px] text-muted">Estamos escribiendo la ayuda de cada módulo. Mientras tanto, busca en el manual lo que necesitas.</p>
             <button type="button" onClick={() => onVista("explorar")} className="mt-3 cursor-pointer text-[13px] font-medium text-primary hover:underline">Explorar el manual</button>
@@ -104,11 +104,11 @@ function Contenido({ actual, elegida, onElegir, vista, onVista, onCerrar }: {
           ) : filtrados.map((m) => (
             <section key={m.code} className="grid gap-2">
               <h3 className="text-[13.5px] font-semibold text-ink">{m.name}</h3>
-              <p className="-mt-1 text-[12.5px] text-muted">{m.resumen}</p>
+              <p className="-mt-1 text-[13.5px] text-muted">{m.resumen}</p>
               <div className="flex flex-wrap gap-1.5">
                 {m.pantallas.map((p) => (
                   <button key={p.code} type="button" onClick={() => onElegir(p.code)}
-                    className="cursor-pointer rounded-full border border-line bg-surface px-3 py-1 text-[12.5px] text-ink transition-colors hover:border-primary hover:text-primary">
+                    className="cursor-pointer rounded-lg border border-line bg-surface px-3 py-1 text-[13.5px] text-ink transition-colors hover:border-primary hover:text-primary">
                     {p.name}
                   </button>
                 ))}
@@ -120,13 +120,13 @@ function Contenido({ actual, elegida, onElegir, vista, onVista, onCerrar }: {
 
       <div className="flex flex-wrap gap-2 border-t border-line pt-4">
         <Link href={codigo && pantalla ? `/ayuda?pantalla=${pantalla.code.toLowerCase()}` : "/ayuda"} onClick={onCerrar}
-          className="inline-flex items-center gap-2 rounded-[9px] border border-line bg-surface px-3.5 py-2 text-[13px] font-medium text-ink hover:bg-surface-2">
+          className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2 text-[13px] font-medium text-ink hover:bg-surface-2">
           <BookOpen size={15} aria-hidden="true" /> Ver el manual completo
         </Link>
         <BotonPdf modulos={modulos} generales={generales} compacto />
         {soporte && (
           <Link href="/soporte" onClick={onCerrar}
-            className="inline-flex items-center gap-2 rounded-[9px] border border-line bg-surface px-3.5 py-2 text-[13px] font-medium text-ink hover:bg-surface-2">
+            className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2 text-[13px] font-medium text-ink hover:bg-surface-2">
             <LifeBuoy size={15} aria-hidden="true" /> ¿No se resolvió? Pedir ayuda a soporte
           </Link>
         )}

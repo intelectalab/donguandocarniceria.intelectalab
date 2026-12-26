@@ -78,7 +78,7 @@ export function CentroCostoForm({ centro, padre, todos, empresas, locales, marca
       </>}>
       <form id="f-centro" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
         {soloLectura && <p className="text-[13px] text-muted sm:col-span-2">Tu rol puede ver estos datos, pero no editarlos.</p>}
-        {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
+        {error && <p role="alert" className="rounded-lg border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         {empresas.length > 1 && (
           <Field label="Empresa" required error={errores.company_id} className="sm:col-span-2">
             <Select value={v.company_id} onChange={(e) => setV((x) => ({ ...x, company_id: e.target.value, parent_id: "", establishment_id: "", brand_id: "" }))}
@@ -112,10 +112,10 @@ export function CentroCostoForm({ centro, padre, todos, empresas, locales, marca
             options={[{ value: "ACTIVE", label: "Activo" }, { value: "INACTIVE", label: "Inactivo" }]} />
         </Field>
         {v.status !== "ACTIVE" && (
-          <p className="self-end pb-2 text-[12.5px] text-muted">Un centro inactivo no admite gastos ni costos nuevos. Los ya imputados no cambian.</p>
+          <p className="self-end pb-2 text-[13.5px] text-muted">Un centro inactivo no admite gastos ni costos nuevos. Los ya imputados no cambian.</p>
         )}
         {centro && centro.area !== v.area && hijos?.length ? (
-          <p className="text-[12.5px] text-warn sm:col-span-2">Sus centros de abajo ({hijos.join(", ")}) también pasan a {etiqueta(AREAS_COSTO, v.area)}.</p>
+          <p className="text-[13.5px] text-warn sm:col-span-2">Sus centros de abajo ({hijos.join(", ")}) también pasan a {etiqueta(AREAS_COSTO, v.area)}.</p>
         ) : null}
       </form>
 

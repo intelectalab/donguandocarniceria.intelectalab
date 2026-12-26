@@ -70,7 +70,7 @@ export function Monto({ g }: { g: Pick<FilaGasto, "amount_pen" | "currency" | "t
   return (
     <span className="whitespace-nowrap">
       {soles(g.amount_pen)}
-      {g.currency !== "PEN" && <span className="ml-1 text-[11.5px] text-muted">(US$ {g.total.toFixed(2)})</span>}
+      {g.currency !== "PEN" && <span className="ml-1 text-[13px] text-muted">(US$ {g.total.toFixed(2)})</span>}
     </span>
   );
 }
@@ -81,13 +81,13 @@ export function columnasGasto(extra: Column<FilaGasto>[] = [], sin: string[] = [
     { key: "number", header: "Gasto", sortable: true, cardTitle: true, render: (g) => (
       <span className="flex flex-col">
         <span className="font-medium text-ink">{g.number}</span>
-        <span className="line-clamp-1 text-[12px] text-muted">{g.description}</span>
+        <span className="line-clamp-1 text-[13.5px] text-muted">{g.description}</span>
       </span>
     ) },
     { key: "issue_date", header: "Fecha", sortable: true, render: (g) => fecha(g.issue_date) },
     { key: "categoria", header: "Categoría", hideOnMobile: true, render: (g) => g.categoria ?? "—" },
     { key: "comprobante", header: "Comprobante", hideOnMobile: true, render: (g) => (
-      <span className="flex flex-col"><span>{g.documento}</span>{g.comprobante && <span className="text-[12px] text-muted">{g.comprobante}</span>}</span>
+      <span className="flex flex-col"><span>{g.documento}</span>{g.comprobante && <span className="text-[13.5px] text-muted">{g.comprobante}</span>}</span>
     ) },
     { key: "proveedor", header: "Proveedor", hideOnMobile: true, render: (g) => g.proveedor ?? "—" },
     { key: "registro", header: "Registró", hideOnMobile: true, render: (g) => g.registro ?? "—" },

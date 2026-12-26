@@ -46,7 +46,7 @@ export default function MatrizRoles() {
   const colPermisos: Column<FilaPermiso>[] = [
     { key: "code", header: "Permiso", cardTitle: true, render: (p) => (
       <span className={p.enabled ? "" : "opacity-50"} title={p.description}>
-        <span className="font-mono text-[12px]">{p.code}</span>{!p.enabled && <span className="text-[12px] text-muted"> (apagado)</span>}
+        <span className="font-mono text-[13.5px]">{p.code}</span>{!p.enabled && <span className="text-[13.5px] text-muted"> (apagado)</span>}
       </span>
     ) },
     { key: "description", header: "Para qué", className: "min-w-[220px]" },
@@ -56,12 +56,12 @@ export default function MatrizRoles() {
   const colAccesos: Column<FilaModulo>[] = [
     { key: "code", header: "Módulo", cardTitle: true, render: (x) => (
       <span className={x.enabled ? "" : "opacity-50"}>
-        <span className="font-mono text-[12px] text-muted">{x.code}</span> {nombreModulo(x.code, x.name)}{!x.enabled && <span className="text-[12px] text-muted"> (apagado)</span>}
+        <span className="font-mono text-[13.5px] text-muted">{x.code}</span> {nombreModulo(x.code, x.name)}{!x.enabled && <span className="text-[13.5px] text-muted"> (apagado)</span>}
       </span>
     ) },
     ...roles.map((r) => ({ ...celdaRol(r.code), render: (x: FilaModulo) => {
       const a = x.enabled ? x.access[r.code] : "";
-      return a ? <span title={`${r.name} · ${x.code}`} className="font-mono text-[12px]">{a}</span> : <span className="text-muted">·</span>;
+      return a ? <span title={`${r.name} · ${x.code}`} className="font-mono text-[13.5px]">{a}</span> : <span className="text-muted">·</span>;
     } })),
   ];
 
@@ -110,8 +110,8 @@ export default function MatrizRoles() {
       {roles.length > 0 && (
         <section className="rounded-xl border border-line bg-surface p-4 shadow-card">
           <h2 className="mb-2 text-[13.5px] font-semibold">Leyenda</h2>
-          <p className="mb-2 text-[12.5px] text-muted">Acceso por módulo: C crear · L leer · E editar · A aprobar o anular.</p>
-          <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px]">
+          <p className="mb-2 text-[13.5px] text-muted">Acceso por módulo: C crear · L leer · E editar · A aprobar o anular.</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13.5px]">
             {roles.map((r) => <span key={r.code}><span className="font-mono">{abreviar(r.code)}</span> = {r.name}</span>)}
           </div>
         </section>

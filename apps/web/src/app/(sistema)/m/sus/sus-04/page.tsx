@@ -22,15 +22,15 @@ const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "o
 const mes = (p: string) => `${MESES[Number(p.slice(5, 7)) - 1]} ${p.slice(2, 4)}`;
 
 function Barra({ pct, limite }: { pct: number | null; limite: number | null }) {
-  if (limite === 0 && !pct) return <span className="text-[12px] text-muted">No incluido en el plan</span>;
-  if (pct === null) return <span className="text-[12px] text-muted">Sin límite</span>;
+  if (limite === 0 && !pct) return <span className="text-[13.5px] text-muted">No incluido en el plan</span>;
+  if (pct === null) return <span className="text-[13.5px] text-muted">Sin límite</span>;
   const v = Math.min(100, pct);
   return (
     <span className="flex min-w-[130px] items-center gap-2">
       <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
         <span className={`block h-full rounded-full ${pct >= 100 ? "bg-bad" : pct >= 80 ? "bg-warn" : "bg-ok"}`} style={{ width: `${v}%` }} />
       </span>
-      <span className="w-12 text-right text-[12px] tabular-nums">{porcentaje(pct, 0)}</span>
+      <span className="w-12 text-right text-[13.5px] tabular-nums">{porcentaje(pct, 0)}</span>
     </span>
   );
 }
@@ -66,7 +66,7 @@ export default function UsoDelPlan() {
     { key: "limite", header: "Límite efectivo", align: "right", render: (l) => <span className="font-semibold tabular-nums">{l.limite === null ? "Sin límite" : l.limite === 0 ? "No incluido" : numero(l.limite)}</span> },
     { key: "tipo", header: "Tipo", render: (l) => l.tipo === "HARD" ? <Badge tone="bad">Bloquea</Badge> : <Badge tone="info">Solo avisa</Badge> },
     { key: "pct", header: "Uso", render: (l) => <Barra pct={l.pct} limite={l.limite} /> },
-    { key: "avisos", header: "Avisos del mes", hideOnMobile: true, render: (l) => l.avisos.length ? <span className="text-[12.5px]">{l.avisos.map((a) => `${a} %`).join(" y ")}</span> : <span className="text-muted">—</span> },
+    { key: "avisos", header: "Avisos del mes", hideOnMobile: true, render: (l) => l.avisos.length ? <span className="text-[13.5px]">{l.avisos.map((a) => `${a} %`).join(" y ")}</span> : <span className="text-muted">—</span> },
   ];
 
   const c = d?.cifras;
@@ -88,12 +88,12 @@ export default function UsoDelPlan() {
         empty="Ningún límite con estos filtros."
         search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar límite…" }}
         toolbar={<FiltroSelect etiqueta="Tipo" ancho={170} value={tipo} onChange={setTipo} options={[{ value: "HARD", label: "Bloquea" }, { value: "SOFT", label: "Solo avisa" }]} />} />
-      {!d?.sin_suscripcion && <p className="text-[12.5px] text-muted">¿Te falta espacio? <Link href="/suscripcion?tab=planes" className="font-semibold text-accent hover:underline">Cambia de plan</Link> o <Link href="/suscripcion?tab=complementos" className="font-semibold text-accent hover:underline">contrata un complemento</Link>.</p>}
+      {!d?.sin_suscripcion && <p className="text-[13.5px] text-muted">¿Te falta espacio? <Link href="/suscripcion?tab=planes" className="font-semibold text-accent hover:underline">Cambia de plan</Link> o <Link href="/suscripcion?tab=complementos" className="font-semibold text-accent hover:underline">contrata un complemento</Link>.</p>}
 
       <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[15px] font-semibold text-ink">Últimos 12 meses</h2>
-          {s?.limite ? <span className="text-[12.5px] text-muted">Límite {numero(s.limite)} · aviso al {d?.cifras.avisos[0] ?? 80} %</span> : null}
+          {s?.limite ? <span className="text-[13.5px] text-muted">Límite {numero(s.limite)} · aviso al {d?.cifras.avisos[0] ?? 80} %</span> : null}
         </div>
         <Tabs value={serie} onChange={setSerie} tabs={(d?.series ?? []).map((x) => ({ key: x.clave, label: x.nombre }))} />
         <div className="h-64">

@@ -174,7 +174,7 @@ function EsteDispositivo() {
   }
 
   return (
-    <div className="ml-6 flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+    <div className="ml-6 flex flex-wrap items-center gap-2 text-[13.5px] text-muted">
       <span>{activo ? "Activas en este dispositivo." : "Este dispositivo todavía no las recibe."}</span>
       <Button type="button" size="sm" variant={activo ? "ghost" : "secondary"} loading={trabajando} onClick={cambiar}>
         {activo ? "Quitar de este dispositivo" : "Activar en este dispositivo"}
@@ -223,7 +223,7 @@ function CambiarClave({ regla, onCambio }: { regla?: string; onCambio: () => voi
     <form onSubmit={guardar} noValidate className="min-w-0 space-y-4 rounded-xl border border-line bg-surface p-5 shadow-card">
       <div>
         <h2 className="text-[14px] font-semibold">Cambiar contraseña</h2>
-        {regla && <p className="mt-0.5 text-[12.5px] text-muted">{regla}</p>}
+        {regla && <p className="mt-0.5 text-[13.5px] text-muted">{regla}</p>}
       </div>
       <Field label="Contraseña actual" required error={errores.current_password}>
         <Input type="password" value={v.actual} onChange={(e) => setV((x) => ({ ...x, actual: e.target.value }))} autoComplete="current-password" maxLength={200} />
@@ -233,7 +233,7 @@ function CambiarClave({ regla, onCambio }: { regla?: string; onCambio: () => voi
       </Field>
       <ul className="space-y-1">
         {checks.map((x) => (
-          <li key={x.etiqueta} className="flex items-center gap-2 text-[12.5px]">
+          <li key={x.etiqueta} className="flex items-center gap-2 text-[13.5px]">
             {nueva && x.ok ? <CheckCircle2 size={15} className="shrink-0 text-ok" /> : nueva ? <XCircle size={15} className="shrink-0 text-bad" /> : <Circle size={15} className="shrink-0 text-muted" />}
             <span className={nueva && !x.ok ? "text-ink" : "text-muted"}>{x.etiqueta}</span>
           </li>

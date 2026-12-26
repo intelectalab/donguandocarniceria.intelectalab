@@ -62,7 +62,7 @@ function Formulario({ id }: { id: string }) {
         <div className="min-w-0 space-y-4">
           <Seccion titulo="Comprobante que modifica">
             <p className="text-[13.5px]"><AlComprobante id={d.id}>{d.full_number}</AlComprobante> · {m.tipo} · {d.customer_name}</p>
-            <p className="text-[12.5px] text-muted">Total {soles(d.total)} · {d.payment_terms === "CREDIT" ? `crédito, saldo ${soles(d.balance)}` : "contado"}</p>
+            <p className="text-[13.5px] text-muted">Total {soles(d.total)} · {d.payment_terms === "CREDIT" ? `crédito, saldo ${soles(d.balance)}` : "contado"}</p>
           </Seccion>
           <Seccion titulo="Motivo (catálogo 10)">
             <div className="grid gap-3 sm:grid-cols-2">

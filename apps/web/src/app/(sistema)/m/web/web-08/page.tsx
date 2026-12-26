@@ -61,18 +61,18 @@ function Pantalla() {
 
   const columnas: Column<Fila>[] = [
     { key: "sku", header: "SKU", sortable: true, cardTitle: true, render: (s) => (
-      <div className="min-w-0"><div className="font-medium">{s.sku}</div><div className="truncate text-[12px] text-muted">{s.producto}{s.marca ? ` · ${s.marca}` : ""}</div></div>
+      <div className="min-w-0"><div className="font-medium">{s.sku}</div><div className="truncate text-[13.5px] text-muted">{s.producto}{s.marca ? ` · ${s.marca}` : ""}</div></div>
     ) },
     { key: "saldo", header: "Saldo", sortable: true, align: "right", hideOnMobile: true, render: (s) => <span className="tabular-nums">{numero(s.saldo)}</span> },
     { key: "disponible", header: "Disponible", sortable: true, align: "right", hideOnMobile: true, render: (s) => (
       <div className="text-right"><div className="tabular-nums">{numero(s.disponible)}</div>
-        {(s.reservado > 0 || s.no_usable > 0) && <div className="text-[11.5px] text-muted">{s.reservado ? `−${numero(s.reservado)} reserv.` : ""}{s.reservado && s.no_usable ? " " : ""}{s.no_usable ? `−${numero(s.no_usable)} no usable` : ""}</div>}</div>
+        {(s.reservado > 0 || s.no_usable > 0) && <div className="text-[13px] text-muted">{s.reservado ? `−${numero(s.reservado)} reserv.` : ""}{s.reservado && s.no_usable ? " " : ""}{s.no_usable ? `−${numero(s.no_usable)} no usable` : ""}</div>}</div>
     ) },
     { key: "publicado", header: "Publicado", sortable: true, align: "right", render: (s) => (
       <div className="text-right"><div className="font-medium tabular-nums">{numero(s.publicado)}</div>
-        {s.por_enviar && <div className="text-[11.5px] text-warn">en la web {s.enviado ?? "—"}</div>}</div>
+        {s.por_enviar && <div className="text-[13px] text-warn">en la web {s.enviado ?? "—"}</div>}</div>
     ) },
-    { key: "enviado_at", header: "Último envío", hideOnMobile: true, render: (s) => <span className="text-[12.5px] text-muted">{s.enviado_at ? cuando(s.enviado_at) : "Nunca"}</span> },
+    { key: "enviado_at", header: "Último envío", hideOnMobile: true, render: (s) => <span className="text-[13.5px] text-muted">{s.enviado_at ? cuando(s.enviado_at) : "Nunca"}</span> },
     { key: "situacion", header: "Situación", render: (s) => <StatusBadge status={s.situacion} labels={SITUACION_STOCK} /> },
   ];
 
@@ -99,7 +99,7 @@ function Pantalla() {
           <FiltroSelect etiqueta="Situación" todos="todas" value={f.situacion} onChange={(v) => setF((x) => ({ ...x, situacion: v }))} options={Object.entries(SITUACION_STOCK).map(([value, [label]]) => ({ value, label }))} />
           {(r?.marcas.length ?? 0) > 1 && <FiltroSelect etiqueta="Marca" todos="todas" value={f.marca} onChange={(v) => setF((x) => ({ ...x, marca: v }))} options={(r?.marcas ?? []).map((m) => ({ value: m.id, label: m.name }))} ancho={190} />}
         </>} />
-      {t && <p className="text-[12.5px] text-muted">Almacenes de {t.name}: {t.almacenes.join(", ") || "ninguno"}.{r?.ultimo ? <> Última corrida de stock: <StatusBadge status={r.ultimo.status} labels={ESTADO_CORRIDA} /> {r.ultimo.detail}</> : null}</p>}
+      {t && <p className="text-[13.5px] text-muted">Almacenes de {t.name}: {t.almacenes.join(", ") || "ninguno"}.{r?.ultimo ? <> Última corrida de stock: <StatusBadge status={r.ultimo.status} labels={ESTADO_CORRIDA} /> {r.ultimo.detail}</> : null}</p>}
       {abierto && <FichaStock id={abierto.id} onClose={() => setAbierto(null)} />}
     </div>
   );
@@ -113,7 +113,7 @@ function FichaStock({ id, onClose }: { id: string; onClose: () => void }) {
       {!s ? <Vacio>Cargando…</Vacio> : (
         <div className="space-y-4">
           <div className="rounded-lg border border-line bg-surface-2 p-3 text-center">
-            <div className="text-[12px] font-semibold uppercase tracking-wide text-muted">Publicado</div>
+            <div className="text-[13.5px] font-semibold text-muted">Publicado</div>
             <div className="text-[26px] font-semibold tabular-nums">{numero(s.publicado)}</div>
             <div className="text-[13px] text-muted">{s.formula}</div>
           </div>
@@ -133,8 +133,8 @@ function FichaStock({ id, onClose }: { id: string; onClose: () => void }) {
                   <li key={k} className="flex items-start justify-between gap-3 py-2 text-[13px]">
                     <div className="min-w-0">
                       <div className="font-medium">{l.lote}</div>
-                      <div className="text-[12px] text-muted">{l.almacen} · vence {l.vence ? fecha(l.vence) : "—"}{l.reservado ? ` · ${numero(l.reservado)} reservado` : ""}</div>
-                      {!l.usable && l.porque && <div className="text-[12px] text-bad">{l.porque}</div>}
+                      <div className="text-[13.5px] text-muted">{l.almacen} · vence {l.vence ? fecha(l.vence) : "—"}{l.reservado ? ` · ${numero(l.reservado)} reservado` : ""}</div>
+                      {!l.usable && l.porque && <div className="text-[13.5px] text-bad">{l.porque}</div>}
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
                       <span className="tabular-nums">{numero(l.qty)}</span>

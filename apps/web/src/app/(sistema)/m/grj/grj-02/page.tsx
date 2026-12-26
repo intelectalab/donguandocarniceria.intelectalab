@@ -20,8 +20,8 @@ export default function Mapeo() {
   const { datos, recargar } = useDatos<{ data: Mapeo[]; unmapped: SinMapear[] }>("/v1/grj/mapeos");
   const [editar, setEditar] = useState<Partial<Mapeo> | null>(null);
   const columnas: Column<Mapeo>[] = [
-    { key: "farm_item_code", header: "Ítem de la granja", cardTitle: true, render: (m) => <div className="min-w-[140px]"><p className="font-mono font-semibold">{m.farm_item_code}</p><p className="text-[12px] text-muted">{m.farm_item_name ?? ""}</p></div> },
-    { key: "variant_name", header: "Variante en GestionCarnica", render: (m) => <div><p>{m.variant_name}</p><p className="font-mono text-[12px] text-muted">{m.sku}</p></div> },
+    { key: "farm_item_code", header: "Ítem de la granja", cardTitle: true, render: (m) => <div className="min-w-[140px]"><p className="font-mono font-semibold">{m.farm_item_code}</p><p className="text-[13.5px] text-muted">{m.farm_item_name ?? ""}</p></div> },
+    { key: "variant_name", header: "Variante en GestionCarnica", render: (m) => <div><p>{m.variant_name}</p><p className="font-mono text-[13.5px] text-muted">{m.sku}</p></div> },
     { key: "conversion_factor", header: "Factor", align: "right", render: (m) => numero(m.conversion_factor, 4) },
     { key: "transfer_price", header: "Precio de transferencia", align: "right", render: (m) => m.transfer_price !== null ? `${soles(m.transfer_price)} / kg` : "—" },
     { key: "received_kg", header: "Recibido", align: "right", hideOnMobile: true, render: (m) => `${kg(m.received_kg)} · ${m.lines} líneas` },

@@ -45,7 +45,7 @@ function ConPedido({ id, ruta, form }: { id: string; ruta: string; form: (d: Det
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
           <div>
             <div className="flex items-center gap-2"><span className="font-semibold text-ink">{o.number}</span><StatusBadge status={o.status} labels={ESTADOS} /></div>
-            <div className="text-[12.5px] text-muted">
+            <div className="text-[13.5px] text-muted">
               {d.cliente ? d.cliente.trade_name || d.cliente.full_name : ""} · {d.marca?.name} · {fecha(o.delivery_date)} {franjaTexto(o.slot_from, o.slot_to)}{d.zona ? ` · ${d.zona.name}` : ""}
             </div>
           </div>

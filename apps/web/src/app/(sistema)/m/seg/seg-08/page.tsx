@@ -41,14 +41,14 @@ export default function Usuarios() {
     { key: "name", header: "Nombre", sortable: true, cardTitle: true, render: (u) => (
       <div className="min-w-0">
         <p className="font-semibold">{u.name}</p>
-        <p className="truncate font-mono text-[12px] text-muted">{u.email}</p>
+        <p className="truncate font-mono text-[13.5px] text-muted">{u.email}</p>
       </div>
     ) },
     { key: "roles_names", header: "Rol", sortable: true, render: (u) => u.roles_names ?? <span className="text-muted">Sin rol</span> },
     { key: "alcance", header: "Alcance", hideOnMobile: true, render: (u) => <span className="text-[13px]">{alcanceDe(u)}</span> },
     { key: "estado", header: "Estado", sortable: true, render: (u) => <StatusBadge status={u.estado} labels={ESTADOS_USUARIO} /> },
     { key: "mfa", header: "Segundo factor", hideOnMobile: true, render: (u) => u.twofa_enabled ? <Badge tone="ok">Activo</Badge>
-      : u.exige_2fa ? <Badge tone="warn">Falta</Badge> : <span className="text-[12.5px] text-muted">No exige</span> },
+      : u.exige_2fa ? <Badge tone="warn">Falta</Badge> : <span className="text-[13.5px] text-muted">No exige</span> },
     { key: "last_login", header: "Último ingreso", sortable: true, hideOnMobile: true, render: (u) => u.last_login ? fechaHora(u.last_login) : <span className="text-muted">Nunca</span> },
   ];
 

@@ -80,7 +80,7 @@ export function NavVersion({ v, actual, costos }: { v: Version; actual: string; 
       <span className="mx-1 hidden h-4 w-px bg-line sm:inline-block" aria-hidden="true" />
       {PANTALLAS.filter(([p]) => costos || p !== "rec-09").map(([p, label]) => (
         <Link key={p} href={`/m/rec/${p}?v=${v.id}`} aria-current={p === actual ? "page" : undefined}
-          className={`rounded-full px-2.5 py-1 text-[12.5px] transition-colors ${p === actual ? "bg-primary-soft font-medium text-primary" : "text-muted hover:bg-surface-2 hover:text-ink"}`}>
+          className={`rounded-lg px-2.5 py-1 text-[13.5px] transition-colors ${p === actual ? "bg-primary-soft font-medium text-primary" : "text-muted hover:bg-surface-2 hover:text-ink"}`}>
           {label}
         </Link>
       ))}

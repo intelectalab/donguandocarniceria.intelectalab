@@ -130,7 +130,7 @@ function PlanYUso({ r, onPagar }: { r: Resumen; onPagar: () => void }) {
             return (
               <div key={u.clave} className="grid gap-1 text-[13px]">
                 <div className="flex flex-wrap justify-between gap-x-2">
-                  <span className="text-ink">{u.nombre}{u.limite !== null && <span className={`ml-1.5 text-[11px] font-semibold ${u.tipo === "SOFT" ? "text-info" : "text-bad"}`}>{u.tipo === "SOFT" ? "Solo avisa" : "Bloquea"}</span>}</span>
+                  <span className="text-ink">{u.nombre}{u.limite !== null && <span className={`ml-1.5 text-[13px] font-semibold ${u.tipo === "SOFT" ? "text-info" : "text-bad"}`}>{u.tipo === "SOFT" ? "Solo avisa" : "Bloquea"}</span>}</span>
                   <span className="text-muted">{u.usado}{u.limite !== null ? ` de ${u.limite} · ${pct} %` : " · sin límite"}{u.complementos ? ` · incluye +${u.complementos} de complementos` : ""}{u.avisos?.length ? ` · avisado al ${u.avisos.join(" y ")} %` : ""}</span>
                 </div>
                 {u.limite !== null && (
@@ -141,7 +141,7 @@ function PlanYUso({ r, onPagar }: { r: Resumen; onPagar: () => void }) {
               </div>
             );
           })}
-          <p className="text-[12.5px] text-muted">Pedidos de este mes: {r.pedidos_mes}. Al llegar a un límite que bloquea, la alta se rechaza hasta cambiar de plan o contratar más; los que solo avisan no frenan nada. <Link href="/m/sus/sus-04" className="font-semibold text-accent hover:underline">Ver el detalle del uso</Link>.</p>
+          <p className="text-[13.5px] text-muted">Pedidos de este mes: {r.pedidos_mes}. Al llegar a un límite que bloquea, la alta se rechaza hasta cambiar de plan o contratar más; los que solo avisan no frenan nada. <Link href="/m/sus/sus-04" className="font-semibold text-accent hover:underline">Ver el detalle del uso</Link>.</p>
         </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -160,18 +160,18 @@ function PlanYUso({ r, onPagar }: { r: Resumen; onPagar: () => void }) {
           )}
         </section>
         <section className="grid content-start gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
-          <p className="font-semibold text-ink">Módulos <span className="text-[12.5px] font-normal text-muted">({r.modulos.length})</span></p>
+          <p className="font-semibold text-ink">Módulos <span className="text-[13.5px] font-normal text-muted">({r.modulos.length})</span></p>
           <div className="flex flex-wrap gap-1.5">
             {r.modulos.map((m) => <Badge key={m.code} tone={m.origen === "ADDON" ? "info" : m.origen === "PLAN" ? "primary" : "neutral"}>{m.name} · {m.origen_nombre}</Badge>)}
           </div>
-          <p className="text-[12px] text-muted">Núcleo: viene en todos los planes. Del plan: incluido en tu plan. Complemento: contratado aparte.</p>
+          <p className="text-[13.5px] text-muted">Núcleo: viene en todos los planes. Del plan: incluido en tu plan. Complemento: contratado aparte.</p>
         </section>
       </div>
       {r.historial.length > 0 && (
         <section className="overflow-x-auto rounded-xl border border-line bg-surface shadow-card">
           <p className="px-4 pt-3 font-semibold text-ink">Uso de los últimos 12 meses</p>
           <table className="w-full min-w-[480px] text-left text-[13px]">
-            <thead className="text-[11.5px] text-muted uppercase"><tr className="border-b border-line">
+            <thead className="text-[13px] text-muted uppercase"><tr className="border-b border-line">
               <th className="px-4 py-2">Mes</th><th className="px-4 py-2 text-right">Usuarios</th><th className="px-4 py-2 text-right">Marcas</th><th className="px-4 py-2 text-right">Locales</th></tr></thead>
             <tbody>{r.historial.map((h) => (
               <tr key={h.period} className="border-b border-line last:border-0">
@@ -215,14 +215,14 @@ function Comprobantes({ puedePagar, tieneTarjeta, onCambio }: { puedePagar: bool
 
   const columnas: Column<Comprobante>[] = [
     { key: "number", header: "Comprobante", cardTitle: true, render: (c) => <span className="font-mono font-semibold text-ink">{c.number}</span> },
-    { key: "doc_type", header: "Tipo", render: (c) => <span className="text-[12.5px]">{c.doc_type_name}</span> },
-    { key: "period", header: "Período", hideOnMobile: true, render: (c) => <span className="text-[12.5px]">{c.period_start && c.period_end ? `${fecha(c.period_start)} – ${fecha(c.period_end)}` : "—"}</span> },
+    { key: "doc_type", header: "Tipo", render: (c) => <span className="text-[13.5px]">{c.doc_type_name}</span> },
+    { key: "period", header: "Período", hideOnMobile: true, render: (c) => <span className="text-[13.5px]">{c.period_start && c.period_end ? `${fecha(c.period_start)} – ${fecha(c.period_end)}` : "—"}</span> },
     { key: "total", header: "Importe", align: "right", render: (c) => <span className="tabular-nums">{soles(c.total)}</span> },
-    { key: "issue_date", header: "Emitido", hideOnMobile: true, render: (c) => <span className="text-[12.5px]">{fecha(c.issue_date)}</span> },
-    { key: "due_date", header: "Vence", render: (c) => <span className={`text-[12.5px] ${c.vencido ? "font-semibold text-bad" : ""}`}>{c.due_date ? fecha(c.due_date) : "—"}</span> },
+    { key: "issue_date", header: "Emitido", hideOnMobile: true, render: (c) => <span className="text-[13.5px]">{fecha(c.issue_date)}</span> },
+    { key: "due_date", header: "Vence", render: (c) => <span className={`text-[13.5px] ${c.vencido ? "font-semibold text-bad" : ""}`}>{c.due_date ? fecha(c.due_date) : "—"}</span> },
     { key: "payment_status", header: "Pago", render: (c) => c.doc_type === "CREDIT_NOTE" ? <Badge tone="info">Nota de crédito</Badge>
       : <Badge tone={c.payment_status === "PAID" ? "ok" : c.vencido ? "bad" : c.payment_status === "UNPAID" ? "warn" : "neutral"} dot>{c.vencido ? "Vencido" : c.payment_status_name}</Badge> },
-    { key: "sunat", header: "SUNAT", hideOnMobile: true, render: (c) => <span className="text-[12.5px] text-muted">{c.sunat_status_name}</span> },
+    { key: "sunat", header: "SUNAT", hideOnMobile: true, render: (c) => <span className="text-[13.5px] text-muted">{c.sunat_status_name}</span> },
     { key: "acciones", header: "", align: "right", render: (c) => c.doc_type !== "CREDIT_NOTE" && c.saldo > 0 && puedePagar
       ? <Button size="sm" variant="primary" icon={CreditCard} onClick={(e) => { e.stopPropagation(); setAbierto(c.id); }}>Pagar</Button> : null },
   ];
@@ -286,7 +286,7 @@ function DetalleComprobante({ id, puedePagar, tieneTarjeta, onClose, onPagado }:
           </dl>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px] text-left text-[13px]">
-              <thead className="text-[11.5px] text-muted uppercase"><tr className="border-b border-line">
+              <thead className="text-[13px] text-muted uppercase"><tr className="border-b border-line">
                 <th className="py-1.5 pr-2">Concepto</th><th className="text-right">Cant.</th><th className="text-right">Valor unit.</th><th className="text-right">Subtotal</th><th className="text-right">IGV</th><th className="text-right">Total</th></tr></thead>
               <tbody>{c.lineas.map((l, i) => (
                 <tr key={i} className="border-b border-line"><td className="py-1.5 pr-2">{l.description}</td><td className="text-right tabular-nums">{Number(l.quantity ?? 1)}</td>
@@ -300,20 +300,20 @@ function DetalleComprobante({ id, puedePagar, tieneTarjeta, onClose, onPagado }:
             <div className="grid gap-1.5">
               <p className="font-semibold text-ink">Intentos de cobro</p>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[520px] text-left text-[12.5px]">
-                  <thead className="text-[11px] text-muted uppercase"><tr className="border-b border-line"><th className="py-1 pr-2">#</th><th>Fecha</th><th className="text-right">Monto</th><th className="pl-3">Resultado</th><th>Motivo</th><th>Referencia</th></tr></thead>
+                <table className="w-full min-w-[520px] text-left text-[13.5px]">
+                  <thead className="text-[13px] text-muted uppercase"><tr className="border-b border-line"><th className="py-1 pr-2">#</th><th>Fecha</th><th className="text-right">Monto</th><th className="pl-3">Resultado</th><th>Motivo</th><th>Referencia</th></tr></thead>
                   <tbody>{[...c.cobros].reverse().map((p, i) => (
                     <tr key={i} className="border-b border-line last:border-0">
                       <td className="py-1.5 pr-2 tabular-nums">{i + 1}</td><td>{fechaHora(p.created_at)}</td><td className="text-right tabular-nums">{soles(p.amount)}</td>
                       <td className="pl-3"><Badge tone={p.status === "APPROVED" ? "ok" : p.status === "DECLINED" ? "bad" : "neutral"}>{p.status === "APPROVED" ? "Aprobado" : p.status === "DECLINED" ? "Rechazado" : "Esperando"}</Badge></td>
-                      <td>{p.error ?? "—"}</td><td className="font-mono text-[11.5px]">{p.gateway_ref ?? "—"}</td>
+                      <td>{p.error ?? "—"}</td><td className="font-mono text-[13px]">{p.gateway_ref ?? "—"}</td>
                     </tr>
                   ))}</tbody>
                 </table>
               </div>
             </div>
           )}
-          <p className="text-[12.5px] text-muted">SUNAT: {c.sunat_status_name}. El XML («Ver XML») estará disponible cuando GestionCarnica envíe sus comprobantes al OSE.</p>
+          <p className="text-[13.5px] text-muted">SUNAT: {c.sunat_status_name}. El XML («Ver XML») estará disponible cuando GestionCarnica envíe sus comprobantes al OSE.</p>
           <div className="flex flex-wrap gap-2">
             {c.doc_type !== "CREDIT_NOTE" && c.saldo > 0 && puedePagar && (tieneTarjeta
               ? <Button variant="primary" icon={CreditCard} loading={pagando} onClick={pagar}>Pagar {soles(c.saldo)}</Button>
@@ -372,11 +372,11 @@ function MedioDePago({ medio, datos, onCambio }: { medio: Medio | null; datos: D
           <p className="text-[13px] text-muted">Vence {String(medio.exp_month).padStart(2, "0")}/{medio.exp_year}</p>
           <dl className="grid gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-2">
             <div><dt className="text-muted">Pasarela</dt><dd className="text-ink">{medio.gateway_name ?? "—"}</dd></div>
-            <div><dt className="text-muted">Cliente en la pasarela</dt><dd className="font-mono text-[12px] text-ink">{medio.cliente_pasarela ?? "—"}</dd></div>
-            <div><dt className="text-muted">Token</dt><dd className="font-mono text-[12px] text-ink">{medio.token ?? "—"}</dd></div>
+            <div><dt className="text-muted">Cliente en la pasarela</dt><dd className="font-mono text-[13.5px] text-ink">{medio.cliente_pasarela ?? "—"}</dd></div>
+            <div><dt className="text-muted">Token</dt><dd className="font-mono text-[13.5px] text-ink">{medio.token ?? "—"}</dd></div>
             <div><dt className="text-muted">Cobro automático</dt><dd className="text-ink">{medio.auto_pay ? "Sí" : "No"}</dd></div>
           </dl>
-          <p className="text-[12px] text-muted">La tarjeta se tokeniza en la pasarela: GestionCarnica solo guarda el token, la marca y los 4 últimos dígitos.</p>
+          <p className="text-[13.5px] text-muted">La tarjeta se tokeniza en la pasarela: GestionCarnica solo guarda el token, la marca y los 4 últimos dígitos.</p>
           <form onSubmit={guardarPref} className="grid gap-3">
             <Checkbox checked={pref.auto_pay} onChange={(v) => setPref({ ...pref, auto_pay: v })} label="Cobrar automáticamente cada mes" />
             <Field label="Correo para los comprobantes" error={errores.billing_email}><Input type="email" value={pref.billing_email} onChange={(e) => setPref({ ...pref, billing_email: e.target.value })} /></Field>
@@ -415,7 +415,7 @@ function DatosDelComprobante({ datos, onCambio }: { datos: DatosComprobante; onC
     <form onSubmit={guardar} className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card sm:grid-cols-2">
       <div className="sm:col-span-2">
         <p className="font-semibold text-ink">Datos del comprobante</p>
-        <p className="text-[12.5px] text-muted">{datos.propios ? "Los comprobantes de GestionCarnica salen a nombre de estos datos." : "Hoy salen con el RUC y la razón social de tu empresa. Cámbialos si quieres otro documento."}</p>
+        <p className="text-[13.5px] text-muted">{datos.propios ? "Los comprobantes de GestionCarnica salen a nombre de estos datos." : "Hoy salen con el RUC y la razón social de tu empresa. Cámbialos si quieres otro documento."}</p>
       </div>
       <Field label="Documento" required error={errores.doc_type}>
         <Select value={v.doc_type} onChange={(e) => setV({ ...v, doc_type: e.target.value as "RUC" | "DNI" })} options={[{ value: "RUC", label: "RUC (factura)" }, { value: "DNI", label: "DNI (boleta)" }]} />
@@ -533,7 +533,7 @@ function VistaPiloto({ p }: { p: Piloto }) {
               <li key={x.plan} className="grid gap-0.5">
                 <span className="flex flex-wrap items-center gap-2"><b className="text-ink">{x.plan} v{x.version}</b><span className="text-muted">{soles(x.price_pen)} al mes + IGV</span>
                   {x.alcanza ? <Badge tone="ok">Le alcanza</Badge> : <Badge tone="warn">No le alcanza</Badge>}</span>
-                {!x.alcanza && <span className="text-[12.5px] text-muted">Se pasa en {x.se_pasa.map((e) => `${e.nombre.charAt(0).toLowerCase()}${e.nombre.slice(1)} (${e.usado} de ${e.limite})`).join(", ")}.</span>}
+                {!x.alcanza && <span className="text-[13.5px] text-muted">Se pasa en {x.se_pasa.map((e) => `${e.nombre.charAt(0).toLowerCase()}${e.nombre.slice(1)} (${e.usado} de ${e.limite})`).join(", ")}.</span>}
               </li>
             ))}
           </ul>

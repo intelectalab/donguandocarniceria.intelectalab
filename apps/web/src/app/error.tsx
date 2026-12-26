@@ -45,7 +45,7 @@ export default function ErrorApp({
         </div>
 
         {requestId && (
-          <div className="mb-5 rounded-lg border border-line bg-bg px-3.5 py-2.5 text-[12.5px] text-muted">
+          <div className="mb-5 rounded-lg border border-line bg-bg px-3.5 py-2.5 text-[13.5px] text-muted">
             Identificador de la solicitud:{" "}
             <span className="font-mono font-semibold text-ink select-all">{requestId}</span>
           </div>

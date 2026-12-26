@@ -34,19 +34,19 @@ export default function EventosYAlcances() {
 
   const colEventos: Column<Evento>[] = [
     { key: "code", header: "Evento", cardTitle: true, render: (e) => <span className="font-mono font-semibold text-ink">{e.code}</span> },
-    { key: "description", header: "Cuándo se envía", render: (e) => <span className="text-[12.5px]">{e.description}</span> },
-    { key: "modulo", header: "Módulo", hideOnMobile: true, render: (e) => <span className="text-[12.5px]">{e.modulo}</span> },
-    { key: "alcance", header: "Alcance que exige", render: (e) => <span className="font-mono text-[12px]">{e.scope_code}</span> },
-    { key: "version", header: "Versión", hideOnMobile: true, render: (e) => <span className="font-mono text-[12.5px]">{e.version}</span> },
-    { key: "destinos_activos", header: "Destinos activos", align: "right", hideOnMobile: true, render: (e) => <span className="text-[12.5px]">{e.destinos_activos ?? 0}</span> },
+    { key: "description", header: "Cuándo se envía", render: (e) => <span className="text-[13.5px]">{e.description}</span> },
+    { key: "modulo", header: "Módulo", hideOnMobile: true, render: (e) => <span className="text-[13.5px]">{e.modulo}</span> },
+    { key: "alcance", header: "Alcance que exige", render: (e) => <span className="font-mono text-[13.5px]">{e.scope_code}</span> },
+    { key: "version", header: "Versión", hideOnMobile: true, render: (e) => <span className="font-mono text-[13.5px]">{e.version}</span> },
+    { key: "destinos_activos", header: "Destinos activos", align: "right", hideOnMobile: true, render: (e) => <span className="text-[13.5px]">{e.destinos_activos ?? 0}</span> },
     { key: "estado", header: "Estado", render: (e) => <Badge tone={e.status === "ACTIVE" ? "ok" : "neutral"}>{e.status === "RETIRED" && e.retired_at ? `Retirado el ${fecha(e.retired_at)}` : e.estado}</Badge> },
   ];
   const colAlcances: Column<Alcance>[] = [
-    { key: "code", header: "Alcance", cardTitle: true, render: (a) => <div><p className="font-mono font-semibold text-ink">{a.code}</p><p className="text-[12px] text-muted">{a.name}</p></div> },
-    { key: "modulo", header: "Módulo", render: (a) => <span className="text-[12.5px]">{a.modulo}</span> },
+    { key: "code", header: "Alcance", cardTitle: true, render: (a) => <div><p className="font-mono font-semibold text-ink">{a.code}</p><p className="text-[13.5px] text-muted">{a.name}</p></div> },
+    { key: "modulo", header: "Módulo", render: (a) => <span className="text-[13.5px]">{a.modulo}</span> },
     { key: "tipo", header: "Tipo", render: (a) => a.is_write ? <Badge tone="warn">Escritura</Badge> : <Badge tone="neutral">Lectura</Badge> },
-    { key: "description", header: "Qué permite", hideOnMobile: true, render: (a) => <span className="text-[12.5px]">{a.description}</span> },
-    { key: "rutas", header: "Operaciones", render: (a) => <div className="grid gap-0.5">{a.rutas.map((r) => <span key={r.metodo + r.ruta} className="font-mono text-[11.5px]"><b>{r.metodo}</b> {r.ruta}</span>)}</div> },
+    { key: "description", header: "Qué permite", hideOnMobile: true, render: (a) => <span className="text-[13.5px]">{a.description}</span> },
+    { key: "rutas", header: "Operaciones", render: (a) => <div className="grid gap-0.5">{a.rutas.map((r) => <span key={r.metodo + r.ruta} className="font-mono text-[13px]"><b>{r.metodo}</b> {r.ruta}</span>)}</div> },
     { key: "eventos", header: "Eventos", hideOnMobile: true, render: (a) => (a.eventos?.length
       ? <div className="flex flex-wrap gap-1">{a.eventos.map((e) => <Badge key={e} tone="info"><span className="font-mono">{e}</span></Badge>)}</div> : <span className="text-muted">—</span>) },
     { key: "claves_activas", header: "Claves activas", align: "right", render: (a) => String(a.claves_activas ?? 0) },
@@ -81,8 +81,8 @@ export default function EventosYAlcances() {
             ]} />
             {ver.code === "stock.low" && <Alert tone="info">El umbral es el mínimo de la presentación en Almacenes; si no tiene, el parámetro de stock bajo de la API.</Alert>}
             <div className="grid gap-1.5">
-              <p className="text-[12.5px] font-semibold text-muted">Ejemplo de contenido</p>
-              <pre className="max-h-[420px] overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-[12px] text-ink">{JSON.stringify(ver.ejemplo, null, 2)}</pre>
+              <p className="text-[13.5px] font-semibold text-muted">Ejemplo de contenido</p>
+              <pre className="max-h-[420px] overflow-auto rounded-lg bg-surface-2 p-3 font-mono text-[13.5px] text-ink">{JSON.stringify(ver.ejemplo, null, 2)}</pre>
             </div>
           </div>
         </Modal>

@@ -50,11 +50,11 @@ export default function Adelantos() {
     }
   }
   const columnas: Column<Adelanto>[] = [
-    { key: "number", header: "Adelanto", cardTitle: true, render: (a) => <span className="flex flex-col"><span className="font-medium">{a.trabajador}</span><span className="text-[12px] text-muted">{a.number} · {fecha(a.requested_on)}</span></span> },
-    { key: "amount", header: "Monto", align: "right", render: (a) => a.amount === null ? OCULTO : <span className="flex flex-col items-end"><span className="tabular-nums">{soles(a.amount)}</span>{a.max_amount !== null && <span className="text-[11.5px] text-muted">tope {soles(a.max_amount)}</span>}</span> },
-    { key: "reason", header: "Motivo", hideOnMobile: true, render: (a) => <span className="text-[12.5px]">{a.reason}{a.decision_note && <span className="block text-muted">Nota: {a.decision_note}</span>}</span> },
+    { key: "number", header: "Adelanto", cardTitle: true, render: (a) => <span className="flex flex-col"><span className="font-medium">{a.trabajador}</span><span className="text-[13.5px] text-muted">{a.number} · {fecha(a.requested_on)}</span></span> },
+    { key: "amount", header: "Monto", align: "right", render: (a) => a.amount === null ? OCULTO : <span className="flex flex-col items-end"><span className="tabular-nums">{soles(a.amount)}</span>{a.max_amount !== null && <span className="text-[13px] text-muted">tope {soles(a.max_amount)}</span>}</span> },
+    { key: "reason", header: "Motivo", hideOnMobile: true, render: (a) => <span className="text-[13.5px]">{a.reason}{a.decision_note && <span className="block text-muted">Nota: {a.decision_note}</span>}</span> },
     { key: "deduct_period", header: "Se descuenta", render: (a) => nombreMes(a.deduct_period) },
-    { key: "aprobo", header: "Aprobó / pagó", hideOnMobile: true, render: (a) => <span className="flex flex-col text-[12.5px]"><span>{a.aprobo ?? "—"}</span>{a.paid_at && <span className="text-muted">{fecha(a.paid_at)} · {a.cuenta} {a.payment_reference}</span>}</span> },
+    { key: "aprobo", header: "Aprobó / pagó", hideOnMobile: true, render: (a) => <span className="flex flex-col text-[13.5px]"><span>{a.aprobo ?? "—"}</span>{a.paid_at && <span className="text-muted">{fecha(a.paid_at)} · {a.cuenta} {a.payment_reference}</span>}</span> },
     { key: "status", header: "Estado", render: (a) => <Estado s={a.status} labels={ESTADO_ADELANTO} /> },
     { key: "acc", header: "", render: (a) => (
       <span className="flex flex-wrap justify-end gap-1">
@@ -115,7 +115,7 @@ function Pedir({ op, onClose, onListo }: { op: Opciones; onClose: () => void; on
           <Field label="Se descuenta en" required><Select value={v.deduct_period} onChange={(e) => pon("deduct_period", e.target.value)} options={[0, 1, 2].map((n) => { const m = sumarMeses(mes, n); return { value: m, label: nombreMes(m) }; })} /></Field>
         </div>
         <Field label="Motivo" required><Textarea value={v.reason} maxLength={500} onChange={(e) => pon("reason", e.target.value)} /></Field>
-        <p className="text-[12.5px] text-muted">Tope: {op.parametros.adelanto_pct} % de tu remuneración mensual.</p>
+        <p className="text-[13.5px] text-muted">Tope: {op.parametros.adelanto_pct} % de tu remuneración mensual.</p>
       </form>
     </Modal>
   );

@@ -44,7 +44,7 @@ export default function Parametros() {
   const mod = datos?.modulos.find((m) => m.code === modulo);
 
   const columnas: Column<Parametro>[] = [
-    { key: "key", header: "Clave", render: (p) => <span className="font-mono text-[12.5px]">{p.key}</span> },
+    { key: "key", header: "Clave", render: (p) => <span className="font-mono text-[13.5px]">{p.key}</span> },
     { key: "description", header: "Para qué", cardTitle: true, render: (p) => <span className="block max-w-[420px]">{sinCodigos(p.description)}</span> },
     ...(q ? [{ key: "module_code", header: "Módulo", render: (p: Parametro) => <span className="font-mono">{p.module_code}</span> }] : []),
     { key: "value", header: "Valor vigente", render: (p) => <b className="whitespace-nowrap">{formatoParametro(p.value, p.value_type, p.unit, p.options)}</b> },
@@ -75,7 +75,7 @@ export default function Parametros() {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="grid gap-1.5 sm:w-[340px]">
-          <span className="text-[12.5px] font-medium text-muted">Módulo</span>
+          <span className="text-[13.5px] font-medium text-muted">Módulo</span>
           <Select value={modulo} onChange={(e) => { setModulo(e.target.value); setBusqueda(""); }}
             options={(datos?.modulos ?? []).map((m) => ({ value: m.code, label: `${m.code} · ${m.name} (${m.total})${m.enabled ? "" : " · apagado"}` }))} />
         </label>
@@ -83,7 +83,7 @@ export default function Parametros() {
           <span className="sr-only">Buscar en todos los módulos</span>
           <Search size={15} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
           <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar clave o descripción en todos los módulos…"
-            className="h-10 w-full rounded-[9px] border border-line bg-surface pr-3 pl-9 text-[13.5px] text-ink outline-none focus:border-primary focus:shadow-[0_0_0_3px_var(--primary-soft)]" />
+            className="h-10 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-[13.5px] text-ink outline-none focus:border-primary focus:shadow-[0_0_0_3px_var(--primary-soft)]" />
         </label>
         <Link href="/m/plt/plt-11" className="text-[13px] font-medium text-primary hover:underline sm:ml-auto">Ver historial de cambios</Link>
       </div>

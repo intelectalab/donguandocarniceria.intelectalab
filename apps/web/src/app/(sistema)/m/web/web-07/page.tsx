@@ -45,14 +45,14 @@ function Pantalla() {
 
   const columnas: Column<Fila>[] = [
     { key: "received_at", header: "Recibido", sortable: true, cardTitle: true, render: (e) => (
-      <div className="min-w-0"><div className="font-medium">{e.proveedor_nombre} · {e.referencia ?? e.event_key}</div><div className="text-[12px] text-muted">{cuando(e.received_at)}</div></div>
+      <div className="min-w-0"><div className="font-medium">{e.proveedor_nombre} · {e.referencia ?? e.event_key}</div><div className="text-[13.5px] text-muted">{cuando(e.received_at)}</div></div>
     ) },
     { key: "conector", header: "Conector", hideOnMobile: true, render: (e) => (
       <div className="min-w-0 text-[13px]"><div className="truncate">{e.conector}</div>{e.environment !== "PRODUCTION" && <Badge tone="info">Prueba</Badge>}</div>
     ) },
     { key: "result", header: "Resultado", render: (e) => (
       <div className="min-w-0 text-[13px]"><div className="line-clamp-2">{e.last_error ?? e.result ?? "—"}</div>
-        <div className="text-[12px] text-muted">HTTP {e.http_status ?? "—"}{e.attempts > 1 ? ` · ${e.attempts} intentos` : ""}{e.duplicates ? ` · ${e.duplicates} repetido${e.duplicates === 1 ? "" : "s"}` : ""}</div></div>
+        <div className="text-[13.5px] text-muted">HTTP {e.http_status ?? "—"}{e.attempts > 1 ? ` · ${e.attempts} intentos` : ""}{e.duplicates ? ` · ${e.duplicates} repetido${e.duplicates === 1 ? "" : "s"}` : ""}</div></div>
     ) },
     { key: "status", header: "Estado", sortable: true, render: (e) => <StatusBadge status={e.status} labels={ESTADO_EVENTO} /> },
   ];

@@ -56,7 +56,7 @@ function Pantalla() {
 
   const columnas: Column<PorRevisar>[] = [
     { key: "cliente", header: "Cliente", cardTitle: true, render: (a) => <Link href={`/m/cli/cli-05?cliente=${a.customer_id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:text-primary">{a.cliente}</Link> },
-    { key: "address_line", header: "Dirección", render: (a) => <div><div>{a.address_line}</div><div className="text-[12px] text-muted">{a.district}</div></div> },
+    { key: "address_line", header: "Dirección", render: (a) => <div><div>{a.address_line}</div><div className="text-[13.5px] text-muted">{a.district}</div></div> },
     {
       key: "pin", header: "Pin",
       render: (a) => a.confirmado ? <Badge tone="ok">{ORIGEN_PIN[a.pin_source ?? ""] ?? a.pin_source}</Badge>
@@ -79,10 +79,10 @@ function Pantalla() {
           <Cifra titulo="Fuera de cobertura" icono={MapPinOff} valor={rev ? numero(rev.fuera_de_cobertura) : undefined} tono={rev?.fuera_de_cobertura ? "bad" : "ok"} detalle="Ninguna zona las cubre" />
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+      <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-muted">
         <span>Mes de la cifra</span>
         <input type="month" aria-label="Mes de la cifra" value={mes || rev?.mes || ""} onChange={(e) => setMes(e.target.value)}
-          className="h-8 rounded-[8px] border border-line bg-surface px-2 text-[13px] text-ink" />
+          className="h-8 rounded-lg border border-line bg-surface px-2 text-[13px] text-ink" />
       </div>
 
       {clienteId && (error ? <Alert tone="bad" title="No se pudo abrir el cliente">{error}</Alert> : !d ? <p className="text-[13px] text-muted">Cargando…</p> : (
@@ -90,7 +90,7 @@ function Pantalla() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <Link href={`/m/cli/cli-02?id=${d.cliente.id}`} className="text-[15px] font-semibold hover:text-primary">{d.cliente.nombre}</Link>
-              <span className="ml-2 font-mono text-[12.5px] text-muted">{celular(d.cliente.phone)}</span>
+              <span className="ml-2 font-mono text-[13.5px] text-muted">{celular(d.cliente.phone)}</span>
             </div>
             {puedeEditar && (
               <div className="flex flex-wrap gap-2">

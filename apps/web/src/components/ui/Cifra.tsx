@@ -1,46 +1,26 @@
 import type { LucideIcon } from "lucide-react";
 
-const TONO = {
-  ok: { borde: "border-l-ok", icono: "bg-ok-soft text-ok" },
-  warn: { borde: "border-l-warn", icono: "bg-warn-soft text-warn" },
-  bad: { borde: "border-l-bad", icono: "bg-bad-soft text-bad" },
-};
+const TONO = { ok: "text-ok", warn: "text-warn", bad: "text-bad" };
 
 /**
  * Cifra de cabecera de una pantalla (series, meses cerrados…): título, valor y una línea de detalle.
  *   <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
- *     <Cifra titulo="Series" valor="41" detalle="40 activas" icono={Hash} destacada />
+ *     <Cifra titulo="Series" valor="41" detalle="40 activas" destacada />
  *   </div>
- * - icono: en un cuadro de color suave, como en erp-saas.
- * - tono: borde de color a la izquierda y el ícono del mismo color, para llamar la atención.
- * - destacada: fondo con el degradado del menú; para la cifra principal de la pantalla (una sola).
- * - En el celular (menos de 640 px) el ícono no se muestra y el valor es más chico: así un monto como
- *   «S/ 19,844.72» entra en media pantalla sin montarse sobre el ícono.
+ * - Va suelta sobre la página, con una línea arriba: es un dato para leer, no una tarjeta.
+ * - tono: el color del valor, para llamar la atención.
+ * - destacada: la línea y el valor en el color principal; para la cifra más importante de la pantalla (una sola).
+ * - icono: se acepta por las pantallas que ya lo pasan, pero no se dibuja: el título ya dice qué es.
  */
-export function Cifra({ titulo, valor, detalle, tono, icono: Icono, destacada }: {
+export function Cifra({ titulo, valor, detalle, tono, destacada }: {
   titulo: string; valor?: string; detalle?: string; tono?: "ok" | "warn" | "bad"; icono?: LucideIcon; destacada?: boolean;
 }) {
-  const t = tono ? TONO[tono] : null;
+  const largo = (valor?.length ?? 0) > 18 && !valor?.includes(" ");
   return (
-    <div style={destacada ? { background: "var(--side-bg)" } : undefined}
-      className={`relative h-full min-w-0 overflow-hidden rounded-xl border px-4 py-3 shadow-card ${destacada
-        ? "border-transparent text-white"
-        : `border-line bg-surface ${t ? `border-l-[3px] ${t.borde}` : ""}`}`}>
-      <div className="flex h-full items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <p className={`text-[11.5px] font-semibold tracking-wide uppercase ${destacada ? "text-white/75" : "text-muted"}`}>{titulo}</p>
-          <p className={`font-display leading-tight font-bold tabular-nums ${(valor?.length ?? 0) > 18 && !valor?.includes(" ") ? "break-all text-[15px] sm:text-[17px]" : "break-words text-[20px] sm:text-[24px]"} ${destacada ? "text-white" : "text-ink"}`}>{valor ?? "…"}</p>
-          {detalle !== undefined && (
-            <p className={`mt-0.5 text-[12px] leading-snug break-words ${destacada ? "text-white/75" : "text-muted"}`}>{detalle || " "}</p>
-          )}
-        </div>
-        {Icono && (
-          <span aria-hidden="true" className={`hidden size-9 shrink-0 sm:grid place-items-center rounded-[10px] ${destacada
-            ? "bg-white/15 text-white" : t ? t.icono : "bg-primary-soft text-primary"}`}>
-            <Icono size={18} />
-          </span>
-        )}
-      </div>
+    <div className={`h-full min-w-0 border-t-2 pt-2.5 pb-1 ${destacada ? "border-primary" : "border-line"}`}>
+      <p className="text-[15px] leading-snug font-medium text-ink">{titulo}</p>
+      <p className={`mt-0.5 font-display leading-tight font-extrabold tabular-nums ${largo ? "text-[16px] break-all sm:text-[18px]" : "text-[26px] break-words sm:text-[32px]"} ${tono ? TONO[tono] : destacada ? "text-primary" : "text-ink"}`}>{valor ?? "…"}</p>
+      {detalle !== undefined && <p className="mt-0.5 text-[14px] leading-snug break-words text-muted">{detalle || " "}</p>}
     </div>
   );
 }

@@ -45,13 +45,13 @@ function Lista() {
   }, [q]);
 
   const columnas: Column<DelDia>[] = [
-    { key: "full_number", header: "Comprobante", cardTitle: true, render: (d) => <div><div className="font-medium">{d.full_number}</div><div className="text-[12px] text-muted">{TIPOS_DOC[d.doc_type]} · {d.pos_ticket ?? "—"} · {d.brand_name}</div></div> },
+    { key: "full_number", header: "Comprobante", cardTitle: true, render: (d) => <div><div className="font-medium">{d.full_number}</div><div className="text-[13.5px] text-muted">{TIPOS_DOC[d.doc_type]} · {d.pos_ticket ?? "—"} · {d.brand_name}</div></div> },
     { key: "customer_name", header: "Cliente" },
     { key: "issued_at", header: "Hora", render: (d) => fechaHora(d.issued_at) },
-    { key: "total", header: "Total", align: "right", render: (d) => <div><div>{soles(d.total)}</div>{n(d.devuelto) > 0 && <div className="text-[12px] text-bad">devuelto {soles(d.devuelto)}</div>}</div> },
+    { key: "total", header: "Total", align: "right", render: (d) => <div><div>{soles(d.total)}</div>{n(d.devuelto) > 0 && <div className="text-[13.5px] text-bad">devuelto {soles(d.devuelto)}</div>}</div> },
   ];
   const colNotas: Column<Nota>[] = [
-    { key: "full_number", header: "Nota", cardTitle: true, render: (x) => <div><div className="font-medium">{x.full_number}</div><div className="text-[12px] text-muted">afecta {x.afecta ?? "—"}</div></div> },
+    { key: "full_number", header: "Nota", cardTitle: true, render: (x) => <div><div className="font-medium">{x.full_number}</div><div className="text-[13.5px] text-muted">afecta {x.afecta ?? "—"}</div></div> },
     { key: "note_reason", header: "Motivo", render: (x) => x.note_reason ?? "—" },
     { key: "refund_mode", header: "Devolución", render: (x) => (x.refund_mode === "CREDIT" ? "Saldo a favor" : x.medio ?? "Mismo medio") + (x.refund_status === "PENDING" ? " · por hacer" : "") },
     { key: "total", header: "Monto", align: "right", render: (x) => soles(x.total) },
@@ -151,14 +151,14 @@ function Devolver({ id }: { id: string }) {
       {ctx && !ctx.puede.devolver && <Alert tone="warn">Las devoluciones las registra Supervisión de ventas.</Alert>}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Seccion titulo={`${c.tipo} ${d.full_number}`}>
-          <p className="mb-3 text-[12.5px] text-muted">{d.customer_name} · {fechaHora(d.issued_at)} · {soles(d.total)} · pagó con {c.cobros.map((p) => p.medio).join(" + ") || (c.saldo_a_favor ? "saldo a favor" : "—")}</p>
+          <p className="mb-3 text-[13.5px] text-muted">{d.customer_name} · {fechaHora(d.issued_at)} · {soles(d.total)} · pagó con {c.cobros.map((p) => p.medio).join(" + ") || (c.saldo_a_favor ? "saldo a favor" : "—")}</p>
           <div className="space-y-3">
             {lineas.map((x) => (
               <div key={x.l.id} className="rounded-lg border border-line p-3">
                 <div className="flex items-start justify-between gap-2 text-[13.5px]">
                   <div className="min-w-0">
                     <div className="font-medium text-ink">{x.l.description}</div>
-                    <div className="text-[12px] text-muted">
+                    <div className="text-[13.5px] text-muted">
                       Vendido {x.porKg ? kg(x.l.qty) : `${numero(x.l.qty)} u`} × {soles(x.l.unit_price)} = {soles(x.l.total)}
                       {x.ya > 0 && ` · ya devuelto ${x.porKg ? kg(x.ya) : `${numero(x.ya)} u`}`}
                     </div>
@@ -176,7 +176,7 @@ function Devolver({ id }: { id: string }) {
                       </Field>
                     )}
                   </div>
-                ) : <p className="mt-1 text-[12px] text-muted">Ya se devolvió completa.</p>}
+                ) : <p className="mt-1 text-[13.5px] text-muted">Ya se devolvió completa.</p>}
               </div>
             ))}
           </div>
@@ -209,7 +209,7 @@ function Opcion({ activa, disabled, onClick, titulo, texto }: { activa: boolean;
     <button type="button" disabled={disabled} onClick={onClick}
       className={`cursor-pointer rounded-xl border p-3 text-left disabled:cursor-not-allowed disabled:opacity-60 ${activa ? "border-primary bg-primary-soft" : "border-line bg-surface hover:bg-surface-2"}`}>
       <div className={`text-[13.5px] font-medium ${activa ? "text-primary" : "text-ink"}`}>{titulo}</div>
-      <div className="text-[12px] text-muted">{texto}</div>
+      <div className="text-[13.5px] text-muted">{texto}</div>
     </button>
   );
 }

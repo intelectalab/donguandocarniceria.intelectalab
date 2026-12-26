@@ -119,7 +119,7 @@ export function Tarjeta({ x, mes, sinDetalle = false }: { x: Indicador; mes: str
       className={`group flex h-full min-w-0 flex-col justify-between rounded-xl border border-line bg-surface px-4 py-3 shadow-card transition-colors hover:border-primary break-inside-avoid ${x.semaforo ? `border-l-[3px] ${BORDE[x.semaforo]}` : ""}`}>
       <div>
         <div className="flex items-start justify-between gap-2">
-          <p className="text-[12px] font-semibold tracking-wide text-muted uppercase">{x.name}</p>
+          <p className="text-[12px] font-semibold text-muted">{x.name}</p>
           {x.semaforo && <span className="shrink-0"><Semaforo luz={x.semaforo} /></span>}
         </div>
         <p className={`mt-1 font-display text-[20px] leading-tight font-bold tabular-nums sm:text-[24px] ${sinValor ? "text-muted" : "text-ink"}`}>

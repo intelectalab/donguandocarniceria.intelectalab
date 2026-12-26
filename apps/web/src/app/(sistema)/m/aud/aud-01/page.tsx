@@ -55,11 +55,11 @@ export default function ConsultaDeCambios() {
   const columnas: Column<Cambio>[] = [
     { key: "changed_at", sortable: true, header: "Fecha y hora (Lima)", render: (c) => <span className="whitespace-nowrap tabular-nums">{fechaHoraSeg(c.changed_at)}</span> },
     { key: "usuario", sortable: true, header: "Usuario", cardTitle: true, render: (c) => (
-      <div className="min-w-0"><p className="font-semibold text-ink">{c.usuario}</p>{c.rol && <p className="text-[12px] text-muted">{c.rol}</p>}</div>
+      <div className="min-w-0"><p className="font-semibold text-ink">{c.usuario}</p>{c.rol && <p className="text-[13.5px] text-muted">{c.rol}</p>}</div>
     ) },
     { key: "accion", sortable: true, header: "Operación", render: (c) => <Accion c={c} /> },
     { key: "tabla", sortable: true, header: "Tabla", render: (c) => c.tabla_nombre },
-    { key: "registro", header: "Registro", render: (c) => <span className="font-mono text-[12px]">{c.registro ?? (c.row_id ? `${c.row_id.slice(0, 8)}…` : "—")}</span> },
+    { key: "registro", header: "Registro", render: (c) => <span className="font-mono text-[13.5px]">{c.registro ?? (c.row_id ? `${c.row_id.slice(0, 8)}…` : "—")}</span> },
     { key: "cambios", header: "Antes → después", hideOnMobile: true, render: (c) => <div className="max-w-[460px]"><Diferencias c={c} max={3} /></div> },
   ];
 
@@ -75,7 +75,7 @@ export default function ConsultaDeCambios() {
           <Cifra titulo="Hoy" valor={numero(c.hoy)} icono={CalendarDays} />
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-[12.5px] text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-[13.5px] text-muted">
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <Checkbox checked={sistema} onChange={setSistema} label="Incluir la carga inicial y los procesos automáticos" hint="Por defecto se ven solo los cambios de las personas." />
           {lista?.puede_revelar && <Checkbox checked={revelar} onChange={setRevelar} label="Mostrar datos personales" hint="Queda en la bitácora de accesos." />}
@@ -109,7 +109,7 @@ function DetalleCambio({ id, revelar, onClose }: { id: number; revelar: boolean;
   }, [id, revelar]);
   return (
     <Modal open onClose={onClose} size="lg" title={c ? `${c.accion_nombre} · ${c.tabla_nombre}` : "Cambio"}
-      footer={c?.row_id ? <Link href={`/m/aud/aud-02?tabla=${c.tabla}&id=${c.row_id}`} className="inline-flex min-h-10 items-center rounded-[9px] border border-line px-4 text-[13.5px] font-semibold text-ink hover:border-primary">Ver historia del registro</Link> : undefined}>
+      footer={c?.row_id ? <Link href={`/m/aud/aud-02?tabla=${c.tabla}&id=${c.row_id}`} className="inline-flex min-h-10 items-center rounded-lg border border-line px-4 text-[13.5px] font-semibold text-ink hover:border-primary">Ver historia del registro</Link> : undefined}>
       {error && <Alert tone="bad">{error}</Alert>}
       {c && (
         <div className="grid gap-5">
@@ -119,7 +119,7 @@ function DetalleCambio({ id, revelar, onClose }: { id: number; revelar: boolean;
             { label: "Operación", value: <Accion c={c} /> },
             { label: "Tabla", value: c.tabla_nombre },
             { label: "Registro", value: c.registro ?? "—" },
-            { label: "Identificador", value: <span className="font-mono text-[12px] break-all">{c.row_id ?? "—"}</span> },
+            { label: "Identificador", value: <span className="font-mono text-[13.5px] break-all">{c.row_id ?? "—"}</span> },
           ]} />
           <section className="grid gap-2">
             <h3 className="text-[14px] font-semibold text-ink">Campo por campo</h3>

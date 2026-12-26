@@ -160,7 +160,7 @@ export default function Onb11ImportarSubirPage() {
         <h2 className="text-[15px] font-semibold">1. Tipo de importación y archivo</h2>
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[260px] flex-1">
-            <label className="mb-1 block text-[12px] font-medium text-muted">Tipo de datos a importar</label>
+            <label className="mb-1 block text-[13.5px] font-medium text-muted">Tipo de datos a importar</label>
             <Select
               value={type}
               onChange={(e) => {
@@ -201,7 +201,7 @@ export default function Onb11ImportarSubirPage() {
         </div>
 
         {def && (
-          <p className="text-[12.5px] text-muted">
+          <p className="text-[13.5px] text-muted">
             Columnas: {def.fields.map((f) => f.key + (f.required ? "*" : "")).join(", ")}. Máximo {numero(cat?.max_rows ?? 20000)} filas por archivo. El mismo archivo no se importa dos veces.
           </p>
         )}
@@ -224,7 +224,7 @@ export default function Onb11ImportarSubirPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[13px]">
                 <thead>
-                  <tr className="border-b border-line text-[12px] text-muted">
+                  <tr className="border-b border-line text-[13.5px] text-muted">
                     <th className="py-2 pr-4">Campo del sistema</th>
                     <th className="py-2 pr-4">Columna del archivo</th>
                     <th className="py-2">Ejemplo (fila 2)</th>
@@ -253,7 +253,7 @@ export default function Onb11ImportarSubirPage() {
                             ))}
                           </Select>
                         </td>
-                        <td className="py-2 font-mono text-[12px] text-muted">{ej}</td>
+                        <td className="py-2 font-mono text-[13.5px] text-muted">{ej}</td>
                       </tr>
                     );
                   })}

@@ -48,16 +48,16 @@ function Pantalla() {
   const columnas: Column<ErrorFila>[] = [
     {
       key: "pedido", header: "Pedido", sortable: true, sortKey: "t.number", cardTitle: true,
-      render: (e) => <div><div className="font-medium">{e.pedido}</div><div className="text-[12px] text-muted">{e.cliente}</div></div>,
+      render: (e) => <div><div className="font-medium">{e.pedido}</div><div className="text-[13.5px] text-muted">{e.cliente}</div></div>,
     },
     {
       key: "error_type", header: "Error",
-      render: (e) => <div className="min-w-0 max-w-[340px]"><div>{op?.tipos[e.error_type] ?? e.error_type}</div><div className="truncate text-[12px] text-muted" title={e.description}>{e.description}</div></div>,
+      render: (e) => <div className="min-w-0 max-w-[340px]"><div>{op?.tipos[e.error_type] ?? e.error_type}</div><div className="truncate text-[13.5px] text-muted" title={e.description}>{e.description}</div></div>,
     },
     { key: "detected_at_stage", header: "Etapa", render: (e) => op?.etapas[e.detected_at_stage] ?? e.detected_at_stage },
     { key: "responsable", header: "Responsable", hideOnMobile: true, render: (e) => e.responsable ?? <span className="text-muted">—</span> },
     { key: "cost_amount", header: "Costo", align: "right", sortable: true, sortKey: "e.cost_amount", render: (e) => soles(e.cost_amount) },
-    { key: "detected_at", header: "Detectado", sortable: true, sortKey: "e.detected_at", hideOnMobile: true, render: (e) => <div className="whitespace-nowrap">{cuando(e.detected_at)}<div className="text-[12px] text-muted">{e.detectado_por}</div></div> },
+    { key: "detected_at", header: "Detectado", sortable: true, sortKey: "e.detected_at", hideOnMobile: true, render: (e) => <div className="whitespace-nowrap">{cuando(e.detected_at)}<div className="text-[13.5px] text-muted">{e.detectado_por}</div></div> },
     { key: "status", header: "Estado", render: (e) => <StatusBadge status={e.status} labels={ESTADO} /> },
   ];
 
@@ -125,7 +125,7 @@ function Nuevo({ op, previo, onClose, onListo }: { op: Opciones; previo: { id: s
       <form id="f-error" onSubmit={guardar} className="space-y-4">
         <Field label="Pedido" required error={errores.order_id}>
           {pedido ? (
-            <div className="flex items-center justify-between gap-2 rounded-[9px] border border-line bg-surface-2 px-3 py-2 text-[13.5px]">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-[13.5px]">
               <b className="text-ink">{pedido.number}</b>
               <Button size="sm" variant="ghost" onClick={() => setPedido(null)}>Cambiar</Button>
             </div>

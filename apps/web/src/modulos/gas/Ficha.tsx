@@ -30,10 +30,10 @@ export function FotoComprobante({ id, hay }: { id: string; hay: boolean }) {
       .catch((e) => vigente && setUrl({ id, error: mensajeDe(e) }));
     return () => { vigente = false; };
   }, [id, hay]);
-  if (!hay) return <p className="rounded-lg border border-dashed border-line p-3 text-center text-[12.5px] text-muted">Sin foto del comprobante</p>;
+  if (!hay) return <p className="rounded-lg border border-dashed border-line p-3 text-center text-[13.5px] text-muted">Sin foto del comprobante</p>;
   const actual = url?.id === id ? url : null;
-  if (!actual) return <p className="text-[12.5px] text-muted">Cargando la foto…</p>;
-  if (actual.error) return <p className="rounded-lg border border-dashed border-line p-3 text-center text-[12.5px] text-muted">{actual.error}</p>;
+  if (!actual) return <p className="text-[13.5px] text-muted">Cargando la foto…</p>;
+  if (actual.error) return <p className="rounded-lg border border-dashed border-line p-3 text-center text-[13.5px] text-muted">{actual.error}</p>;
   return (
     <a href={actual.url} target="_blank" rel="noopener noreferrer" className="block">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -112,9 +112,9 @@ export function Ficha({ id, onClose, onCambio }: { id: string | null; onClose: (
               )}
               {g.reparto.length > 0 && (
                 <div className="rounded-lg border border-line p-3">
-                  <p className="mb-1 text-[12.5px] font-semibold text-ink">Reparto entre centros de costo</p>
+                  <p className="mb-1 text-[13.5px] font-semibold text-ink">Reparto entre centros de costo</p>
                   {g.reparto.map((l) => (
-                    <div key={l.id} className="flex justify-between gap-2 text-[12.5px]">
+                    <div key={l.id} className="flex justify-between gap-2 text-[13.5px]">
                       <span className="min-w-0 truncate">{l.centro} · {l.marca}{l.canal ? ` · ${l.canal}` : ""}</span>
                       <span className="shrink-0 font-medium">{numero(l.pct, 2)} % · {soles(l.amount ?? 0)}</span>
                     </div>
@@ -131,10 +131,10 @@ export function Ficha({ id, onClose, onCambio }: { id: string | null; onClose: (
 
           {(g.aprobaciones.length > 0 || g.historia.length > 0) && (
             <div className="space-y-1">
-              <p className="text-[12.5px] font-semibold text-ink">Historial</p>
+              <p className="text-[13.5px] font-semibold text-ink">Historial</p>
               <ol className="space-y-1.5 border-l border-line pl-3">
                 {g.historia.map((h, i) => (
-                  <li key={i} className="text-[12.5px]">
+                  <li key={i} className="text-[13.5px]">
                     <span className="text-muted">{h.at.replace("T", " ")} · {h.user}</span> — <span className="text-ink">{h.action}</span>
                     {h.note && <span className="block text-muted">{h.note}</span>}
                   </li>

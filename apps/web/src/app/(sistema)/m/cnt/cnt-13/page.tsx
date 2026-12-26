@@ -25,7 +25,7 @@ export default function EstadosFinancieros() {
   const comp = useDatos<Comparativo>(codigo === "ESF" ? null : `/v1/cnt/estados/${codigo}/comparativo${qs({ to, months: 6, brand: marca, site: local })}`);
   const filas = e.datos?.lines ?? [];
   const alcance = [op?.brands.find((b) => b.id === marca)?.name, op?.establishments.find((s) => s.id === local)?.name].filter(Boolean).join(" · ") || "Consolidado";
-  const fila = (l: { kind: string }) => (l.kind === "SUM" || l.kind === "TOTAL" ? "font-semibold" : l.kind === "HEADER" || l.kind === "TITLE" ? "font-semibold uppercase text-[12px] text-muted" : "");
+  const fila = (l: { kind: string }) => (l.kind === "SUM" || l.kind === "TOTAL" ? "font-semibold" : l.kind === "HEADER" || l.kind === "TITLE" ? "font-semibold uppercase text-[13.5px] text-muted" : "");
   return (
     <div className="space-y-5">
       <PageHeader description={codigo === "ESF" ? `Saldos acumulados al ${fecha(to)}. ${alcance}.` : `Resultados de ${nombreMes(mes)}. ${alcance}. Solo cuentan los asientos aprobados.`}
@@ -40,13 +40,13 @@ export default function EstadosFinancieros() {
               <FiltroSelect label="Local" value={local} onChange={setLocal} options={(op?.establishments ?? []).map((s) => ({ value: s.id, label: s.name }))} ancho="sm:w-[200px]" />
             </>}
             columns={[
-              { key: "label", header: "Rubro", cardTitle: true, render: (l) => <span className={fila(l)}>{l.label}{l.kind === "ACC" && l.refs.length > 0 && <span className="ml-1 text-[11.5px] font-normal text-muted">({l.refs.join(", ")})</span>}</span> },
+              { key: "label", header: "Rubro", cardTitle: true, render: (l) => <span className={fila(l)}>{l.label}{l.kind === "ACC" && l.refs.length > 0 && <span className="ml-1 text-[13px] font-normal text-muted">({l.refs.join(", ")})</span>}</span> },
               { key: "value", header: "Importe", align: "right", render: (l) => l.value == null ? "" : <span className={fila(l)}><Importe v={l.value} formato={soles} /></span> },
             ]} />
         </Seccion>
         {codigo !== "ESF" && <Seccion titulo="Comparativo de los últimos seis meses">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-[12.5px]">
+            <table className="w-full min-w-[560px] text-[13.5px]">
               <thead><tr className="border-b border-line text-left text-muted"><th className="py-2 pr-2 font-medium">Rubro</th>{(comp.datos?.columns ?? []).map((c) => <th key={c.month} className="py-2 pl-2 text-right font-medium capitalize">{mesCorto(c.month)}</th>)}</tr></thead>
               <tbody>{(comp.datos?.labels ?? []).map((l) => (
                 <tr key={l.code} className={`border-b border-line/60 ${fila(l)}`}>

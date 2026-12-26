@@ -80,8 +80,8 @@ export default function CorridasDeDepuracion() {
     { key: "cutoff_date", sortable: true, header: "Corte", render: (x) => <span className="whitespace-nowrap tabular-nums">{fecha(x.cutoff_date)}</span> },
     { key: "archived_rows", sortable: true, header: "Archivadas", align: "right", render: (x) => numero(x.archived_rows) },
     { key: "purged_rows", sortable: true, header: "Depuradas", align: "right", render: (x) => numero(x.purged_rows) },
-    { key: "archivo", header: "Archivo", hideOnMobile: true, render: (x) => (x.archivo ? <span className="break-all font-mono text-[11.5px]">{x.archivo}</span> : <span className="text-muted">—</span>) },
-    { key: "run_by", sortable: true, header: "Ejecutó", hideOnMobile: true, render: (x) => <span className="text-[12.5px]">{x.run_by}</span> },
+    { key: "archivo", header: "Archivo", hideOnMobile: true, render: (x) => (x.archivo ? <span className="break-all font-mono text-[13px]">{x.archivo}</span> : <span className="text-muted">—</span>) },
+    { key: "run_by", sortable: true, header: "Ejecutó", hideOnMobile: true, render: (x) => <span className="text-[13.5px]">{x.run_by}</span> },
     { key: "status", sortable: true, header: "Resultado", render: (x) => <StatusBadge status={x.status} labels={ESTADOS} /> },
   ];
 
@@ -118,9 +118,9 @@ export default function CorridasDeDepuracion() {
               { label: "Fecha de corte", value: `Lo anterior al ${fecha(abierta.cutoff_date)}` },
               { label: "Filas depuradas", value: numero(abierta.purged_rows) },
               { label: "Filas archivadas", value: numero(abierta.archived_rows) },
-              { label: "Archivo", value: abierta.archivo ? <span className="break-all font-mono text-[12px]">{abierta.archivo}</span> : "Sin archivo (la política no archiva o no había filas)" },
+              { label: "Archivo", value: abierta.archivo ? <span className="break-all font-mono text-[13.5px]">{abierta.archivo}</span> : "Sin archivo (la política no archiva o no había filas)" },
               ...(abierta.archivo ? [{ label: "Dónde quedó", value: abierta.aparte ? "Almacenamiento aparte, bloqueado: no se puede reemplazar ni borrar" : "En el mismo servidor" }] : []),
-              { label: "Huella del archivo", value: abierta.archive_sha256 ? <span className="break-all font-mono text-[11.5px]">{abierta.archive_sha256}</span> : "—" },
+              { label: "Huella del archivo", value: abierta.archive_sha256 ? <span className="break-all font-mono text-[13px]">{abierta.archive_sha256}</span> : "—" },
               { label: "Inicio", value: fechaHora(abierta.started_at) },
               { label: "Duración", value: abierta.segundos < 60 ? `${abierta.segundos} s` : `${Math.round(abierta.segundos / 60)} min` },
               { label: "Ejecutó", value: abierta.run_by },

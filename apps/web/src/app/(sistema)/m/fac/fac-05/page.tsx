@@ -102,7 +102,7 @@ function Formulario({ id }: { id: string }) {
         <div className="min-w-0 space-y-4">
           <Seccion titulo="Comprobante que modifica">
             <p className="text-[13.5px]"><AlComprobante id={d.id}>{d.full_number}</AlComprobante> · {m.tipo} · {d.customer_name}</p>
-            <p className="text-[12.5px] text-muted">Total {soles(d.total)} · ya acreditado {soles(m.acreditado)} · disponible <span className="font-semibold text-ink">{soles(m.disponible_nc)}</span></p>
+            <p className="text-[13.5px] text-muted">Total {soles(d.total)} · ya acreditado {soles(m.acreditado)} · disponible <span className="font-semibold text-ink">{soles(m.disponible_nc)}</span></p>
           </Seccion>
 
           <Seccion titulo="Motivo (catálogo 09)">
@@ -112,20 +112,20 @@ function Formulario({ id }: { id: string }) {
 
           {codigo && porLinea && (
             <Seccion titulo={esPeso ? "Peso real por línea" : devolucion ? "Lo que se devuelve" : "Líneas"}>
-              {esPeso && <p className="mb-2 text-[12.5px] text-muted">Escribe el peso real que recibió el cliente: se acredita la diferencia al precio por kg facturado.</p>}
+              {esPeso && <p className="mb-2 text-[13.5px] text-muted">Escribe el peso real que recibió el cliente: se acredita la diferencia al precio por kg facturado.</p>}
               {!lineas.length && <Vacio>{esPeso ? "El comprobante no tiene líneas vendidas por kg." : "Sin líneas."}</Vacio>}
               <div className="space-y-2">
                 {lineas.map((l) => (
                   <div key={l.id} className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-[minmax(0,1fr)_150px_110px] sm:items-end">
                     <div className="min-w-0">
                       <p className="text-[13.5px] font-medium">{l.description}</p>
-                      <p className="text-[12px] text-muted">Facturado {CANTIDAD(l.qty, l.uom_code)} × {soles(l.unit_price)}{n(ya[l.id]) > 0 ? ` · ya acreditado ${CANTIDAD(ya[l.id], l.uom_code)}` : ""}</p>
+                      <p className="text-[13.5px] text-muted">Facturado {CANTIDAD(l.qty, l.uom_code)} × {soles(l.unit_price)}{n(ya[l.id]) > 0 ? ` · ya acreditado ${CANTIDAD(ya[l.id], l.uom_code)}` : ""}</p>
                     </div>
                     <Field label={esPeso ? "Peso real (kg)" : `Cantidad (queda ${l.uom_code === "KGM" ? numero(l.queda, 3) : numero(l.queda)})`}
                       error={esPeso ? (l.valor !== "" && Number(l.valor) >= n(l.qty) ? "Debe ser menor al facturado" : undefined) : l.q > l.queda + 0.0005 ? "Pasa lo que queda" : undefined}>
                       <Input type="number" inputMode="decimal" min={0} step={l.uom_code === "KGM" ? "0.001" : "1"} value={l.valor} onChange={(e) => setCant({ ...cant, [l.id]: e.target.value })} />
                     </Field>
-                    <div className="pb-2 text-right"><span className="block text-[11.5px] text-muted">Importe</span><span className="font-semibold tabular-nums">{soles(l.importe)}</span></div>
+                    <div className="pb-2 text-right"><span className="block text-[13px] text-muted">Importe</span><span className="font-semibold tabular-nums">{soles(l.importe)}</span></div>
                   </div>
                 ))}
               </div>

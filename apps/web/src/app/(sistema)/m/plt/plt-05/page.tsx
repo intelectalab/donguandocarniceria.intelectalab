@@ -64,7 +64,7 @@ export default function Marcas() {
           <span aria-hidden="true" className="size-4 shrink-0 rounded-[4px] border border-line" style={{ background: m.primary_color }} />
           <div className="min-w-0">
             <p className="font-medium">{m.name}</p>
-            {m.description && <p className="truncate text-[12px] text-muted" title={m.description}>{m.description}</p>}
+            {m.description && <p className="truncate text-[13.5px] text-muted" title={m.description}>{m.description}</p>}
           </div>
         </div>
       ),

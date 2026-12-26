@@ -292,7 +292,9 @@ export const ayudaDel: AyudaModulo = {
         },
       ],
       pasos: [
-        "Abre la ruta desde «Por liquidar».",
+        "Si eres repartidor: cierra todas tus paradas, vuelve al local y pulsa «Llegué al local».",
+        "Entrega el efectivo en caja o a coordinación. Ellos lo cuentan y registran la liquidación.",
+        "Si tú recibes el dinero: abre la ruta desde «Por liquidar».",
         "Revisa los cobros de la ruta y los gastos del repartidor.",
         "Cuenta el efectivo que te entrega el repartidor y escríbelo en «Efectivo contado (S/)».",
         "Si hay diferencia, escribe el motivo.",

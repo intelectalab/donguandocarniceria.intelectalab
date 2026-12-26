@@ -22,6 +22,12 @@ final class Ayuda
         return [$ahora->copy()->startOfMonth()->toDateString(), $ahora->copy()->endOfMonth()->toDateString()];
     }
 
+    /** «1 pedido», «6 pedidos»: la cantidad con su palabra en singular o plural. */
+    public static function cuantos(int $n, string $uno, string $varios): string
+    {
+        return $n.' '.($n === 1 ? $uno : $varios);
+    }
+
     /** Construye una tarjeta en el formato oficial de GET /v1/me/inicio. */
     public static function tarjeta(
         string $clave,

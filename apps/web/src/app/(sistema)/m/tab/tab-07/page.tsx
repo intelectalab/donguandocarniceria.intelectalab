@@ -58,9 +58,9 @@ export default function Catalogo() {
     { key: "name", header: "Indicador", cardTitle: true, render: (x) => (
       <span className="flex flex-col">
         <Link href={rutaDetalle(x.code, mes)} className="font-medium text-primary hover:underline" onClick={(e) => e.stopPropagation()}>{x.name}</Link>
-        <span className="text-[12px] text-muted">{x.code} · {x.module_code}</span>
+        <span className="text-[13.5px] text-muted">{x.code} · {x.module_code}</span>
       </span>) },
-    { key: "formula", header: "Cómo se calcula", hideOnMobile: true, render: (x) => <span className="line-clamp-2 max-w-[28rem] text-[12.5px] text-muted" title={x.formula}>{x.formula}</span> },
+    { key: "formula", header: "Cómo se calcula", hideOnMobile: true, render: (x) => <span className="line-clamp-2 max-w-[28rem] text-[13.5px] text-muted" title={x.formula}>{x.formula}</span> },
     { key: "unit", header: "Unidad", render: (x) => x.unidad },
     { key: "direction", header: "Mejor si", hideOnMobile: true, render: (x) => x.sentido },
     { key: "meta", header: "Meta hoy", align: "right", render: (x) => valorDe(x.meta, x.unit, x.decimals) },
@@ -135,7 +135,7 @@ function Editar({ x, datos, onClose, onSaved }: { x: Fila; datos: Datos; onClose
             {datos.roles.map((r) => <Checkbox key={r.code} checked={f.visible_roles.includes(r.code)} onChange={(v) => alterna(r.code, v)} label={r.name} />)}
           </div>
         </Field>
-        <p className="text-[12.5px] text-muted">Unidad: {x.unidad} · {x.sentido} · módulo {x.module_code}{x.fuente ? ` · fuente: ${x.fuente}` : ""}</p>
+        <p className="text-[13.5px] text-muted">Unidad: {x.unidad} · {x.sentido} · módulo {x.module_code}{x.fuente ? ` · fuente: ${x.fuente}` : ""}</p>
       </div>
     </Modal>
   );

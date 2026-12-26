@@ -27,7 +27,7 @@ function Pantalla() {
 
   const columnas: Column<Lote>[] = [
     { key: "code", header: "Lote", sortable: true, cardTitle: true, render: (l) => <span className="font-mono font-semibold">{l.code}</span> },
-    { key: "sku", header: "Producto", render: (l) => <div><p>{l.variant_name}</p><p className="text-[12px] text-muted">{l.stock_by_warehouse ?? ""}</p></div> },
+    { key: "sku", header: "Producto", render: (l) => <div><p>{l.variant_name}</p><p className="text-[13.5px] text-muted">{l.stock_by_warehouse ?? ""}</p></div> },
     { key: "stock_qty", header: "Stock", align: "right", render: (l) => <Cant v={l.stock_qty} modo={l.sale_mode} /> },
     { key: "qc_status", header: "Estado", render: (l) => <StatusBadge status={l.qc_status} labels={LOTE} /> },
     { key: "expiry_date", header: "Vence", sortable: true, render: (l) => <div><p>{fecha(l.expiry_date)}</p><Dias d={l.days_left} /></div> },

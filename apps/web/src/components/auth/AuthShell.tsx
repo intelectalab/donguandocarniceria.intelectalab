@@ -1,68 +1,41 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion, type Variants } from "framer-motion";
-import { ArrowLeft, MapPin, Scale, ShieldCheck, type LucideIcon } from "lucide-react";
-import { iniciales, legibleConBlanco, type Empresa } from "@/lib/empresa";
-import { LogoMarca } from "@/components/landing/Cabecera";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { legibleConBlanco, type Empresa } from "@/lib/empresa";
+import { Logo } from "@/components/landing/Cabecera";
 
-/** Estilos de formulario compartidos por las pantallas de ingreso (como erp-saas). */
-export const authLabel = "mb-1.5 block text-[12.5px] font-medium text-muted";
+/** Estilos de formulario compartidos por las pantallas de ingreso. */
+export const authLabel = "mb-1.5 block text-[16px] font-semibold text-ink";
 export const authInput =
-  "min-h-[42px] w-full rounded-[9px] border border-line bg-surface px-3 py-2 pr-[42px] text-[14px] text-ink transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-primary focus:shadow-[0_0_0_3px_var(--primary-soft)] focus:outline-none";
-export const authInputIcon = "pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted";
+  "h-[54px] w-full rounded-lg border border-muted bg-surface px-3.5 pr-[46px] text-[17px] text-ink placeholder:text-muted/80 focus:border-primary focus:shadow-[0_0_0_1px_var(--primary)] focus:outline-none";
+export const authInputIcon = "pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted";
 export const authGhostButton =
-  "flex h-9 w-full items-center justify-center rounded-[9px] text-[13.5px] font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink";
+  "flex h-11 w-full items-center justify-center rounded-lg text-[16px] font-medium text-muted hover:bg-surface-2 hover:text-ink";
 export const authButton =
-  "flex h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-[9px] bg-primary text-[14px] font-semibold text-primary-ink transition-[filter] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60";
-export const authError = "rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad";
-
-export const container: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.07, delayChildren: 0.05 } },
-};
-
-export const item: Variants = {
-  hidden: { opacity: 0, y: 12 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } },
-};
-
-// Lo que la persona gana, en pocas palabras: los puntos del panel, cada uno con su ícono.
-const PUNTOS: { icono: LucideIcon; texto: string }[] = [
-  { icono: MapPin, texto: "Ningún pedido se confirma sin dirección con pin" },
-  { icono: Scale, texto: "Peso real, lote y vencimiento en cada venta" },
-  { icono: ShieldCheck, texto: "Cada empresa ve solo sus datos" },
-];
-
-const SUBTITULO = "Ventas, reparto, producción y facturación";
-// Lo que hace el sistema, después del «quién» (el general o el de la empresa).
-const QUE_HACE = "Pedidos de WhatsApp, web y mostrador, despiece con costo real, cadena de frío, reparto y comprobantes electrónicos en un solo lugar.";
+  "flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary text-[19px] font-bold text-primary-ink hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60";
+export const authError = "rounded-lg border border-bad/40 bg-bad-soft px-3.5 py-3 text-[16px] text-bad";
 
 const css = (rgb: number[]) => `rgb(${rgb.map(Math.round).join(" ")})`;
 
-/** Logo de la empresa (solo de la propia API, data: o https) o, sin logo, sus iniciales en el círculo dorado. */
+/** Logo de la empresa (solo de la propia API, data: o https) o, sin logo, su nombre. */
 function Sello({ nombre, logo }: { nombre: string; logo: string | null | undefined }) {
   if (logo?.startsWith("/api/v1/tenant/logo") || logo?.startsWith("data:image/") || logo?.startsWith("https://")) {
     return (
-      <span className="grid h-12 max-w-[180px] shrink-0 place-items-center rounded-xl bg-white px-2.5 shadow-[0_0_0_4px_rgba(245,196,103,.2)] lg:h-20 lg:max-w-[260px] lg:rounded-2xl lg:px-3.5">
+      <span className="inline-grid h-14 max-w-[240px] place-items-center rounded-lg bg-white px-3 lg:h-[72px]">
         {/* eslint-disable-next-line @next/next/no-img-element -- logo subido por la empresa. */}
-        <img src={logo} alt={nombre} className="max-h-9 max-w-[160px] object-contain lg:max-h-14 lg:max-w-[232px]" />
+        <img src={logo} alt={nombre} className="max-h-10 max-w-[210px] object-contain lg:max-h-14" />
       </span>
     );
   }
-  return (
-    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-gold font-display text-[17px] font-extrabold shadow-[0_0_0_4px_rgba(245,196,103,.18),0_10px_30px_rgba(245,196,103,.25)] lg:size-20 lg:text-[28px] lg:shadow-[0_0_0_6px_rgba(245,196,103,.18),0_14px_44px_rgba(245,196,103,.3)]"
-      style={{ color: "var(--franja-base)" }}>
-      {iniciales(nombre)}
-    </span>
-  );
+  return <strong className="block font-display text-[28px] leading-none font-extrabold lg:text-[36px]">{nombre}</strong>;
 }
 
 /**
- * Armazón de las pantallas de ingreso, como el prototipo: a la izquierda el panel de la empresa
- * (color liso, su sello, su nombre, qué hace el sistema y sus marcas; en celular, una franja arriba
- * solo con el sello y el nombre) y a la derecha el formulario en una tarjeta. Con dominio por
- * empresa, el panel lleva su nombre, su logo y su color; en el ingreso general, la marca de GestionCarnica.
+ * Armazón de las pantallas de ingreso: a la izquierda el panel de color liso con el logo y una frase; a la derecha,
+ * el formulario directo sobre la página. En celular el panel es una franja con el logo. Con dominio por empresa,
+ * el panel lleva su logo, su color y sus marcas; en el ingreso general, la marca de GestionCarnica.
  */
 export default function AuthShell({ title, subtitle, children, footer, empresa, pending = false, volver }: {
   title: string;
@@ -81,89 +54,33 @@ export default function AuthShell({ title, subtitle, children, footer, empresa, 
   const fondo = deEmpresa && empresa?.primary_color ? css(legibleConBlanco(empresa.primary_color).map((v) => v * 0.75)) : "#6E1423";
   const nombre = deEmpresa ? (empresa.trade_name ?? empresa.short ?? empresa.name) : "GestionCarnica";
   const marcas = empresa?.brands ?? [];
-  const frase = deEmpresa
-    ? `${marcas.length > 1 ? `${nombre} y sus ${marcas.length} marcas.` : `Todo ${nombre}, en orden.`} ${QUE_HACE}`
-    : `El sistema para empresas cárnicas: carnicerías, avícolas, distribuidoras y plantas de proceso. ${QUE_HACE}`;
 
   return (
-    <div className="grid min-h-screen w-full grid-rows-[auto_1fr] bg-bg lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-rows-1">
-      <aside className="relative isolate flex flex-col overflow-hidden px-[22px] pt-7 pb-6 text-white lg:px-[clamp(48px,6vw,104px)] lg:py-12" style={{ background: fondo }}>
-        {/* El aro dorado tenue de la esquina, como el prototipo. */}
-        <span aria-hidden="true" className="pointer-events-none absolute -right-[120px] -bottom-[120px] -z-10 hidden size-[360px] rounded-full border-[42px] border-[#f5c4671f] lg:block" />
-
-        {/* En escritorio, el contenido va centrado en el alto del panel y crece con la pantalla. */}
-        <div className="relative flex flex-col gap-4 lg:my-auto lg:max-w-[min(780px,100%)] lg:gap-[clamp(26px,2.4vw,40px)]">
-          {pending ? <span className="h-16 lg:h-20" /> : (
-            <>
-              <div className="flex items-center gap-4 lg:block">
-                {deEmpresa ? <Sello nombre={nombre} logo={empresa.logo_url} />
-                  : <LogoMarca className="size-12 rounded-[14px] shadow-[0_0_0_4px_rgba(245,196,103,.2)] lg:size-20 lg:rounded-[22px]" />}
-                <div className="min-w-0 lg:mt-7">
-                  <h1 className="font-display text-[26px] leading-none font-bold tracking-[-0.02em] text-white lg:text-[clamp(2.7rem,4.4vw,5.2rem)] lg:drop-shadow-[0_2px_18px_rgba(0,0,0,.18)]">{nombre}</h1>
-                  <p className="mt-2 flex items-center gap-3 text-[11px] font-semibold tracking-[.14em] text-gold uppercase lg:mt-4 lg:text-[clamp(12.5px,0.85vw,16px)]">
-                    <span aria-hidden="true" className="hidden h-px w-10 bg-gold/70 lg:block" />
-                    {SUBTITULO}
-                  </p>
-                </div>
-              </div>
-
-              <p className="hidden max-w-[48ch] text-[clamp(17px,1.3vw,24px)] leading-[1.6] text-white/90 lg:block">{frase}</p>
-
-              <ul className="hidden gap-3 lg:grid xl:grid-cols-3">
-                {PUNTOS.map(({ icono: Icono, texto }) => (
-                  <li key={texto} className="flex items-start gap-3 rounded-2xl border border-white/[.14] bg-white/[.07] p-4 shadow-[0_8px_24px_rgba(0,0,0,.12)] backdrop-blur-sm xl:flex-col">
-                    <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-gold/15 text-gold ring-1 ring-gold/30">
-                      <Icono size={18} />
-                    </span>
-                    <span className="text-[clamp(14.5px,0.95vw,17px)] leading-snug text-white/95">{texto}</span>
-                  </li>
-                ))}
-              </ul>
-
-              {marcas.length > 1 && (
-                <ul className="hidden flex-wrap gap-2 lg:flex" aria-label="Marcas">
-                  {marcas.map((b) => (
-                    <li key={b.code} className="flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[.07] px-3 py-1 text-[13px]">
-                      <span className="size-2.5 rounded-full ring-1 ring-white/60" style={{ background: b.primary_color }} />
-                      {b.name}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
+    <div className="grid min-h-screen w-full grid-rows-[auto_1fr] bg-bg lg:grid-cols-2 lg:grid-rows-1">
+      <aside className="flex flex-col justify-between gap-12 px-5 py-5 text-white sm:px-8 lg:px-14 lg:py-11" style={{ background: fondo }}>
+        <div className="min-h-10">
+          {!pending && (deEmpresa ? <Sello nombre={nombre} logo={empresa.logo_url} /> : <Logo fondo="oscuro" />)}
         </div>
-
-        <p className="relative hidden pt-6 text-[12.5px] text-white/60 lg:block">
-          GestionCarnica by Intelectalab{deEmpresa && !pending ? ` · ${empresa.name}` : ""} · © {new Date().getFullYear()}
-        </p>
+        <p className="hidden font-display text-[clamp(52px,6.4vw,92px)] leading-[0.96] font-extrabold lg:block">Buen día. Empecemos por lo de hoy.</p>
+        <div className="hidden text-[17px] text-white/80 lg:block">
+          {!pending && marcas.length > 1 && <p className="mb-1">{marcas.map((b) => b.name).join(", ")}</p>}
+          <p>© {new Date().getFullYear()} GestionCarnica, de Intelectalab</p>
+        </div>
       </aside>
 
-      <main className="relative isolate flex flex-col items-center justify-center gap-[18px] px-4 pt-8 pb-6 sm:px-6">
-        <motion.div className="my-auto w-full max-w-[440px] rounded-[14px] border border-line bg-surface p-6 shadow-[0_12px_34px_rgba(40,8,18,.10)] sm:p-8"
-          variants={container} initial="hidden" animate="show">
+      <main className="flex flex-col items-center px-5 pt-8 pb-10 sm:px-7 lg:justify-center lg:py-14">
+        <div className="w-full max-w-[420px]">
           {volver && (
-            <motion.a variants={item} href={volver.href}
-              className="mb-5 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-muted transition-colors hover:text-primary">
-              <ArrowLeft size={15} aria-hidden="true" />
+            <Link href={volver.href} className="mb-7 inline-flex items-center gap-1.5 text-[16px] font-medium text-primary underline-offset-4 hover:underline">
+              <ArrowLeft size={17} aria-hidden="true" />
               {volver.label}
-            </motion.a>
+            </Link>
           )}
-          <motion.div variants={item}>
-            <h2 className="text-[24px] font-bold tracking-[-0.01em] text-ink">{title}</h2>
-            <p className="mt-1 text-[13px] text-muted">{subtitle}</p>
-          </motion.div>
-
-          <div className="mt-[18px]">{children}</div>
-
-          {footer && (
-            <motion.p variants={item} className="mt-3.5 text-[12.5px] text-muted">
-              {footer}
-            </motion.p>
-          )}
-        </motion.div>
-
-        <p className="text-[12px] text-muted lg:hidden">GestionCarnica by Intelectalab</p>
+          <h1 className="font-display text-[38px] leading-[1.05] font-extrabold text-ink lg:text-[46px]">{title}</h1>
+          <p className="mt-2 text-[17px] text-muted">{subtitle}</p>
+          <div className="mt-6">{children}</div>
+          {footer && <p className="mt-6 text-[17px] text-muted">{footer}</p>}
+        </div>
       </main>
     </div>
   );

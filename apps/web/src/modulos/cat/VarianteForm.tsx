@@ -86,7 +86,7 @@ export function VarianteForm({ variante, productoId, productos, tolerancia, onCl
       </>}>
       <form id="f-variante" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
         {soloLectura && <p className="text-[13px] text-muted sm:col-span-2">Tu rol puede ver estos datos, pero no editarlos.</p>}
-        {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
+        {error && <p role="alert" className="rounded-lg border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
 
         <div className="sm:col-span-2">
           <Alert tone="info">

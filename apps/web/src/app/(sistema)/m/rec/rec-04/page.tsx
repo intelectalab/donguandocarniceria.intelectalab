@@ -35,7 +35,7 @@ export default function Aditivos() {
     { key: "name", header: "Nombre", sortable: true, cardTitle: true, render: (a) => a.name },
     { key: "function_class", header: "Función", sortable: true, render: (a) => FUNCION[a.function_class] ?? a.function_class },
     { key: "max_ppm", header: "Límite", sortable: true, align: "right", render: (a) => a.max_ppm !== null ? `${numero(a.max_ppm, 0)} ppm` : <Badge tone="warn">Sin límite</Badge> },
-    { key: "max_ppm_source", header: "Fuente del límite", hideOnMobile: true, render: (a) => <span className="text-[12.5px]">{a.max_ppm_source ?? "—"}</span> },
+    { key: "max_ppm_source", header: "Fuente del límite", hideOnMobile: true, render: (a) => <span className="text-[13.5px]">{a.max_ppm_source ?? "—"}</span> },
     { key: "allergen", header: "Alérgeno", hideOnMobile: true, render: (a) => a.allergen ?? "—" },
     { key: "uses", header: "Versiones", sortable: true, align: "right", render: (a) => numero(a.uses) },
     { key: "status", header: "Estado", render: (a) => <StatusBadge status={a.status} /> },

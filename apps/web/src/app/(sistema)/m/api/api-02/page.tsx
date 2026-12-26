@@ -108,20 +108,20 @@ export default function CrearClave() {
               <Field label="Descripción" className="sm:col-span-2"><Textarea rows={2} maxLength={500} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} /></Field>
             </section>
             <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
-              <div><h2 className="text-[14px] font-semibold text-ink">Alcances</h2><p className="text-[12.5px] text-muted">Lo que la clave puede hacer. Los de escritura crean datos en tu empresa.</p></div>
-              {errores.scopes && <p className="text-[12.5px] text-bad">{errores.scopes}</p>}
+              <div><h2 className="text-[14px] font-semibold text-ink">Alcances</h2><p className="text-[13.5px] text-muted">Lo que la clave puede hacer. Los de escritura crean datos en tu empresa.</p></div>
+              {errores.scopes && <p className="text-[13.5px] text-bad">{errores.scopes}</p>}
               <div className="grid gap-3 sm:grid-cols-2">
                 {porModulo.map(([mod, items]) => (
                   <div key={mod} className="grid content-start gap-1.5">
-                    <p className="text-[11.5px] font-semibold tracking-wide text-muted uppercase">{mod}</p>
+                    <p className="text-[13px] font-semibold text-muted">{mod}</p>
                     {items.map((a) => <Checkbox key={a.code} checked={alcances.has(a.code)} onChange={() => alternar(alcances, a.code, setAlcances)}
-                      label={<span>{a.name} <span className="font-mono text-[11.5px] text-muted">{a.code}</span>{a.is_write && <span className="ml-1"><Badge tone="warn">Escritura</Badge></span>}</span>} hint={a.description} />)}
+                      label={<span>{a.name} <span className="font-mono text-[13px] text-muted">{a.code}</span>{a.is_write && <span className="ml-1"><Badge tone="warn">Escritura</Badge></span>}</span>} hint={a.description} />)}
                   </div>
                 ))}
               </div>
             </section>
             <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
-              <div><h2 className="text-[14px] font-semibold text-ink">Marcas</h2><p className="text-[12.5px] text-muted">Sin marcar: todas. Los datos que devuelve la API se filtran por estas marcas.</p></div>
+              <div><h2 className="text-[14px] font-semibold text-ink">Marcas</h2><p className="text-[13.5px] text-muted">Sin marcar: todas. Los datos que devuelve la API se filtran por estas marcas.</p></div>
               <div className="flex flex-wrap gap-x-5 gap-y-2">{op.marcas.map((m) => <Checkbox key={m.value} checked={marcas.has(m.value)} onChange={() => alternar(marcas, m.value, setMarcas)} label={m.label} />)}</div>
             </section>
           </div>
@@ -132,9 +132,9 @@ export default function CrearClave() {
               {plazo !== null && <p className={plazoMal ? "font-semibold text-bad" : ""}>{plazoMal || `Vence el ${fecha(d.expires_at)}, en ${numero(plazo)} días.`}</p>}
               <p>Alcances: {alcances.size ? [...alcances].join(", ") : <span className="text-bad">ninguno</span>}</p>
               <p>Marcas: {marcas.size ? op.marcas.filter((m) => marcas.has(m.value)).map((m) => m.label).join(", ") : "todas"}</p>
-              {d.environment === "TEST" && <p className="text-[12.5px] text-muted">Una clave de pruebas opera solo en el entorno de pruebas: no lee ni escribe los datos reales.</p>}
+              {d.environment === "TEST" && <p className="text-[13.5px] text-muted">Una clave de pruebas opera solo en el entorno de pruebas: no lee ni escribe los datos reales.</p>}
               <Button variant="primary" icon={KeyRound} loading={enviando} disabled={!d.name.trim() || !alcances.size || Boolean(plazoMal)} onClick={crear}>Crear clave</Button>
-              <p className="text-[12px] text-muted">Guárdala en el gestor de secretos del sistema que la usará.</p>
+              <p className="text-[13.5px] text-muted">Guárdala en el gestor de secretos del sistema que la usará.</p>
             </section>
           </aside>
         </div>

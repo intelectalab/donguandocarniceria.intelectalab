@@ -10,10 +10,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const fijas: MetadataRoute.Sitemap = [
     { url: `${origen}/`, lastModified: ahora, changeFrequency: "weekly", priority: 1 },
     { url: `${origen}/precios`, lastModified: ahora, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${origen}/funciones`, lastModified: ahora, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${origen}/videos`, lastModified: ahora, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${origen}/preguntas`, lastModified: ahora, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${origen}/contacto`, changeFrequency: "yearly", priority: 0.7 },
     { url: `${origen}/registro`, lastModified: ahora, changeFrequency: "monthly", priority: 0.8 },
     { url: `${origen}/blog`, lastModified: ahora, changeFrequency: "daily", priority: 0.8 },
     { url: `${origen}/terminos`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${origen}/privacidad`, changeFrequency: "yearly", priority: 0.3 },
+    ...["cookies", "cancelacion", "derechos-arco", "libro-de-reclamaciones"].map((p) => ({ url: `${origen}/${p}`, changeFrequency: "yearly" as const, priority: 0.2 })),
   ];
   const articulos: MetadataRoute.Sitemap = [];
   for (let pagina = 1, paginas = 1; pagina <= paginas && pagina <= 50; pagina++) {

@@ -63,7 +63,7 @@ export function Escaner({ onLeer, ocupado, placeholder = "Escanea o escribe el c
           <ScanLine size={18} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden="true" />
           <input ref={input} value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder={placeholder} aria-label="Código escaneado"
             autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="go" disabled={deshabilitado}
-            className="h-12 w-full rounded-[10px] border-2 border-line bg-surface pr-3 pl-10 font-mono text-[16px] text-ink outline-none focus:border-primary disabled:opacity-60" />
+            className="h-12 w-full rounded-lg border-2 border-line bg-surface pr-3 pl-10 font-mono text-[16px] text-ink outline-none focus:border-primary disabled:opacity-60" />
         </div>
         <Button type="submit" variant="primary" loading={ocupado} disabled={deshabilitado || !codigo.trim()} className="h-12">Leer</Button>
         {hayDetector && (
@@ -135,5 +135,5 @@ function Camara({ onLeer, pausa }: { onLeer: (c: string) => void; pausa: boolean
   }, []);
 
   if (error) return <p className="text-[13px] text-bad">{error}</p>;
-  return <video ref={video} muted playsInline className="aspect-video w-full rounded-[10px] border border-line bg-surface-2 object-cover" />;
+  return <video ref={video} muted playsInline className="aspect-video w-full rounded-lg border border-line bg-surface-2 object-cover" />;
 }

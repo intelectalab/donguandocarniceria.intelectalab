@@ -61,10 +61,10 @@ function DetalleClave() {
             <section className="grid content-start gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
               <h3 className="text-[14px] font-semibold text-ink">Datos</h3>
               <DetailList items={[
-                { label: "Prefijo", value: <span className="font-mono">{k.prefix}…</span> }, { label: "Secreto", value: <span className="text-[12.5px] text-muted">No se muestra · huella {k.huella}…</span> },
+                { label: "Prefijo", value: <span className="font-mono">{k.prefix}…</span> }, { label: "Secreto", value: <span className="text-[13.5px] text-muted">No se muestra · huella {k.huella}…</span> },
                 { label: "Vence", value: `${fecha(k.expires_at)}${k.status === "ACTIVE" ? ` (en ${numero(k.dias)} días)` : ""}` }, { label: "Marcas", value: k.marcas.length ? k.marcas.join(", ") : "Todas" },
                 { label: "Cliente vinculado", value: k.cliente ?? "—" }, { label: "Canal de pedidos y precios", value: k.canal },
-                { label: "IP permitidas", value: k.allowed_ips.length ? <span className="font-mono text-[12.5px]">{k.allowed_ips.join(", ")}</span> : "Cualquiera" },
+                { label: "IP permitidas", value: k.allowed_ips.length ? <span className="font-mono text-[13.5px]">{k.allowed_ips.join(", ")}</span> : "Cualquiera" },
                 { label: "Último uso", value: k.last_used_at ? `${fechaHora(k.last_used_at)} · ${k.last_ip ?? ""}` : "Nunca" },
                 { label: "Descripción", value: k.description ?? "—" },
               ]} />
@@ -74,7 +74,7 @@ function DetalleClave() {
               {k.catalogo.map((a) => {
                 const tiene = k.scopes.includes(a.code);
                 return (
-                  <div key={a.code} className={`flex items-start gap-2 text-[12.5px] ${tiene ? "" : "opacity-45"}`}>
+                  <div key={a.code} className={`flex items-start gap-2 text-[13.5px] ${tiene ? "" : "opacity-45"}`}>
                     <Badge tone={tiene ? "ok" : "neutral"}>{tiene ? "Sí" : "No"}</Badge>
                     <div><span className="font-mono text-ink">{a.code}</span> <span className="text-muted">· {a.name} · {a.modulo}</span>{a.is_write && tiene && <span className="ml-1"><Badge tone="warn">Escritura</Badge></span>}</div>
                   </div>
@@ -101,11 +101,11 @@ function UsoDeLaClave({ u }: { u: Uso }) {
   const t = u.totales;
   const columnas: Column<Llamada>[] = [
     { key: "at", header: "Fecha y hora", render: (x) => <span className="whitespace-nowrap">{fechaHora(x.at)}</span> },
-    { key: "ruta", header: "Llamada", cardTitle: true, render: (x) => <span className="font-mono text-[12px] break-all text-ink"><b>{x.method}</b> {x.path}</span> },
+    { key: "ruta", header: "Llamada", cardTitle: true, render: (x) => <span className="font-mono text-[13.5px] break-all text-ink"><b>{x.method}</b> {x.path}</span> },
     { key: "status", header: "HTTP", render: (x) => <Badge tone={tonoHttp(x.status)}>{String(x.status)}</Badge> },
-    { key: "code", header: "Código", hideOnMobile: true, render: (x) => x.code ? <span className="font-mono text-[12px]">{x.code}</span> : x.replayed ? <Badge tone="info">Repetida</Badge> : <span className="text-muted">—</span> },
+    { key: "code", header: "Código", hideOnMobile: true, render: (x) => x.code ? <span className="font-mono text-[13.5px]">{x.code}</span> : x.replayed ? <Badge tone="info">Repetida</Badge> : <span className="text-muted">—</span> },
     { key: "ms", header: "Tiempo", align: "right", hideOnMobile: true, render: (x) => `${numero(x.ms)} ms` },
-    { key: "ip", header: "IP", hideOnMobile: true, render: (x) => <span className="font-mono text-[12px]">{x.ip}</span> },
+    { key: "ip", header: "IP", hideOnMobile: true, render: (x) => <span className="font-mono text-[13.5px]">{x.ip}</span> },
   ];
   return (
     <>
@@ -147,7 +147,7 @@ function ProbarClave({ id }: { id: string }) {
     <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
       <div>
         <h3 className="text-[14px] font-semibold text-ink">Probar esta clave</h3>
-        <p className="text-[12.5px] text-muted">Llama a la API pública con esta clave, como lo haría el sistema conectado. Cada llamada cuenta en su uso y en el límite del día, y una escritura en producción crea datos reales.</p>
+        <p className="text-[13.5px] text-muted">Llama a la API pública con esta clave, como lo haría el sistema conectado. Cada llamada cuenta en su uso y en el límite del día, y una escritura en producción crea datos reales.</p>
       </div>
       {error ? <Alert tone="bad">{error}</Alert> : !doc ? <p className="text-[13px] text-muted">Cargando…</p>
         : clave.length ? <ConsolaApi claves={clave} operaciones={doc.operaciones} /> : <p className="text-[13px] text-muted">La clave no está disponible para probar.</p>}

@@ -62,7 +62,7 @@ function Pantalla() {
   const h = hoy();
   const columnas: Column<PrecioLista>[] = [
     { key: "sku", header: "SKU", render: (x) => <span className="whitespace-nowrap font-mono font-semibold">{x.sku}</span> },
-    { key: "name", header: "Variante", cardTitle: true, render: (x) => <div className="min-w-[180px]">{x.name}{x.reason && <div className="text-[12px] text-muted">{x.reason}</div>}</div> },
+    { key: "name", header: "Variante", cardTitle: true, render: (x) => <div className="min-w-[180px]">{x.name}{x.reason && <div className="text-[13.5px] text-muted">{x.reason}</div>}</div> },
     { key: "basis", header: "Base", hideOnMobile: true, render: (x) => <span className="whitespace-nowrap">{x.basis === "KG" ? "Por kg" : "Por unidad"}</span> },
     { key: "min_qty", header: "Cant. mín.", align: "right", hideOnMobile: true, render: (x) => x.min_qty ? <span className="tabular-nums">{numero(x.min_qty, 2)}</span> : <span className="text-muted">—</span> },
     { key: "price", header: "Precio", align: "right", render: (x) => <b className="whitespace-nowrap tabular-nums">{soles(x.price)}{x.basis === "KG" ? "/kg" : ""}</b> },
@@ -70,7 +70,7 @@ function Pantalla() {
       ? <span className="whitespace-nowrap tabular-nums text-muted">{soles(x.previous_price)} <Variacion antes={x.previous_price} ahora={x.price} /></span> : <span className="text-muted">—</span> },
     { key: "valid_from", header: "Desde", render: (x) => <span className="whitespace-nowrap">{fecha(x.valid_from)}</span> },
     { key: "valid_to", header: "Hasta", render: (x) => x.valid_to ? <span className="whitespace-nowrap" title={x.closed_reason ?? undefined}>{fecha(x.valid_to)}</span> : <span className="text-muted">Sin fin</span> },
-    { key: "created_by", header: "Cargó", hideOnMobile: true, render: (x) => <span className="text-[12.5px]">{x.created_by ?? "—"}</span> },
+    { key: "created_by", header: "Cargó", hideOnMobile: true, render: (x) => <span className="text-[13.5px]">{x.created_by ?? "—"}</span> },
     ...(puedeEditar ? [{ key: "acciones", header: "", align: "right" as const, render: (x: PrecioLista) => (!x.valid_to || x.valid_to >= h) && (
       <div className="flex justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
         <Button size="sm" onClick={() => setDialogo({ tipo: "precio", item: x })}>Cambiar</Button>
@@ -250,16 +250,16 @@ function ImportarCsv({ lista, onClose, onHecho }: { lista: ListaPrecio; onClose:
       {() => <>
         <Field label="Archivo CSV" className="sm:col-span-2">
           <input type="file" accept=".csv,.txt,text/csv" onChange={(e) => leerArchivo(e.target.files?.[0])}
-            className="block w-full text-[13px] file:mr-3 file:rounded-[8px] file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-[13px]" />
+            className="block w-full text-[13px] file:mr-3 file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-[13px]" />
         </Field>
         <Field label="O pega las filas" className="sm:col-span-2">
-          <Textarea rows={6} value={texto} onChange={(e) => { setTexto(e.target.value); setVista(null); }} className="font-mono text-[12.5px]" />
+          <Textarea rows={6} value={texto} onChange={(e) => { setTexto(e.target.value); setVista(null); }} className="font-mono text-[13.5px]" />
         </Field>
         <Field label="Motivo" className="sm:col-span-2"><Input value={motivo} maxLength={80} onChange={(e) => setMotivo(e.target.value)} placeholder="Importación CSV" /></Field>
         {revisando && <p className="text-muted sm:col-span-2">Revisando…</p>}
         {vista && (
-          <div className="overflow-x-auto rounded-[10px] border border-line sm:col-span-2">
-            <table className="w-full text-[12.5px]">
+          <div className="overflow-x-auto rounded-lg border border-line sm:col-span-2">
+            <table className="w-full text-[13.5px]">
               <thead className="bg-surface-2 text-left text-muted"><tr>
                 <th className="px-2.5 py-2">Fila</th><th className="px-2.5 py-2">SKU</th><th className="px-2.5 py-2 text-right">Actual</th>
                 <th className="px-2.5 py-2 text-right">Nuevo</th><th className="px-2.5 py-2">Desde</th><th className="px-2.5 py-2">Resultado</th>

@@ -92,12 +92,12 @@ export default function Provincia() {
                       <StatusBadge status={e.status} labels={ESTADOS} />
                       {e.thermal_packaging && <Badge tone="info">Embalaje térmico</Badge>}
                     </div>
-                    <p className="text-[12.5px] text-muted">{e.cliente} · {celular(e.celular)} · {e.marca} · {fecha(e.delivery_date)}</p>
-                    <p className="text-[12.5px] text-muted">{e.address_line}{e.district ? `, ${e.district}` : ""}</p>
+                    <p className="text-[13.5px] text-muted">{e.cliente} · {celular(e.celular)} · {e.marca} · {fecha(e.delivery_date)}</p>
+                    <p className="text-[13.5px] text-muted">{e.address_line}{e.district ? `, ${e.district}` : ""}</p>
                   </div>
                   <span className="text-[14px] font-semibold text-ink">{soles(e.final_total ?? e.estimated_total)}</span>
                 </div>
-                <dl className="mt-3 grid grid-cols-2 gap-2 text-[12.5px] sm:grid-cols-4">
+                <dl className="mt-3 grid grid-cols-2 gap-2 text-[13.5px] sm:grid-cols-4">
                   <Dato t="Agencia" v={e.agencia} />
                   <Dato t="Destino" v={e.province_destination} />
                   <Dato t="Guía de remisión" v={e.dispatch_guide_number} />
@@ -110,7 +110,7 @@ export default function Provincia() {
                       <Button size="sm" variant="primary" icon={Truck} disabled={!listo} loading={ocupado === e.id} onClick={() => aRuta(e)}
                         title={listo ? "" : "Falta la guía o el número de seguimiento"}>Salió con la agencia</Button>
                     )}
-                    {e.status === "READY" && !listo && <span className="self-center text-[12px] text-warn">Falta guía o seguimiento para despachar.</span>}
+                    {e.status === "READY" && !listo && <span className="self-center text-[13.5px] text-warn">Falta guía o seguimiento para despachar.</span>}
                   </div>
                 )}
               </li>
@@ -142,7 +142,7 @@ export default function Provincia() {
 function Dato({ t, v }: { t: string; v: string | null }) {
   return (
     <div className="min-w-0 rounded-lg bg-surface-2 px-2.5 py-1.5">
-      <dt className="text-[11.5px] text-muted">{t}</dt>
+      <dt className="text-[13px] text-muted">{t}</dt>
       <dd className={`truncate ${v ? "text-ink" : "text-warn"}`}>{v || "Falta"}</dd>
     </div>
   );

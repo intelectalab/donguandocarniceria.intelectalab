@@ -61,14 +61,14 @@ export default function Clientes() {
             <span>{c.trade_name || c.full_name}</span>
             {c.duplicado && <Badge tone="warn">Posible duplicado</Badge>}
           </div>
-          <div className="text-[12px] text-muted">{c.trade_name ? c.full_name : c.email ?? ""}</div>
+          <div className="text-[13.5px] text-muted">{c.trade_name ? c.full_name : c.email ?? ""}</div>
         </div>
       ),
     },
     { key: "phone", header: "Celular", sortable: true, render: (c) => <span className="font-mono whitespace-nowrap">{celular(c.phone)}</span> },
     {
       key: "doc", header: "Documento", hideOnMobile: true,
-      render: (c) => c.doc_type === "NONE" || !c.doc_number ? <span className="text-[12.5px] text-muted">Sin documento</span> : (
+      render: (c) => c.doc_type === "NONE" || !c.doc_number ? <span className="text-[13.5px] text-muted">Sin documento</span> : (
         <span className="flex flex-wrap items-center gap-1.5">
           <span className="font-mono whitespace-nowrap">{c.doc_type} {c.doc_number}</span>
           {c.doc_validated_at ? <Badge tone="ok">{c.doc_validation_source}</Badge> : <Badge tone="warn">Sin validar</Badge>}
@@ -79,11 +79,11 @@ export default function Clientes() {
     { key: "zona", header: "Zona", hideOnMobile: true, render: (c) => c.zona ?? <span className="text-muted">—</span> },
     {
       key: "ultima_compra", header: "Última compra", sortable: true, hideOnMobile: true,
-      render: (c) => c.ultima_compra ? <div><div>{fecha(c.ultima_compra)}</div><div className="text-[12px] text-muted">{c.ultima_marca}</div></div> : <span className="text-muted">—</span>,
+      render: (c) => c.ultima_compra ? <div><div>{fecha(c.ultima_compra)}</div><div className="text-[13.5px] text-muted">{c.ultima_marca}</div></div> : <span className="text-muted">—</span>,
     },
     { key: "pedidos", header: "Pedidos", align: "right", sortable: true, render: (c) => numero(c.pedidos) },
     { key: "vendedora", header: "Vendedora", hideOnMobile: true, render: (c) => c.vendedora ?? <span className="text-muted">—</span> },
-    { key: "marketing_opt_in", header: "Publicidad", hideOnMobile: true, render: (c) => c.marketing_opt_in ? <Badge tone="ok">Sí</Badge> : <span className="text-[12.5px] text-muted">No</span> },
+    { key: "marketing_opt_in", header: "Publicidad", hideOnMobile: true, render: (c) => c.marketing_opt_in ? <Badge tone="ok">Sí</Badge> : <span className="text-[13.5px] text-muted">No</span> },
     { key: "status", header: "Estado", sortable: true, render: (c) => c.merged_into_id ? <Badge>Fusionado</Badge> : <StatusBadge status={c.status} labels={ESTADOS_CLIENTE} /> },
   ];
 
@@ -110,11 +110,11 @@ export default function Clientes() {
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+      <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-muted">
         <Megaphone size={14} aria-hidden="true" />
         <span>Cifras del mes</span>
         <input type="month" aria-label="Mes de las cifras" value={mes || r?.mes || ""} onChange={(e) => setMes(e.target.value)}
-          className="h-8 rounded-[8px] border border-line bg-surface px-2 text-[13px] text-ink" />
+          className="h-8 rounded-lg border border-line bg-surface px-2 text-[13px] text-ink" />
       </div>
 
       <Tabs value={vista} onChange={setVista} tabs={[

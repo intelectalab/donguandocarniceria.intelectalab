@@ -61,17 +61,17 @@ function Pantalla() {
   }
 
   const columnas: Column<Liquidacion>[] = [
-    { key: "number", header: "Liquidación", cardTitle: true, render: (l) => <div><div className="font-medium">{l.number}</div><div className="text-[12px] text-muted">{fecha(l.settlement_date)}{l.ruta ? ` · ruta ${l.ruta}` : ""}</div></div> },
-    { key: "repartidor", header: "Repartidor", render: (l) => <div>{l.repartidor ?? "—"}<div className="text-[12px] text-muted">Recibió {l.recibido_por ?? "—"}{l.caja ? ` en ${l.caja}` : ""}</div></div> },
+    { key: "number", header: "Liquidación", cardTitle: true, render: (l) => <div><div className="font-medium">{l.number}</div><div className="text-[13.5px] text-muted">{fecha(l.settlement_date)}{l.ruta ? ` · ruta ${l.ruta}` : ""}</div></div> },
+    { key: "repartidor", header: "Repartidor", render: (l) => <div>{l.repartidor ?? "—"}<div className="text-[13.5px] text-muted">Recibió {l.recibido_por ?? "—"}{l.caja ? ` en ${l.caja}` : ""}</div></div> },
     { key: "expected_cash", header: "Esperado", align: "right", render: (l) => soles(l.expected_cash) },
     { key: "delivered_cash", header: "Entregó", align: "right", render: (l) => soles(l.delivered_cash) },
     { key: "difference", header: "Diferencia", align: "right", render: (l) => (
-      <div className="text-right"><Diferencia valor={l.difference} />{l.difference_reason && <div className="max-w-[260px] truncate text-[11.5px] text-muted" title={l.difference_reason}>{l.difference_reason}</div>}</div>
+      <div className="text-right"><Diferencia valor={l.difference} />{l.difference_reason && <div className="max-w-[260px] truncate text-[13px] text-muted" title={l.difference_reason}>{l.difference_reason}</div>}</div>
     ) },
     { key: "status", header: "Estado", render: (l) => (
       <div className="flex flex-wrap items-center gap-2">
         <StatusBadge status={l.status} labels={ESTADO_LIQUIDACION} />
-        {l.status === "APPROVED" && l.aprobado_por && <span className="text-[11.5px] text-muted">por {l.aprobado_por}</span>}
+        {l.status === "APPROVED" && l.aprobado_por && <span className="text-[13px] text-muted">por {l.aprobado_por}</span>}
         {l.status === "WITH_DIFFERENCE" && puedeAprobar && l.settled_by !== me.user.id && l.driver_user_id !== me.user.id && (
           <Button size="sm" icon={CheckCheck} onClick={(e) => { e.stopPropagation(); void aprobar(l); }}>Aprobar</Button>
         )}
@@ -91,7 +91,7 @@ function Pantalla() {
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
                   <div className="text-[13.5px] font-medium">{r.repartidor ?? "Sin repartidor"} · ruta {r.code}</div>
-                  <div className="text-[12px] text-muted">{fecha(r.route_date)}{r.returned_at ? ` · volvió ${fechaHora(r.returned_at)}` : ""}{r.local ? ` · ${r.local}` : ""}</div>
+                  <div className="text-[13.5px] text-muted">{fecha(r.route_date)}{r.returned_at ? ` · volvió ${fechaHora(r.returned_at)}` : ""}{r.local ? ` · ${r.local}` : ""}</div>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-right text-[13px]"><span className="text-muted">Debe entregar </span><b className="tabular-nums">{soles(r.esperado.efectivo)}</b></span>
@@ -108,7 +108,7 @@ function Pantalla() {
           <FiltroFecha etiqueta="Hasta" visible value={f.hasta} min={f.desde || undefined} onChange={(v) => setF({ ...f, hasta: v })} ancho={150} />
           <FiltroSelect etiqueta="Estado" value={f.estado} onChange={(v) => setF({ ...f, estado: v })} options={Object.entries(ESTADO_LIQUIDACION).map(([value, [label]]) => ({ value, label }))} ancho={180} />
         </>} />
-      <p className="text-[12.5px] text-muted">Se ven las liquidaciones de esas fechas y, siempre, las que esperan aprobación.</p>
+      <p className="text-[13.5px] text-muted">Se ven las liquidaciones de esas fechas y, siempre, las que esperan aprobación.</p>
       {liquidando && <Liquidar key={liquidando} rutaId={liquidando} onClose={cerrar} onListo={() => { cerrar(); recargar(); }} />}
     </div>
   );
@@ -170,7 +170,7 @@ function Liquidar({ rutaId, onClose, onListo }: { rutaId: string; onClose: () =>
                     <Select value={caja || d.cajas[0].id} onChange={(e) => setCaja(e.target.value)} options={d.cajas.map((c) => ({ value: c.id, label: c.name }))} />
                   </Field>
                 )}
-                {d.cajas.length === 1 && <p className="text-[12.5px] text-muted">Lo recibe: {d.cajas[0].name}</p>}
+                {d.cajas.length === 1 && <p className="text-[13.5px] text-muted">Lo recibe: {d.cajas[0].name}</p>}
                 {!d.cajas.length && <Alert tone="bad">El local no tiene una caja de efectivo activa para recibir el dinero.</Alert>}
               </div>
             </Seccion>

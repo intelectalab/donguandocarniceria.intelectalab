@@ -62,22 +62,22 @@ export default function Faltantes() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <button type="button" onClick={() => router.push(`${R.ticket}?id=${f.task_id}`)} className="min-w-0 cursor-pointer text-left">
                     <span className="block text-[14px] font-semibold text-ink">{f.order_number} <span className="font-normal text-muted">· {f.cliente}</span></span>
-                    <span className="block text-[12px] text-muted">{f.ola}{f.vendedora ? ` · vendedora ${f.vendedora}` : ""}</span>
+                    <span className="block text-[13.5px] text-muted">{f.ola}{f.vendedora ? ` · vendedora ${f.vendedora}` : ""}</span>
                   </button>
                   <span className="text-right text-[13px] text-ink">
                     <b>{f.name}</b>
-                    <span className="block text-[12px] text-muted">armado {cant(f, f.hecho)} de {cant(f, f.qty_required)}</span>
+                    <span className="block text-[13.5px] text-muted">armado {cant(f, f.hecho)} de {cant(f, f.qty_required)}</span>
                   </span>
                 </div>
                 {f.short_reason && (
                   <p className="mt-2 rounded-lg bg-surface-2 px-3 py-2 text-[13px] text-ink">
-                    «{f.short_reason}»<span className="block text-[12px] text-muted">{f.pedido_por ?? "—"} · {cuando(f.short_requested_at)}</span>
+                    «{f.short_reason}»<span className="block text-[13.5px] text-muted">{f.pedido_por ?? "—"} · {cuando(f.short_requested_at)}</span>
                   </p>
                 )}
-                {vista === "APROBADAS" && <p className="mt-2 text-[12.5px] text-muted">Aprobó {f.aprobado_por ?? "—"} · {cuando(f.short_approved_at)} · sale {cant(f, f.short_qty)}</p>}
+                {vista === "APROBADAS" && <p className="mt-2 text-[13.5px] text-muted">Aprobó {f.aprobado_por ?? "—"} · {cuando(f.short_approved_at)} · sale {cant(f, f.short_qty)}</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   {vista === "POR_APROBAR" && aprueba && (propio
-                    ? <span className="text-[12.5px] text-muted">Lo pediste o armaste tú: lo aprueba otra supervisora.</span>
+                    ? <span className="text-[13.5px] text-muted">Lo pediste o armaste tú: lo aprueba otra supervisora.</span>
                     : <>
                       <Button size="sm" variant="primary" icon={Check} loading={ocupado === f.id + "aprobar"} onClick={() => resolver(f, "aprobar")}>Aprobar</Button>
                       <Button size="sm" icon={X} loading={ocupado === f.id + "rechazar"} onClick={() => resolver(f, "rechazar")}>Rechazar</Button>

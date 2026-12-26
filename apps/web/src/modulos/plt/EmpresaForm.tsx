@@ -54,7 +54,7 @@ export function EmpresaForm({ empresa, onClose, onGuardada }: { empresa: Empresa
       </>}>
       <form id="f-empresa" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
         {soloLectura && <p className="text-[13px] text-muted sm:col-span-2">Tu rol puede ver estos datos, pero no editarlos.</p>}
-        {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
+        {error && <p role="alert" className="rounded-lg border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         <Field label="Razón social" required error={errores.legal_name} className="sm:col-span-2" hint="Tal como figura en la ficha RUC.">
           <Input value={v.legal_name} onChange={(e) => set("legal_name")(e.target.value)} maxLength={255} />
         </Field>

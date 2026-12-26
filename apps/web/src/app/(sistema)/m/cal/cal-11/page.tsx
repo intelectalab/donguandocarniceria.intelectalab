@@ -32,8 +32,8 @@ export default function Reclamos() {
   const columnas: Column<Fila>[] = [
     { key: "number", header: "Número", sortable: true, render: (c) => <span className="font-mono font-semibold whitespace-nowrap">{c.number}</span> },
     { key: "description", header: "Reclamo", cardTitle: true, render: (c) => <div className="min-w-[220px]"><p className="line-clamp-2">{c.description}</p>
-      <p className="text-[12px] text-muted">{TIPO_RECLAMO[c.claim_type] ?? c.claim_type} · {c.product_name}{c.lot_code ? ` · lote ${c.lot_code}` : ""}</p></div> },
-    { key: "customer_name", header: "Cliente", render: (c) => <div><p>{c.customer_name}</p>{c.order_number && <p className="text-[12px] text-muted">Pedido {c.order_number}</p>}</div> },
+      <p className="text-[13.5px] text-muted">{TIPO_RECLAMO[c.claim_type] ?? c.claim_type} · {c.product_name}{c.lot_code ? ` · lote ${c.lot_code}` : ""}</p></div> },
+    { key: "customer_name", header: "Cliente", render: (c) => <div><p>{c.customer_name}</p>{c.order_number && <p className="text-[13.5px] text-muted">Pedido {c.order_number}</p>}</div> },
     { key: "received_at", header: "Recibido", sortable: true, render: (c) => fecha(c.received_at) },
     { key: "nc_number", header: "No conformidad", hideOnMobile: true, render: (c) => c.nc_number ?? "—" },
     { key: "resolution", header: "Resolución", hideOnMobile: true, render: (c) => (c.resolution ? RESOLUCION[c.resolution] : "—") },

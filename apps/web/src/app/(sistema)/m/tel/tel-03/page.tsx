@@ -44,10 +44,10 @@ export default function Numeros() {
 
   if (!encendida) return <div className="grid gap-5"><PageHeader description="Los números de la central y los celulares desviados." /><TelefoniaApagada /></div>;
   const columnas: Column<Numero>[] = [
-    { key: "numero", sortable: true, header: "Número", cardTitle: true, render: (n) => <div><p className="font-mono font-semibold text-ink">{n.e164}</p>{n.provider_ref && <p className="font-mono text-[11.5px] text-muted">{n.provider_ref}</p>}</div> },
-    { key: "tipo", sortable: true, header: "Tipo", render: (n) => <span className="text-[12.5px]">{n.tipo}</span> },
-    { key: "marca", sortable: true, header: "Marca", render: (n) => <span className="text-[12.5px]">{n.marca}</span> },
-    { key: "atiende", header: "Atiende", render: (n) => <span className="text-[12.5px]">{n.atiende}</span> },
+    { key: "numero", sortable: true, header: "Número", cardTitle: true, render: (n) => <div><p className="font-mono font-semibold text-ink">{n.e164}</p>{n.provider_ref && <p className="font-mono text-[13px] text-muted">{n.provider_ref}</p>}</div> },
+    { key: "tipo", sortable: true, header: "Tipo", render: (n) => <span className="text-[13.5px]">{n.tipo}</span> },
+    { key: "marca", sortable: true, header: "Marca", render: (n) => <span className="text-[13.5px]">{n.marca}</span> },
+    { key: "atiende", header: "Atiende", render: (n) => <span className="text-[13.5px]">{n.atiende}</span> },
     { key: "desvios", header: "Celulares desviados", render: (n) => n.forwarded_from.length ? <div className="flex flex-wrap gap-1">{n.forwarded_from.map((x) => <Badge key={x} tone="neutral">{x}</Badge>)}</div> : <span className="text-muted">—</span> },
     { key: "status", sortable: true, sortKey: "estado", header: "Estado", render: (n) => n.status === "ACTIVE" ? <Badge tone="ok">Activo</Badge> : <Badge tone="neutral">Inactivo</Badge> },
   ];

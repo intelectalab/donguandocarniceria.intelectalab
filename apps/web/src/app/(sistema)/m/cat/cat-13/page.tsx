@@ -79,13 +79,13 @@ export default function Categorias() {
         <span className="font-semibold text-ink">{c.name}</span>
       </span>
     ) },
-    { key: "code", header: "Código", hideOnMobile: true, render: (c) => <span className="font-mono text-[12.5px]">{c.code}</span> },
+    { key: "code", header: "Código", hideOnMobile: true, render: (c) => <span className="font-mono text-[13.5px]">{c.code}</span> },
     { key: "linea", header: "Especie o línea", render: (c) => c.linea },
     { key: "productos", header: "Productos", align: "right", render: (c) => <span className="tabular-nums">{numero(c.productos)}</span> },
     { key: "ventas", header: `Ventas ${dias} días`, render: (c) => (
       <span className="flex min-w-[150px] items-center gap-2" title={`${porcentaje(c.participacion, 1)} de las ventas`}>
         <span aria-hidden="true" className="h-2 rounded" style={{ width: `${Math.max(2, Math.round(Math.abs(c.ventas) / maxVenta * 90))}px`, background: c.color ?? "var(--accent)" }} />
-        <span className="tabular-nums text-[12.5px]">{soles(c.ventas)}</span>
+        <span className="tabular-nums text-[13.5px]">{soles(c.ventas)}</span>
       </span>
     ) },
     { key: "kg", header: "Kg vendidos", align: "right", hideOnMobile: true, render: (c) => <span className="tabular-nums">{kg(c.kg)}</span> },
@@ -94,7 +94,7 @@ export default function Categorias() {
       <span className="flex flex-wrap gap-1">
         {c.show_pos && <Badge tone="neutral">Caja</Badge>}
         {c.show_web && <Badge tone="neutral">Web</Badge>}
-        {!c.show_pos && !c.show_web && <span className="text-[12px] text-muted">Solo catálogo</span>}
+        {!c.show_pos && !c.show_web && <span className="text-[13.5px] text-muted">Solo catálogo</span>}
       </span>
     ) },
     { key: "status", header: "Estado", render: (c) => <StatusBadge status={c.status} labels={ESTADOS} /> },
@@ -126,7 +126,7 @@ export default function Categorias() {
       {datos && !cats.length && (
         <Alert tone="info">Tu empresa aún no tiene categorías.{puedeEditar && <> <Button size="sm" variant="primary" loading={ocupado} onClick={plantilla}>Crear las de una carnicería</Button></>}</Alert>
       )}
-      {filtrado && puedeEditar && <p className="text-[12.5px] text-muted">Para cambiar el orden, quita el buscador y los filtros.</p>}
+      {filtrado && puedeEditar && <p className="text-[13.5px] text-muted">Para cambiar el orden, quita el buscador y los filtros.</p>}
 
       <Tabs value={dias} onChange={setDias} tabs={PERIODOS.map((p) => ({ key: p.key, label: p.label }))} />
       <DataTable columns={columnas} rows={filas} rowKey={(x) => x.id} loading={cargando} error={error} onRetry={cargar}
@@ -186,7 +186,7 @@ function CategoriaForm({ cat, opciones, siguiente, onClose, onGuardado }: {
         <Button type="submit" form="f-categoria" variant="primary" loading={guardando}>{cat ? "Guardar" : "Crear categoría"}</Button>
       </>}>
       <form id="f-categoria" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
-        {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
+        {error && <p role="alert" className="rounded-lg border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         {cat && cat.productos > 0 && <div className="sm:col-span-2"><Alert tone="info">Tiene {numero(cat.productos)} producto(s) activo(s): para inactivarla o cambiar su línea, primero muévelos a otra categoría.</Alert></div>}
         <Field label="Nombre" required error={errores.name}>
           <Input value={v.name} onChange={(e) => set("name")(e.target.value)} maxLength={80} placeholder="Res, Pollo, Menudencia…" />
@@ -279,7 +279,7 @@ function MoverProductos({ origen, destinos, onClose, onMovido }: {
           <Alert tone="info">La línea cambia de {origen.linea} a {dest.linea}: solo se mueven si los cortes de sus variantes valen para {dest.linea}.</Alert>
         )}
         <Input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar producto o código…" aria-label="Buscar producto" />
-        <div className="flex items-center justify-between text-[12.5px] text-muted">
+        <div className="flex items-center justify-between text-[13.5px] text-muted">
           <span>{numero(marcados.size)} de {numero(productos?.length ?? 0)} marcados</span>
           <span className="flex gap-3">
             <button type="button" className="font-medium text-accent hover:underline" onClick={() => setMarcados(new Set((productos ?? []).map((p) => p.id)))}>Marcar todos</button>
@@ -291,7 +291,7 @@ function MoverProductos({ origen, destinos, onClose, onMovido }: {
           {productos && !visibles.length && <p className="text-[13px] text-muted">Ningún producto coincide.</p>}
           {visibles.map((p) => (
             <Checkbox key={p.id} checked={marcados.has(p.id)} onChange={(si) => alternar(p.id, si)}
-              label={<span>{p.name} <span className="font-mono text-[11.5px] text-muted">{p.code}</span></span>} />
+              label={<span>{p.name} <span className="font-mono text-[13px] text-muted">{p.code}</span></span>} />
           ))}
         </div>
       </div>

@@ -71,10 +71,10 @@ export default function PanelSupervision() {
 
   const colVivo: Column<Vivo>[] = [
     { key: "desde", header: "Desde", render: (v) => <span className="whitespace-nowrap">{fechaHora(v.desde)}</span> },
-    { key: "numero", header: "Número", cardTitle: true, render: (v) => <div><p className="font-mono text-[12.5px] text-ink">{v.numero}</p><p className="text-[11.5px] text-muted">{v.direccion}</p></div> },
+    { key: "numero", header: "Número", cardTitle: true, render: (v) => <div><p className="font-mono text-[13.5px] text-ink">{v.numero}</p><p className="text-[13px] text-muted">{v.direccion}</p></div> },
     { key: "cliente", header: "Cliente", render: (v) => v.cliente ?? "—" },
-    { key: "marca", header: "Marca", hideOnMobile: true, render: (v) => <span className="text-[12.5px]">{v.marca ?? "—"}</span> },
-    { key: "vendedora", header: "Vendedora", render: (v) => <span className="text-[12.5px]">{v.vendedora}</span> },
+    { key: "marca", header: "Marca", hideOnMobile: true, render: (v) => <span className="text-[13.5px]">{v.marca ?? "—"}</span> },
+    { key: "vendedora", header: "Vendedora", render: (v) => <span className="text-[13.5px]">{v.vendedora}</span> },
     { key: "status", header: "Estado", render: (v) => <Badge tone={TONO_LLAMADA[v.status] ?? "neutral"}>{v.estado}</Badge> },
   ];
   const colVend: Column<Vendedora>[] = [
@@ -123,7 +123,7 @@ export default function PanelSupervision() {
             <section className="grid content-start gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
               <div>
                 <h2 className="text-[14px] font-semibold text-ink">Costo de telefonía de {p.meses.find((x) => x.value === p.mes)?.label ?? p.mes}</h2>
-                <p className="text-[12.5px] text-muted">Tipo de cambio de venta {numero(p.costo.tipo_de_cambio, 3)}.</p>
+                <p className="text-[13.5px] text-muted">Tipo de cambio de venta {numero(p.costo.tipo_de_cambio, 3)}.</p>
               </div>
               <DetailList items={[
                 { label: "Minutos", value: numero(p.costo.minutos) }, { label: "Voz", value: usd(p.costo.voz_usd) },
@@ -135,7 +135,7 @@ export default function PanelSupervision() {
             <section className="grid content-start gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
               <div>
                 <h2 className="text-[14px] font-semibold text-ink">Simulador de costo</h2>
-                <p className="text-[12.5px] text-muted">Con las tarifas guardadas en <Link href="/m/tel/tel-02" className="text-primary hover:underline">Ajustes</Link>. No guarda nada.</p>
+                <p className="text-[13.5px] text-muted">Con las tarifas guardadas en <Link href="/m/tel/tel-02" className="text-primary hover:underline">Ajustes</Link>. No guarda nada.</p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Minutos salientes a celular"><Input type="number" min={0} max={1000000} value={sim.minutos} onChange={(e) => setSim({ ...sim, minutos: e.target.value })} /></Field>

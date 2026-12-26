@@ -95,14 +95,14 @@ export function TarjetaRuta({ r, onClick, children }: { r: RutaResumen; onClick?
       <span className="flex items-center justify-between gap-2">
         <span className="min-w-0">
           <span className="block truncate text-[15px] font-semibold text-ink">{r.code}</span>
-          <span className="block text-[12.5px] text-muted">{[r.local, r.franja].filter(Boolean).join(" · ") || "Sin franja"}</span>
+          <span className="block text-[13.5px] text-muted">{[r.local, r.franja].filter(Boolean).join(" · ") || "Sin franja"}</span>
         </span>
         <StatusBadge status={r.status} labels={RUTA} />
       </span>
       <span className="mt-2 block text-[13px] text-ink">
         {r.mode === "THIRD_PARTY" ? (r.empresa ?? "Sin empresa") : [r.plate ?? "Sin vehículo", r.repartidor ?? "sin repartidor"].join(" · ")}
       </span>
-      <span className="mt-1 block text-[12.5px] text-muted">
+      <span className="mt-1 block text-[13.5px] text-muted">
         {r.paradas} parada(s) · {kg(r.kg)} · por cobrar {soles(r.cobrar)}{r.bolsas ? ` · ${r.cargadas}/${r.bolsas} bolsas cargadas` : ""}
       </span>
       {r.paradas > 0 && ["IN_ROUTE", "RETURNED", "SETTLED"].includes(r.status) && (
@@ -136,7 +136,7 @@ export function Dato({ label, children }: { label: string; children: ReactNode }
 /** Botón que abre una foto o firma del reparto con su enlace temporal. */
 export function VerArchivo({ id, texto = "Ver foto" }: { id: string; texto?: string }) {
   return (
-    <button type="button" className="cursor-pointer text-[12.5px] font-medium text-primary underline" onClick={async () => {
+    <button type="button" className="cursor-pointer text-[13.5px] font-medium text-primary underline" onClick={async () => {
       try {
         const r = await api<{ url: string }>(`/v1/del/archivos/${id}/enlace`, { method: "POST" });
         window.open(r.url, "_blank", "noopener");
@@ -181,7 +181,7 @@ export function ReproductorAudio({ id, segundos }: { id: string; segundos?: numb
       type="button"
       disabled={cargando}
       onClick={() => void cargar()}
-      className="mt-1 inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[12.5px] font-semibold text-primary hover:bg-primary/15 disabled:opacity-60"
+      className="mt-1 inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3 py-1 text-[13.5px] font-semibold text-primary hover:bg-primary/15 disabled:opacity-60"
     >
       <Play size={13} fill="currentColor" aria-hidden="true" />
       {cargando ? "Cargando audio…" : `Escuchar${segundos ? ` (${segundos} s)` : ""}`}

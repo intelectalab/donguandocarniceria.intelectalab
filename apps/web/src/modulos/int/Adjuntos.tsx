@@ -36,12 +36,12 @@ export function useDescarga() {
   const modal = enlace && (
     <Modal open onClose={() => setEnlace(null)} title="Enlace temporal de descarga" size="md"
       footer={<a href={enlace.e.url} target="_blank" rel="noopener noreferrer" onClick={() => setEnlace(null)}
-        className="inline-flex min-h-10 items-center gap-2 rounded-[9px] bg-primary px-4 text-[13.5px] font-semibold text-primary-ink hover:opacity-90"><Download size={16} aria-hidden="true" />Descargar</a>}>
+        className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[13.5px] font-semibold text-primary-ink hover:opacity-90"><Download size={16} aria-hidden="true" />Descargar</a>}>
       <div className="grid gap-4">
         <DetailList items={[
           { label: "Archivo", value: enlace.a.file_name }, { label: "Clasificación", value: <Clasificacion a={enlace.a} /> },
           { label: "Vence", value: `${fechaHora(enlace.e.expires_at)} (${enlace.e.minutos} minutos)` },
-          { label: "Huella SHA-256", value: <span className="font-mono text-[11.5px] break-all">{enlace.a.sha256}</span> },
+          { label: "Huella SHA-256", value: <span className="font-mono text-[13px] break-all">{enlace.a.sha256}</span> },
         ]} />
         <Alert tone="info">Es un enlace firmado y temporal: no hay ninguna dirección pública del archivo.{enlace.a.sensible ? " Esta descarga queda registrada en la bitácora." : ""}</Alert>
       </div>
@@ -113,14 +113,14 @@ export function Adjuntos({ entidad, id, clasificacion = "INTERNAL", camara, perm
       {/* Subir arriba, siempre en el mismo lugar. */}
       {sube && (
         <div className="grid gap-2 sm:grid-cols-[1fr_200px]">
-          <label className={`flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[9px] border border-dashed border-line px-3 text-[13px] font-medium text-ink hover:border-primary ${subiendo ? "pointer-events-none opacity-60" : ""}`}>
+          <label className={`flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-line px-3 text-[13px] font-medium text-ink hover:border-primary ${subiendo ? "pointer-events-none opacity-60" : ""}`}>
             {subiendo ? <Paperclip size={16} aria-hidden="true" className="animate-pulse" /> : <Upload size={16} aria-hidden="true" />}
             {subiendo ? "Subiendo…" : camara ? "Subir archivo o tomar foto" : "Subir archivo"}
             <input ref={entrada} type="file" className="sr-only" accept={aceptar}
               onChange={(e) => { const f = e.target.files?.[0]; if (f) subir(f); }} aria-label="Subir archivo" />
           </label>
           <Select aria-label="Clasificación" value={clase} onChange={(e) => setClase(e.target.value)} options={CLASIFICACIONES.map(([value, label]) => ({ value, label }))} />
-          {(permitidos?.length || maxMb) && <p className="text-[12px] text-muted sm:col-span-2">{permitidos?.join(", ")}{maxMb ? ` · hasta ${maxMb} MB` : ""}</p>}
+          {(permitidos?.length || maxMb) && <p className="text-[13.5px] text-muted sm:col-span-2">{permitidos?.join(", ")}{maxMb ? ` · hasta ${maxMb} MB` : ""}</p>}
         </div>
       )}
       {/* Lo más nuevo primero; con muchos archivos la lista se desplaza dentro de su caja y no empuja la página. */}
@@ -129,10 +129,10 @@ export function Adjuntos({ entidad, id, clasificacion = "INTERNAL", camara, perm
         {archivos?.length === 0 && <p className="text-[13px] text-muted">Sin archivos adjuntos.</p>}
         {archivos?.map((a) => (
           <div key={a.id} className="flex items-center gap-3 rounded-lg border border-line px-3 py-2">
-            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-md bg-primary-soft font-mono text-[11px] font-semibold text-primary">{a.ext ?? "?"}</span>
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-md bg-primary-soft font-mono text-[13px] font-semibold text-primary">{a.ext ?? "?"}</span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] text-ink" title={a.file_name}>{a.file_name}</p>
-              <p className="text-[12px] text-muted">{tamano(a.size_bytes)} · {a.classification_name} · {a.uploaded_by ?? "—"}</p>
+              <p className="text-[13.5px] text-muted">{tamano(a.size_bytes)} · {a.classification_name} · {a.uploaded_by ?? "—"}</p>
             </div>
             {a.status === "ACTIVE" ? (
               <div className="flex shrink-0 gap-1">

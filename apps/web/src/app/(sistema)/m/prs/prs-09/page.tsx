@@ -46,7 +46,7 @@ function Pantalla() {
   const fila = d?.filas.find((x) => x.concept_id === abierto);
 
   const columnas: Column<Fila>[] = [
-    { key: "name", header: "Concepto", cardTitle: true, render: (x) => <span className="flex flex-col"><span className="font-medium text-primary">{x.name}</span><span className="text-[12px] text-muted">{x.code}{x.type === "INCOME" ? " · ingreso" : ""}</span></span> },
+    { key: "name", header: "Concepto", cardTitle: true, render: (x) => <span className="flex flex-col"><span className="font-medium text-primary">{x.name}</span><span className="text-[13.5px] text-muted">{x.code}{x.type === "INCOME" ? " · ingreso" : ""}</span></span> },
     { key: "total_a", header: d?.a.etiqueta ?? "A", align: "right", render: (x) => s0(x.total_a) },
     { key: "total_b", header: d?.b.etiqueta ?? "B", align: "right", render: (x) => s0(x.total_b) },
     { key: "total_diff", header: "Diferencia", align: "right", render: (x) => <span className={x.total_diff === 0 ? "" : x.type === "INCOME" ? (x.total_diff < 0 ? "text-bad" : "text-ok") : x.total_diff > 0 ? "text-bad" : "text-ok"}>{x.total_diff > 0 ? "+" : ""}{s0(x.total_diff)}</span> },
@@ -62,7 +62,7 @@ function Pantalla() {
       {op && op.versiones.length < 2 && <Alert tone="info">Hace falta al menos dos versiones para comparar.</Alert>}
       {a && b && a === b && <Alert tone="warn">Elige dos versiones distintas.</Alert>}
       {d && (
-        <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+        <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-muted">
           <span>A: {d.a.etiqueta} · {d.a.name}</span><EstadoVersion s={d.a.status} /><span>· B: {d.b.etiqueta} · {d.b.name}</span><EstadoVersion s={d.b.status} />
         </div>)}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

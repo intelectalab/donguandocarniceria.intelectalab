@@ -87,11 +87,11 @@ export default function Empresas() {
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {empresas.map((e) => (
               <Seccion key={e.id} titulo={e.trade_name ?? e.legal_name} acciones={gestiona && <Button size="sm" icon={Plus} onClick={() => setEditar({ sup: e.id })}>Tarifa</Button>}>
-                <p className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted">
+                <p className="flex flex-wrap items-center gap-1.5 text-[13.5px] text-muted">
                   <span>RUC {e.doc_number}{e.phone ? ` · ${e.phone}` : ""} · {e.rutas_mes} ruta(s) este mes</span>
                   {e.status !== "ACTIVE" && <Badge tone="bad">Inactiva</Badge>}
                 </p>
-                <p className="mt-1 text-[12px] text-muted">{e.tarifas.filter((t) => t.status === "ACTIVE" && t.vigente).length} tarifa(s) vigente(s)</p>
+                <p className="mt-1 text-[13.5px] text-muted">{e.tarifas.filter((t) => t.status === "ACTIVE" && t.vigente).length} tarifa(s) vigente(s)</p>
               </Seccion>
             ))}
           </div>

@@ -40,6 +40,11 @@ return [
         'url' => env('DECOLECTA_URL', 'https://api.decolecta.com/v1'),
     ],
 
+    // Libro de Reclamaciones: a qué correo del equipo llega cada hoja nueva (opcional; igual sale en la consola).
+    'libro_reclamaciones' => [
+        'correo' => env('LIBRO_RECLAMACIONES_CORREO'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

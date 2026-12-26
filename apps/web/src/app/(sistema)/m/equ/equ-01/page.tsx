@@ -38,7 +38,7 @@ export default function Equipos() {
         <Qr texto={urlDelQr(f.qr_code)} tamano={34} titulo={`QR de ${f.code}`} />
       </button>) },
     { key: "name", header: "Equipo", sortable: true, cardTitle: true, render: (f) => <div className="min-w-[170px]"><p className="font-medium">{f.name}</p>
-      <p className="text-[12px] text-muted">{[f.brand_name, f.model, f.serial_number].filter(Boolean).join(" · ") || "—"}</p></div> },
+      <p className="text-[13.5px] text-muted">{[f.brand_name, f.model, f.serial_number].filter(Boolean).join(" · ") || "—"}</p></div> },
     { key: "category", header: "Categoría", sortable: true, render: (f) => CATEGORIA[f.category] ?? f.category },
     { key: "establishment_name", header: "Local", sortable: true, render: (f) => <span className="whitespace-nowrap">{f.establishment_name}{f.warehouse_code ? <span className="text-muted"> · {f.warehouse_code}</span> : null}</span> },
     { key: "cal_valid_until", header: "Calibración", sortable: true, render: (f) => !f.requires_calibration ? <span className="text-muted">No exige</span>

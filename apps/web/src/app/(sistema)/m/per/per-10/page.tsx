@@ -23,10 +23,10 @@ export default function Planes() {
   if (error) return <ErrorCarga error={error} que="Los planes los definen RR. HH. y Gerencia." />;
   const gestiona = Boolean(op?.permisos.comisiones);
   const columnas: Column<Plan>[] = [
-    { key: "name", header: "Plan", cardTitle: true, render: (p) => <span className="flex flex-col"><span className="font-medium">{p.name}</span><span className="text-[12px] text-muted">{p.code} · {p.tipo}</span></span> },
+    { key: "name", header: "Plan", cardTitle: true, render: (p) => <span className="flex flex-col"><span className="font-medium">{p.name}</span><span className="text-[13.5px] text-muted">{p.code} · {p.tipo}</span></span> },
     { key: "alcance", header: "Aplica a", render: (p) => `${p.marca}${p.channel ? ` · ${CANALES[p.channel] ?? p.channel}` : " · todos los canales"}` },
     { key: "monto", header: "Monto", render: (p) => p.plan_type === "DRIVER_DELIVERY" ? `${soles(p.per_delivery_amount)} por entrega` : (
-      <span className="flex flex-col">{p.tiers.length ? p.tiers.map((t) => <span key={t.from} className="text-[12.5px]">desde {soles(t.from)}: {numero(t.rate_pct, 2)} %</span>) : `${numero(p.rate_pct, 2)} % de lo cobrado sin IGV`}</span>
+      <span className="flex flex-col">{p.tiers.length ? p.tiers.map((t) => <span key={t.from} className="text-[13.5px]">desde {soles(t.from)}: {numero(t.rate_pct, 2)} %</span>) : `${numero(p.rate_pct, 2)} % de lo cobrado sin IGV`}</span>
     ) },
     { key: "alert_penalty_pct", header: "Castigo por alerta", hideOnMobile: true, render: (p) => `${numero(p.alert_penalty_pct)} %` },
     { key: "valid_from", header: "Vigencia", render: (p) => `${fecha(p.valid_from)}${p.valid_to ? ` – ${fecha(p.valid_to)}` : " en adelante"}` },

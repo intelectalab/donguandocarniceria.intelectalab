@@ -62,12 +62,12 @@ export function DetalleCobro({ id, onClose, onCambio }: { id: string; onClose: (
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={p.status} labels={ESTADO_COBRO} />
             <StatusBadge status={p.reconciliation_status} labels={CONCILIACION} />
-            <span className="text-[12.5px] text-muted">Origen: {ORIGEN_COBRO[p.origen] ?? p.origen}</span>
+            <span className="text-[13.5px] text-muted">Origen: {ORIGEN_COBRO[p.origen] ?? p.origen}</span>
           </div>
           {p.status === "REVERSED" && <Alert tone="bad" title={`Revertido por ${p.reversed_by ?? "—"} · ${fechaHora(p.reversed_at)}`}>{p.reversal_reason}</Alert>}
           <DetailList items={[
             { label: "Monto", value: <span className="text-[15px] font-semibold">{soles(p.amount)}</span> },
-            { label: "Cliente", value: <>{p.cliente}{p.cliente_doc ? <span className="block text-[12px] text-muted">{p.cliente_doc_type} {p.cliente_doc}</span> : null}</> },
+            { label: "Cliente", value: <>{p.cliente}{p.cliente_doc ? <span className="block text-[13.5px] text-muted">{p.cliente_doc_type} {p.cliente_doc}</span> : null}</> },
             { label: "Cuenta", value: p.cuenta },
             { label: "Número de operación", value: p.reference ?? "—" },
             ...(p.card_last4 ? [{ label: "Tarjeta", value: `${p.card_brand ?? ""} •••• ${p.card_last4}` }] : []),
@@ -76,7 +76,7 @@ export function DetalleCobro({ id, onClose, onCambio }: { id: string; onClose: (
             { label: "Comisión estimada", value: Number(p.fee_amount) > 0 ? `${soles(p.fee_amount)} + IGV ${soles(p.fee_igv)}` : "—" },
             ...(p.pos_ticket ? [{ label: "Ticket del mostrador", value: p.pos_ticket }] : []),
             ...(p.abono ? [{ label: "Abono", value: p.abono }] : []),
-            ...(p.bank_operation ? [{ label: "Conciliado con el banco", value: <>Operación {p.bank_operation} del {fecha(p.bank_date)}<span className="block text-[12px] text-muted">por {p.matched_by ?? "—"} · {fechaHora(p.matched_at)}</span></> }] : []),
+            ...(p.bank_operation ? [{ label: "Conciliado con el banco", value: <>Operación {p.bank_operation} del {fecha(p.bank_date)}<span className="block text-[13.5px] text-muted">por {p.matched_by ?? "—"} · {fechaHora(p.matched_at)}</span></> }] : []),
             ...(p.liquidacion ? [{ label: "Liquidación del repartidor", value: p.liquidacion }] : []),
             ...(p.notes ? [{ label: "Nota", value: p.notes }] : []),
           ]} />
@@ -98,10 +98,10 @@ export function DetalleCobro({ id, onClose, onCambio }: { id: string; onClose: (
             </div>
           </Seccion>
           {conciliable && (
-            <p className="text-[12.5px] text-muted">Llegó por transferencia directo al banco: cuando lo veas en el estado de cuenta, pulsa «Conciliar con el banco».</p>
+            <p className="text-[13.5px] text-muted">Llegó por transferencia directo al banco: cuando lo veas en el estado de cuenta, pulsa «Conciliar con el banco».</p>
           )}
           {p.status === "CONFIRMED" && !reversible && (
-            <p className="text-[12.5px] text-muted">
+            <p className="text-[13.5px] text-muted">
               {p.pos_shift_id ? "Es un cobro del mostrador: se corrige con una devolución en el Mostrador." : p.abono ? "Está en un abono: no se revierte." : p.bank_operation ? "Ya se concilió con el banco: no se revierte." : p.liquidacion ? "Ya se liquidó con el repartidor." : ""}
             </p>
           )}

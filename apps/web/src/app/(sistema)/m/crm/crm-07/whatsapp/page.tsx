@@ -52,9 +52,9 @@ function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) 
 function ParaCopiar({ titulo, valor, aviso }: { titulo: string; valor: string; aviso: string }) {
   return (
     <div className="grid gap-1">
-      <p className="text-[12.5px] font-semibold text-ink">{titulo}</p>
+      <p className="text-[13.5px] font-semibold text-ink">{titulo}</p>
       <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 rounded-lg bg-surface-2 px-2.5 py-2 font-mono text-[12px] break-all text-ink">{valor}</code>
+        <code className="min-w-0 flex-1 rounded-lg bg-surface-2 px-2.5 py-2 font-mono text-[13.5px] break-all text-ink">{valor}</code>
         <Button size="sm" icon={Copy} onClick={() => copiar(valor, aviso)}>Copiar</Button>
       </div>
     </div>
@@ -218,13 +218,13 @@ function Formulario({ c, datos, frase, onGuardado, onProbado }: { c: Conexion | 
               <>
                 <ParaCopiar titulo="URL de devolución de llamada" valor={c.webhook_url} aviso="Dirección copiada" />
                 {frase ? <ParaCopiar titulo="Token de verificación (cópialo ahora: no se vuelve a mostrar)" valor={frase} aviso="Frase copiada" />
-                  : <p className="text-[12.5px] text-muted"><b className="text-ink">Token de verificación:</b> la frase que guardaste. Si no la recuerdas, escribe una nueva en el formulario y guarda.</p>}
+                  : <p className="text-[13.5px] text-muted"><b className="text-ink">Token de verificación:</b> la frase que guardaste. Si no la recuerdas, escribe una nueva en el formulario y guarda.</p>}
                 <ol className="grid list-decimal gap-1.5 pl-5 text-[13px] text-ink">
                   <li>En developers.facebook.com abre tu app › WhatsApp › Configuración › Webhook.</li>
                   <li>Pega la dirección y la frase, y pulsa «Verificar y guardar».</li>
                   <li>Suscribe «messages», «message_template_status_update» y «phone_number_quality_update».</li>
                 </ol>
-                <p className="text-[12.5px] text-muted">
+                <p className="text-[13.5px] text-muted">
                   {c.verificado ? `Meta ya verificó la dirección.${c.ultimo_aviso ? ` Último aviso recibido: ${fechaHora(c.ultimo_aviso)}.` : ""}` : "Meta todavía no ha verificado la dirección."}
                 </p>
               </>
@@ -236,7 +236,7 @@ function Formulario({ c, datos, frase, onGuardado, onProbado }: { c: Conexion | 
               <li>El número ya registrado en esa app.</li>
               <li>Un «usuario del sistema» en Configuración del negocio: desde ahí se genera la clave de acceso permanente, con los permisos de WhatsApp.</li>
             </ul>
-            <p className="text-[12.5px] text-muted">Después de conectar, elige quién atiende el número en <Link href="/m/crm/crm-08" className="font-medium text-primary hover:underline">Equipos y turnos</Link>.</p>
+            <p className="text-[13.5px] text-muted">Después de conectar, elige quién atiende el número en <Link href="/m/crm/crm-08" className="font-medium text-primary hover:underline">Equipos y turnos</Link>.</p>
           </Tarjeta>
         </div>
       </div>

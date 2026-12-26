@@ -37,7 +37,7 @@ export function Minimos() {
   const recargar = () => { lista.recargar(); resumen.recargar(); };
 
   const columnas: Column<Fila>[] = [
-    { key: "variant_name", header: "Producto", cardTitle: true, render: (f) => <div className="min-w-[160px]"><p className="font-medium">{f.variant_name}</p><p className="font-mono text-[12px] text-muted">{f.sku}{f.brand_name ? ` · ${f.brand_name}` : ""}</p></div> },
+    { key: "variant_name", header: "Producto", cardTitle: true, render: (f) => <div className="min-w-[160px]"><p className="font-medium">{f.variant_name}</p><p className="font-mono text-[13.5px] text-muted">{f.sku}{f.brand_name ? ` · ${f.brand_name}` : ""}</p></div> },
     { key: "establishment_name", header: "Local", render: (f) => f.establishment_name },
     { key: "disponible", header: "Disponible", align: "right", render: (f) => <span className={f.bajo ? "text-bad" : ""}><Cant v={f.disponible} modo={f.sale_mode} /></span> },
     { key: "minimo", header: "Mínimo", align: "right", render: (f) => (
@@ -128,7 +128,7 @@ function NuevoMinimo({ locales, localInicial, onCerrar, onElegido }: {
             <li key={v.id}>
               <button type="button" disabled={!local} onClick={() => onElegido({ establishment_id: local, variant_id: v.id, nombre: `${v.name} · ${nombreLocal?.short || nombreLocal?.name || ""}`, sale_mode: v.sale_mode, actual: null })}
                 className="flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-3 px-3 py-2 text-left hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50">
-                <span className="min-w-0"><span className="block truncate text-[14px] font-medium text-ink">{v.name}</span><span className="block font-mono text-[12px] text-muted">{v.sku}</span></span>
+                <span className="min-w-0"><span className="block truncate text-[14px] font-medium text-ink">{v.name}</span><span className="block font-mono text-[13.5px] text-muted">{v.sku}</span></span>
                 <Plus size={16} className="shrink-0 text-muted" aria-hidden="true" />
               </button>
             </li>

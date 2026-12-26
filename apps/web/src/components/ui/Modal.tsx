@@ -76,8 +76,8 @@ function ModalAbierto({ onClose, title, description, size = "md", footer, dismis
           : "max-h-[92vh] rounded-t-xl border sm:rounded-xl"}`}>
         <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-[16px] font-semibold text-ink">{title}</h2>
-            {description && <p className="mt-0.5 text-[12.5px] text-muted">{description}</p>}
+            <h2 id={titleId} className="text-[24px] leading-tight font-bold text-ink">{title}</h2>
+            {description && <p className="mt-1 text-[15px] text-muted">{description}</p>}
           </div>
           <button type="button" onClick={onClose} disabled={!dismissable} aria-label="Cerrar"
             className="-mr-1 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-surface-2 disabled:opacity-40">

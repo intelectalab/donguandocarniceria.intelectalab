@@ -45,16 +45,16 @@ function Grabaciones() {
   if (!encendida) return <div className="grid gap-5"><PageHeader description="Las grabaciones de las llamadas." /><TelefoniaApagada /></div>;
   const c = lista?.cifras;
   const columnas: Column<FilaGrabacion>[] = [
-    { key: "inicio", sortable: true, header: "Llamada", render: (g) => <div className="whitespace-nowrap"><p>{fechaHora(g.started_at)}</p><p className="text-[11.5px] text-muted">{g.direccion}</p></div> },
-    { key: "cliente", sortable: true, header: "Cliente o lead", cardTitle: true, render: (g) => <div><p className="font-semibold text-ink">{g.cliente ?? "—"}</p><p className="font-mono text-[12px] text-muted">{g.numero}</p></div> },
-    { key: "vendedora", sortable: true, header: "Vendedora", hideOnMobile: true, render: (g) => <span className="text-[12.5px]">{g.vendedora ?? "—"}</span> },
-    { key: "marca", sortable: true, header: "Marca", hideOnMobile: true, render: (g) => <span className="text-[12.5px]">{g.marca ?? "—"}</span> },
+    { key: "inicio", sortable: true, header: "Llamada", render: (g) => <div className="whitespace-nowrap"><p>{fechaHora(g.started_at)}</p><p className="text-[13px] text-muted">{g.direccion}</p></div> },
+    { key: "cliente", sortable: true, header: "Cliente o lead", cardTitle: true, render: (g) => <div><p className="font-semibold text-ink">{g.cliente ?? "—"}</p><p className="font-mono text-[13.5px] text-muted">{g.numero}</p></div> },
+    { key: "vendedora", sortable: true, header: "Vendedora", hideOnMobile: true, render: (g) => <span className="text-[13.5px]">{g.vendedora ?? "—"}</span> },
+    { key: "marca", sortable: true, header: "Marca", hideOnMobile: true, render: (g) => <span className="text-[13.5px]">{g.marca ?? "—"}</span> },
     { key: "duracion", sortable: true, header: "Duración", align: "right", render: (g) => segundos(g.duration_seconds) },
     { key: "texto", header: "Transcripción", hideOnMobile: true, render: (g) => g.transcrita ? <Badge tone="info">Con texto</Badge> : <span className="text-muted">—</span> },
     { key: "alertas", header: "Alertas", render: (g) => g.alertas ? <Badge tone="bad">{numero(g.alertas)}</Badge> : <span className="text-muted">0</span> },
     { key: "retencion", sortable: true, header: "Se conserva hasta", hideOnMobile: true, render: (g) => g.status === "PURGED"
       ? <Badge tone="neutral">Purgada</Badge>
-      : <div className="whitespace-nowrap text-[12.5px]">{fecha(g.retention_until)}{g.legal_hold ? <span className="ml-1.5"><Badge tone="info">Retención legal</Badge></span> : g.dias !== null && g.dias <= 30 ? <span className="ml-1.5"><Badge tone="warn">{g.dias} días</Badge></span> : null}</div> },
+      : <div className="whitespace-nowrap text-[13.5px]">{fecha(g.retention_until)}{g.legal_hold ? <span className="ml-1.5"><Badge tone="info">Retención legal</Badge></span> : g.dias !== null && g.dias <= 30 ? <span className="ml-1.5"><Badge tone="warn">{g.dias} días</Badge></span> : null}</div> },
   ];
   const o = lista?.opciones;
   return (

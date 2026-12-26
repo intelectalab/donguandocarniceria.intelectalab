@@ -46,7 +46,7 @@ export default function Cobro() {
                 );
               })}
             </ul>
-            <div className="mt-2 text-[12.5px] text-muted">
+            <div className="mt-2 text-[13.5px] text-muted">
               {carrito.doc_type === "INVOICE" ? "Factura" : "Boleta"} · {carrito.cliente ? carrito.cliente.trade_name || carrito.cliente.full_name : "Clientes varios"}
             </div>
           </Seccion>

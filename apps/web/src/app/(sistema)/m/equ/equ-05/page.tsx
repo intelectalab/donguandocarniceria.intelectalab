@@ -36,17 +36,17 @@ export default function Planes() {
   }
 
   const columnas: Column<Plan>[] = [
-    { key: "equipment_code", header: "Equipo", render: (p) => <div className="min-w-[140px]"><p className="font-mono font-semibold">{p.equipment_code}</p><p className="text-[12px] text-muted">{p.equipment_name}</p></div> },
+    { key: "equipment_code", header: "Equipo", render: (p) => <div className="min-w-[140px]"><p className="font-mono font-semibold">{p.equipment_code}</p><p className="text-[13.5px] text-muted">{p.equipment_name}</p></div> },
     { key: "activity", header: "Actividad", cardTitle: true, render: (p) => <span className="min-w-[180px]">{p.activity}</span> },
     { key: "freq", header: "Frecuencia", render: (p) => <span className="whitespace-nowrap">{p.frequency_days ? `Cada ${p.frequency_days} días` : `Cada ${p.frequency_hours} h de uso`}</span> },
     { key: "next", header: "Próxima", render: (p) => p.frequency_days
-      ? <span className="whitespace-nowrap">{fecha(p.next_due_on)}{p.days_left !== null && <span className={`block text-[12px] ${p.days_left < 0 ? "text-bad" : "text-muted"}`}>{p.days_left < 0 ? `hace ${-p.days_left} d` : p.days_left === 0 ? "hoy" : `en ${p.days_left} d`}</span>}</span>
-      : <span className="whitespace-nowrap">{numero(p.next_due_hours, 0)} h<span className={`block text-[12px] ${Number(p.hours_left) <= 0 ? "text-bad" : "text-muted"}`}>horómetro {numero(p.hour_meter, 1)} h</span></span> },
+      ? <span className="whitespace-nowrap">{fecha(p.next_due_on)}{p.days_left !== null && <span className={`block text-[13.5px] ${p.days_left < 0 ? "text-bad" : "text-muted"}`}>{p.days_left < 0 ? `hace ${-p.days_left} d` : p.days_left === 0 ? "hoy" : `en ${p.days_left} d`}</span>}</span>
+      : <span className="whitespace-nowrap">{numero(p.next_due_hours, 0)} h<span className={`block text-[13.5px] ${Number(p.hours_left) <= 0 ? "text-bad" : "text-muted"}`}>horómetro {numero(p.hour_meter, 1)} h</span></span> },
     { key: "responsible_name", header: "Responsable", hideOnMobile: true, render: (p) => p.responsible_name ?? "—" },
     { key: "expected_parts", header: "Repuestos esperados", hideOnMobile: true, render: (p) => <span className="line-clamp-2 max-w-[200px]">{p.expected_parts ?? "—"}</span> },
     { key: "last_done_on", header: "Última", hideOnMobile: true, render: (p) => fecha(p.last_done_on) },
     { key: "state", header: "Estado", render: (p) => <span className="flex flex-wrap items-center gap-1"><StatusBadge status={p.state} labels={ESTADO_PLAN} />
-      {p.open_order_number && <button type="button" className="cursor-pointer font-mono text-[12px] text-primary underline-offset-2 hover:underline"
+      {p.open_order_number && <button type="button" className="cursor-pointer font-mono text-[13.5px] text-primary underline-offset-2 hover:underline"
         onClick={(e) => { e.stopPropagation(); setOrden(p.open_order_id!); }}>{p.open_order_number}</button>}</span> },
   ];
 

@@ -30,8 +30,8 @@ export default function Condiciones() {
   const columnas: Column<Cond>[] = [
     { key: "trabajador", header: "Trabajador", cardTitle: true, render: (c) => <span className="font-medium">{c.trabajador}</span> },
     { key: "forma", header: "Forma", render: (c) => c.forma },
-    { key: "monto", header: "Monto", align: "right", render: (c) => c.monto === null ? OCULTO : <span className="flex flex-col items-end"><span className="tabular-nums">{soles(c.monto)}</span><span className="text-[12px] text-muted">{UNIDAD[c.pay_scheme]}</span></span> },
-    { key: "fuente", header: "Fuente de planilla", hideOnMobile: true, render: (c) => <span className="flex flex-col"><span>{c.fuente}</span><span className="text-[12px] text-muted">{c.external_ref ?? ""}</span></span> },
+    { key: "monto", header: "Monto", align: "right", render: (c) => c.monto === null ? OCULTO : <span className="flex flex-col items-end"><span className="tabular-nums">{soles(c.monto)}</span><span className="text-[13.5px] text-muted">{UNIDAD[c.pay_scheme]}</span></span> },
+    { key: "fuente", header: "Fuente de planilla", hideOnMobile: true, render: (c) => <span className="flex flex-col"><span>{c.fuente}</span><span className="text-[13.5px] text-muted">{c.external_ref ?? ""}</span></span> },
     { key: "valid_from", header: "Vigencia", render: (c) => `${fecha(c.valid_from)}${c.valid_to ? ` – ${fecha(c.valid_to)}` : " en adelante"}` },
     { key: "estado", header: "Estado", render: (c) => <Estado s={c.estado} labels={VIGENCIA} /> },
     ...(gestiona ? [{ key: "acc", header: "", render: (c: Cond) => c.estado !== "PAST" && <Button size="sm" onClick={(e) => { e.stopPropagation(); setNueva(c.employee_id); }}>Nueva condición</Button> }] : []),

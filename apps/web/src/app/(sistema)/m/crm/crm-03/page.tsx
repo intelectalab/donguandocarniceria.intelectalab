@@ -45,9 +45,9 @@ function ElegirChat() {
     return () => clearTimeout(t);
   }, [buscar]);
   const columnas: Column<Resumen & { ultimo: { texto: string } | null }>[] = [
-    { key: "contacto", header: "Contacto", cardTitle: true, render: (c) => <div><p className="font-semibold text-ink">{c.contacto}</p><p className="text-[12px] text-muted">{c.numero_cliente}</p></div> },
-    { key: "canal", header: "Número", render: (c) => <span className="text-[12.5px]"><RedEtiqueta kind={c.kind} nombre={c.kind_name} /> {c.channel_name}</span> },
-    { key: "entrada", header: "Entrada", hideOnMobile: true, render: (c) => <span className="text-[12.5px]">{c.entry_name}{c.ad_code ? ` ${c.ad_code}` : ""}</span> },
+    { key: "contacto", header: "Contacto", cardTitle: true, render: (c) => <div><p className="font-semibold text-ink">{c.contacto}</p><p className="text-[13.5px] text-muted">{c.numero_cliente}</p></div> },
+    { key: "canal", header: "Número", render: (c) => <span className="text-[13.5px]"><RedEtiqueta kind={c.kind} nombre={c.kind_name} /> {c.channel_name}</span> },
+    { key: "entrada", header: "Entrada", hideOnMobile: true, render: (c) => <span className="text-[13.5px]">{c.entry_name}{c.ad_code ? ` ${c.ad_code}` : ""}</span> },
     { key: "cliente", header: "", render: (c) => (c.es_cliente ? <Badge tone="ok">Cliente</Badge> : <Badge tone="info">Lead</Badge>) },
   ];
   return (
@@ -111,7 +111,7 @@ function Formulario({ id }: { id: string }) {
                 <DetailList items={[{ label: "Nombre", value: p.cliente.full_name }, { label: "Celular", value: p.cliente.phone ?? "—" }, { label: "Documento", value: p.cliente.doc_number ? `${p.cliente.doc_type} ${p.cliente.doc_number}` : "Sin documento" }]} />
               ) : (
                 <>
-                  <p className="text-[12.5px] text-muted">El lead pasa a cliente con su primer pedido. Si su celular ya es de un cliente, se usa ese.</p>
+                  <p className="text-[13.5px] text-muted">El lead pasa a cliente con su primer pedido. Si su celular ya es de un cliente, se usa ese.</p>
                   <div className="grid gap-3 sm:grid-cols-3">
                     <Field label="Nombre completo" required><Input maxLength={120} value={d.full_name} onChange={(e) => setD({ ...d, full_name: e.target.value })} /></Field>
                     <Field label="Celular"><Input value={d.phone} disabled={p.nuevo?.telefono_fijo} onChange={(e) => setD({ ...d, phone: e.target.value })} /></Field>
@@ -130,14 +130,14 @@ function Formulario({ id }: { id: string }) {
           <div className="grid content-start gap-4">
             <section className="grid gap-3 rounded-xl border border-line bg-surface p-4 shadow-card">
               <h2 className="text-[14px] font-semibold text-ink">Crear el borrador</h2>
-              <p className="text-[12.5px] text-muted">Al crear: el pedido queda vinculado a este chat, el lead pasa a ganado y se registra de qué anuncio vino. Se abre el formulario de Pedidos para los productos, la fecha, la franja y el pago.</p>
+              <p className="text-[13.5px] text-muted">Al crear: el pedido queda vinculado a este chat, el lead pasa a ganado y se registra de qué anuncio vino. Se abre el formulario de Pedidos para los productos, la fecha, la franja y el pago.</p>
               <Button variant="primary" icon={ShoppingCart} loading={creando} disabled={!p.puede} onClick={crear}>Crear pedido y completarlo</Button>
             </section>
             {p.pedidos.length > 0 && (
               <section className="grid gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
                 <h2 className="text-[14px] font-semibold text-ink">Pedidos de este chat</h2>
                 {p.pedidos.map((x) => (
-                  <div key={x.id} className="flex items-center justify-between gap-2 text-[12.5px]">
+                  <div key={x.id} className="flex items-center justify-between gap-2 text-[13.5px]">
                     <Link href={`/m/ped/ped-02?id=${x.id}`} className="font-mono font-semibold text-primary hover:underline">{x.number}</Link>
                     <span className="text-muted">{x.lineas} producto(s){x.resumen_enviado ? " · resumen enviado" : ""}</span>
                     <span className="tabular-nums">{soles(x.total)}</span>

@@ -86,7 +86,7 @@ function Editor({ t, edita, variantes, onGuardado }: { t: Plantilla | null; edit
       <Seccion titulo="Cortes" acciones={<Badge tone={Math.abs(suma - 100) < 0.001 ? "ok" : "bad"}>Suma {porcentaje(suma, 3)}</Badge>}>
         <div className="space-y-3">
           {filas.map((x, i) => (
-            <div key={i} className="grid gap-2 rounded-[9px] border border-line p-3 sm:grid-cols-[60px_minmax(0,1.2fr)_150px_minmax(0,1.5fr)_100px_100px_auto] sm:items-end sm:border-0 sm:p-0">
+            <div key={i} className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-[60px_minmax(0,1.2fr)_150px_minmax(0,1.5fr)_100px_100px_auto] sm:items-end sm:border-0 sm:p-0">
               <Field label="Orden"><Input inputMode="numeric" disabled={!puedeEditar} value={x.seq} onChange={(e) => setFila(i, "seq", e.target.value)} /></Field>
               <Field label="Corte" error={errores[`lines.${i}.name`]}><Input disabled={!puedeEditar} value={x.name} onChange={(e) => setFila(i, "name", e.target.value)} /></Field>
               <Field label="Rol"><Select value={x.role} disabled={!puedeEditar} options={["CO_PRODUCT", "BY_PRODUCT", "WASTE"].map((k) => ({ value: k, label: ROL_SALIDA[k] }))} onChange={(e) => setFila(i, "role", e.target.value)} /></Field>
@@ -101,7 +101,7 @@ function Editor({ t, edita, variantes, onGuardado }: { t: Plantilla | null; edit
       </Seccion>
       {puedeEditar && <div><Button variant="primary" loading={guardando} onClick={() => void guardar()}>Guardar {t ? "cambios" : "borrador"}</Button></div>}
       {t?.history && t.history.length > 0 && <Seccion titulo="Historial">
-        <ol className="space-y-2 text-[13px]">{t.history.map((h, i) => <li key={i} className="border-l-2 border-line pl-3"><p><b>{h.action}</b> · {h.detail}</p><p className="text-[12px] text-muted">{fechaHora(h.at)} · {h.user}</p></li>)}</ol>
+        <ol className="space-y-2 text-[13px]">{t.history.map((h, i) => <li key={i} className="border-l-2 border-line pl-3"><p><b>{h.action}</b> · {h.detail}</p><p className="text-[13.5px] text-muted">{fechaHora(h.at)} · {h.user}</p></li>)}</ol>
       </Seccion>}
     </>
   );

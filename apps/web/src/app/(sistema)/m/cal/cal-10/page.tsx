@@ -26,9 +26,9 @@ export default function Sanitarios() {
   const [nuevo, setNuevo] = useState<string | null | undefined>(undefined);
   const [hist, setHist] = useState<Producto | null>(null);
   const columnas: Column<Producto>[] = [
-    { key: "name", header: "Producto", cardTitle: true, render: (p) => <div><p className="font-medium">{p.name}</p><p className="text-[12px] text-muted">{p.code} · {p.brand_name ?? ""}</p></div> },
+    { key: "name", header: "Producto", cardTitle: true, render: (p) => <div><p className="font-medium">{p.name}</p><p className="text-[13.5px] text-muted">{p.code} · {p.brand_name ?? ""}</p></div> },
     { key: "sanitary_authority", header: "Autoridad", render: (p) => p.sanitary_authority ?? "—" },
-    { key: "sanitary_registry", header: "Registro vigente", render: (p) => <span className="font-mono text-[12.5px]">{p.sanitary_registry ?? "—"}</span> },
+    { key: "sanitary_registry", header: "Registro vigente", render: (p) => <span className="font-mono text-[13.5px]">{p.sanitary_registry ?? "—"}</span> },
     { key: "sanitary_registry_expires", header: "Vence", render: (p) => fecha(p.sanitary_registry_expires) },
     { key: "light", header: "Estado", render: (p) => <Badge tone={p.light.tone}>{p.light.label}</Badge> },
     { key: "acc", header: "", render: (p) => <span className="flex gap-1">

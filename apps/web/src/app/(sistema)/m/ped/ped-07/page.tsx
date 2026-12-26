@@ -51,7 +51,7 @@ function Lista() {
               <button type="button" onClick={() => router.push(`/m/ped/ped-07?id=${o.id}`)} className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-3 text-left hover:bg-surface-2">
                 <span className="min-w-0">
                   <span className="block text-[13.5px] font-medium text-ink">{o.number} · {o.cliente}</span>
-                  <span className="block text-[12px] text-muted">{o.marca} · {celular(o.celular)} · {fecha(o.delivery_date)} {franjaTexto(o.slot_from, o.slot_to)} · {o.avisos.length} aviso(s)</span>
+                  <span className="block text-[13.5px] text-muted">{o.marca} · {celular(o.celular)} · {fecha(o.delivery_date)} {franjaTexto(o.slot_from, o.slot_to)} · {o.avisos.length} aviso(s)</span>
                 </span>
                 <span className="flex flex-wrap items-center gap-2 text-[13px]">
                   <span className="text-muted">{soles(o.estimated_total)} →</span>
@@ -143,11 +143,11 @@ function Aviso({ id }: { id: string }) {
       <Seccion titulo="Peso estimado y real">
         <div className="-mx-4 overflow-x-auto px-4">
           <table className="w-full min-w-[520px] text-[13px]">
-            <thead><tr className="text-left text-[12px] text-muted"><th className="py-1.5 font-medium">Producto</th><th className="text-right font-medium">Estimado</th><th className="text-right font-medium">Real</th><th className="text-right font-medium">Diferencia</th><th className="text-right font-medium">Importe</th></tr></thead>
+            <thead><tr className="text-left text-[13.5px] text-muted"><th className="py-1.5 font-medium">Producto</th><th className="text-right font-medium">Estimado</th><th className="text-right font-medium">Real</th><th className="text-right font-medium">Diferencia</th><th className="text-right font-medium">Importe</th></tr></thead>
             <tbody className="divide-y divide-line">
               {f.evaluacion.lineas.map((l) => (
                 <tr key={l.line_id} className={l.excede ? "text-bad" : "text-ink"}>
-                  <td className="py-2">{l.name}<span className="block text-[11.5px] text-muted">tolerancia ±{porcentaje(l.tolerancia_pct, 0)}</span></td>
+                  <td className="py-2">{l.name}<span className="block text-[13px] text-muted">tolerancia ±{porcentaje(l.tolerancia_pct, 0)}</span></td>
                   <td className="text-right">{kg(l.estimado_kg)}</td>
                   <td className="text-right">{l.real_kg != null ? kg(l.real_kg) : "—"}</td>
                   <td className="text-right">{l.diferencia_pct != null ? `${l.diferencia_pct > 0 ? "+" : ""}${porcentaje(l.diferencia_pct, 1)}` : "—"}</td>
@@ -163,7 +163,7 @@ function Aviso({ id }: { id: string }) {
       {avisable && editar && (
         <Seccion titulo="Aviso al cliente" acciones={texto !== null && <Button size="sm" variant="ghost" onClick={() => setTexto(null)}>Volver al sugerido</Button>}>
           <textarea value={mensaje} onChange={(e) => setTexto(e.target.value)} rows={8} maxLength={1500} aria-label="Mensaje del aviso"
-            className="w-full rounded-[9px] border border-line bg-surface-2 p-3 text-[13px] leading-relaxed text-ink outline-none focus:border-primary" />
+            className="w-full rounded-lg border border-line bg-surface-2 p-3 text-[13px] leading-relaxed text-ink outline-none focus:border-primary" />
           {tercera && <Alert tone="warn">Ya se enviaron 2 plantillas por WhatsApp a este pedido: llama por teléfono (una tercera la autoriza marketing).</Alert>}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button variant="primary" icon={wa ? ExternalLink : Send} loading={ocupado === "WHATSAPP"} disabled={tercera} onClick={() => avisar("WHATSAPP")}>
@@ -171,7 +171,7 @@ function Aviso({ id }: { id: string }) {
             </Button>
             <Button icon={Phone} loading={ocupado === "PHONE"} onClick={() => avisar("PHONE")}>Avisé por teléfono</Button>
           </div>
-          <p className="mt-2 text-[12px] text-muted">Plantillas por WhatsApp enviadas a este pedido: {f.plantillas_enviadas}.</p>
+          <p className="mt-2 text-[13.5px] text-muted">Plantillas por WhatsApp enviadas a este pedido: {f.plantillas_enviadas}.</p>
         </Seccion>
       )}
 
@@ -184,14 +184,14 @@ function Aviso({ id }: { id: string }) {
                   <span className="text-ink">{a.channel === "WHATSAPP" ? "WhatsApp" : "Teléfono"} · {fechaHora(a.sent_at)} · {soles(a.estimated_total)} → {soles(a.final_total)} ({porcentaje(a.diff_pct, 1)})</span>
                   <StatusBadge status={a.customer_response} labels={RESPUESTAS} />
                 </div>
-                <p className="text-[12.5px] whitespace-pre-line text-muted">{a.message}</p>
+                <p className="text-[13.5px] whitespace-pre-line text-muted">{a.message}</p>
                 {editar && a.customer_response === "NO_RESPONSE" && (
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="primary" loading={ocupado === a.id + "ACCEPTED"} onClick={() => responder(a.id, "ACCEPTED")}>Aceptó</Button>
                     <Button size="sm" variant="danger" loading={ocupado === a.id + "REJECTED"} onClick={() => responder(a.id, "REJECTED")}>Rechazó</Button>
                   </div>
                 )}
-                {a.responded_at && <p className="text-[12px] text-muted">Respondió {a.responded_at}</p>}
+                {a.responded_at && <p className="text-[13.5px] text-muted">Respondió {a.responded_at}</p>}
               </li>
             ))}
           </ul>

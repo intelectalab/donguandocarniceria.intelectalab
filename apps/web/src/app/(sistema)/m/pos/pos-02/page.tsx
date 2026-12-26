@@ -173,7 +173,7 @@ export default function Venta() {
               <Chip activo={!linea} onClick={() => setLinea("")}>Todo</Chip>
               {Object.entries(ctx.lineas).map(([k, v]) => <Chip key={k} activo={linea === k} onClick={() => setLinea(linea === k ? "" : k)}>{v}</Chip>)}
             </div>
-            {datos?.r && <p className="mt-2 text-[12px] text-muted">{datos.r.caja.name} · precios de la caja · {sinControl ? "vende sin control de stock" : `stock de ${datos.r.caja.almacen}`}</p>}
+            {datos?.r && <p className="mt-2 text-[13.5px] text-muted">{datos.r.caja.name} · precios de la caja · {sinControl ? "vende sin control de stock" : `stock de ${datos.r.caja.almacen}`}</p>}
           </Seccion>
 
           {datos?.error && <Alert tone="bad">{datos.error}</Alert>}
@@ -189,7 +189,7 @@ export default function Venta() {
                     className="flex min-h-[60px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left active:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50">
                     <span className="min-w-0">
                       <span className="block truncate text-[15px] font-semibold text-ink">{p.name}</span>
-                      <span className={`block truncate text-[12.5px] ${sinStock ? "text-bad" : "text-muted"}`}>
+                      <span className={`block truncate text-[13.5px] ${sinStock ? "text-bad" : "text-muted"}`}>
                         {p.marca}{sinControl ? "" : sinStock ? " · sin stock en la exhibidora" : ` · disp. ${numero(p.disponible, 3)}`}
                       </span>
                     </span>
@@ -211,7 +211,7 @@ export default function Venta() {
                   className="flex min-h-[108px] cursor-pointer flex-col justify-between rounded-xl border border-line bg-surface p-3 text-left shadow-card hover:border-primary disabled:cursor-not-allowed disabled:opacity-50">
                   <div>
                     <div className="line-clamp-2 text-[13.5px] leading-tight font-medium text-ink">{p.name}</div>
-                    <div className="mt-0.5 truncate text-[11.5px] text-muted">{p.marca}</div>
+                    <div className="mt-0.5 truncate text-[13px] text-muted">{p.marca}</div>
                   </div>
                   <div className="mt-2 flex items-end justify-between gap-1">
                     <span className="text-[14px] font-semibold text-ink tabular-nums">
@@ -219,7 +219,7 @@ export default function Venta() {
                     </span>
                     {esPeso(p.sale_mode) && <Scale size={15} className="shrink-0 text-muted" aria-label="Se pesa" />}
                   </div>
-                  <div className={`text-[11.5px] ${sinStock ? "text-bad" : "text-muted"}`}>
+                  <div className={`text-[13px] ${sinStock ? "text-bad" : "text-muted"}`}>
                     {sinControl ? "" : sinStock ? "Sin stock en la exhibidora" : `Disp. ${numero(p.disponible, 3)}${p.reservado > 0 ? ` · ${numero(p.reservado, 3)} reservado` : ""}`}
                   </div>
                 </button>
@@ -241,7 +241,7 @@ export default function Venta() {
                   </button>
                 ))}
               </div>
-              {facturaSinRuc && <p className="text-[12px] text-warn">Para factura, identifica a un cliente con RUC.</p>}
+              {facturaSinRuc && <p className="text-[13.5px] text-warn">Para factura, identifica a un cliente con RUC.</p>}
 
               {carrito.lineas.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 py-6 text-center text-[13px] text-muted">
@@ -257,7 +257,7 @@ export default function Venta() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="text-[13.5px] font-medium text-ink">{l.name}</div>
-                            <div className="text-[12px] text-muted">
+                            <div className="text-[13.5px] text-muted">
                               {peso
                                 ? <>{l.qty && l.sale_mode === "UNIT_VARIABLE_WEIGHT" ? `${l.qty} u · ` : ""}{kg(l.weight_kg)}{c ? ` × ${soles(c.price)}/kg` : ""}{l.weight_source === "LABEL" ? " · etiqueta" : ""}{l.override ? " · fuera de rango aceptado" : ""}</>
                                 : <>{l.qty} × {c ? soles(c.price) : "…"}</>}
@@ -288,7 +288,7 @@ export default function Venta() {
 
               {errorCot && <Alert tone="bad">{errorCot}</Alert>}
               {cot && cot.marcas.length > 1 && (
-                <div className="rounded-lg bg-surface-2/60 p-2 text-[12.5px]">
+                <div className="rounded-lg bg-surface-2/60 p-2 text-[13.5px]">
                   <div className="mb-1 text-muted">Un comprobante por marca:</div>
                   {cot.marcas.map((m) => <div key={m.brand_id} className="flex justify-between"><span>{m.marca}</span><span className="tabular-nums">{soles(m.total)}</span></div>)}
                 </div>
@@ -302,7 +302,7 @@ export default function Venta() {
               <div id="pos-total" />
               {enApp ? (
                 <div className="rounded-xl border border-line border-l-4 border-l-ok bg-surface p-4 shadow-card">
-                  <div className="text-[12px] font-semibold tracking-wide text-muted uppercase">Total a cobrar</div>
+                  <div className="text-[13.5px] font-semibold text-muted">Total a cobrar</div>
                   <div className="mt-1 text-[28px] leading-tight font-bold text-ok tabular-nums">{soles(total)}</div>
                   <div className="text-[13px] text-muted">{detalleTotal}</div>
                 </div>
@@ -316,7 +316,7 @@ export default function Venta() {
                 disabled={!puedeVender || !cot || cotizando || Boolean(errorCot) || facturaSinRuc} onClick={() => setCobrando(true)}>
                 {enApp ? `Cobrar y emitir ${documento}` : `Cobrar ${cot ? soles(total) : ""}`}
               </Button>
-              {ctx.turno && <p className="text-center text-[11.5px] text-muted">Turno {ctx.turno.number} · {ctx.turno.caja.name}</p>}
+              {ctx.turno && <p className="text-center text-[13px] text-muted">Turno {ctx.turno.number} · {ctx.turno.caja.name}</p>}
             </div>
           </Seccion>
         </div>
@@ -356,7 +356,7 @@ const enfocarLector = () => document.getElementById("pos-lector")?.focus();
 function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" onClick={onClick}
-      className={`h-9 shrink-0 cursor-pointer rounded-full border px-3.5 text-[13px] ${activo ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
+      className={`h-9 shrink-0 cursor-pointer rounded-lg border px-3.5 text-[13px] ${activo ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-ink hover:bg-surface-2"}`}>
       {children}
     </button>
   );

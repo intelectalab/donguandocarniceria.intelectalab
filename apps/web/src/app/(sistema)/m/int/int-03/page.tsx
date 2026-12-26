@@ -53,17 +53,17 @@ function Credenciales() {
 
   const columnas: Column<Credencial>[] = [
     { key: "connector", sortable: true, header: "Conector", cardTitle: true, render: (k) => <span className="font-semibold text-ink">{k.connector_name}</span> },
-    { key: "name", sortable: true, header: "Credencial", render: (k) => <span className="font-mono text-[12.5px]">{k.name}</span> },
+    { key: "name", sortable: true, header: "Credencial", render: (k) => <span className="font-mono text-[13.5px]">{k.name}</span> },
     { key: "value", header: "Valor", render: (k) => <span className="font-mono">{k.value}</span> },
     { key: "version", sortable: true, header: "Versión", align: "right", render: (k) => k.version },
     { key: "expires_at", sortable: true, header: "Vence", render: (k) => (k.expires_at
       ? <span className={vencida(k) ? "font-semibold text-bad" : k.status === "ACTIVE" && k.dias_para_vencer !== null && k.dias_para_vencer <= aviso ? "font-semibold text-warn" : ""}>{fecha(k.expires_at)}{k.status === "ACTIVE" ? ` (${venceEn(k.dias_para_vencer)})` : ""}</span>
       : <span className="text-muted">No vence</span>) },
-    { key: "created_at", sortable: true, header: "Cargada por", hideOnMobile: true, render: (k) => <span className="text-[12.5px]">{k.created_by} · {fecha(k.created_at)}</span> },
+    { key: "created_at", sortable: true, header: "Cargada por", hideOnMobile: true, render: (k) => <span className="text-[13.5px]">{k.created_by} · {fecha(k.created_at)}</span> },
     { key: "status", sortable: true, header: "Estado", render: (k) => (
       <div className="grid gap-0.5">
         {vencida(k) ? <Badge tone="bad" dot>Vencida</Badge> : <StatusBadge status={k.status} labels={ESTADOS_CREDENCIAL} />}
-        {k.revoked_reason && <span className="text-[12px] text-muted">{k.revoked_reason}</span>}
+        {k.revoked_reason && <span className="text-[13.5px] text-muted">{k.revoked_reason}</span>}
       </div>
     ) },
     ...(gestiona ? [{ key: "acciones", header: "", align: "right" as const, render: (k: Credencial) => (k.status === "ACTIVE" ? (

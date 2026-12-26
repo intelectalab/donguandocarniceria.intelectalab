@@ -56,9 +56,9 @@ function Pantalla() {
               <button key={v.id} type="button" onClick={() => router.push(`/m/flo/flo-04?id=${v.id}`)} className="cursor-pointer rounded-xl border border-line bg-surface p-4 text-left shadow-card hover:border-primary">
                 <span className="flex items-start justify-between gap-2"><span className="text-[15px] font-semibold text-ink">{v.etiqueta}</span>
                   {v.bloqueos.length ? <Badge tone="bad">No sale</Badge> : <Badge tone="ok">Operativo</Badge>}</span>
-                <span className="mt-1 block text-[12.5px] text-muted">{v.tipo} · {v.modalidad} · {v.local}</span>
+                <span className="mt-1 block text-[13.5px] text-muted">{v.tipo} · {v.modalidad} · {v.local}</span>
                 <span className="mt-2 block text-[13px]">{numero(v.odometro, 1)} km · tanque {numero(v.tank_capacity_gal, 1)} gal · {numero(v.expected_km_per_gal, 0)} km/gal</span>
-                {v.bloqueos.length > 0 && <span className="mt-1 block text-[12px] text-bad">{v.bloqueos[0]}</span>}
+                {v.bloqueos.length > 0 && <span className="mt-1 block text-[13.5px] text-bad">{v.bloqueos[0]}</span>}
               </button>
             ))}
           </div>
@@ -135,7 +135,7 @@ function Ficha({ id }: { id: string }) {
         {tab === "jornadas" && <Lista vacio="Sin jornadas." filas={f.jornadas.map((j) => [`${fecha(j.trip_date)} · ${j.number}`, j.conductor ?? "—", j.km_odometer ? `${numero(j.km_odometer, 1)} km · ${j.deliveries ?? 0} entregas` : "—", <Estado key="e" s={j.status} labels={JORNADA} />])} pie={<Link className="text-primary hover:underline" href="/m/flo/flo-03">Jornadas</Link>} />}
         {tab === "cargas" && <Lista vacio="Sin cargas." filas={f.cargas.map((c) => [`${fechaHora(c.loaded_at)} · ${c.number}`, `${numero(c.gallons, 3)} gal · ${soles(c.amount)}`, c.km_per_gal ? `${numero(c.km_per_gal, 1)} km/gal` : c.full_tank ? "base" : "parcial", <Estado key="e" s={c.efficiency_status} labels={RENDIMIENTO} />])} pie={<Link className="text-primary hover:underline" href={`/m/flo/flo-05?vehiculo=${v.id}`}>Cargas de combustible</Link>} />}
         {tab === "multas" && <Lista vacio="Sin multas." filas={f.multas.map((m) => [`${fecha(m.fine_date)} · ${m.ballot_number}`, m.infraction, soles(m.amount), <Estado key="e" s={m.status} labels={MULTA} />])} pie={<Link className="text-primary hover:underline" href="/m/flo/flo-10">Multas</Link>} />}
-        {tab === "odometro" && <Lista vacio="Sin lecturas." filas={f.lecturas.map((l) => [fechaHora(l.read_at), l.origen, `${numero(l.km, 1)} km`, l.reason ? <span key="r" className="text-[12px] text-muted">{l.reason}</span> : ""])} />}
+        {tab === "odometro" && <Lista vacio="Sin lecturas." filas={f.lecturas.map((l) => [fechaHora(l.read_at), l.origen, `${numero(l.km, 1)} km`, l.reason ? <span key="r" className="text-[13.5px] text-muted">{l.reason}</span> : ""])} />}
       </Seccion>
       {modal === "perfil" && <EditarPerfil f={f} onClose={() => setModal(null)} onListo={() => { setModal(null); recargar(); }} />}
       {modal === "programar" && <Programar f={f} onClose={() => setModal(null)} onListo={() => { setModal(null); recargar(); }} />}

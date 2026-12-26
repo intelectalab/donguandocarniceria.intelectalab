@@ -49,7 +49,7 @@ function Lista() {
 
   const actual = datos?.estado === estado ? datos : null;
   const columnas: Column<Fila>[] = [
-    { key: "number", header: "Turno", cardTitle: true, render: (f) => <div><div className="font-medium">{f.number}</div><div className="text-[12px] text-muted">{f.caja}</div></div> },
+    { key: "number", header: "Turno", cardTitle: true, render: (f) => <div><div className="font-medium">{f.number}</div><div className="text-[13.5px] text-muted">{f.caja}</div></div> },
     { key: "cashier_name", header: "Cajera" },
     { key: "closed_at", header: "Cierre", render: (f) => (f.closed_at ? fechaHora(f.closed_at) : <span className="text-muted">Abierto desde {fechaHora(f.opened_at)}</span>) },
     {
@@ -119,7 +119,7 @@ function Detalle({ id }: { id: string }) {
           ]} />
           <div className="mt-4"><TablaConteos t={t} /></div>
           {t.closing_denoms && (
-            <p className="mt-3 text-[12px] text-muted">Efectivo por denominación: {Object.entries(t.closing_denoms).map(([d, q]) => `${q} × S/ ${d}`).join(" · ")}</p>
+            <p className="mt-3 text-[13.5px] text-muted">Efectivo por denominación: {Object.entries(t.closing_denoms).map(([d, q]) => `${q} × S/ ${d}`).join(" · ")}</p>
           )}
           {t.over_limit && <div className="mt-3"><Alert tone="warn">La diferencia pasa el límite de {soles(ctx?.parametros.diferencia_con_aviso ?? 5)}: revisa el motivo antes de aprobar.</Alert></div>}
         </Seccion>
@@ -137,7 +137,7 @@ function Detalle({ id }: { id: string }) {
             </Seccion>
           )}
           <Seccion titulo={`Historial de ${t.cashier_name}`}>
-            <p className="mb-2 text-[12.5px] text-muted">Últimos {t.diferencias_cajera.turnos} turno(s): {soles(t.diferencias_cajera.suma_abs)} de diferencias sumadas.</p>
+            <p className="mb-2 text-[13.5px] text-muted">Últimos {t.diferencias_cajera.turnos} turno(s): {soles(t.diferencias_cajera.suma_abs)} de diferencias sumadas.</p>
             {t.historial.length === 0 ? <Vacio>Sin turnos anteriores.</Vacio> : (
               <ul className="divide-y divide-line text-[13px]">
                 {t.historial.map((h) => (

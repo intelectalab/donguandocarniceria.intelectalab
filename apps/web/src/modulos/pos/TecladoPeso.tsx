@@ -83,7 +83,7 @@ export function TecladoPeso({ producto, modo, inicial, puedeForzar, onAceptar, o
           </span>
           {producto.precio !== null && peso > 0 && <span className="text-[15px] font-medium text-ink tabular-nums">{soles(Math.round(peso * Number(producto.precio) * 100) / 100)}</span>}
         </div>
-        <div className="mt-1 text-[12.5px] text-muted">
+        <div className="mt-1 text-[13.5px] text-muted">
           {min !== null && max !== null
             ? <>Rango aceptado: <b>{kg(min)} a {kg(max)}</b>{porUnidad ? " por unidad" : ""}{porUnidad && unidades > 1 && peso > 0 ? ` · ahora ${kg(pesoUnidad)} por unidad` : ""}</>
             : "Sin rango de peso: se acepta cualquier peso mayor que 0."}
@@ -103,7 +103,7 @@ export function TecladoPeso({ producto, modo, inicial, puedeForzar, onAceptar, o
           <Button icon={ScanBarcode} onClick={leerEtiqueta} disabled={codigo.length !== 13}>Leer</Button>
         </div>
       )}
-      {etiqueta && <p className="text-[12.5px] text-ok">Peso leído de la etiqueta {etiqueta}.</p>}
+      {etiqueta && <p className="text-[13.5px] text-ok">Peso leído de la etiqueta {etiqueta}.</p>}
 
       {porUnidad && (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2">

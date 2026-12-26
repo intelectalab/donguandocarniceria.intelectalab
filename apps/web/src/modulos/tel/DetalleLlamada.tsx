@@ -40,7 +40,7 @@ export function DetalleLlamada({ id, onClose }: { id: string; onClose: () => voi
             { label: "Espera", value: segundos(c.wait_seconds) }, { label: "Duración", value: segundos(c.duration_seconds) },
             { label: "Aviso de grabación", value: c.notice_played ? "Reproducido" : "No" },
             { label: "Grabación", value: c.grabacion ? `${c.grabacion.status === "AVAILABLE" ? "Disponible" : "Purgada"}${c.grabacion.status === "AVAILABLE" ? ` hasta el ${fecha(c.grabacion.retention_until)}` : ""}${c.grabacion.legal_hold ? " · retención legal" : ""}` : "Sin grabación" },
-            { label: "Costo", value: c.cost_usd !== null ? `USD ${c.cost_usd.toFixed(4)}` : "—" }, { label: "Identificador del proveedor", value: <span className="font-mono text-[12px]">{c.provider_call_id}</span> },
+            { label: "Costo", value: c.cost_usd !== null ? `USD ${c.cost_usd.toFixed(4)}` : "—" }, { label: "Identificador del proveedor", value: <span className="font-mono text-[13.5px]">{c.provider_call_id}</span> },
           ]} />
           {c.tarea && (
             <section className="grid gap-1 rounded-lg border border-line p-3 text-[13px]">

@@ -80,20 +80,20 @@ export default function Provincia() {
       render: (e) => (
         <div>
           <span className="font-semibold text-ink">{e.pedido} → {e.destination}</span>
-          <span className="block text-[12px] text-muted">{e.cliente ?? "—"} · {e.agencia ?? "Sin agencia"}</span>
+          <span className="block text-[13.5px] text-muted">{e.cliente ?? "—"} · {e.agencia ?? "Sin agencia"}</span>
         </div>
       ),
     },
     {
       key: "embalaje",
       header: "Embalaje",
-      render: (e) => <span className="text-[12.5px]">{EMBALAJES[e.packaging as keyof typeof EMBALAJES] ?? e.packaging} · {e.packages} bulto(s) · {kg(e.weight_kg)}</span>,
+      render: (e) => <span className="text-[13.5px]">{EMBALAJES[e.packaging as keyof typeof EMBALAJES] ?? e.packaging} · {e.packages} bulto(s) · {kg(e.weight_kg)}</span>,
     },
     {
       key: "guia",
       header: "Guía / Tracking",
       render: (e) => (
-        <div className="text-[12.5px]">
+        <div className="text-[13.5px]">
           <span className="block">{e.guia ?? <Badge tone="warn">Sin guía</Badge>}</span>
           <span className="block text-muted">{e.tracking_number ?? "—"}</span>
         </div>
@@ -104,7 +104,7 @@ export default function Provincia() {
       header: "Flete + Empaque",
       align: "right",
       render: (e) => (
-        <div className="text-right text-[12.5px]">
+        <div className="text-right text-[13.5px]">
           <span className="block font-medium text-ink">{soles(e.freight_cost + e.packaging_cost)}</span>
           <span className="block text-muted">Cobrado {soles(e.charged_to_customer)}</span>
         </div>
@@ -152,7 +152,7 @@ export default function Provincia() {
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-[13.5px]">
                     <span className="min-w-0">
                       <span className="block font-medium text-ink">{p.number} · {p.cliente ?? "—"}</span>
-                      <span className="text-[12.5px] text-muted">{p.province_destination ?? "Sin destino"} · {kg(p.kg)} · {fecha(p.delivery_date)}{p.thermal_packaging ? " · caja térmica" : ""}</span>
+                      <span className="text-[13.5px] text-muted">{p.province_destination ?? "Sin destino"} · {kg(p.kg)} · {fecha(p.delivery_date)}{p.thermal_packaging ? " · caja térmica" : ""}</span>
                     </span>
                     <span className="flex items-center gap-2">
                       <StatusBadge status={p.status} labels={PEDIDO} />

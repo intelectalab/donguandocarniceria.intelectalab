@@ -177,21 +177,21 @@ export default function Sep03ValidacionesPrevias() {
         {detalle && (
           <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
             <div>
-              <dt className="text-[11.5px] font-semibold uppercase text-muted">Resultado</dt>
+              <dt className="text-[13px] font-semibold uppercase text-muted">Resultado</dt>
               <dd className="mt-0.5 text-[13px]">
                 {detalle.result === "PASS" ? "Conforme" : detalle.result === "WARN" ? "Advertencia" : "Bloqueante"}
               </dd>
             </div>
             <div>
-              <dt className="text-[11.5px] font-semibold uppercase text-muted">Casos</dt>
+              <dt className="text-[13px] font-semibold uppercase text-muted">Casos</dt>
               <dd className="mt-0.5 text-[13px]">{detalle.count}</dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-[11.5px] font-semibold uppercase text-muted">Detalle</dt>
+              <dt className="text-[13px] font-semibold uppercase text-muted">Detalle</dt>
               <dd className="mt-0.5 text-[13px]">{detalle.detail}</dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-[11.5px] font-semibold uppercase text-muted">Verificado</dt>
+              <dt className="text-[13px] font-semibold uppercase text-muted">Verificado</dt>
               <dd className="mt-0.5 text-[13px]">{fechaHora(detalle.run_at)} · {detalle.run_by}</dd>
             </div>
           </dl>

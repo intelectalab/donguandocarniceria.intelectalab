@@ -338,13 +338,13 @@ function DetalleErrorModal({ id, onClose, onCambio }: { id: string; onClose: () 
           </div>
 
           <div className="rounded-xl border border-line bg-bg p-3.5">
-            <p className="text-[11.5px] font-semibold tracking-wide text-muted uppercase">Mensaje</p>
+            <p className="text-[11.5px] font-semibold text-muted">Mensaje</p>
             <p className="mt-1 font-mono text-[13px] break-words text-ink">{detalle.message}</p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-line bg-surface p-3">
-              <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Identificador de la solicitud</p>
+              <p className="text-[11px] font-semibold text-muted">Identificador de la solicitud</p>
               <div className="mt-1 flex items-center gap-2">
                 <code className="truncate font-mono text-[12px] text-ink">{detalle.request_id}</code>
                 <button
@@ -358,20 +358,20 @@ function DetalleErrorModal({ id, onClose, onCambio }: { id: string; onClose: () 
               </div>
             </div>
             <div className="rounded-xl border border-line bg-surface p-3">
-              <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Sitio / Empresa</p>
+              <p className="text-[11px] font-semibold text-muted">Sitio / Empresa</p>
               <p className="mt-1 text-[13px] text-ink">
                 {detalle.host ?? "—"}
                 {detalle.tenant_short ? ` · ${detalle.tenant_short}` : ""}
               </p>
             </div>
             <div className="rounded-xl border border-line bg-surface p-3">
-              <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Primera / Última vez</p>
+              <p className="text-[11px] font-semibold text-muted">Primera / Última vez</p>
               <p className="mt-1 text-[12.5px] text-ink">
                 {fechaHora(detalle.first_seen_at)} → {fechaHora(detalle.last_seen_at)}
               </p>
             </div>
             <div className="rounded-xl border border-line bg-surface p-3">
-              <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Última alerta por correo</p>
+              <p className="text-[11px] font-semibold text-muted">Última alerta por correo</p>
               <p className="mt-1 text-[12.5px] text-ink">
                 {detalle.last_notified_at ? fechaHora(detalle.last_notified_at) : "No enviada"}
               </p>
@@ -386,7 +386,7 @@ function DetalleErrorModal({ id, onClose, onCambio }: { id: string; onClose: () 
 
           {detalle.stack && (
             <div>
-              <p className="mb-1.5 text-[11.5px] font-semibold tracking-wide text-muted uppercase">Traza técnica (stack)</p>
+              <p className="mb-1.5 text-[11.5px] font-semibold text-muted">Traza técnica (stack)</p>
               <pre className="max-h-64 overflow-auto rounded-xl border border-line bg-[#181214] p-3.5 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap text-[#F4EAEB]">
                 {detalle.stack}
               </pre>

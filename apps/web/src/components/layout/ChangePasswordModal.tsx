@@ -6,7 +6,7 @@ import { CheckCircle2, Eye, EyeOff, Loader2, X } from "lucide-react";
 import { ApiError, api } from "@/lib/api";
 
 const FIELD =
-  "w-full min-h-[40px] rounded-[9px] border border-line bg-surface px-3 py-2 pr-10 text-[13.5px] text-ink outline-none transition-[border-color,box-shadow] focus:border-primary focus:shadow-[0_0_0_3px_var(--primary-soft)]";
+  "w-full min-h-[40px] rounded-lg border border-line bg-surface px-3 py-2 pr-10 text-[13.5px] text-ink outline-none transition-[border-color,box-shadow] focus:border-primary focus:shadow-[0_0_0_3px_var(--primary-soft)]";
 
 /** Se monta solo mientras está abierto, así el formulario arranca siempre vacío. */
 export default function ChangePasswordModal({ onClose }: { onClose: () => void }) {
@@ -60,7 +60,7 @@ export default function ChangePasswordModal({ onClose }: { onClose: () => void }
             <p className="mt-3 text-[14px] font-medium text-ink">Contraseña actualizada</p>
             <p className="mt-1 text-[12.5px] text-muted">Úsala la próxima vez que inicies sesión. Se cerraron tus sesiones en otros equipos.</p>
             <button type="button" onClick={onClose}
-              className="mt-5 h-10 cursor-pointer rounded-[9px] bg-primary px-5 text-[13.5px] font-semibold text-primary-ink hover:brightness-110">
+              className="mt-5 h-10 cursor-pointer rounded-lg bg-primary px-5 text-[13.5px] font-semibold text-primary-ink hover:brightness-110">
               Entendido
             </button>
           </div>
@@ -84,15 +84,15 @@ export default function ChangePasswordModal({ onClose }: { onClose: () => void }
               {regla && <small className="text-[12px] text-muted">{regla}</small>}
             </label>
 
-            {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad">{error}</p>}
+            {error && <p role="alert" className="rounded-lg border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad">{error}</p>}
 
             <div className="mt-1 flex justify-end gap-2">
               <button type="button" onClick={onClose}
-                className="h-10 cursor-pointer rounded-[9px] border border-line px-4 text-[13.5px] font-medium text-ink hover:bg-surface-2">
+                className="h-10 cursor-pointer rounded-lg border border-line px-4 text-[13.5px] font-medium text-ink hover:bg-surface-2">
                 Cancelar
               </button>
               <button type="submit" disabled={saving || !current || !password}
-                className="flex h-10 cursor-pointer items-center gap-2 rounded-[9px] bg-primary px-4 text-[13.5px] font-semibold text-primary-ink hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60">
+                className="flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 text-[13.5px] font-semibold text-primary-ink hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60">
                 {saving && <Loader2 size={15} className="animate-spin" />}
                 Actualizar contraseña
               </button>

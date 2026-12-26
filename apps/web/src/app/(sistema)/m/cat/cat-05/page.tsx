@@ -51,11 +51,11 @@ export default function ListasDePrecio() {
     { key: "code", header: "Código", render: (l) => <span className="whitespace-nowrap font-mono font-semibold">{l.code}</span> },
     { key: "name", header: "Lista", cardTitle: true, render: (l) => <div className="min-w-[180px]">{l.name}</div> },
     { key: "brand", header: "Marca", render: (l) => l.brand_name ? <Badge tone="primary">{l.brand_name}</Badge> : <span className="text-muted">Todas</span> },
-    { key: "channels", header: "Canales", hideOnMobile: true, render: (l) => <span className="text-[12.5px]" title={alcance(l.channels, CANALES)}>{corto(l.channels, CANALES)}</span> },
-    { key: "customer_types", header: "Tipo de cliente", hideOnMobile: true, render: (l) => <span className="text-[12.5px]">{alcance(l.customer_types, TIPOS_CLIENTE)}</span> },
+    { key: "channels", header: "Canales", hideOnMobile: true, render: (l) => <span className="text-[13.5px]" title={alcance(l.channels, CANALES)}>{corto(l.channels, CANALES)}</span> },
+    { key: "customer_types", header: "Tipo de cliente", hideOnMobile: true, render: (l) => <span className="text-[13.5px]">{alcance(l.customer_types, TIPOS_CLIENTE)}</span> },
     { key: "priority", header: "Prioridad", align: "right", render: (l) => <span className="tabular-nums">{l.priority ?? 100}</span> },
     { key: "igv", header: "IGV", hideOnMobile: true, render: (l) => l.includes_igv ? "Incluido" : "Sin IGV" },
-    { key: "vigencia", header: "Vigencia", hideOnMobile: true, render: (l) => <span className="whitespace-nowrap text-[12.5px]">{vigencia(l)}</span> },
+    { key: "vigencia", header: "Vigencia", hideOnMobile: true, render: (l) => <span className="whitespace-nowrap text-[13.5px]">{vigencia(l)}</span> },
     { key: "vigentes", header: "Precios", align: "right", render: (l) => (
       <span className="tabular-nums">{numero(l.vigentes)}{l.programados > 0 && <span className="text-muted"> (+{l.programados})</span>}</span>
     ) },

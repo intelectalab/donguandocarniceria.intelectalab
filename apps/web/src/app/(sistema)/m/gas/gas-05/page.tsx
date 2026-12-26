@@ -24,7 +24,7 @@ export default function Categorias() {
   const filas = (datos ?? []).filter((c) => `${c.code} ${c.name} ${c.grupo}`.toLowerCase().includes(q.toLowerCase()));
   const exige = (c: Cat) => [c.requires_vehicle && "vehículo", c.requires_gallons && "galones", c.requires_employee && "repartidor", c.requires_supplier && "proveedor", c.requires_campaign && "campaña"].filter(Boolean).join(", ");
   const columnas: Column<Cat>[] = [
-    { key: "name", header: "Categoría", cardTitle: true, render: (c) => <span className="flex flex-col"><span className="font-medium">{c.name}</span><span className="text-[12px] text-muted">{c.code}</span></span> },
+    { key: "name", header: "Categoría", cardTitle: true, render: (c) => <span className="flex flex-col"><span className="font-medium">{c.name}</span><span className="text-[13.5px] text-muted">{c.code}</span></span> },
     { key: "grupo", header: "Grupo" },
     { key: "area", header: "Área", hideOnMobile: true },
     { key: "costo_reparto", header: "Costo de reparto", render: (c) => c.costo_reparto ? <Badge tone="info">{c.costo_reparto}</Badge> : "—" },
@@ -94,7 +94,7 @@ function Formulario({ c, onClose, onListo }: { c: Cat | null; onClose: () => voi
             <Field label="Comprobante habitual" required><Select value={v.default_doc_type} onChange={(e) => pon("default_doc_type", e.target.value)} options={lista(op.documentos)} /></Field>
           </div>
           <fieldset className="space-y-2 rounded-lg border border-line p-3">
-            <legend className="px-1 text-[12.5px] font-semibold text-ink">Qué exige al registrar</legend>
+            <legend className="px-1 text-[13.5px] font-semibold text-ink">Qué exige al registrar</legend>
             <Checkbox checked={v.requires_vehicle} onChange={(x) => pon("requires_vehicle", x)} label="Vehículo" />
             <Checkbox checked={v.requires_gallons} onChange={(x) => pon("requires_gallons", x)} label="Galones del vale (combustible)" />
             <Checkbox checked={v.requires_employee} onChange={(x) => pon("requires_employee", x)} label="Repartidor o trabajador" />

@@ -64,7 +64,7 @@ export default function MotivosLimites() {
                     {m.counts_as_loss && <Badge tone="warn">Cuenta como merma</Badge>}
                     {m.status !== "ACTIVE" && <Badge tone="bad">Inactivo</Badge>}
                   </div>
-                  <div className="text-[12px] text-muted"><span className="font-mono">{m.code}</span> · usado {numero(m.usos)} veces</div>
+                  <div className="text-[13.5px] text-muted"><span className="font-mono">{m.code}</span> · usado {numero(m.usos)} veces</div>
                 </div>
                 {admin && <IconButton icon={Pencil} label={`Editar ${m.name}`} onClick={() => { setError(""); setFm({ id: m.id, code: m.code, name: m.name, applies_to: m.applies_to, requires_note: m.requires_note, counts_as_loss: m.counts_as_loss, activo: m.status === "ACTIVE" }); }} />}
               </li>
@@ -73,14 +73,14 @@ export default function MotivosLimites() {
         </Seccion>
       ) : (
         <Seccion titulo="Límite de descuento por rol" acciones={limites && <Button size="sm" variant="primary" icon={Plus} onClick={() => { setError(""); setFl({ role: "VENDEDORA", brand_id: "", max_pct: "5", max_amount: "20", activo: true }); }}>Nuevo límite</Button>}>
-          <p className="mb-3 text-[12.5px] text-muted">Un descuento por encima del límite del rol queda pendiente hasta que alguien con permiso lo apruebe. Vale el límite de la marca si existe; si no, el general.</p>
+          <p className="mb-3 text-[13.5px] text-muted">Un descuento por encima del límite del rol queda pendiente hasta que alguien con permiso lo apruebe. Vale el límite de la marca si existe; si no, el general.</p>
           {cat.limites.length === 0 ? <Vacio>No hay límites: solo la gerencia aplica descuentos.</Vacio> : (
             <ul className="divide-y divide-line">
               {cat.limites.map((l) => (
                 <li key={l.id} className={`flex flex-wrap items-center justify-between gap-2 py-2.5 ${l.status !== "ACTIVE" ? "opacity-60" : ""}`}>
                   <div>
                     <div className="text-[13.5px] font-medium text-ink">{rolNombre(l.role)} · {l.marca ?? "Todas las marcas"} {l.status !== "ACTIVE" && <Badge tone="bad">Inactivo</Badge>}</div>
-                    <div className="text-[12px] text-muted">Hasta {porcentaje(l.max_pct, 1)} o {soles(l.max_amount)} por pedido</div>
+                    <div className="text-[13.5px] text-muted">Hasta {porcentaje(l.max_pct, 1)} o {soles(l.max_amount)} por pedido</div>
                   </div>
                   {limites && <IconButton icon={Pencil} label="Editar límite" onClick={() => { setError(""); setFl({ id: l.id, role: l.role, brand_id: l.brand_id ?? "", max_pct: String(Number(l.max_pct)), max_amount: String(Number(l.max_amount)), activo: l.status === "ACTIVE" }); }} />}
                 </li>

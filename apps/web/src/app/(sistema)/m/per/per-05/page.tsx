@@ -67,13 +67,13 @@ export default function Programacion() {
         {datos && !datos.filas.length && <Vacio>No hay personal asignado a este local.</Vacio>}
         {datos && datos.filas.length > 0 && (
           <div className="-mx-4 overflow-x-auto px-4">
-            <table className="w-full min-w-[760px] border-separate border-spacing-1 text-[12.5px]">
+            <table className="w-full min-w-[760px] border-separate border-spacing-1 text-[13.5px]">
               <thead>
                 <tr>
                   <th className="sticky left-0 z-10 bg-surface text-left font-semibold text-muted">Trabajador</th>
                   {datos.dias.map((d, i) => (
                     <th key={d.fecha} className={`text-center font-semibold ${d.fecha === hoy ? "text-primary" : "text-muted"}`}>
-                      {DIAS_CORTOS[i]} {d.fecha.slice(8)}{d.feriado && <span className="block text-[11px] font-normal text-warn">feriado</span>}
+                      {DIAS_CORTOS[i]} {d.fecha.slice(8)}{d.feriado && <span className="block text-[13px] font-normal text-warn">feriado</span>}
                     </th>
                   ))}
                   <th className="text-right font-semibold text-muted">Horas</th>
@@ -82,14 +82,14 @@ export default function Programacion() {
               <tbody>
                 {datos.filas.map((f) => (
                   <tr key={f.employee_id}>
-                    <td className="sticky left-0 z-10 max-w-[170px] bg-surface pr-2"><span className="block truncate font-medium">{f.trabajador}</span><span className="block truncate text-[11.5px] text-muted">{f.puesto}</span></td>
+                    <td className="sticky left-0 z-10 max-w-[170px] bg-surface pr-2"><span className="block truncate font-medium">{f.trabajador}</span><span className="block truncate text-[13px] text-muted">{f.puesto}</span></td>
                     {f.dias.map((c) => (
                       <td key={c.fecha} className="p-0">
                         <button type="button" disabled={!edita} onClick={() => setCelda({ fila: f, c })} title={c.nota ?? undefined}
                           className={`flex h-12 w-full flex-col items-center justify-center rounded-md border border-line ${estilo(c)} ${edita ? "hover:border-primary" : "cursor-default"}`}>
                           <span className="font-semibold">{c.permiso ? c.permiso.split(" ")[0] : c.status === "REST" ? "Desc." : c.codigo ?? "—"}</span>
-                          {c.horario && !c.permiso && <span className="text-[10.5px] tabular-nums">{c.horario}</span>}
-                          {c.horas_extra > 0 && <span className="text-[10.5px] font-semibold">+{c.horas_extra} min</span>}
+                          {c.horario && !c.permiso && <span className="text-[12.5px] tabular-nums">{c.horario}</span>}
+                          {c.horas_extra > 0 && <span className="text-[12.5px] font-semibold">+{c.horas_extra} min</span>}
                         </button>
                       </td>
                     ))}
@@ -97,7 +97,7 @@ export default function Programacion() {
                   </tr>
                 ))}
                 <tr>
-                  <td className="sticky left-0 bg-surface text-[12px] font-semibold text-muted">Cobertura</td>
+                  <td className="sticky left-0 bg-surface text-[13.5px] font-semibold text-muted">Cobertura</td>
                   {datos.cobertura.map((n, i) => <td key={i} className="text-center font-semibold">{n}</td>)}
                   <td />
                 </tr>
@@ -105,7 +105,7 @@ export default function Programacion() {
             </table>
           </div>
         )}
-        <div className="mt-3 flex flex-wrap gap-2 text-[12px]">
+        <div className="mt-3 flex flex-wrap gap-2 text-[13.5px]">
           <Badge tone="ok">Turno</Badge><Badge tone="primary">Cambio de turno</Badge><Badge tone="neutral">Descanso</Badge><Badge tone="info">Permiso o vacaciones</Badge>
         </div>
       </Seccion>

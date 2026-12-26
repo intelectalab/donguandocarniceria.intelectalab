@@ -14,7 +14,7 @@ const hoy = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Li
 
 function Tarjeta({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-4 rounded-[14px] border border-line bg-surface p-4">
+    <section className="space-y-4 rounded-lg border border-line bg-surface p-4">
       <h2 className="text-[15px] font-semibold">{titulo}</h2>
       {children}
     </section>
@@ -133,7 +133,7 @@ function FormatoForm({ formato, puedeEditar, onGuardado }: { formato: FormatoBal
 
   return (
     <form onSubmit={guardar} noValidate className="grid grid-cols-2 gap-3">
-      {error && <p role="alert" className="col-span-2 rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad">{error}</p>}
+      {error && <p role="alert" className="col-span-2 rounded-lg border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad">{error}</p>}
       <Field label="Prefijo" required error={errores.prefix}><Input value={v.prefix} maxLength={2} disabled={!puedeEditar} className="font-mono" onChange={(e) => setV({ ...v, prefix: e.target.value.replace(/\D/g, "") })} /></Field>
       <Field label="Valor" required error={errores.value_type}>
         <Select value={v.value_type} disabled={!puedeEditar} onChange={(e) => setV({ ...v, value_type: e.target.value as FormatoBalanza["value_type"] })}
@@ -146,7 +146,7 @@ function FormatoForm({ formato, puedeEditar, onGuardado }: { formato: FormatoBal
       {puedeEditar ? <>
         <Field label="Motivo del cambio" required error={errores.reason} className="col-span-2"><Input value={v.reason} maxLength={255} onChange={(e) => setV({ ...v, reason: e.target.value })} /></Field>
         <div className="col-span-2 flex justify-end"><Button type="submit" variant="primary" loading={guardando}>Guardar formato</Button></div>
-      </> : <p className="col-span-2 text-[12.5px] text-muted">Cambiar el formato pide el permiso cat.product.manage.</p>}
+      </> : <p className="col-span-2 text-[13.5px] text-muted">Cambiar el formato pide el permiso cat.product.manage.</p>}
     </form>
   );
 }
@@ -182,12 +182,12 @@ function Generar({ variantes, formato, onCodigo }: { variantes: VarPlu[]; format
         <div className="flex items-end"><Button type="submit" variant="primary">Generar</Button></div>
       </form>
       {hecho && (
-        <div className="max-w-[300px] space-y-1 rounded-[10px] border border-line bg-surface-2 p-3">
+        <div className="max-w-[300px] space-y-1 rounded-lg border border-line bg-surface-2 p-3">
           <b className="block">{hecho.v.name}</b>
-          <div className="text-[12px] text-muted">{hecho.v.brand_name} · PLU {hecho.v.scale_plu}</div>
+          <div className="text-[13.5px] text-muted">{hecho.v.brand_name} · PLU {hecho.v.scale_plu}</div>
           <div className="flex justify-between text-[13px]"><span>{porPeso ? kg(hecho.valor) : soles(hecho.valor)}</span><span className="text-muted">envasado {fecha(hoy())}</span></div>
           <Ean13 codigo={hecho.codigo} />
-          <div className="text-[11.5px] text-muted">Valor en {formato?.value_len ?? 5} dígitos · {numero(hecho.codigo.length)} dígitos en total</div>
+          <div className="text-[13px] text-muted">Valor en {formato?.value_len ?? 5} dígitos · {numero(hecho.codigo.length)} dígitos en total</div>
         </div>
       )}
     </div>

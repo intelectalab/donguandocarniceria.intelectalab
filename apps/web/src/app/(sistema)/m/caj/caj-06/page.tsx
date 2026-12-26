@@ -45,20 +45,20 @@ export default function CajaRepartidor() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
                         <div className="text-[13.5px] font-medium">Ruta {ru.code} <span className="font-normal text-muted">· {ru.ruta}</span></div>
-                        <div className="text-[12px] text-muted">{ru.entregas} entregadas{ru.no_entregadas ? ` · ${ru.no_entregadas} sin entregar` : ""}{ru.pendientes ? ` · ${ru.pendientes} por cobrar (${soles(ru.pendiente)})` : ""}</div>
+                        <div className="text-[13.5px] text-muted">{ru.entregas} entregadas{ru.no_entregadas ? ` · ${ru.no_entregadas} sin entregar` : ""}{ru.pendientes ? ` · ${ru.pendientes} por cobrar (${soles(ru.pendiente)})` : ""}</div>
                       </div>
                       {ru.liquidacion ? (
-                        <span className="flex items-center gap-2 text-[12.5px]"><span className="text-muted">{ru.liquidacion.number}</span><StatusBadge status={ru.liquidacion.status} labels={ESTADO_LIQUIDACION} /></span>
+                        <span className="flex items-center gap-2 text-[13.5px]"><span className="text-muted">{ru.liquidacion.number}</span><StatusBadge status={ru.liquidacion.status} labels={ESTADO_LIQUIDACION} /></span>
                       ) : ru.status === "RETURNED" ? (
                         <Link href={`/m/caj/caj-07?ruta=${ru.id}`} className={buttonClass("primary", "sm")}>Liquidar</Link>
-                      ) : <span className="text-[12.5px] text-muted">Sin liquidar</span>}
+                      ) : <span className="text-[13.5px] text-muted">Sin liquidar</span>}
                     </div>
                     {ru.cobros.length > 0 && (
                       <ul className="mt-2 divide-y divide-line border-t border-line">
                         {ru.cobros.map((c) => (
                           <li key={c.id} className="flex items-start justify-between gap-3 py-1.5 text-[13px]">
                             <span className="min-w-0"><span className="block truncate">{c.seq ? `${c.seq}. ` : ""}{c.cliente ?? "—"}{c.pedido ? <span className="text-muted"> · {c.pedido}</span> : null}</span>
-                              <span className="block text-[12px] text-muted">{c.medio_nombre}{c.reference ? ` · op. ${c.reference}` : ""} · {fechaHora(c.paid_at)}</span></span>
+                              <span className="block text-[13.5px] text-muted">{c.medio_nombre}{c.reference ? ` · op. ${c.reference}` : ""} · {fechaHora(c.paid_at)}</span></span>
                             <span className={`shrink-0 tabular-nums ${c.medio === "CASH" ? "font-medium" : "text-muted"}`}>{soles(c.amount)}</span>
                           </li>
                         ))}
@@ -67,7 +67,7 @@ export default function CajaRepartidor() {
                     {ru.por_cobrar.length > 0 && (
                       <ul className="mt-2 space-y-1 border-t border-line pt-2">
                         {ru.por_cobrar.map((p) => (
-                          <li key={`${p.seq}-${p.pedido}`} className="flex justify-between gap-3 text-[12.5px] text-warn">
+                          <li key={`${p.seq}-${p.pedido}`} className="flex justify-between gap-3 text-[13.5px] text-warn">
                             <span className="min-w-0 truncate">{p.seq}. {p.cliente} · {p.pedido} · por cobrar</span><span className="shrink-0 tabular-nums">{soles(p.monto)}</span>
                           </li>
                         ))}

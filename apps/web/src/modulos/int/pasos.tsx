@@ -5,7 +5,7 @@ export function PasosConector({ pasos }: { pasos: string[] }) {
     <ol className="grid gap-2 text-[13px] text-ink">
       {pasos.map((p, i) => (
         <li key={i} className="flex items-start gap-2.5">
-          <span className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-primary-soft text-[11px] font-bold text-primary">{i + 1}</span>
+          <span className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-primary-soft text-[13px] font-bold text-primary">{i + 1}</span>
           <span className="leading-relaxed">{p}</span>
         </li>
       ))}
@@ -28,7 +28,7 @@ export function AntesConector({ antes }: { antes: AntesDeEmpezar }) {
           </li>
         ))}
       </ul>
-      <p className="text-[12px] text-muted"><span className="font-semibold">Cuánto suele tardar:</span> {antes.tiempo}</p>
+      <p className="text-[13.5px] text-muted"><span className="font-semibold">Cuánto suele tardar:</span> {antes.tiempo}</p>
     </div>
   );
 }

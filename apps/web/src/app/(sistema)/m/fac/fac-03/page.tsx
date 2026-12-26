@@ -120,7 +120,7 @@ export default function EmisionDirecta() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-medium text-ink">{cliente.full_name}</p>
-                  <p className="text-[12.5px] text-muted">{cliente.doc_number ? `${DOC_ID[cliente.doc_type ?? ""] ?? cliente.doc_type} ${cliente.doc_number}` : "Sin documento"}{cliente.fiscal_address ? ` · ${cliente.fiscal_address}` : ""}</p>
+                  <p className="text-[13.5px] text-muted">{cliente.doc_number ? `${DOC_ID[cliente.doc_type ?? ""] ?? cliente.doc_type} ${cliente.doc_number}` : "Sin documento"}{cliente.fiscal_address ? ` · ${cliente.fiscal_address}` : ""}</p>
                 </div>
                 <IconButton icon={X} label="Cambiar cliente" onClick={() => setCliente(null)} />
               </div>
@@ -131,7 +131,7 @@ export default function EmisionDirecta() {
 
           <Seccion titulo="Líneas" acciones={<Button size="sm" icon={PenLine} onClick={agregarLibre}>Línea libre</Button>}>
             {marca && <BuscarProducto marca={marca} onElegir={agregarProducto} />}
-            {errores.lines && <p className="mt-2 text-[12.5px] text-bad">{errores.lines}</p>}
+            {errores.lines && <p className="mt-2 text-[13.5px] text-bad">{errores.lines}</p>}
             <div className="mt-3 space-y-2">
               {!lineas.length && <Vacio>Busca un producto del catálogo o agrega una línea libre (servicio o ajuste).</Vacio>}
               {calculadas.map((l, i) => (
@@ -141,7 +141,7 @@ export default function EmisionDirecta() {
                       {l.variant_id ? <p className="text-[13.5px] font-medium">{l.description}</p> : (
                         <Input aria-label="Descripción" value={l.description} onChange={(e) => poner(l.key, { description: e.target.value })} placeholder="Descripción del servicio o ajuste" />
                       )}
-                      {errores[`lines.${i}.description`] && <p className="mt-1 text-[12px] text-bad">{errores[`lines.${i}.description`]}</p>}
+                      {errores[`lines.${i}.description`] && <p className="mt-1 text-[13.5px] text-bad">{errores[`lines.${i}.description`]}</p>}
                     </div>
                     <IconButton icon={Trash2} label="Quitar línea" onClick={() => setLineas((ls) => ls.filter((x) => x.key !== l.key))} />
                   </div>
@@ -157,7 +157,7 @@ export default function EmisionDirecta() {
                         options={[{ value: "10", label: "Gravado" }, { value: "20", label: "Exonerado" }, { value: "30", label: "Inafecto" }]} />
                     </Field>
                     <div className="flex flex-col justify-end pb-2 text-right">
-                      <span className="text-[11.5px] text-muted">Importe</span>
+                      <span className="text-[13px] text-muted">Importe</span>
                       <span className="font-semibold tabular-nums">{soles(l.total)}</span>
                     </div>
                   </div>
@@ -188,7 +188,7 @@ export default function EmisionDirecta() {
             {puedeEmitir
               ? <Button variant="primary" icon={FileCheck2} className="w-full" disabled={!listo} loading={enviando} onClick={emitir}>Emitir {tipo === "INVOICE" ? "factura" : "boleta"}{serie ? ` ${serie.series}` : ""}</Button>
               : <Alert tone="warn">Tu rol no emite comprobantes.</Alert>}
-            {!cliente && <p className="text-[12px] text-muted">Elige el cliente para emitir.</p>}
+            {!cliente && <p className="text-[13.5px] text-muted">Elige el cliente para emitir.</p>}
           </div>
         </Seccion>
       </div>
@@ -221,13 +221,13 @@ function BuscarCliente({ onElegir }: { onElegir: (c: Cliente) => void }) {
             <li key={c.id}>
               <button type="button" onClick={() => onElegir(c)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-surface-2">
                 <span className="min-w-0"><span className="block truncate text-[13.5px] font-medium">{c.full_name}</span>
-                  <span className="text-[12px] text-muted">{c.doc_number ? `${c.doc_type} ${c.doc_number}` : "Sin documento"}{c.doc_type === "RUC" && !c.ruc_valido ? " · RUC no válido" : ""}</span></span>
+                  <span className="text-[13.5px] text-muted">{c.doc_number ? `${c.doc_type} ${c.doc_number}` : "Sin documento"}{c.doc_type === "RUC" && !c.ruc_valido ? " · RUC no válido" : ""}</span></span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {q.trim().length >= 2 && res?.q === q.trim() && !filas.length && <p className="mt-2 text-[12.5px] text-muted">Sin clientes con esa búsqueda. Regístralo en Clientes.</p>}
+      {q.trim().length >= 2 && res?.q === q.trim() && !filas.length && <p className="mt-2 text-[13.5px] text-muted">Sin clientes con esa búsqueda. Regístralo en Clientes.</p>}
     </div>
   );
 }
@@ -257,7 +257,7 @@ function BuscarProducto({ marca, onElegir }: { marca: string; onElegir: (p: Prod
           {filas.map((p) => (
             <li key={p.id}>
               <button type="button" onClick={() => { onElegir(p); setQ(""); }} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-surface-2">
-                <span className="min-w-0"><span className="block truncate text-[13.5px]">{p.name}</span><span className="text-[12px] text-muted">{p.sku}</span></span>
+                <span className="min-w-0"><span className="block truncate text-[13.5px]">{p.name}</span><span className="text-[13.5px] text-muted">{p.sku}</span></span>
                 <span className="flex shrink-0 items-center gap-1 text-[13px] tabular-nums">{p.price ? `${soles(p.price)}${p.sale_mode === "KG" ? "/kg" : ""}` : "sin precio"}<Plus size={14} aria-hidden="true" /></span>
               </button>
             </li>

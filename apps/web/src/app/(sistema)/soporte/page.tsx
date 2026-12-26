@@ -72,7 +72,7 @@ function MisTickets() {
 
   const columnas: Column<TicketFila>[] = [
     { key: "subject", sortable: true, header: "Ticket", cardTitle: true, render: (t) => (
-      <div><p className="font-semibold text-ink">{t.subject}</p><p className="text-[12.5px] text-muted">{t.number} · {t.category_name}</p></div>
+      <div><p className="font-semibold text-ink">{t.subject}</p><p className="text-[13.5px] text-muted">{t.number} · {t.category_name}</p></div>
     ) },
     ...(todos ? [{ key: "opened_by_name", header: "Lo abrió", hideOnMobile: true, render: (t: TicketFila) => t.opened_by_name }] : []),
     { key: "priority", sortable: true, header: "Prioridad", hideOnMobile: true, render: (t) => <PrioridadTicket t={t} /> },
@@ -104,7 +104,7 @@ function MisTickets() {
         {...pag.orden} columns={columnas} rows={lista?.data ?? []} loading={!lista && !error} error={error} onRetry={cargar} onRowClick={(t) => ver(t.id)} pagination={pag.props(lista)}
         empty={f.search || f.status || f.priority ? "No hay tickets con estos filtros."
           : <span className="inline-flex items-center gap-2"><LifeBuoy size={16} aria-hidden="true" />Aún no hay tickets. Si algo no funciona o tienes una duda, abre uno.</span>} />
-      {!todos && <p className="text-[12.5px] text-muted">Ves solo tus tickets; los de toda la empresa los ve quien tiene el permiso de ver todos los tickets.</p>}
+      {!todos && <p className="text-[13.5px] text-muted">Ves solo tus tickets; los de toda la empresa los ve quien tiene el permiso de ver todos los tickets.</p>}
       {nuevo && lista && <NuevoTicket lista={lista} onClose={() => setNuevo(false)} onCreado={(t) => { setNuevo(false); cargar(); ver(t.id); }} />}
       {abierto && <DetalleTicket key={abierto} id={abierto} onClose={() => ver(null)} onCambio={cargar} />}
     </div>
@@ -227,7 +227,7 @@ function DetalleTicket({ id, onClose, onCambio }: { id: string; onClose: () => v
             <div className="grid gap-2">
               <ListaAdjuntos adjuntos={t.adjuntos} onDescargar={descargar} />
               {!cerrado && t.adjuntos.length < t.max_adjuntos && (
-                <label className="inline-flex cursor-pointer items-center gap-1.5 justify-self-start text-[12.5px] font-semibold text-primary hover:underline">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 justify-self-start text-[13.5px] font-semibold text-primary hover:underline">
                   <Paperclip size={13} aria-hidden="true" />Agregar adjunto
                   <input ref={archivo} type="file" multiple className="sr-only" disabled={enviando}
                     onChange={(e) => adjuntar(Array.from(e.target.files ?? []).slice(0, t.max_adjuntos - t.adjuntos.length))} />

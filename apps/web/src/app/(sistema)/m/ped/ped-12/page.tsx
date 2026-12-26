@@ -50,10 +50,10 @@ export default function Saldos() {
                 <button type="button" onClick={() => setAbierto(o.id)} className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-3 text-left hover:bg-surface-2">
                   <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-2 text-[13.5px] font-medium text-ink">{o.number} · {o.cliente} <StatusBadge status={o.status} labels={ESTADOS} /></span>
-                    <span className="block text-[12px] text-muted">
+                    <span className="block text-[13.5px] text-muted">
                       {o.marca} · {fecha(o.delivery_date)} · total {soles(o.final_total ?? o.estimated_total)} · pagó {soles(o.paid_amount)}{o.forma_pago ? ` (${o.forma_pago})` : ""}
                     </span>
-                    {o.balance_mode && <span className="block text-[12px] text-muted">{SALDOS[o.balance_mode] ?? o.balance_mode} · {o.balance_decided_by_name}{o.balance_note ? ` · ${o.balance_note}` : ""}</span>}
+                    {o.balance_mode && <span className="block text-[13.5px] text-muted">{SALDOS[o.balance_mode] ?? o.balance_mode} · {o.balance_decided_by_name}{o.balance_note ? ` · ${o.balance_note}` : ""}</span>}
                   </span>
                   <span className={`text-right text-[14px] font-semibold ${dif > 0 ? "text-info" : "text-bad"}`}>
                     {dif > 0 ? "A favor " : "Falta "}{soles(Math.abs(dif))}
@@ -64,7 +64,7 @@ export default function Saldos() {
           })}
         </ul>
       )}
-      {r && <p className="text-[12px] text-muted">Se puede condonar un saldo por cobrar de hasta {soles(r.max_condonar)} con permiso. {numero(r.filas.length)} pedido(s) en la vista.</p>}
+      {r && <p className="text-[13.5px] text-muted">Se puede condonar un saldo por cobrar de hasta {soles(r.max_condonar)} con permiso. {numero(r.filas.length)} pedido(s) en la vista.</p>}
 
       <Modal open={Boolean(abierto)} onClose={() => setAbierto("")} title="Saldo del pedido"
         description={<button type="button" className="cursor-pointer text-primary hover:underline" onClick={() => router.push(`/m/ped/ped-03?id=${abierto}`)}>Ver detalle del pedido</button>}>

@@ -64,7 +64,7 @@ function LibroMayor({ codigo, filtros, onClose }: { codigo: string; filtros: Rec
       {m && <div className="space-y-3">
         <div className="flex flex-wrap gap-2"><Badge>Saldo inicial {soles(m.opening)}</Badge><Badge tone="primary">Saldo final {soles(m.closing)}</Badge>{m.rows.length >= 2000 && <Badge tone="warn">Se muestran los primeros 2000 movimientos</Badge>}</div>
         <DataTable rows={m.rows.map((r, i) => ({ ...r, i }))} rowKey={(r) => `${r.entry_id}-${r.i}`} onRowClick={(r) => setAsiento(r.entry_id)} empty="Sin movimientos en el período." columns={[
-          { key: "number", header: "Asiento", cardTitle: true, render: (r) => <div className="min-w-[200px]"><p className="font-medium tabular-nums">{r.number} <span className="font-normal text-muted">{fecha(r.entry_date)}</span></p><p className="text-[12px] text-muted">{texto(r.line_description || r.description)}</p></div> },
+          { key: "number", header: "Asiento", cardTitle: true, render: (r) => <div className="min-w-[200px]"><p className="font-medium tabular-nums">{r.number} <span className="font-normal text-muted">{fecha(r.entry_date)}</span></p><p className="text-[13.5px] text-muted">{texto(r.line_description || r.description)}</p></div> },
           { key: "debit", header: "Debe", align: "right", render: (r) => Number(r.debit) ? soles(r.debit) : "" },
           { key: "credit", header: "Haber", align: "right", render: (r) => Number(r.credit) ? soles(r.credit) : "" },
           { key: "balance", header: "Saldo", align: "right", render: (r) => <Importe v={r.balance} formato={soles} /> },

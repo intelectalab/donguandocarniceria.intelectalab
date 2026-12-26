@@ -26,10 +26,10 @@ export function EtiquetasCliente({ clienteId, etiquetas, puedeEditar, onCambio }
   return (
     <div className="mt-3 border-t border-line pt-3">
       <h3 className="mb-2 text-[13px] font-semibold">Etiquetas</h3>
-      {etiquetas.length === 0 && <p className="text-[12.5px] text-muted">Sin etiquetas.</p>}
+      {etiquetas.length === 0 && <p className="text-[13.5px] text-muted">Sin etiquetas.</p>}
       <ul className="flex flex-wrap gap-1.5">
         {etiquetas.map((t) => (
-          <li key={t.id} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 py-0.5 pr-1 pl-2.5 text-[12.5px]"
+          <li key={t.id} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 py-0.5 pr-1 pl-2.5 text-[13.5px]"
             title={`${t.source === "AUTOMATION" ? `Puesta por el flujo ${t.automation_code ?? ""}` : `Puesta por ${t.created_by_name ?? "una persona"}`} · ${fechaHora(t.created_at)}`}>
             {t.tag}
             {puedeEditar && <button type="button" aria-label={`Quitar la etiqueta ${t.tag}`} disabled={ocupado}

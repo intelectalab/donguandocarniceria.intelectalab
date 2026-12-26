@@ -128,7 +128,7 @@ function CampanasYAnunciosVista() {
     {
       key: "tracking_code", header: "Rastreo",
       render: (a) => a.tracking_code ? (
-        <span className="font-mono text-[12px] font-semibold text-ink">{a.tracking_code}</span>
+        <span className="font-mono text-[13.5px] font-semibold text-ink">{a.tracking_code}</span>
       ) : a.utm_source ? (
         <Badge tone="info">UTM</Badge>
       ) : (
@@ -147,10 +147,10 @@ function CampanasYAnunciosVista() {
     { key: "platform", header: "Plataforma", render: (a) => <InsigniaPlataforma p={a.platform} label={a.plataforma} /> },
     { key: "brand_name", header: "Marca", render: (a) => a.brand_name },
     { key: "destino", header: "Destino", render: (a) => a.destino },
-    { key: "whatsapp_number", header: "WhatsApp", hideOnMobile: true, render: (a) => <span className="font-mono text-[12px] text-muted">{a.whatsapp_number || "—"}</span> },
+    { key: "whatsapp_number", header: "WhatsApp", hideOnMobile: true, render: (a) => <span className="font-mono text-[13.5px] text-muted">{a.whatsapp_number || "—"}</span> },
     {
       key: "utm", header: "UTM", hideOnMobile: true,
-      render: (a) => a.utm_source ? <span className="font-mono text-[11.5px] text-muted">{`${a.utm_source}/${a.utm_medium ?? ""}/${a.utm_campaign ?? ""}`}</span> : "—",
+      render: (a) => a.utm_source ? <span className="font-mono text-[13px] text-muted">{`${a.utm_source}/${a.utm_medium ?? ""}/${a.utm_campaign ?? ""}`}</span> : "—",
     },
     {
       key: "problemas", header: "Estado de rastreo",
@@ -273,14 +273,14 @@ function CampanasYAnunciosVista() {
                 { label: "Marca", value: detalle.brand_name },
                 { label: "Campaña", value: `${detalle.campaign_name} (${detalle.campaign_code})` },
                 { label: "Grupo de anuncios", value: detalle.ad_group_name },
-                { label: "ID en la plataforma", value: <span className="font-mono text-[12px]">{detalle.external_id}</span> },
-                { label: "Código interno", value: <span className="font-mono text-[12px]">{detalle.code}</span> },
+                { label: "ID en la plataforma", value: <span className="font-mono text-[13.5px]">{detalle.external_id}</span> },
+                { label: "Código interno", value: <span className="font-mono text-[13.5px]">{detalle.code}</span> },
                 { label: "Destino", value: detalle.destino },
-                { label: "Número de WhatsApp", value: <span className="font-mono text-[12px]">{detalle.whatsapp_number || "—"}</span> },
-                { label: "Código de rastreo", value: <span className="font-mono text-[12px] font-semibold">{detalle.tracking_code || "—"}</span> },
+                { label: "Número de WhatsApp", value: <span className="font-mono text-[13.5px]">{detalle.whatsapp_number || "—"}</span> },
+                { label: "Código de rastreo", value: <span className="font-mono text-[13.5px] font-semibold">{detalle.tracking_code || "—"}</span> },
                 {
                   label: "UTM",
-                  value: detalle.utm_source ? <span className="font-mono text-[12px]">{`${detalle.utm_source} / ${detalle.utm_medium ?? ""} / ${detalle.utm_campaign ?? ""} / ${detalle.utm_content ?? ""}`}</span> : "—",
+                  value: detalle.utm_source ? <span className="font-mono text-[13.5px]">{`${detalle.utm_source} / ${detalle.utm_medium ?? ""} / ${detalle.utm_campaign ?? ""} / ${detalle.utm_content ?? ""}`}</span> : "—",
                 },
                 { label: "Estado", value: <Badge tone={TONO_ESTADO[detalle.status]}>{detalle.estado}</Badge> },
               ]}

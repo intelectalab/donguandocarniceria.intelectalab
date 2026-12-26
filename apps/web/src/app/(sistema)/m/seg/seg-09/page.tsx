@@ -123,7 +123,7 @@ function Detalle({ id }: { id: string }) {
   const colSesion: Column<Ficha["sessions"][number]>[] = [
     { key: "client", header: "Cliente", cardTitle: true, render: (s) => clienteDe(s.client) },
     { key: "device", header: "Dispositivo", render: (s) => s.device ?? <span className="text-muted">Sin dato</span> },
-    { key: "ip", header: "IP", render: (s) => s.ip ? <span className="font-mono text-[12.5px]">{s.ip}</span> : <span className="text-muted">—</span> },
+    { key: "ip", header: "IP", render: (s) => s.ip ? <span className="font-mono text-[13.5px]">{s.ip}</span> : <span className="text-muted">—</span> },
     { key: "created_at", header: "Inicio", render: (s) => fechaHora(s.created_at) },
     { key: "last_used_at", header: "Última actividad", render: (s) => s.last_used_at ? fechaHora(s.last_used_at) : <span className="text-muted">—</span> },
     { key: "expires_at", header: "Vence", hideOnMobile: true, render: (s) => s.expires_at ? fechaHora(s.expires_at) : <span className="text-muted">No vence</span> },
@@ -132,7 +132,7 @@ function Detalle({ id }: { id: string }) {
         <span className="flex flex-wrap items-center gap-1.5">
           <StatusBadge status={s.estado} labels={ESTADOS_SESION} />{s.actual && <Badge tone="info">Esta sesión</Badge>}
         </span>
-        {s.motivo && <p className="mt-0.5 text-[12px] text-muted">{s.motivo}{s.cerrada_en ? ` · ${fechaHora(s.cerrada_en)}` : ""}</p>}
+        {s.motivo && <p className="mt-0.5 text-[13.5px] text-muted">{s.motivo}{s.cerrada_en ? ` · ${fechaHora(s.cerrada_en)}` : ""}</p>}
       </div>
     ) },
     { key: "acciones", header: "", align: "right", hideInCard: false, render: (s) => s.estado === "OPEN" && !s.actual && can("seg.session.revoke") ? (
@@ -165,7 +165,7 @@ function Detalle({ id }: { id: string }) {
   const colAcceso: Column<Acceso>[] = [
     { key: "at", header: "Fecha", sortable: true, cardTitle: true, render: (a) => fechaHora(a.at) },
     { key: "event", header: "Evento", sortable: true, render: (a) => <Badge tone={tonoEvento(a)}>{a.event_name}</Badge> },
-    { key: "ip", header: "IP", hideOnMobile: true, render: (a) => <span className="font-mono text-[12.5px]">{a.ip}</span> },
+    { key: "ip", header: "IP", hideOnMobile: true, render: (a) => <span className="font-mono text-[13.5px]">{a.ip}</span> },
     { key: "device", header: "Dispositivo", hideOnMobile: true },
     { key: "detail", header: "Detalle", render: (a) => a.detail ?? (a.details ? Object.entries(a.details).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`).join(" · ") : <span className="text-muted">—</span>) },
   ];
@@ -219,7 +219,7 @@ function Detalle({ id }: { id: string }) {
             <div className="space-y-2">
               <DataTable rows={u.sessions} rowKey={(s) => s.id} columns={colSesion} empty="Sin sesiones registradas." />
               {u.sessions.some((s) => !s.ip) && (
-                <p className="text-[12.5px] text-muted">Primero las abiertas y luego las anteriores. Las que no tienen dispositivo ni IP se abrieron antes de que el sistema empezara a anotarlos.</p>
+                <p className="text-[13.5px] text-muted">Primero las abiertas y luego las anteriores. Las que no tienen dispositivo ni IP se abrieron antes de que el sistema empezara a anotarlos.</p>
               )}
             </div>
           )}
@@ -264,7 +264,7 @@ function Estado({ u }: { u: Usuario }) {
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <StatusBadge status={u.estado} labels={ESTADOS_USUARIO} />
-      {extra && <span className="text-[12.5px] text-muted">{extra}</span>}
+      {extra && <span className="text-[13.5px] text-muted">{extra}</span>}
     </span>
   );
 }
@@ -274,7 +274,7 @@ function Elegir({ onElegir }: { onElegir: (u: Usuario) => void }) {
   const lista = useListado<Usuario>("/v1/seg/usuarios", { orden: "name", porPagina: 10 });
   const columnas: Column<Usuario>[] = [
     { key: "name", header: "Nombre", sortable: true, cardTitle: true },
-    { key: "email", header: "Correo", render: (u) => <span className="font-mono text-[12.5px]">{u.email}</span> },
+    { key: "email", header: "Correo", render: (u) => <span className="font-mono text-[13.5px]">{u.email}</span> },
     { key: "roles_names", header: "Rol" },
     { key: "estado", header: "Estado", render: (u) => <StatusBadge status={u.estado} labels={ESTADOS_USUARIO} /> },
   ];

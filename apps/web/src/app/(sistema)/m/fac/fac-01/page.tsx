@@ -40,19 +40,19 @@ export default function Comprobantes() {
     { key: "full_number", header: "Comprobante", sortable: true, cardTitle: true, render: (d) => (
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-1.5"><span className="font-medium">{d.full_number}</span><Badge tone={TONO_TIPO[d.doc_type]}>{TIPOS_CORTO[d.doc_type]}</Badge></div>
-        <div className="text-[12px] text-muted">{d.brand_name}{d.site ? ` · ${d.site}` : ""} · {ORIGEN[d.source ?? ""] ?? "—"}{d.pos_ticket ? ` · ${d.pos_ticket}` : ""}</div>
+        <div className="text-[13.5px] text-muted">{d.brand_name}{d.site ? ` · ${d.site}` : ""} · {ORIGEN[d.source ?? ""] ?? "—"}{d.pos_ticket ? ` · ${d.pos_ticket}` : ""}</div>
       </div>
     ) },
     { key: "issue_date", header: "Fecha", sortable: true, render: (d) => fecha(d.issue_date) },
     { key: "customer_name", header: "Cliente", sortable: true, render: (d) => (
-      <div className="min-w-0"><div className="truncate">{d.customer_name}</div><div className="text-[12px] text-muted">{d.customer_doc_type === "NONE" ? "Sin documento" : `${d.customer_doc_type} ${d.customer_doc_number ?? ""}`}</div></div>
+      <div className="min-w-0"><div className="truncate">{d.customer_name}</div><div className="text-[13.5px] text-muted">{d.customer_doc_type === "NONE" ? "Sin documento" : `${d.customer_doc_type} ${d.customer_doc_number ?? ""}`}</div></div>
     ) },
     { key: "payment_terms", header: "Pago", hideOnMobile: true, render: (d) => (d.payment_terms === "CREDIT" ? `Crédito · vence ${fecha(d.due_date)}` : "Contado") },
     { key: "total", header: "Total", sortable: true, align: "right", render: (d) => <span className={`tabular-nums ${d.doc_type === "CREDIT_NOTE" ? "text-bad" : ""}`}>{d.doc_type === "CREDIT_NOTE" ? "−" : ""}{soles(d.total)}</span> },
     { key: "sunat_status", header: "SUNAT", sortable: true, render: (d) => (
       <div><EstadoSunat sunat={d.sunat_status} status={d.status} revision={d.needs_review} />
-        {d.sunat_status === "REJECTED" && d.reissued_by && <div className="text-[11.5px] text-muted">Reemitido</div>}
-        {d.summary_pending && d.sunat_status === "PENDING" && <div className="text-[11.5px] text-muted">Va en el resumen diario</div>}</div>
+        {d.sunat_status === "REJECTED" && d.reissued_by && <div className="text-[13px] text-muted">Reemitido</div>}
+        {d.summary_pending && d.sunat_status === "PENDING" && <div className="text-[13px] text-muted">Va en el resumen diario</div>}</div>
     ) },
   ];
 

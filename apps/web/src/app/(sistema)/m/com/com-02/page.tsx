@@ -32,10 +32,10 @@ export default function Catalogo() {
   const [historial, setHistorial] = useState<Fila | null>(null);
 
   const columnas: Column<Fila>[] = [
-    { key: "variant_name", header: "Producto", sortable: true, cardTitle: true, render: (f) => <div className="min-w-[160px]"><p className="font-medium">{f.variant_name}</p><p className="font-mono text-[12px] text-muted">{f.sku}{f.supplier_sku ? ` · código del proveedor ${f.supplier_sku}` : ""}</p></div> },
-    { key: "supplier_name", header: "Proveedor", sortable: true, render: (f) => <div><p>{f.supplier_name}</p><p className="text-[12px] text-muted">{TIPO_PROVEEDOR[f.supplier_type] ?? f.supplier_type}</p></div> },
+    { key: "variant_name", header: "Producto", sortable: true, cardTitle: true, render: (f) => <div className="min-w-[160px]"><p className="font-medium">{f.variant_name}</p><p className="font-mono text-[13.5px] text-muted">{f.sku}{f.supplier_sku ? ` · código del proveedor ${f.supplier_sku}` : ""}</p></div> },
+    { key: "supplier_name", header: "Proveedor", sortable: true, render: (f) => <div><p>{f.supplier_name}</p><p className="text-[13.5px] text-muted">{TIPO_PROVEEDOR[f.supplier_type] ?? f.supplier_type}</p></div> },
     { key: "last_price", header: "Último precio", sortable: true, align: "right", render: (f) => (
-      <span className="whitespace-nowrap">{soles(f.last_price)} / {f.price_basis === "KG" ? "kg" : "und"}{f.best_price !== null && Number(f.best_price) < Number(f.last_price) && <span className="block text-[12px] text-warn">mejor: {soles(f.best_price)}</span>}</span>) },
+      <span className="whitespace-nowrap">{soles(f.last_price)} / {f.price_basis === "KG" ? "kg" : "und"}{f.best_price !== null && Number(f.best_price) < Number(f.last_price) && <span className="block text-[13.5px] text-warn">mejor: {soles(f.best_price)}</span>}</span>) },
     { key: "min_order_qty", header: "Pedido mínimo", align: "right", hideOnMobile: true, render: (f) => f.min_order_qty ? `${numero(f.min_order_qty)} ${f.uom_code ?? ""}` : "—" },
     { key: "lead_time_days", header: "Plazo", align: "right", hideOnMobile: true, render: (f) => f.lead_time_days !== null ? `${f.lead_time_days} días` : "—" },
     { key: "updated_at", header: "Actualizado", hideOnMobile: true, render: (f) => fecha(f.updated_at) },

@@ -37,11 +37,11 @@ export default function Temperaturas() {
   }
   const columnas: Column<Lectura>[] = [
     { key: "read_at", header: "Hora", sortable: true, render: (l) => fechaHora(l.read_at) },
-    { key: "point_name", header: "Punto", cardTitle: true, render: (l) => <div><p className="font-medium">{l.point_name}</p><p className="font-mono text-[12px] text-muted">{l.point_code}</p></div> },
+    { key: "point_name", header: "Punto", cardTitle: true, render: (l) => <div><p className="font-medium">{l.point_name}</p><p className="font-mono text-[13.5px] text-muted">{l.point_code}</p></div> },
     { key: "value_c", header: "Temperatura", align: "right", render: (l) => <Badge tone={l.in_range ? "ok" : "bad"}>{grados(l.value_c)}</Badge> },
     { key: "range", header: "Rango", hideOnMobile: true, render: (l) => `${grados(l.min_c)} a ${grados(l.max_c)}` },
     { key: "read_by_name", header: "Leyó", render: (l) => `${l.read_by_name ?? "—"}${l.source === "SENSOR" ? " (sensor)" : ""}` },
-    { key: "acc", header: "", render: (l) => l.point_type === "VEHICLE" && !l.in_range ? (l.approved_at ? <span className="text-[12px] text-muted">Aprobó {l.approved_by_name}</span>
+    { key: "acc", header: "", render: (l) => l.point_type === "VEHICLE" && !l.in_range ? (l.approved_at ? <span className="text-[13.5px] text-muted">Aprobó {l.approved_by_name}</span>
       : op?.can.release && permite("POST", `/v1/cal/lecturas/${l.id}/aprobar`) ? <Button size="sm" onClick={(e) => { e.stopPropagation(); void accion({ title: "¿Aprobar la carga del vehículo?", message: "La temperatura está fuera de rango: queda registrado que Calidad lo aprobó.", confirmLabel: "Aprobar" },
         () => api(`/v1/cal/lecturas/${l.id}/aprobar`, { method: "POST" }), "Carga aprobada", lista.recargar); }}>Aprobar carga</Button> : <Badge tone="warn">Por aprobar</Badge>) : null },
   ];
@@ -55,7 +55,7 @@ export default function Temperaturas() {
             <Select value={f.point_id} searchable placeholder="Elegir" onChange={(e) => setF({ ...f, point_id: e.target.value })}
               options={(pts.datos?.data ?? []).filter((x) => x.status === "ACTIVE").map((x) => ({ value: x.id, label: `${x.code} · ${x.name}${x.overdue ? " · atrasado" : ""}` }))} />
           </Field>
-          {p && <p className="text-[12.5px] text-muted">{TIPO_PUNTO[p.point_type]} · rango {grados(p.min_c)} a {grados(p.max_c)} · última {grados(p.last_value_c)} {p.last_read_at ? `(${fechaHora(p.last_read_at)})` : ""}</p>}
+          {p && <p className="text-[13.5px] text-muted">{TIPO_PUNTO[p.point_type]} · rango {grados(p.min_c)} a {grados(p.max_c)} · última {grados(p.last_value_c)} {p.last_read_at ? `(${fechaHora(p.last_read_at)})` : ""}</p>}
           <Field label="Temperatura" required><Input inputMode="decimal" suffix="°C" className="text-[20px]" value={f.value_c} onChange={(e) => setF({ ...f, value_c: e.target.value })} /></Field>
           {fuera && <Alert tone="bad">Fuera de rango: al guardar se abre la excursión.</Alert>}
           <Field label="Comentario"><Input value={f.context} placeholder="Puerta abierta por carga, descongelamiento…" onChange={(e) => setF({ ...f, context: e.target.value })} /></Field>

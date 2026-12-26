@@ -70,10 +70,10 @@ function Pantalla() {
     { key: "name", header: "Concepto", cardTitle: true, render: (x) => (
       <span className="flex flex-col">
         <AlDetalle concepto={x.concept_id} mes={mes} al={al} modo={modo} dim={dim} valor={x.dim_value}>{x.name}</AlDetalle>
-        <span className="text-[12px] text-muted">{x.code}{dim !== "concepto" ? ` · ${x.dimension}` : ""}{x.type === "INCOME" ? " · ingreso" : ""}</span>
+        <span className="text-[13.5px] text-muted">{x.code}{dim !== "concepto" ? ` · ${x.dimension}` : ""}{x.type === "INCOME" ? " · ingreso" : ""}</span>
       </span>) },
     { key: "budget", header: "Presupuesto", align: "right", render: (x) => s0(x.budget) },
-    { key: "actual", header: "Real", align: "right", render: (x) => <span>{s0(x.actual)}{x.sin_linea > 0.5 && <span className="block text-[11px] text-muted">{s0(x.sin_linea)} sin línea</span>}</span> },
+    { key: "actual", header: "Real", align: "right", render: (x) => <span>{s0(x.actual)}{x.sin_linea > 0.5 && <span className="block text-[13px] text-muted">{s0(x.sin_linea)} sin línea</span>}</span> },
     { key: "diff", header: "Diferencia", align: "right", render: (x) => <span className={x.type === "INCOME" ? (x.diff < 0 ? "text-bad" : "text-ok") : x.diff > 0 ? "text-bad" : "text-ok"}>{x.diff > 0 ? "+" : ""}{s0(x.diff)}</span> },
     { key: "pct", header: "% ejecución", align: "right", render: (x) => (x.pct === null ? "—" : porcentaje(x.pct, 1)) },
     { key: "forecast", header: "Proyección", align: "right", hideOnMobile: true, render: (x) => s0(x.forecast) },
@@ -95,7 +95,7 @@ function Pantalla() {
       </div>
       {datos && !datos.version && <Alert tone="warn">El año {mes.slice(0, 4)} no tiene versión aprobada: solo se ve el real.</Alert>}
       {datos && (
-        <p className="text-[12.5px] text-muted">
+        <p className="text-[13.5px] text-muted">
           {datos.version ? `${datos.version.etiqueta} · ${datos.version.name}` : "Sin presupuesto"} · {modo === "ACUMULADO" ? `acumulado a ${mesLargo(datos.mes)}` : mesLargo(datos.mes)}
           {" · "}{Object.values(datos.estados).slice(-1).map((e) => e.nombre.toLowerCase())}
         </p>)}

@@ -42,9 +42,9 @@ export default function PlanDeCuentas() {
     { key: "postable", header: "Movimientos", render: (a) => a.postable ? <Badge tone="ok">Recibe</Badge> : <span className="text-muted">Agrupa</span> },
     { key: "exige", header: "Exige", render: (a) => {
       const x = [a.requires_cost_center && "Centro de costo", a.requires_third_party && "Tercero", a.requires_brand && "Marca"].filter(Boolean);
-      return x.length ? <span className="text-[12.5px]">{x.join(" · ")}</span> : <span className="text-muted">—</span>;
+      return x.length ? <span className="text-[13.5px]">{x.join(" · ")}</span> : <span className="text-muted">—</span>;
     } },
-    { key: "dest", header: "Destino", hideOnMobile: true, render: (a) => a.dest_debit_code ? <span className="tabular-nums text-[12.5px]">{a.dest_debit_code} / {a.dest_credit_code}</span> : <span className="text-muted">—</span> },
+    { key: "dest", header: "Destino", hideOnMobile: true, render: (a) => a.dest_debit_code ? <span className="tabular-nums text-[13.5px]">{a.dest_debit_code} / {a.dest_credit_code}</span> : <span className="text-muted">—</span> },
     { key: "status", header: "Estado", render: (a) => a.status === "ACTIVE" ? <span className="text-muted">Activa</span> : <Badge tone="neutral">Inactiva</Badge> },
   ];
   return (

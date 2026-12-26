@@ -33,8 +33,8 @@ export default function Bandeja() {
   const recargar = () => { lista.recargar(); c.recargar(); resumen.recargar(); };
   const maxDias = op?.params.inbox_max_age_days ?? 3;
   const columnas: Column<Fila>[] = [
-    { key: "ref_label", header: "Documento", cardTitle: true, render: (x) => <div className="min-w-[220px]"><p className="font-medium">{texto(x.ref_label) || "Documento"}</p><p className="text-[12px] text-muted">{nombreMes(x.period)}{x.entry_number ? ` · asiento ${x.entry_number}` : ""}</p></div> },
-    { key: "reason", header: "Motivo", sortable: true, render: (x) => <span className="text-[13px]">{x.reason_label}{x.missing.length > 1 && <span className="block text-[12px] text-muted">{x.missing.filter((m) => m !== x.reason).map((m) => op?.reasons[m] ?? m).join(" · ")}</span>}</span> },
+    { key: "ref_label", header: "Documento", cardTitle: true, render: (x) => <div className="min-w-[220px]"><p className="font-medium">{texto(x.ref_label) || "Documento"}</p><p className="text-[13.5px] text-muted">{nombreMes(x.period)}{x.entry_number ? ` · asiento ${x.entry_number}` : ""}</p></div> },
+    { key: "reason", header: "Motivo", sortable: true, render: (x) => <span className="text-[13px]">{x.reason_label}{x.missing.length > 1 && <span className="block text-[13.5px] text-muted">{x.missing.filter((m) => m !== x.reason).map((m) => op?.reasons[m] ?? m).join(" · ")}</span>}</span> },
     { key: "amount", header: "Importe", sortable: true, align: "right", render: (x) => soles(x.amount) },
     { key: "created_at", header: "Antigüedad", sortable: true, render: (x) => <span className={x.age_days > maxDias && x.status !== "APPROVED" ? "font-semibold text-bad" : ""}>{x.age_days === 0 ? "Hoy" : `${x.age_days} días`}</span> },
     { key: "assigned_to_name", header: "Clasificó o tiene", hideOnMobile: true, render: (x) => x.classified_by_name ?? x.assigned_to_name ?? <span className="text-muted">—</span> },
@@ -114,7 +114,7 @@ function FichaItem({ id, op, onClose, onCambio }: { id: string; op: OpcionesCnt;
             <Textarea value={texto(form.note)} maxLength={500} disabled={!it.can.classify} onChange={(e) => setF({ ...form, note: e.target.value })} /></Field>
           {it.can.classify && CLASIFICA.includes(it.reason) && <div className="sm:col-span-2"><Checkbox checked={form.remember} onChange={(v) => setF({ ...form, remember: v })} label="Recordar para los próximos documentos de este proveedor o concepto" /></div>}
         </div>}
-        {it.history?.length > 0 && <ol className="space-y-1.5 text-[12.5px]">{it.history.map((h, i) => <li key={i}><span className="text-muted">{fechaHora(h.at)} · {h.user}</span> — {texto(h.action)}</li>)}</ol>}
+        {it.history?.length > 0 && <ol className="space-y-1.5 text-[13.5px]">{it.history.map((h, i) => <li key={i}><span className="text-muted">{fechaHora(h.at)} · {h.user}</span> — {texto(h.action)}</li>)}</ol>}
       </div>
       {verAsiento && it.entry_id && <FichaAsiento id={it.entry_id} op={op} onClose={() => setVerAsiento(false)} onCambio={listo} />}
     </Modal>

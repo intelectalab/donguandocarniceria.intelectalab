@@ -209,7 +209,7 @@ export default function FacturasDePlataformas() {
               items={[
                 { label: "Cuenta", value: detalle.account_name },
                 { label: "Proveedor", value: detalle.proveedor },
-                { label: "Tipo de documento", value: <span className="font-mono text-[12px]">FOREIGN_INVOICE</span> },
+                { label: "Tipo de documento", value: <span className="font-mono text-[13.5px]">FOREIGN_INVOICE</span> },
                 { label: "Fecha de emisión", value: fecha(detalle.issue_date) },
                 { label: "Período facturado", value: `${fecha(detalle.period_from)} – ${fecha(detalle.period_to)}` },
                 { label: "Monto original", value: `${detalle.currency} ${numero(detalle.amount, 2)}` },

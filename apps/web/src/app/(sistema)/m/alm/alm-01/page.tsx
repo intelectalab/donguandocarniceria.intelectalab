@@ -70,11 +70,11 @@ export default function Almacenes() {
                       <span className="mt-0.5 rounded-lg bg-primary-soft p-1.5 text-primary"><Icono size={16} aria-hidden="true" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[12.5px] font-semibold">{w.code}</span>
+                          <span className="font-mono text-[13.5px] font-semibold">{w.code}</span>
                           <span className="text-[13.5px]">{w.name}</span>
                           {w.status !== "ACTIVE" && <StatusBadge status={w.status} />}
                         </span>
-                        <span className="mt-1 flex flex-wrap gap-1.5 text-[12px] text-muted">
+                        <span className="mt-1 flex flex-wrap gap-1.5 text-[13.5px] text-muted">
                           <Badge>{etiqueta(TIPOS_ALMACEN, w.wh_type)}</Badge>
                           {(w.min_temp_c !== null || w.max_temp_c !== null) && <Badge tone="info">{w.min_temp_c ?? "—"} a {w.max_temp_c ?? "—"} °C</Badge>}
                           {w.allows_sale ? <Badge tone="ok">Vende</Badge> : <Badge>No vende</Badge>}
@@ -84,7 +84,7 @@ export default function Almacenes() {
                           <span>Prioridad {w.pick_priority ?? "—"}</span>
                         </span>
                       </span>
-                      <span className="shrink-0 text-right text-[12px] text-muted">
+                      <span className="shrink-0 text-right text-[13.5px] text-muted">
                         <span className="block">{w.balances} saldos</span>
                         {w.stock_value !== null && <span className="block font-medium text-ink">{soles(w.stock_value)}</span>}
                       </span>
@@ -137,7 +137,7 @@ function FichaModal({ id, onClose, puedeEditar, puedeContar, onEditar }: { id: s
           ]} />
           <section>
             <h3 className="mb-2 text-[14px] font-semibold">Lecturas de temperatura</h3>
-            <p className="mb-2 text-[12px] text-muted">Las registra Calidad en sus puntos de control; aquí solo se consultan.</p>
+            <p className="mb-2 text-[13.5px] text-muted">Las registra Calidad en sus puntos de control; aquí solo se consultan.</p>
             <DataTable rows={w.readings} empty="Este almacén no tiene lecturas." columns={[
               { key: "read_at", header: "Lectura", cardTitle: true, render: (x) => fechaHora(x.read_at) },
               { key: "value_c", header: "°C", align: "right", render: (x) => <span className={`font-semibold tabular-nums ${x.out_of_range ? "text-bad" : "text-ok"}`}>{numero(x.value_c, 1)}</span> },
@@ -196,8 +196,8 @@ function AlmacenForm({ almacen, op, todos, onClose, onGuardado }:
         <div className="sm:col-span-2 space-y-1">
           <Checkbox checked={f.allows_sale && !NO_VENDEN.includes(f.wh_type)} disabled={NO_VENDEN.includes(f.wh_type)} onChange={(v) => set("allows_sale")(v)}
             label="Vende (se reserva y despacha desde aquí)" />
-          {NO_VENDEN.includes(f.wh_type) && <p className="text-[12px] text-muted">Un almacén de {etiqueta(TIPOS_ALMACEN, f.wh_type).toLowerCase()} no vende.</p>}
-          {e.allows_sale && <p className="text-[12px] text-bad">{e.allows_sale}</p>}
+          {NO_VENDEN.includes(f.wh_type) && <p className="text-[13.5px] text-muted">Un almacén de {etiqueta(TIPOS_ALMACEN, f.wh_type).toLowerCase()} no vende.</p>}
+          {e.allows_sale && <p className="text-[13.5px] text-bad">{e.allows_sale}</p>}
         </div>
       </>}
     </Dialogo>

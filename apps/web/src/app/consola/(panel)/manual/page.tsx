@@ -51,7 +51,7 @@ function Manual() {
               const activo = m.code === grupo?.code;
               return (
                 <button key={m.code} type="button" onClick={() => abrir(m.pantallas[0].href)} aria-current={activo ? "true" : undefined}
-                  className={`flex cursor-pointer items-center gap-3 rounded-[10px] border px-3.5 py-3 text-left transition-colors ${
+                  className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors ${
                     activo ? "border-primary bg-primary-soft text-ink" : "border-line bg-surface text-ink hover:border-primary"}`}>
                   <span className="min-w-0 flex-1">
                     <span className={`block text-[13.5px] font-semibold ${activo ? "text-primary" : ""}`}>{m.name}</span>
@@ -72,7 +72,7 @@ function Manual() {
                 </div>
                 {/* Las páginas internas (ficha, edición) se abren desde su lista: solo se enlazan las del menú. */}
                 {!/\/(ficha|editar|nueva|estado)$/.test(pantalla.href) && (
-                  <Link href={pantalla.href} className="inline-flex items-center gap-1.5 rounded-[9px] border border-line px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-surface-2">
+                  <Link href={pantalla.href} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-surface-2">
                     Ir a esta pantalla <ArrowRight size={14} aria-hidden="true" />
                   </Link>
                 )}

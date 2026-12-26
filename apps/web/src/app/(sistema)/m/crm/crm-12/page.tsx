@@ -60,11 +60,11 @@ function Alertas() {
   const columnas: Column<AlertaFila>[] = [
     { key: "fecha", sortable: true, header: "Fecha", render: (a) => <span className="whitespace-nowrap">{fechaHora(a.raised_at)}</span> },
     { key: "vendedora", sortable: true, header: "Vendedora", cardTitle: true, render: (a) => <span className="font-semibold text-ink">{a.vendedora ?? "—"}</span> },
-    { key: "regla", sortable: true, header: "Regla", render: (a) => <div><p className="text-[12.5px] font-semibold text-ink">{a.regla}</p><p className="text-[11.5px] text-muted">{a.tipo}</p></div> },
+    { key: "regla", sortable: true, header: "Regla", render: (a) => <div><p className="text-[13.5px] font-semibold text-ink">{a.regla}</p><p className="text-[13px] text-muted">{a.tipo}</p></div> },
     { key: "gravedad", sortable: true, header: "Gravedad", render: (a) => <Badge tone={GRAVEDAD[a.severity] ?? "neutral"}>{a.gravedad}</Badge> },
     { key: "coincidencia", header: "Coincidencia", render: (a) => <span className="font-semibold text-bad">«{a.coincidencia}»</span> },
-    { key: "extracto", header: "Extracto", hideOnMobile: true, render: (a) => <span className="line-clamp-2 max-w-[320px] text-[12.5px] text-muted">{a.extracto}</span> },
-    { key: "fuente", header: "Fuente", hideOnMobile: true, render: (a) => <span className="text-[12.5px]">{a.fuente}</span> },
+    { key: "extracto", header: "Extracto", hideOnMobile: true, render: (a) => <span className="line-clamp-2 max-w-[320px] text-[13.5px] text-muted">{a.extracto}</span> },
+    { key: "fuente", header: "Fuente", hideOnMobile: true, render: (a) => <span className="text-[13.5px]">{a.fuente}</span> },
     { key: "status", sortable: true, sortKey: "estado", header: "Estado", render: (a) => <Badge tone={ESTADOS[a.status] ?? "neutral"}>{a.estado}</Badge> },
   ];
   const o = lista?.opciones;
@@ -85,13 +85,13 @@ function Alertas() {
         <section className="grid gap-2 rounded-xl border border-line bg-surface p-4 shadow-card">
           <h2 className="text-[14px] font-semibold text-ink">Abiertas y en revisión por vendedora</h2>
           {lista.por_vendedora.map((v) => (
-            <div key={v.nombre} className="grid grid-cols-[minmax(110px,180px)_1fr_40px] items-center gap-3 text-[12.5px]">
+            <div key={v.nombre} className="grid grid-cols-[minmax(110px,180px)_1fr_40px] items-center gap-3 text-[13.5px]">
               <span className="truncate">{v.nombre}</span>
               <div className="h-2.5 overflow-hidden rounded-full bg-surface-2"><div className={`h-full rounded-full ${v.alta ? "bg-bad" : "bg-warn"}`} style={{ width: `${(v.n / max) * 100}%` }} /></div>
               <span className="text-right tabular-nums">{v.n}</span>
             </div>
           ))}
-          <p className="text-[11.5px] text-muted">En rojo, las que tienen alguna de gravedad alta.</p>
+          <p className="text-[13px] text-muted">En rojo, las que tienen alguna de gravedad alta.</p>
         </section>
       )}
       <DataTable {...pag.orden} columns={columnas} rows={lista?.data ?? []} pagination={pag.props(lista)} loading={!lista && !error} error={error} onRetry={cargar}

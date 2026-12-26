@@ -23,10 +23,10 @@ export default function Puestos() {
   const filas = (datos?.data ?? []).filter((p) => !area || p.area === area);
   const activos = (datos?.data ?? []).filter((p) => p.status === "ACTIVE");
   const columnas: Column<Puesto>[] = [
-    { key: "name", header: "Puesto", cardTitle: true, render: (p) => <span className="flex flex-col"><span className="font-medium">{p.name}</span><span className="text-[12px] text-muted">{p.code}</span></span> },
+    { key: "name", header: "Puesto", cardTitle: true, render: (p) => <span className="flex flex-col"><span className="font-medium">{p.name}</span><span className="text-[13.5px] text-muted">{p.code}</span></span> },
     { key: "area", header: "Área", render: (p) => p.area_nombre },
     { key: "local", header: "Local", render: (p) => p.local },
-    { key: "functions", header: "Funciones", hideOnMobile: true, render: (p) => <span className="line-clamp-2 text-[12.5px] text-muted">{p.functions.join(" · ") || "—"}</span> },
+    { key: "functions", header: "Funciones", hideOnMobile: true, render: (p) => <span className="line-clamp-2 text-[13.5px] text-muted">{p.functions.join(" · ") || "—"}</span> },
     { key: "default_role", header: "Rol sugerido", hideOnMobile: true, render: (p) => op?.roles.find((r) => r.code === p.default_role)?.name ?? p.default_role ?? "—" },
     { key: "forma", header: "Forma de pago", render: (p) => p.forma },
     { key: "trabajadores", header: "Personas", align: "right", render: (p) => p.trabajadores },

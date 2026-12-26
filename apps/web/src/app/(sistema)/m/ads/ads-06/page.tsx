@@ -100,7 +100,7 @@ export default function EmbudoDeAtribucion() {
     { key: "metodo", header: "Método", render: (x) => <Badge tone={x.method === "MANUAL" ? "warn" : "ok"}>{x.metodo}</Badge> },
     { key: "is_new_customer", header: "Cliente nuevo", render: (x) => x.is_new_customer ? "Sí" : "No" },
     { key: "collected", header: "Cobrado", align: "right", render: (x) => soles(x.collected) },
-    { key: "manual_reason", header: "Motivo manual", hideOnMobile: true, render: (x) => <span className="text-[12px] text-muted">{x.manual_reason || "—"}</span> },
+    { key: "manual_reason", header: "Motivo manual", hideOnMobile: true, render: (x) => <span className="text-[13.5px] text-muted">{x.manual_reason || "—"}</span> },
     ...(res?.puede_corregir ? [{
       key: "acc", header: "", align: "right" as const,
       render: (x: PedidoEmbudo) => <Button variant="ghost" size="sm" onClick={() => abrirCorreccion(x)}>Corregir</Button>,
@@ -132,7 +132,7 @@ export default function EmbudoDeAtribucion() {
             <h2 className="text-[14px] font-semibold text-ink">Pedidos digitales por método de atribución</h2>
             <div className="grid gap-2.5">
               {res.por_metodo.map((m) => (
-                <div key={m.code} className="grid gap-1 text-[12.5px]">
+                <div key={m.code} className="grid gap-1 text-[13.5px]">
                   <div className="flex justify-between">
                     <span className="font-medium text-ink">{m.label}</span>
                     <span className="font-mono font-semibold text-ink">{numero(m.count)}</span>

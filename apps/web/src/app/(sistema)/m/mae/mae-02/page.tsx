@@ -127,7 +127,7 @@ function Ficha({ id }: { id: string }) {
                   ]} />
                 </div>
               ))}
-              <p className="text-[12.5px] text-muted">Un trabajador tiene a lo más un usuario vigente.</p>
+              <p className="text-[13.5px] text-muted">Un trabajador tiene a lo más un usuario vigente.</p>
             </div>
           ) : (
             <p className="text-[13px] text-muted">Sin usuario: este trabajador no ingresa al sistema.</p>
@@ -213,7 +213,7 @@ function Historia({ eventos }: { eventos: Evento[] | null }) {
       <ol className="space-y-3">
         {eventos.map((ev) => (
           <li key={ev.id} className="border-b border-line pb-3 last:border-0 last:pb-0">
-            <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+            <div className="flex flex-wrap items-center gap-2 text-[13.5px]">
               <Badge tone={TIPO_EVENTO[ev.tipo][1]}>{TIPO_EVENTO[ev.tipo][0]}</Badge>
               <span className="font-semibold">{ev.usuario ?? "Sistema"}</span>
               {ev.rol && <span className="text-muted">{ev.rol}</span>}
@@ -221,7 +221,7 @@ function Historia({ eventos }: { eventos: Evento[] | null }) {
             </div>
             {ev.detalle && <p className="mt-1 text-[13px]">{ev.detalle}</p>}
             {ev.cambios.length > 0 && (
-              <dl className="mt-1.5 grid grid-cols-[minmax(110px,auto)_minmax(0,1fr)] gap-x-3 gap-y-1 text-[12.5px]">
+              <dl className="mt-1.5 grid grid-cols-[minmax(110px,auto)_minmax(0,1fr)] gap-x-3 gap-y-1 text-[13.5px]">
                 {ev.cambios.map((c) => (
                   <div key={c.campo} className="contents">
                     <dt className="text-muted">{c.campo}</dt>
@@ -235,7 +235,7 @@ function Historia({ eventos }: { eventos: Evento[] | null }) {
           </li>
         ))}
       </ol>
-      <p className="text-[12px] text-muted">Horas en hora de Lima.</p>
+      <p className="text-[13.5px] text-muted">Horas en hora de Lima.</p>
     </div>
   );
 }

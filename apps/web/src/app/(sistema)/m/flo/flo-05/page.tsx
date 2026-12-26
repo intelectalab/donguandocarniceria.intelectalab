@@ -53,15 +53,15 @@ function Pantalla() {
   const r = datos?.resumen;
   const columnas: Column<Carga>[] = [
     { key: "number", header: "Carga", cardTitle: true, render: (c) => (
-      <span className="flex flex-col"><span className="font-medium">{c.number}</span><span className="text-[12px] text-muted">{fechaHora(c.loaded_at)}{c.source === "APP" ? " · app" : c.source === "BASELINE" ? " · base" : ""}</span></span>
+      <span className="flex flex-col"><span className="font-medium">{c.number}</span><span className="text-[13.5px] text-muted">{fechaHora(c.loaded_at)}{c.source === "APP" ? " · app" : c.source === "BASELINE" ? " · base" : ""}</span></span>
     ) },
     { key: "vehiculo", header: "Vehículo", render: (c) => <AlVehiculo id={c.vehicle_id}>{c.vehiculo}</AlVehiculo> },
     { key: "conductor", header: "Conductor", hideOnMobile: true, render: (c) => c.conductor ?? "—" },
     { key: "odometer_km", header: "Odómetro", align: "right", render: (c) => numero(c.odometer_km, 1) },
-    { key: "gallons", header: "Galones", align: "right", render: (c) => <span>{numero(c.gallons, 3)}{!c.full_tank && <span className="block text-[11.5px] text-muted">parcial</span>}</span> },
-    { key: "amount", header: "Importe", align: "right", render: (c) => <span>{soles(c.amount)}<span className="block text-[11.5px] text-muted">{soles(c.price_per_gal)}/gal</span></span> },
-    { key: "km_per_gal", header: "km/gal", align: "right", render: (c) => c.km_per_gal !== null ? <span className={c.efficiency_status === "LOW" ? "font-semibold text-bad" : ""}>{numero(c.km_per_gal, 1)}<span className="block text-[11.5px] text-muted">{numero(c.km_since_full, 1)} km</span></span> : "—" },
-    { key: "grifo", header: "Grifo y vale", hideOnMobile: true, render: (c) => <span className="flex flex-col"><span>{c.station_name ?? "—"}</span><span className="text-[12px] text-muted">{c.voucher_no ?? ""}</span></span> },
+    { key: "gallons", header: "Galones", align: "right", render: (c) => <span>{numero(c.gallons, 3)}{!c.full_tank && <span className="block text-[13px] text-muted">parcial</span>}</span> },
+    { key: "amount", header: "Importe", align: "right", render: (c) => <span>{soles(c.amount)}<span className="block text-[13px] text-muted">{soles(c.price_per_gal)}/gal</span></span> },
+    { key: "km_per_gal", header: "km/gal", align: "right", render: (c) => c.km_per_gal !== null ? <span className={c.efficiency_status === "LOW" ? "font-semibold text-bad" : ""}>{numero(c.km_per_gal, 1)}<span className="block text-[13px] text-muted">{numero(c.km_since_full, 1)} km</span></span> : "—" },
+    { key: "grifo", header: "Grifo y vale", hideOnMobile: true, render: (c) => <span className="flex flex-col"><span>{c.station_name ?? "—"}</span><span className="text-[13.5px] text-muted">{c.voucher_no ?? ""}</span></span> },
     { key: "gasto", header: "Gasto", render: (c) => c.gasto ? <Badge tone="ok">{c.gasto}</Badge> : c.status === "ACTIVE" && c.source !== "BASELINE" ? <Badge tone="warn">Sin gasto</Badge> : "—" },
     { key: "acciones", header: "", render: (c) => (
       <span className="flex flex-wrap justify-end gap-1">

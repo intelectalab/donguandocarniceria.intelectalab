@@ -35,7 +35,7 @@ function variacion(a: number | null | undefined, b: number | null | undefined) {
 }
 
 function Delta({ v, pts }: { v: number | null; pts?: boolean }) {
-  if (v == null) return <span className="text-[11.5px] text-muted">sin base</span>;
+  if (v == null) return <span className="text-[13px] text-muted">sin base</span>;
   const tono: Tone = v > 0 ? "ok" : v < 0 ? "bad" : "neutral";
   return <Badge tone={tono}>{v > 0 ? "▲" : v < 0 ? "▼" : "="} {numero(Math.abs(v), 1)}{pts ? " pts" : " %"}</Badge>;
 }
@@ -117,7 +117,7 @@ export default function AnalisisDeVentas() {
     { key: "net", header: "Venta neta", align: "right", render: (x) => <span className="tabular-nums">{soles(x.a.net)}</span> },
     ...(hayB ? [
       { key: "b", header: "Comparación", align: "right" as const, hideOnMobile: true, render: (x: Fila) => <span className="tabular-nums text-muted">{x.b ? soles(x.b.net) : "—"}</span> },
-      { key: "delta", header: "Variación", align: "right" as const, render: (x: Fila) => x.nuevo ? <span className="text-[11.5px] text-muted">nuevo</span>
+      { key: "delta", header: "Variación", align: "right" as const, render: (x: Fila) => x.nuevo ? <span className="text-[13px] text-muted">nuevo</span>
         : <span className={`tabular-nums ${(x.delta ?? 0) >= 0 ? "text-ok" : "text-bad"}`}>{(x.delta ?? 0) >= 0 ? "+" : ""}{soles(x.delta)}</span> },
       { key: "delta_pct", header: "%", align: "right" as const, render: (x: Fila) => <Delta v={x.delta_pct} /> },
     ] : []),
@@ -161,7 +161,7 @@ export default function AnalisisDeVentas() {
           <FiltroSelect etiqueta="Local" ancho={190} value={f.local} onChange={cambiar("local")} options={datos?.opciones.locales ?? []} />
         </div>
         {datos && (
-          <p className="text-[12.5px] text-muted">
+          <p className="text-[13.5px] text-muted">
             Del {fecha(datos.desde)} al {fecha(datos.hasta)}{datos.comparacion && <> frente al {fecha(datos.comparacion.desde)} al {fecha(datos.comparacion.hasta)}</>} · {datos.alcance.marca} · {datos.alcance.local}{datos.alcance.solo_mias && " · solo tus ventas"}.
           </p>
         )}
@@ -228,7 +228,7 @@ export default function AnalisisDeVentas() {
             <DataTable columns={columnas} rows={pag.filas} pagination={pag.props} rowKey={(x) => x.key} loading={cargando}
               empty={datos.filas.length ? "Nada coincide con la búsqueda." : "Sin ventas en el período."}
               search={{ value: buscar, onChange: setBuscar, placeholder: `Buscar ${nombreDim.toLowerCase()}…` }} />
-            {datos.total_filas > datos.filas.length && <p className="text-[12px] text-muted">Se muestran las {numero(datos.filas.length)} con más venta de {numero(datos.total_filas)}.</p>}
+            {datos.total_filas > datos.filas.length && <p className="text-[13.5px] text-muted">Se muestran las {numero(datos.filas.length)} con más venta de {numero(datos.total_filas)}.</p>}
           </div>
         </Seccion>
       )}
@@ -241,7 +241,7 @@ export default function AnalisisDeVentas() {
                 <ul className="grid gap-1.5 text-[13px]">
                   {lista.map((x) => <li key={x.name} className="flex justify-between gap-3"><span className="truncate">{x.name}</span><b className={`tabular-nums ${color}`}>{x.d > 0 ? "+" : ""}{soles(x.d)}</b></li>)}
                 </ul>
-              ) : <p className="text-[12.5px] text-muted">Nada</p>}
+              ) : <p className="text-[13.5px] text-muted">Nada</p>}
             </Seccion>
           ))}
         </div>
@@ -250,7 +250,7 @@ export default function AnalisisDeVentas() {
       {datos && datos.abc.length > 0 && (
         <Seccion titulo="Productos ABC">
           <div className="grid gap-3">
-            <p className="text-[12.5px] text-muted">A: {conteoAbc.A} productos hacen el 80 % de la venta · B: {conteoAbc.B} el siguiente 15 % · C: {conteoAbc.C} el último 5 %. Los C son candidatos a revisar precio, exhibición o retirarlos.</p>
+            <p className="text-[13.5px] text-muted">A: {conteoAbc.A} productos hacen el 80 % de la venta · B: {conteoAbc.B} el siguiente 15 % · C: {conteoAbc.C} el último 5 %. Los C son candidatos a revisar precio, exhibición o retirarlos.</p>
             <DataTable columns={colAbc} rows={pagAbc.filas} pagination={pagAbc.props} rowKey={(x) => x.key} empty="Ningún producto con estos filtros."
               search={{ value: buscarAbc, onChange: setBuscarAbc, placeholder: "Buscar producto…" }}
               toolbar={<FiltroSelect etiqueta="Clase" todos="todas" ancho={140} value={clase} onChange={setClase} options={["A", "B", "C"].map((c) => ({ value: c, label: c }))} />} />

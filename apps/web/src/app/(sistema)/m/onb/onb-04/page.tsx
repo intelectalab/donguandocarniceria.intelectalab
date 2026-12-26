@@ -131,7 +131,7 @@ export default function Onb04MarcasPage() {
           },
           { key: "logo_url", header: "Logo", render: (r) => (r.logo_url ? <Badge tone="ok">Subido</Badge> : <span className="text-muted">—</span>) },
           { key: "whatsapp_display_name", header: "Nombre en WhatsApp", render: (r) => r.whatsapp_display_name || "—" },
-          { key: "legal_footer", header: "Pie legal", render: (r) => <span className="text-[12.5px] text-muted">{r.legal_footer || "—"}</span> },
+          { key: "legal_footer", header: "Pie legal", render: (r) => <span className="text-[13.5px] text-muted">{r.legal_footer || "—"}</span> },
           {
             key: "status",
             header: "Estado",

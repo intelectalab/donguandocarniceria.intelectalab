@@ -22,9 +22,9 @@ export default function ConciliacionPendiente() {
   const r = datos?.resumen;
 
   const columnas: Column<Fila>[] = [
-    { key: "number", header: "Cobro", cardTitle: true, render: (p) => <div><div className="font-medium">{p.number}</div><div className="text-[12px] text-muted">{fechaHora(p.paid_at)}</div></div> },
-    { key: "cliente", header: "Cliente", render: (p) => <div className="min-w-0"><div className="truncate">{p.cliente ?? "—"}</div><div className="text-[12px] text-muted">{p.marca ?? ""}</div></div> },
-    { key: "cuenta", header: "Cuenta", render: (p) => <div className="text-[13px]">{p.cuenta}<div className="text-[12px] text-muted">{p.medio}{p.reference ? ` · op. ${p.reference}` : ""}</div></div> },
+    { key: "number", header: "Cobro", cardTitle: true, render: (p) => <div><div className="font-medium">{p.number}</div><div className="text-[13.5px] text-muted">{fechaHora(p.paid_at)}</div></div> },
+    { key: "cliente", header: "Cliente", render: (p) => <div className="min-w-0"><div className="truncate">{p.cliente ?? "—"}</div><div className="text-[13.5px] text-muted">{p.marca ?? ""}</div></div> },
+    { key: "cuenta", header: "Cuenta", render: (p) => <div className="text-[13px]">{p.cuenta}<div className="text-[13.5px] text-muted">{p.medio}{p.reference ? ` · op. ${p.reference}` : ""}</div></div> },
     { key: "amount", header: "Monto", sortable: true, align: "right", render: (p) => soles(p.amount) },
     { key: "dias", header: "Antigüedad", sortable: true, align: "right", render: (p) => (
       <span className="inline-flex items-center justify-end gap-1.5">
@@ -50,7 +50,7 @@ export default function ConciliacionPendiente() {
                 <button type="button" onClick={() => setCuenta(cuenta === c.cuenta_id ? "" : c.cuenta_id)}
                   className={`w-full cursor-pointer rounded-lg border px-3 py-2 text-left transition-colors hover:bg-surface-2 ${cuenta === c.cuenta_id ? "border-primary" : "border-line"}`}>
                   <div className="flex items-baseline justify-between gap-2"><span className="truncate text-[13.5px] font-medium">{c.cuenta}</span><span className="shrink-0 tabular-nums">{soles(c.monto)}</span></div>
-                  <div className="text-[12px] text-muted">{c.n} cobros · el más antiguo de {c.max_dias} días{c.n_vencido ? <span className="text-bad"> · {c.n_vencido} atrasados</span> : null}</div>
+                  <div className="text-[13.5px] text-muted">{c.n} cobros · el más antiguo de {c.max_dias} días{c.n_vencido ? <span className="text-bad"> · {c.n_vencido} atrasados</span> : null}</div>
                 </button>
               </li>
             ))}

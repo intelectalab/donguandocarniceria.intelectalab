@@ -106,13 +106,13 @@ export default function GlobalSearch({ screens }: { screens: SearchScreen[] }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-label="Buscar (Ctrl+K)"
-        className="hidden h-9 w-[min(260px,22vw)] cursor-pointer items-center gap-2 rounded-full border border-line bg-surface-2 pr-2 pl-3 text-[13.5px] text-muted transition-colors hover:border-primary lg:flex">
+        className="hidden h-10 w-[min(280px,17vw)] cursor-pointer items-center gap-2 rounded-lg border border-line bg-bg pr-2 pl-3 text-[15px] text-muted transition-colors hover:border-primary lg:flex">
         <Search size={17} className="shrink-0" />
         <span className="flex-1 truncate text-left">Buscar pedido, cliente, producto…</span>
         <kbd className="rounded-[5px] border border-line bg-surface px-1.5 py-px text-[10.5px]">Ctrl K</kbd>
       </button>
       <button type="button" onClick={() => setOpen(true)} aria-label="Buscar"
-        className="relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[9px] border border-line bg-surface text-ink transition-colors hover:bg-surface-2 lg:hidden">
+        className="relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-surface-2 lg:hidden">
         <Search size={20} />
       </button>
 
@@ -137,7 +137,7 @@ export default function GlobalSearch({ screens }: { screens: SearchScreen[] }) {
                   return (
                     <div key={`${s.group}-${s.href}-${index}`}>
                       {firstOfGroup && s.group && (
-                        <div className="px-4 pt-2 pb-1 text-[10.5px] font-semibold tracking-[0.09em] text-muted uppercase">{s.group}</div>
+                        <div className="px-4 pt-2 pb-1 text-[10.5px] font-semibold text-muted">{s.group}</div>
                       )}
                       <button type="button" onClick={() => choose(s)} onMouseMove={() => setSelected(index)} aria-current={index === selected}
                         className={`flex w-full cursor-pointer items-center gap-3 px-4 py-2 text-left ${index === selected ? "bg-primary-soft" : ""}`}>

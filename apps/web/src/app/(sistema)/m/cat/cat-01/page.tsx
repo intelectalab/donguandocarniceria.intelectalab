@@ -60,7 +60,7 @@ export default function Productos() {
       render: (p) => (
         <div className="min-w-0">
           <div>{p.name}</div>
-          <div className="text-[12px] text-muted">{etiqueta(LINEAS, p.line)} · {etiqueta(ALMACENAMIENTO, p.storage)}</div>
+          <div className="text-[13.5px] text-muted">{etiqueta(LINEAS, p.line)} · {etiqueta(ALMACENAMIENTO, p.storage)}</div>
         </div>
       ),
     },
@@ -71,7 +71,7 @@ export default function Productos() {
       key: "sanitario", header: "Registro sanitario", hideOnMobile: true,
       render: (p) => (
         <div className="flex flex-wrap gap-1">
-          {p.sanitario.code === "NA" ? <span className="text-[12.5px] text-muted">No requiere</span> : <Badge tone={p.sanitario.tone}>{p.sanitario.label}</Badge>}
+          {p.sanitario.code === "NA" ? <span className="text-[13.5px] text-muted">No requiere</span> : <Badge tone={p.sanitario.tone}>{p.sanitario.label}</Badge>}
           {p.lotes_bloqueados > 0 && <Badge tone="bad">{p.lotes_bloqueados === 1 ? "1 lote bloqueado" : `${p.lotes_bloqueados} lotes bloqueados`}</Badge>}
         </div>
       ),
@@ -130,7 +130,7 @@ export default function Productos() {
 
 /** Precio vigente de WhatsApp: uno solo o el rango entre sus variantes. */
 function Precio({ producto: p }: { producto: Producto }) {
-  if (!p.se_vende) return <span className="text-[12.5px] text-muted">No se vende</span>;
+  if (!p.se_vende) return <span className="text-[13.5px] text-muted">No se vende</span>;
   if (!p.precio_whatsapp) return <Badge tone="bad">Sin precio</Badge>;
   const { min, max, basis } = p.precio_whatsapp;
   const sufijo = basis === "KG" ? "/kg" : "";

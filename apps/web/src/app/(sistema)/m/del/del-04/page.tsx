@@ -120,14 +120,14 @@ function Ruta({ id }: { id: string }) {
                 <span className={`grid size-9 shrink-0 place-items-center rounded-full text-[14px] font-bold ${["PENDING", "ARRIVED"].includes(p.status) ? "bg-primary-soft text-primary" : "bg-surface-2 text-muted"}`}>{p.seq}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-semibold text-ink">{p.cliente}</span>
-                  <span className="block truncate text-[12.5px] text-muted">{p.direccion}{p.distrito ? `, ${p.distrito}` : ""}</span>
-                  <span className="block text-[12px] text-muted">~{hora(p.eta)} · {p.bolsas.length} bolsa(s){p.pendiente > 0 ? ` · cobrar ${soles(p.pendiente)}` : ""}</span>
+                  <span className="block truncate text-[13.5px] text-muted">{p.direccion}{p.distrito ? `, ${p.distrito}` : ""}</span>
+                  <span className="block text-[13.5px] text-muted">~{hora(p.eta)} · {p.bolsas.length} bolsa(s){p.pendiente > 0 ? ` · cobrar ${soles(p.pendiente)}` : ""}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1">
                   <span className="flex flex-col items-end gap-0.5">
                     <StatusBadge status={p.status} labels={PARADA} />
-                    {horaDelEstado(p) && <span className="text-[11.5px] text-muted tabular-nums">{hora(horaDelEstado(p))}</span>}
-                    {h.eventos.some((e) => e.stop_id === p.id && e.event_type === "INCIDENT") && <span className="text-[11.5px] font-semibold text-warn">Con incidencia</span>}
+                    {horaDelEstado(p) && <span className="text-[13px] text-muted tabular-nums">{hora(horaDelEstado(p))}</span>}
+                    {h.eventos.some((e) => e.stop_id === p.id && e.event_type === "INCIDENT") && <span className="text-[13px] font-semibold text-warn">Con incidencia</span>}
                   </span>
                   <ChevronRight size={16} className="text-muted" />
                 </span>

@@ -21,10 +21,10 @@ export default function Puntos() {
   const gestiona = Boolean(op?.can.checklist) && puede("CAL", "C");
   const columnas: Column<Punto>[] = [
     { key: "code", header: "Código", render: (p) => <span className="font-mono font-semibold">{p.code}</span> },
-    { key: "name", header: "Punto", cardTitle: true, render: (p) => <div><p className="font-medium">{p.name}</p><p className="text-[12px] text-muted">{TIPO_PUNTO[p.point_type]} · {p.establishment_name}{p.vehicle_plate ? ` · ${p.vehicle_plate}` : ""}</p></div> },
+    { key: "name", header: "Punto", cardTitle: true, render: (p) => <div><p className="font-medium">{p.name}</p><p className="text-[13.5px] text-muted">{TIPO_PUNTO[p.point_type]} · {p.establishment_name}{p.vehicle_plate ? ` · ${p.vehicle_plate}` : ""}</p></div> },
     { key: "range", header: "Rango", render: (p) => `${grados(p.min_c)} a ${grados(p.max_c)}` },
     { key: "freq", header: "Lectura cada", render: (p) => `${numero(Number(p.reading_frequency_min) / 60, 1)} h${p.sensor ? " · sensor" : ""}` },
-    { key: "last", header: "Última lectura", render: (p) => p.last_read_at ? <span className="whitespace-nowrap"><Badge tone={p.last_in_range ? "ok" : "bad"}>{grados(p.last_value_c)}</Badge> <span className="text-[12px] text-muted">{fechaHora(p.last_read_at)}</span></span> : "—" },
+    { key: "last", header: "Última lectura", render: (p) => p.last_read_at ? <span className="whitespace-nowrap"><Badge tone={p.last_in_range ? "ok" : "bad"}>{grados(p.last_value_c)}</Badge> <span className="text-[13.5px] text-muted">{fechaHora(p.last_read_at)}</span></span> : "—" },
     { key: "status", header: "Estado", render: (p) => p.status !== "ACTIVE" ? <StatusBadge status={p.status} /> : p.open_excursion_id ? <Badge tone="bad">Excursión abierta</Badge> : p.overdue ? <Badge tone="warn">Lectura atrasada</Badge> : <Badge tone="ok">Al día</Badge> },
   ];
   return (

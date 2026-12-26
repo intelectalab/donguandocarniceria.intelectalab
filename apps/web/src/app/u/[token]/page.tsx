@@ -34,7 +34,7 @@ export default function MarcarUbicacion({ params }: PageProps<"/u/[token]">) {
           <span className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-ink"><MapPin size={18} aria-hidden="true" /></span>
           <div>
             <h1 className="text-[17px] font-semibold">Marca tu ubicación</h1>
-            {r?.d?.empresa && <p className="text-[12.5px] text-muted">{r.d.empresa}</p>}
+            {r?.d?.empresa && <p className="text-[13.5px] text-muted">{r.d.empresa}</p>}
           </div>
         </header>
         {!r ? <p className="text-[13px] text-muted">Abriendo…</p>
@@ -143,7 +143,7 @@ function Formulario({ token, d, onListo }: { token: string; d: Datos; onListo: (
         <Input value={v.contact_name} onChange={(e) => set("contact_name")(e.target.value)} />
       </Field>
       <Button type="submit" variant="primary" loading={enviando} className="w-full">Guardar mi dirección</Button>
-      <p className="text-center text-[12px] text-muted">Este enlace sirve una vez y vence el {fechaHora(d.vence)}. Usamos tu dirección solo para entregar tus pedidos.</p>
+      <p className="text-center text-[13.5px] text-muted">Este enlace sirve una vez y vence el {fechaHora(d.vence)}. Usamos tu dirección solo para entregar tus pedidos.</p>
     </form>
   );
 }

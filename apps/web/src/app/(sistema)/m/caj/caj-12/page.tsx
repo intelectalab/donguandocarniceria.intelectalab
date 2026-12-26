@@ -27,11 +27,11 @@ export default function Traslados() {
   const cuentas = extra?.cuentas ?? [];
 
   const columnas: Column<Fila>[] = [
-    { key: "transferred_at", header: "Fecha", sortable: true, cardTitle: true, render: (t) => <div><div className="font-medium">{fechaHora(t.transferred_at)}</div><div className="text-[12px] text-muted">{t.reference}</div></div> },
+    { key: "transferred_at", header: "Fecha", sortable: true, cardTitle: true, render: (t) => <div><div className="font-medium">{fechaHora(t.transferred_at)}</div><div className="text-[13.5px] text-muted">{t.reference}</div></div> },
     { key: "ruta", header: "De → a", render: (t) => (
       <div className="flex flex-wrap items-center gap-1.5 text-[13px]"><span>{t.desde}</span><ArrowRight size={14} aria-hidden="true" className="text-muted" /><span>{t.hacia}</span></div>
     ) },
-    { key: "reason", header: "Motivo", hideOnMobile: true, render: (t) => <div className="min-w-0"><div className="truncate text-[13px]">{t.reason}</div><div className="text-[12px] text-muted">{t.registrado_por ?? "Sistema"}</div></div> },
+    { key: "reason", header: "Motivo", hideOnMobile: true, render: (t) => <div className="min-w-0"><div className="truncate text-[13px]">{t.reason}</div><div className="text-[13.5px] text-muted">{t.registrado_por ?? "Sistema"}</div></div> },
     { key: "tipo", header: "Tipo", render: (t) => <Badge tone={t.tipo === "MANUAL" ? "neutral" : "info"}>{t.liquidacion ? `${TIPOS[t.tipo]} ${t.liquidacion}` : TIPOS[t.tipo]}</Badge> },
     { key: "amount", header: "Monto", sortable: true, align: "right", render: (t) => <span className="font-semibold tabular-nums">{soles(t.amount)}</span> },
   ];

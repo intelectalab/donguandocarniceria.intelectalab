@@ -26,7 +26,7 @@ export default function CatalogosSunat() {
   }, [datos, busca, orden]);
 
   const columnas: Column<Item>[] = [
-    { key: "code", header: "Código", sortable: true, render: (x) => <span className="font-mono text-[12.5px]">{x.code}</span> },
+    { key: "code", header: "Código", sortable: true, render: (x) => <span className="font-mono text-[13.5px]">{x.code}</span> },
     { key: "description", header: "Descripción", cardTitle: true, sortable: true },
     { key: "valid_from", header: "Vigente desde", sortable: true, render: (x) => fecha(x.valid_from) },
     { key: "valid_to", header: "Hasta", sortable: true, render: (x) => (x.valid_to ? fecha(x.valid_to) : "Sin fin") },
@@ -41,7 +41,7 @@ export default function CatalogosSunat() {
       <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Catálogo">
         {(datos?.catalogos ?? []).map((c) => (
           <button key={c.code} type="button" role="tab" aria-selected={c.code === catalogo} onClick={() => { setCatalogo(c.code); setBusca(""); }}
-            className={`cursor-pointer rounded-full border px-3 py-1 text-[12.5px] ${c.code === catalogo ? "border-primary bg-primary text-primary-ink" : "border-line bg-surface hover:bg-surface-2"}`}>
+            className={`cursor-pointer rounded-lg border px-3 py-1 text-[13.5px] ${c.code === catalogo ? "border-primary bg-primary text-primary-ink" : "border-line bg-surface hover:bg-surface-2"}`}>
             {c.code} · {c.name}
           </button>
         ))}

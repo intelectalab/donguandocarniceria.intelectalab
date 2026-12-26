@@ -70,7 +70,7 @@ function Pantalla() {
       <PageHeader description="Dado canal, marca, tipo de cliente, fecha y cantidad, muestra la lista y el precio que el sistema elegiría y por qué." />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-        <section className="space-y-4 rounded-[14px] border border-line bg-surface p-4">
+        <section className="space-y-4 rounded-lg border border-line bg-surface p-4">
           <h2 className="text-[15px] font-semibold">Caso</h2>
           <Field label="Buscar variante"><Input value={buscar} onChange={(ev) => setBuscar(ev.target.value)} placeholder="SKU o nombre…" /></Field>
           <Field label="Variante" required>

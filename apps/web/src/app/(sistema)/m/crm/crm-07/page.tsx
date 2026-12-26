@@ -35,7 +35,7 @@ const SIN_CONECTOR = ["APP_ONLY", "NOT_AVAILABLE"];
 
 function Red({ c }: { c: Pick<Canal, "kind" | "kind_name"> }) {
   const tono: Record<string, string> = { WHATSAPP: "bg-[#25D366]/15 text-[#1DAA55]", MESSENGER: "bg-[#3B82F6]/15 text-[#3B82F6]", INSTAGRAM: "bg-[#E1306C]/15 text-[#E1306C]", TIKTOK: "bg-ink/10 text-ink" };
-  return <span className={`inline-flex rounded-md px-2 py-0.5 text-[11.5px] font-semibold ${tono[c.kind] ?? "bg-surface-2 text-ink"}`}>{c.kind_name}</span>;
+  return <span className={`inline-flex rounded-md px-2 py-0.5 text-[13px] font-semibold ${tono[c.kind] ?? "bg-surface-2 text-ink"}`}>{c.kind_name}</span>;
 }
 
 function Uso({ c }: { c: Canal }) {
@@ -43,7 +43,7 @@ function Uso({ c }: { c: Canal }) {
   const pct = Math.min(100, (c.usadas / Math.max(1, c.free_service_quota)) * 100);
   return (
     <div className="min-w-[130px]">
-      <p className="text-[12px] tabular-nums">{numero(c.usadas)} de {numero(c.free_service_quota)}</p>
+      <p className="text-[13.5px] tabular-nums">{numero(c.usadas)} de {numero(c.free_service_quota)}</p>
       <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-surface-2"><span className={`block h-full rounded-full ${pct >= 100 ? "bg-bad" : pct >= 80 ? "bg-warn" : "bg-primary"}`} style={{ width: `${pct}%` }} /></span>
     </div>
   );
@@ -83,14 +83,14 @@ export default function NumerosYCuentas() {
   const columnas: Column<Canal>[] = [
     { key: "kind_name", sortable: true, header: "Red", render: (c) => <Red c={c} /> },
     { key: "display_name", sortable: true, header: "Nombre", cardTitle: true, render: (c) => <span className="inline-block min-w-[140px] font-semibold text-ink">{c.display_name}</span> },
-    { key: "number", sortable: true, header: "Número o cuenta", render: (c) => <span className="whitespace-nowrap font-mono text-[12.5px]">{c.number}</span> },
-    { key: "brand_name", sortable: true, header: "Marca", render: (c) => <span className="text-[12.5px]">{c.brand_name}</span> },
+    { key: "number", sortable: true, header: "Número o cuenta", render: (c) => <span className="whitespace-nowrap font-mono text-[13.5px]">{c.number}</span> },
+    { key: "brand_name", sortable: true, header: "Marca", render: (c) => <span className="text-[13.5px]">{c.brand_name}</span> },
     { key: "connection_name", sortable: true, header: "Conexión", render: (c) => (
       <Badge tone={c.connection_mode === "NOT_AVAILABLE" ? "warn" : c.connection_mode === "APP_ONLY" ? "neutral" : "ok"} dot>{c.connection_name}</Badge>
     ) },
     { key: "usadas", sortable: true, header: "Respuestas gratis usadas", render: (c) => <Uso c={c} /> },
     { key: "quality_rating", sortable: true, header: "Calidad", hideOnMobile: true, render: (c) => (c.quality_name ? <Badge tone={c.quality_rating === "HIGH" ? "ok" : "warn"}>{c.quality_name}</Badge> : <span className="text-muted">—</span>) },
-    { key: "assignment_name", sortable: true, header: "Asignación", hideOnMobile: true, render: (c) => <span className="text-[12.5px]">{c.assignment_name}</span> },
+    { key: "assignment_name", sortable: true, header: "Asignación", hideOnMobile: true, render: (c) => <span className="text-[13.5px]">{c.assignment_name}</span> },
     { key: "status_name", sortable: true, header: "Estado", render: (c) => <StatusBadge status={c.status} labels={ESTADOS} /> },
   ];
 
@@ -172,8 +172,8 @@ function FichaCanal({ id, puede, conecta, onClose, onEditar }: { id: string; pue
               { label: "Límite de mensajería", value: c.messaging_limit ? `${numero(c.messaging_limit)} contactos por día` : "—" },
               { label: "Historial sincronizado desde", value: fecha(c.synced_history_from) },
               { label: "Mensajes de grupo descartados", value: `${numero(c.group_msgs_discarded)} (los grupos no se sincronizan)` },
-              { label: "ID del número en Meta", value: c.external_id ? <span className="font-mono text-[12px]">{c.external_id}</span> : "—" },
-              { label: "Cuenta de WhatsApp Business", value: c.waba_id ? <span className="font-mono text-[12px]">{c.waba_id}</span> : "—" },
+              { label: "ID del número en Meta", value: c.external_id ? <span className="font-mono text-[13.5px]">{c.external_id}</span> : "—" },
+              { label: "Cuenta de WhatsApp Business", value: c.waba_id ? <span className="font-mono text-[13.5px]">{c.waba_id}</span> : "—" },
             ] : []),
             { label: "Conectado", value: c.connected_at ? fechaHora(c.connected_at) : "—" },
             { label: "Credenciales", value: "Guardadas cifradas en Integraciones; las vendedoras nunca las ven" },
@@ -186,7 +186,7 @@ function FichaCanal({ id, puede, conecta, onClose, onEditar }: { id: string; pue
           <section className="grid gap-1 rounded-lg border border-line p-3">
             <h3 className="text-[13px] font-semibold text-ink">Aviso de registro (Ley 29733)</h3>
             <p className="text-[13px] text-muted">{c.recording_notice_text || "Sin aviso."}</p>
-            <p className="text-[11.5px] text-muted">Se envía en el primer mensaje de cada contacto nuevo. Texto provisional: por validar con el abogado de datos personales.</p>
+            <p className="text-[13px] text-muted">Se envía en el primer mensaje de cada contacto nuevo. Texto provisional: por validar con el abogado de datos personales.</p>
           </section>
         </div>
       )}
@@ -233,7 +233,7 @@ function EditarCanal({ canal, lista, onClose, onListo }: { canal: Ficha | null; 
             <Field label="Conector en Integraciones" required error={errores.connector_id} hint="Donde el administrador cargó las credenciales.">
               <Select value={d.connector_id} onChange={(e) => setD({ ...d, connector_id: e.target.value })} placeholder="Elige el conector" options={conectores} />
             </Field>
-          ) : <div className="flex items-end pb-2 text-[12.5px] text-muted">{d.connection_mode === "APP_ONLY" ? "Sin integración: los pedidos de este número se registran a mano." : "No disponible para esta cuenta."}</div>}
+          ) : <div className="flex items-end pb-2 text-[13.5px] text-muted">{d.connection_mode === "APP_ONLY" ? "Sin integración: los pedidos de este número se registran a mano." : "No disponible para esta cuenta."}</div>}
           {usaConector && d.kind !== "TIKTOK" && (
             <Field label={d.kind === "WHATSAPP" ? "ID del número en Meta" : d.kind === "INSTAGRAM" ? "ID de la cuenta de Instagram" : "ID de la página de Facebook"} error={errores.external_id}
               hint={d.kind === "WHATSAPP" ? "Phone Number ID: en la app de Meta › WhatsApp › Configuración de la API." : "Solo números; lo ves en la configuración de la página en Meta."}>

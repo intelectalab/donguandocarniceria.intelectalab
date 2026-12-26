@@ -21,7 +21,7 @@ export default function PaginaQr() {
     <div className="space-y-5">
       <PageHeader description="Cada lote tiene un enlace propio que va en el QR de la etiqueta. Se abre sin iniciar sesión y muestra solo datos del producto y del lote; si el lote está en retiro, lo avisa primero." />
       <div className="max-w-xl">
-        {lote ? <div className="flex items-center justify-between gap-2 rounded-[9px] border border-line px-3 py-2">
+        {lote ? <div className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2">
           <span className="font-mono font-semibold">{lote.code || pub?.lot || "…"}</span>
           <Button size="sm" variant="ghost" icon={X} aria-label="Cambiar lote" onClick={() => setLote(null)} />
         </div> : <BuscarLote onElegir={setLote} />}
@@ -33,7 +33,7 @@ export default function PaginaQr() {
         <Seccion titulo="Código QR">
           <div className="flex flex-col items-center gap-3">
             <Qr texto={q.url} tamano={200} titulo={`QR del lote ${pub.lot}`} />
-            <p className="max-w-full font-mono text-[12px] break-all text-muted">{q.url}</p>
+            <p className="max-w-full font-mono text-[13.5px] break-all text-muted">{q.url}</p>
             <Button icon={ExternalLink} onClick={() => window.open(local, "_blank", "noopener")}>Abrir la página</Button>
           </div>
           <div className="mt-4">

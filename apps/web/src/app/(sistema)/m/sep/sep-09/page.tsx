@@ -275,23 +275,23 @@ export default function Sep09EjecucionYMonitoreo() {
           search={{ value: buscar, onChange: setBuscar, placeholder: "Buscar elemento o resultado…" }}
           toolbar={
             <>
-              <label className="flex items-center gap-2 text-[12.5px] text-muted">
+              <label className="flex items-center gap-2 text-[13.5px] text-muted">
                 Área
                 <select
                   value={filtroTipo}
                   onChange={(event) => setFiltroTipo(event.target.value)}
-                  className="h-9 min-w-0 rounded-[9px] border border-line bg-surface px-2 text-[13px] text-ink outline-none focus:border-primary"
+                  className="h-9 min-w-0 rounded-lg border border-line bg-surface px-2 text-[13px] text-ink outline-none focus:border-primary"
                 >
                   <option value="">Todas</option>
                   {tipos.map(([tipo, nombre]) => <option key={tipo} value={tipo}>{nombre}</option>)}
                 </select>
               </label>
-              <label className="flex items-center gap-2 text-[12.5px] text-muted">
+              <label className="flex items-center gap-2 text-[13.5px] text-muted">
                 Estado
                 <select
                   value={filtroEstado}
                   onChange={(event) => setFiltroEstado(event.target.value)}
-                  className="h-9 min-w-0 rounded-[9px] border border-line bg-surface px-2 text-[13px] text-ink outline-none focus:border-primary"
+                  className="h-9 min-w-0 rounded-lg border border-line bg-surface px-2 text-[13px] text-ink outline-none focus:border-primary"
                 >
                   <option value="">Todos</option>
                   <option value="PENDING">Pendiente</option>
@@ -317,36 +317,36 @@ export default function Sep09EjecucionYMonitoreo() {
         {detalleItem && (
           <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
             <div>
-              <dt className="text-[11.5px] font-semibold uppercase text-muted">Acción</dt>
+              <dt className="text-[13px] font-semibold uppercase text-muted">Acción</dt>
               <dd className="mt-0.5 text-[13px]">{detalleItem.action_name}</dd>
             </div>
             <div>
-              <dt className="text-[11.5px] font-semibold uppercase text-muted">Estado</dt>
+              <dt className="text-[13px] font-semibold uppercase text-muted">Estado</dt>
               <dd className="mt-0.5"><BadgeItemSep status={detalleItem.status} /></dd>
             </div>
             <div>
-              <dt className="text-[11.5px] font-semibold uppercase text-muted">Intentos</dt>
+              <dt className="text-[13px] font-semibold uppercase text-muted">Intentos</dt>
               <dd className="mt-0.5 text-[13px]">{detalleItem.attempts}</dd>
             </div>
             <div>
-              <dt className="text-[11.5px] font-semibold uppercase text-muted">Última ejecución correcta</dt>
+              <dt className="text-[13px] font-semibold uppercase text-muted">Última ejecución correcta</dt>
               <dd className="mt-0.5 text-[13px]">{detalleItem.executed_at || "—"}</dd>
             </div>
             {detalleItem.result && (
               <div className="sm:col-span-2">
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Resultado</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Resultado</dt>
                 <dd className="mt-0.5 text-[13px]">{detalleItem.result}</dd>
               </div>
             )}
             {detalleItem.error && (
               <div className="sm:col-span-2">
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Detalle del error</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Detalle del error</dt>
                 <dd className="mt-0.5 text-[13px] text-bad">{detalleItem.error}</dd>
               </div>
             )}
             {detalleItem.exclude_reason && (
               <div className="sm:col-span-2">
-                <dt className="text-[11.5px] font-semibold uppercase text-muted">Motivo de exclusión</dt>
+                <dt className="text-[13px] font-semibold uppercase text-muted">Motivo de exclusión</dt>
                 <dd className="mt-0.5 text-[13px]">{detalleItem.exclude_reason}</dd>
               </div>
             )}

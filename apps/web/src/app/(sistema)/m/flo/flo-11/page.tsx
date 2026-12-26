@@ -43,9 +43,9 @@ export default function OtrosCostos() {
   const r = datos?.resumen;
   const mayores = r ? Object.entries(r.por_tipo).sort((a, b) => b[1] - a[1]) : [];
   const columnas: Column<Costo>[] = [
-    { key: "tipo", header: "Costo", cardTitle: true, render: (c) => <span className="flex flex-col"><span className="font-medium">{c.tipo}</span><span className="line-clamp-1 text-[12px] text-muted">{c.notes ?? ""}</span></span> },
+    { key: "tipo", header: "Costo", cardTitle: true, render: (c) => <span className="flex flex-col"><span className="font-medium">{c.tipo}</span><span className="line-clamp-1 text-[13.5px] text-muted">{c.notes ?? ""}</span></span> },
     { key: "vehiculo", header: "Vehículo", render: (c) => <AlVehiculo id={c.vehicle_id}>{c.vehiculo}</AlVehiculo> },
-    { key: "cost_date", header: "Fecha", sortable: true, render: (c) => <span className="flex flex-col"><span>{fecha(c.cost_date)}</span><span className="text-[12px] text-muted">mes {c.period.slice(5, 7)}/{c.period.slice(0, 4)}</span></span> },
+    { key: "cost_date", header: "Fecha", sortable: true, render: (c) => <span className="flex flex-col"><span>{fecha(c.cost_date)}</span><span className="text-[13.5px] text-muted">mes {c.period.slice(5, 7)}/{c.period.slice(0, 4)}</span></span> },
     { key: "proveedor", header: "Proveedor", hideOnMobile: true, render: (c) => c.proveedor ?? "—" },
     { key: "doc", header: "Comprobante", hideOnMobile: true, render: (c) => c.doc_number ?? c.doc_type ?? "—" },
     { key: "amount", header: "Importe", align: "right", render: (c) => soles(c.amount) },

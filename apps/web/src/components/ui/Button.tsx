@@ -11,8 +11,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   danger: "bg-bad text-white hover:brightness-110",
 };
 const SIZES: Record<ButtonSize, string> = {
-  sm: "h-8 gap-1.5 rounded-lg px-3 text-[12.5px]",
-  md: "h-10 gap-2 rounded-[9px] px-4 text-[13.5px]",
+  sm: "h-9 gap-1.5 rounded-lg px-3 text-[14px]",
+  md: "h-11 gap-2 rounded-lg px-4 text-[15px]",
 };
 
 /** Clases de botón, para un <Link> que debe verse como botón. */

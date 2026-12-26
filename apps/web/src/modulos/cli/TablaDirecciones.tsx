@@ -26,7 +26,7 @@ export function TablaDirecciones({ direcciones, puedeEditar, onCambio }: { direc
       key: "label", header: "Etiqueta", cardTitle: true,
       render: (a) => <span className="flex flex-wrap items-center gap-1.5">{a.label}{a.is_default && <Badge tone="ok">Predeterminada</Badge>}</span>,
     },
-    { key: "address_line", header: "Dirección", render: (a) => <div className="min-w-0"><div>{a.address_line}</div><div className="text-[12px] text-muted">{a.district} · {a.reference}</div></div> },
+    { key: "address_line", header: "Dirección", render: (a) => <div className="min-w-0"><div>{a.address_line}</div><div className="text-[13.5px] text-muted">{a.district} · {a.reference}</div></div> },
     { key: "zone_name", header: "Zona", render: (a) => a.zone_name ?? <Badge tone="bad">Fuera de cobertura</Badge> },
     {
       key: "pin_source", header: "Pin", hideOnMobile: true,
@@ -34,7 +34,7 @@ export function TablaDirecciones({ direcciones, puedeEditar, onCambio }: { direc
         {ORIGEN_PIN[a.pin_source ?? ""] ?? "Sin pin"}{!a.confirmado && a.geocode_confidence != null ? ` · ${a.geocode_confidence.toFixed(2)}` : ""}
       </Badge>,
     },
-    { key: "contact_name", header: "Recibe", hideOnMobile: true, render: (a) => <div><div>{a.contact_name ?? "—"}</div><div className="font-mono text-[12px] text-muted">{celular(a.contact_phone)}</div></div> },
+    { key: "contact_name", header: "Recibe", hideOnMobile: true, render: (a) => <div><div>{a.contact_name ?? "—"}</div><div className="font-mono text-[13.5px] text-muted">{celular(a.contact_phone)}</div></div> },
     { key: "ultimo_uso", header: "Último uso", hideOnMobile: true, render: (a) => fecha(a.ultimo_uso) },
     ...(puedeEditar ? [{
       key: "acciones", header: "",

@@ -100,7 +100,7 @@ export default function DestinosDeWebhooks() {
       render: (e) => (
         <div className="min-w-0">
           <button type="button" onClick={() => abrirDetalle(e)} className="cursor-pointer text-left font-semibold text-ink hover:text-primary">{e.name}</button>
-          <p className="truncate font-mono text-[11.5px] text-muted">{e.url}</p>
+          <p className="truncate font-mono text-[13px] text-muted">{e.url}</p>
         </div>
       ),
     },
@@ -108,7 +108,7 @@ export default function DestinosDeWebhooks() {
       key: "events", header: "Eventos",
       render: (e) => (
         <div className="flex max-w-[300px] flex-wrap gap-1">
-          {e.events.map((ev) => <span key={ev} className="rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-ink">{ev}</span>)}
+          {e.events.map((ev) => <span key={ev} className="rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[13px] text-ink">{ev}</span>)}
         </div>
       ),
     },
@@ -120,7 +120,7 @@ export default function DestinosDeWebhooks() {
     {
       key: "last_delivery_at", header: "Última entrega", hideOnMobile: true,
       render: (e) => e.last_delivery_at ? (
-        <div className="flex items-center gap-1.5 text-[12px]">
+        <div className="flex items-center gap-1.5 text-[13.5px]">
           <span>{fechaHora(e.last_delivery_at)}</span>
           <Badge tone={e.last_delivery_status === "DELIVERED" ? "ok" : "bad"}>{e.last_delivery_status === "DELIVERED" ? "OK" : "Falló"}</Badge>
         </div>
@@ -205,11 +205,11 @@ export default function DestinosDeWebhooks() {
             {detalle.status === "DISABLED" && <Alert tone="bad">{detalle.disabled_reason || "Destino desactivado por fallos seguidos."}</Alert>}
             <DetailList
               items={[
-                { label: "URL", value: <span className="font-mono text-[12px] break-all">{detalle.url}</span> },
+                { label: "URL", value: <span className="font-mono text-[13.5px] break-all">{detalle.url}</span> },
                 {
                   label: "IP resuelta (al enviar)",
                   value: (
-                    <span className="flex flex-wrap items-center gap-1.5 font-mono text-[12px]">
+                    <span className="flex flex-wrap items-center gap-1.5 font-mono text-[13.5px]">
                       {detalle.resolved_ip || "—"}
                       {detalle.ip_privada && <Badge tone="bad">red privada · bloqueada</Badge>}
                     </span>
@@ -217,13 +217,13 @@ export default function DestinosDeWebhooks() {
                 },
                 { label: "Entorno", value: <Entorno e={detalle.environment} /> },
                 { label: "Estado", value: <Badge tone={TONO_DESTINO[detalle.status]}>{detalle.estado}</Badge> },
-                { label: "Eventos suscritos", value: <span className="font-mono text-[12px]">{detalle.events.join(", ")}</span> },
+                { label: "Eventos suscritos", value: <span className="font-mono text-[13.5px]">{detalle.events.join(", ")}</span> },
                 { label: "Marcas", value: detalle.marcas.length ? detalle.marcas.join(", ") : "Todas" },
                 { label: "Cliente vinculado", value: detalle.cliente || "Todos" },
                 {
                   label: "Secreto de firma",
                   value: (
-                    <span className="font-mono text-[12px]">
+                    <span className="font-mono text-[13.5px]">
                       v{detalle.secret_version} · whsec_••••{detalle.secret_last4}
                       {detalle.prev_vigente && detalle.prev_valid_until ? ` · anterior (••••${detalle.prev_last4}) firma hasta ${fechaHora(detalle.prev_valid_until)}` : ""}
                     </span>
@@ -235,10 +235,10 @@ export default function DestinosDeWebhooks() {
             />
             {detalle.ultimas_entregas && detalle.ultimas_entregas.length > 0 && (
               <div className="grid gap-2">
-                <p className="text-[12.5px] font-semibold text-ink">Últimas entregas</p>
+                <p className="text-[13.5px] font-semibold text-ink">Últimas entregas</p>
                 <div className="divide-y divide-line rounded-lg border border-line">
                   {detalle.ultimas_entregas.map((d) => (
-                    <div key={d.id} className="flex items-center justify-between gap-2 px-3 py-2 text-[12.5px]">
+                    <div key={d.id} className="flex items-center justify-between gap-2 px-3 py-2 text-[13.5px]">
                       <div className="flex items-center gap-2">
                         <Link href={`/m/api/api-07?id=${d.id}`} className="font-mono font-semibold text-ink hover:text-primary">{d.number}</Link>
                         <span className="font-mono text-muted">{d.event_type}</span>

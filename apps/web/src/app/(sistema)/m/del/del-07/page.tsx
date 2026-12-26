@@ -107,7 +107,7 @@ function Pantalla() {
           <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
             <Seccion titulo="Mapa en vivo">
               {puntos.length ? <MapView height={420} points={puntos} routes={lineas} /> : <Vacio>Aún no hay posiciones.</Vacio>}
-              <div className="mt-2 flex flex-wrap gap-3 text-[11.5px] text-muted">
+              <div className="mt-2 flex flex-wrap gap-3 text-[13px] text-muted">
                 <span className="flex items-center gap-1"><span className="inline-block size-2.5 rounded-full bg-[#1d4ed8]" /> Posición actual</span>
                 <span className="flex items-center gap-1"><span className="inline-block size-2.5 rounded-full bg-[#7c1d38]" /> Pendiente</span>
                 <span className="flex items-center gap-1"><span className="inline-block size-2.5 rounded-full bg-[#d97706]" /> Atrasada</span>
@@ -125,21 +125,21 @@ function Pantalla() {
                 <div key={r.id} className={`rounded-xl border bg-surface p-3 shadow-card ${ruta === r.id ? "border-primary" : "border-line"}`}>
                   <button type="button" className="w-full cursor-pointer text-left" onClick={() => setRuta(ruta === r.id ? "" : r.id)}>
                     <span className="flex items-center justify-between gap-2"><span className="text-[14.5px] font-semibold text-ink">{r.code}</span><StatusBadge status={r.status} labels={RUTA} /></span>
-                    <span className="block text-[12.5px] text-muted">{r.mode === "THIRD_PARTY" ? r.empresa : `${r.plate ?? ""} · ${r.repartidor ?? ""}`}{r.posicion ? ` · visto ${hora(r.posicion.at)}` : ""}</span>
+                    <span className="block text-[13.5px] text-muted">{r.mode === "THIRD_PARTY" ? r.empresa : `${r.plate ?? ""} · ${r.repartidor ?? ""}`}{r.posicion ? ` · visto ${hora(r.posicion.at)}` : ""}</span>
                     <span className="mt-1.5 block"><Avance valor={r.total ? (r.hechas / r.total) * 100 : 0} tono={r.atrasadas ? "warn" : undefined} /></span>
-                    <span className="mt-1 flex flex-wrap gap-1 text-[12px]">
+                    <span className="mt-1 flex flex-wrap gap-1 text-[13.5px]">
                       <Badge>{r.hechas}/{r.total} hechas</Badge>{r.atrasadas > 0 && <Badge tone="warn">{r.atrasadas} atrasada(s)</Badge>}
                     </span>
                   </button>
                   {ruta === r.id && (
                     <ul className="mt-2 divide-y divide-line">
                       {r.paradas.map((p) => (
-                        <li key={p.id} className="flex items-center justify-between gap-2 py-1.5 text-[12.5px]">
+                        <li key={p.id} className="flex items-center justify-between gap-2 py-1.5 text-[13.5px]">
                           <span className="min-w-0 truncate">{p.seq}. {p.cliente ?? p.pedido} · ~{hora(p.eta)}{p.atrasada ? " · atrasada" : ""}{p.fuera_radio ? " · fuera del radio" : ""}</span>
                           <StatusBadge status={p.status} labels={PARADA} />
                         </li>
                       ))}
-                      <li className="pt-2"><button type="button" className="cursor-pointer text-[12.5px] font-medium text-primary" onClick={() => router.push(`${R.hoja}?id=${r.id}`)}>Abrir hoja de ruta</button></li>
+                      <li className="pt-2"><button type="button" className="cursor-pointer text-[13.5px] font-medium text-primary" onClick={() => router.push(`${R.hoja}?id=${r.id}`)}>Abrir hoja de ruta</button></li>
                     </ul>
                   )}
                 </div>

@@ -115,7 +115,7 @@ export default function ColoresPorMarca() {
   const columnasVersiones: Column<Version>[] = [
     { key: "name", header: "Versión", cardTitle: true },
     { key: "primary", header: "Primario", render: (v) => v.primary ? (
-      <span className="inline-flex items-center gap-2 font-mono text-[12.5px]"><span className="size-4 rounded-[4px] border border-line" style={{ background: v.primary }} />{v.primary}</span>
+      <span className="inline-flex items-center gap-2 font-mono text-[13.5px]"><span className="size-4 rounded-[4px] border border-line" style={{ background: v.primary }} />{v.primary}</span>
     ) : "—" },
     { key: "changed_by", header: "Por" },
     { key: "created_at", header: "Fecha", render: (v) => fechaHora(v.created_at) },
@@ -160,7 +160,7 @@ export default function ColoresPorMarca() {
                         className="h-8 w-10 cursor-pointer rounded-md border border-line bg-surface p-0.5 disabled:cursor-not-allowed" />
                       <input value={colores[modo][k] ?? ""} maxLength={7} disabled={!puede} aria-label={`${nombre} en #RRGGBB`}
                         onChange={(e) => cambiar(modo, k, e.target.value.trim())}
-                        className={`h-8 rounded-md border bg-surface px-2 font-mono text-[12.5px] uppercase text-ink outline-none focus:border-primary disabled:bg-surface-2 ${esHex(colores[modo][k]) ? "border-line" : "border-bad"}`} />
+                        className={`h-8 rounded-md border bg-surface px-2 font-mono text-[13.5px] uppercase text-ink outline-none focus:border-primary disabled:bg-surface-2 ${esHex(colores[modo][k]) ? "border-line" : "border-bad"}`} />
                     </div>
                   ))}
                 </div>
@@ -205,22 +205,22 @@ export default function ColoresPorMarca() {
 function VistaArmazon({ t, marca, codigo, local, usuario, modulos }:
   { t: Colores; marca: string; codigo: string; local: string; usuario: string; modulos: string[] }) {
   return (
-    <div className="overflow-hidden rounded-[10px] border border-line" style={{ background: t.background, color: t.text }}>
+    <div className="overflow-hidden rounded-lg border border-line" style={{ background: t.background, color: t.text }}>
       <div className="flex flex-wrap items-center gap-2.5 px-3.5 py-2.5" style={{ background: t.primary, color: t.on_primary }}>
-        <span className="grid size-7 place-items-center rounded-full text-[11px] font-extrabold" style={{ background: t.accent, color: t.primary_dark }}>{codigo || "·"}</span>
+        <span className="grid size-7 place-items-center rounded-full text-[13px] font-extrabold" style={{ background: t.accent, color: t.primary_dark }}>{codigo || "·"}</span>
         <b className="text-[13.5px]">{marca}</b>
-        <span className="text-[12.5px] opacity-85">· {local}</span>
-        <span className="ml-auto truncate text-[12px] opacity-90">{usuario}</span>
+        <span className="text-[13.5px] opacity-85">· {local}</span>
+        <span className="ml-auto truncate text-[13.5px] opacity-90">{usuario}</span>
       </div>
       <div className="grid min-h-[170px] grid-cols-[minmax(0,150px)_minmax(0,1fr)]">
-        <div className="grid content-start gap-1 p-2.5 text-[12px]" style={{ background: t.primary_dark, color: t.on_primary }}>
+        <div className="grid content-start gap-1 p-2.5 text-[13.5px]" style={{ background: t.primary_dark, color: t.on_primary }}>
           {modulos.slice(0, 7).map((m) => <span key={m} className="truncate">{m}</span>)}
           {modulos.length > 7 && <span className="opacity-70">+{modulos.length - 7} módulos</span>}
         </div>
         <div className="grid content-start gap-2 p-3" style={{ background: t.surface }}>
           <b className="text-[13px]">Contenido de la pantalla</b>
-          <span className="text-[12.5px] opacity-80">Tablas, formularios y cifras con estos colores.</span>
-          <span className="justify-self-start rounded-md px-3 py-1.5 text-[12.5px] font-semibold" style={{ background: t.primary, color: t.on_primary }}>Botón principal</span>
+          <span className="text-[13.5px] opacity-80">Tablas, formularios y cifras con estos colores.</span>
+          <span className="justify-self-start rounded-md px-3 py-1.5 text-[13.5px] font-semibold" style={{ background: t.primary, color: t.on_primary }}>Botón principal</span>
         </div>
       </div>
     </div>
@@ -230,17 +230,17 @@ function VistaArmazon({ t, marca, codigo, local, usuario, modulos }:
 /** Cómo se verían la barra, los botones, una tabla y un comprobante con estos colores. */
 function VistaPrevia({ t, marca }: { t: Colores; marca?: Marca }) {
   return (
-    <div className="grid min-w-0 gap-2.5 rounded-[10px] border p-3" style={{ background: t.background, color: t.text, borderColor: `${t.primary_dark}55` }}>
+    <div className="grid min-w-0 gap-2.5 rounded-lg border p-3" style={{ background: t.background, color: t.text, borderColor: `${t.primary_dark}55` }}>
       <div className="flex items-center gap-2 rounded-lg px-3 py-2" style={{ background: t.primary, color: t.on_primary }}>
         <b className="truncate text-[13.5px]">{marca?.name ?? "Tu negocio"}</b>
-        <span className="ml-auto text-[12px] opacity-90">Barra superior</span>
+        <span className="ml-auto text-[13.5px] opacity-90">Barra superior</span>
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+      <div className="flex flex-wrap items-center gap-2 text-[13.5px]">
         <span className="rounded-md px-3 py-1.5 font-semibold" style={{ background: t.primary, color: t.on_primary }}>Confirmar pedido</span>
         <span className="rounded-md border px-3 py-1.5" style={{ borderColor: t.primary, color: t.text }}>Cancelar</span>
-        <span className="rounded-full px-2 py-0.5 text-[12px] font-bold" style={{ background: t.accent, color: t.primary_dark }}>Acento</span>
+        <span className="rounded-lg px-2 py-0.5 text-[13.5px] font-bold" style={{ background: t.accent, color: t.primary_dark }}>Acento</span>
       </div>
-      <table className="w-full border-collapse text-[12.5px]" style={{ background: t.surface }}>
+      <table className="w-full border-collapse text-[13.5px]" style={{ background: t.surface }}>
         <thead>
           <tr>{["Pedido", "Cliente", "Total"].map((x) => <th key={x} className="px-1.5 py-1 text-left" style={{ color: t.text, borderBottom: `2px solid ${t.primary}` }}>{x}</th>)}</tr>
         </thead>
@@ -250,7 +250,7 @@ function VistaPrevia({ t, marca }: { t: Colores; marca?: Marca }) {
           ))}
         </tbody>
       </table>
-      <div className="grid gap-0.5 rounded-md border border-dashed p-2 text-[12px]" style={{ background: t.surface, borderColor: `${t.text}44` }}>
+      <div className="grid gap-0.5 rounded-md border border-dashed p-2 text-[13.5px]" style={{ background: t.surface, borderColor: `${t.text}44` }}>
         <b style={{ color: t.primary }}>BOLETA ELECTRÓNICA B001-00000123</b>
         <span>Cuy entero beneficiado · 1.960 kg × S/ 42.00 = S/ 82.32</span>
         <span className="opacity-75">{marca?.legal_footer ?? "Representación impresa del comprobante electrónico"}</span>
@@ -313,20 +313,20 @@ function LogoCliente({ logo, puede, onCambio }: { logo: Respuesta["logo"]; puede
   const src = clave && vista?.clave === clave ? vista.src : null;
   return (
     <section className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface p-4 shadow-card">
-      <div className="grid h-20 w-40 shrink-0 place-items-center overflow-hidden rounded-[10px] border border-line bg-surface-2/60">
+      <div className="grid h-20 w-40 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-surface-2/60">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element -- logo subido por el cliente (URL local del navegador).
           <img src={src} alt="Logo del cliente" className="max-h-16 max-w-36 object-contain" />
-        ) : <span className="text-[12.5px] text-muted">{clave ? "…" : "Sin logo"}</span>}
+        ) : <span className="text-[13.5px] text-muted">{clave ? "…" : "Sin logo"}</span>}
       </div>
       <div className="min-w-0 flex-1">
         <h2 className="text-[14px] font-semibold">Logo general</h2>
-        <p className="text-[12.5px] text-muted">Sale en la pantalla de ingreso y en el menú, para todas las empresas y marcas. Cada marca tiene además su propio logo en Marcas. PNG, JPG o WEBP de hasta 1 MB, mejor con fondo transparente.</p>
-        {aviso && <p role="alert" className="mt-1 text-[12.5px] text-bad">{aviso}</p>}
+        <p className="text-[13.5px] text-muted">Sale en la pantalla de ingreso y en el menú, para todas las empresas y marcas. Cada marca tiene además su propio logo en Marcas. PNG, JPG o WEBP de hasta 1 MB, mejor con fondo transparente.</p>
+        {aviso && <p role="alert" className="mt-1 text-[13.5px] text-bad">{aviso}</p>}
       </div>
       {puede && (
         <div className="flex flex-wrap gap-2">
-          <label className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-[12.5px] font-semibold text-ink hover:bg-surface-2 ${ocupado ? "pointer-events-none opacity-60" : ""}`}>
+          <label className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-[13.5px] font-semibold text-ink hover:bg-surface-2 ${ocupado ? "pointer-events-none opacity-60" : ""}`}>
             <ImagePlus size={15} aria-hidden="true" />{clave ? "Cambiar" : "Subir logo"}
             <input type="file" accept={TIPOS_LOGO.join(",")} className="sr-only" disabled={ocupado} onChange={(e) => { subir(e.target.files?.[0]); e.target.value = ""; }} />
           </label>

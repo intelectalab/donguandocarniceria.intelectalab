@@ -62,7 +62,7 @@ export function LocalForm({ local, empresas, otros, onClose, onGuardado }:
       </>}>
       <form id="f-local" onSubmit={guardar} noValidate className="grid gap-4 sm:grid-cols-2">
         {soloLectura && <p className="text-[13px] text-muted sm:col-span-2">Tu rol puede ver estos datos, pero no editarlos.</p>}
-        {error && <p role="alert" className="rounded-[9px] border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
+        {error && <p role="alert" className="rounded-lg border border-bad/25 bg-bad-soft px-3 py-2.5 text-[13px] text-bad sm:col-span-2">{error}</p>}
         <Field label="Empresa" required error={errores.company_id} className="sm:col-span-2">
           <Select value={v.company_id} onChange={(e) => set("company_id")(e.target.value)}
             options={empresas.map((c) => ({ value: c.id, label: `${c.legal_name} · ${c.ruc}` }))} />
@@ -92,7 +92,7 @@ export function LocalForm({ local, empresas, otros, onClose, onGuardado }:
           <Select value={v.status} onChange={(e) => set("status")(e.target.value)} options={[{ value: "ACTIVE", label: "Activo" }, { value: "INACTIVE", label: "Inactivo" }]} />
         </Field>
         <div className="sm:col-span-2">
-          <p className="mb-1.5 text-[12.5px] font-medium text-muted">Ubicación</p>
+          <p className="mb-1.5 text-[13.5px] font-medium text-muted">Ubicación</p>
           <MapPicker value={pin} references={referencias}
             onChange={(p) => setV((x) => ({ ...x, lat: String(p.lat), lng: String(p.lng) }))} />
         </div>

@@ -106,7 +106,7 @@ export default function Reporte() {
                 <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-[13px]">
                   {k.mediana_horas.map((m) => (
                     <div key={m.nivel} className="contents">
-                      <dt className="text-muted">{m.nombre || `Nivel ${m.nivel}`} <span className="text-[12px]">({m.gastos} gastos)</span></dt>
+                      <dt className="text-muted">{m.nombre || `Nivel ${m.nivel}`} <span className="text-[13.5px]">({m.gastos} gastos)</span></dt>
                       <dd className="text-right font-medium text-ink">{horas(m.horas)}</dd>
                     </div>
                   ))}

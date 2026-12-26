@@ -91,7 +91,7 @@ export default function PanelConsola({ children }: { children: ReactNode }) {
 function BarraLateral({ compacta, ruta, usuario, saliendo, onSalir, onNavegar }: {
   compacta: boolean; ruta: string; usuario: UsuarioConsola; saliendo: boolean; onSalir: () => void; onNavegar: () => void;
 }) {
-  const titulo = "px-[22px] pt-2.5 pb-1.5 text-[10.5px] font-semibold tracking-[0.1em] text-white/55 uppercase";
+  const titulo = "px-[22px] pt-2.5 pb-1.5 text-[10.5px] font-semibold text-white/55";
   // Barra en íconos: el nombre aparece en una burbuja flotante (fuera del menú, para que su scroll no la corte).
   const [tip, setTip] = useState<{ texto: string; top: number; left: number } | null>(null);
   const mostrar = (texto: string) => (e: EventoMouse<HTMLElement> | FocusEvent<HTMLElement>) => {
@@ -114,7 +114,7 @@ function BarraLateral({ compacta, ruta, usuario, saliendo, onSalir, onNavegar }:
       </div>
 
       {!compacta && (
-        <div className="mx-3.5 mt-1 mb-2 flex items-center gap-2.5 rounded-[10px] bg-white/[.09] px-3 py-2.5">
+        <div className="mx-3.5 mt-1 mb-2 flex items-center gap-2.5 rounded-lg bg-white/[.09] px-3 py-2.5">
           <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-white/70 bg-white/15 text-[12px] font-semibold">
             {iniciales(usuario.full_name)}
             <span title="Sesión activa" className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 bg-[#3DDC84]" style={{ borderColor: FONDO }} />
@@ -167,7 +167,7 @@ function BarraLateral({ compacta, ruta, usuario, saliendo, onSalir, onNavegar }:
   );
 }
 
-const BOTON_ICONO = "relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-primary transition-colors hover:bg-primary-soft active:scale-95";
+const BOTON_ICONO = "relative flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-primary transition-colors hover:bg-primary-soft active:scale-95";
 
 function Cabecera({ abierta, ruta, titulo, grupo, usuario, onAlternar, onSalir }: {
   abierta: boolean; ruta: string; titulo: string; grupo: string; usuario: UsuarioConsola; onAlternar: () => void; onSalir: () => void;

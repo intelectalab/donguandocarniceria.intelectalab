@@ -36,13 +36,13 @@ export default function PlanSemanal() {
   }
 
   const columnas: Column<Fila>[] = [
-    { key: "recipe_name", header: "Producto", cardTitle: true, render: (f) => <div className="min-w-[170px]"><p className="font-medium">{f.variant_name}</p><p className="text-[12px] text-muted">{f.sku} · {f.recipe_code} v{f.version} · {f.brand_name}</p></div> },
-    { key: "orders_kg", header: "Pedidos", align: "right", render: (f) => <span className="whitespace-nowrap">{kg(f.orders_kg)}<span className="block text-[11.5px] text-muted">{f.sales_orders} pedidos</span></span> },
+    { key: "recipe_name", header: "Producto", cardTitle: true, render: (f) => <div className="min-w-[170px]"><p className="font-medium">{f.variant_name}</p><p className="text-[13.5px] text-muted">{f.sku} · {f.recipe_code} v{f.version} · {f.brand_name}</p></div> },
+    { key: "orders_kg", header: "Pedidos", align: "right", render: (f) => <span className="whitespace-nowrap">{kg(f.orders_kg)}<span className="block text-[13px] text-muted">{f.sales_orders} pedidos</span></span> },
     { key: "safety_kg", header: "Seguridad", align: "right", render: (f) => kg(f.safety_kg) },
     { key: "released_stock_kg", header: "Stock liberado", align: "right", render: (f) => kg(f.released_stock_kg) },
-    { key: "open_orders_kg", header: "Órdenes abiertas", align: "right", render: (f) => <span className="whitespace-nowrap">{kg(f.open_orders_kg)}<span className="block text-[11.5px] text-muted">{f.open_orders} órdenes</span></span> },
+    { key: "open_orders_kg", header: "Órdenes abiertas", align: "right", render: (f) => <span className="whitespace-nowrap">{kg(f.open_orders_kg)}<span className="block text-[13px] text-muted">{f.open_orders} órdenes</span></span> },
     { key: "need_kg", header: "Falta", align: "right", render: (f) => <b className={Number(f.need_kg) > 0 ? "text-warn" : "text-muted"}>{kg(f.need_kg)}</b> },
-    { key: "suggested_kg", header: "Sugerido", align: "right", render: (f) => <span className="whitespace-nowrap">{kg(f.suggested_kg)}<span className="block text-[11.5px] text-muted">lotes de {numero(f.base_output_kg)} kg</span></span> },
+    { key: "suggested_kg", header: "Sugerido", align: "right", render: (f) => <span className="whitespace-nowrap">{kg(f.suggested_kg)}<span className="block text-[13px] text-muted">lotes de {numero(f.base_output_kg)} kg</span></span> },
     { key: "line_code", header: "Línea", hideOnMobile: true, render: (f) => f.line_code ? `${f.line_code} · ${f.establishment_name}` : "—" },
     { key: "acc", header: "", hideInCard: false, render: (f) => crea && Number(f.suggested_kg) > 0 ? <Button size="sm" loading={creando === f.recipe_id} onClick={(e) => { e.stopPropagation(); void crear(f); }}>Crear orden</Button> : null },
   ];

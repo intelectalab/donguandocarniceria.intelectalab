@@ -93,14 +93,14 @@ export default function Aprobacion() {
         </Panel>
         <Panel titulo="Mensaje">
           {correo ? <>
-            <p className="mb-2 text-[12.5px] text-muted">Correo · plantilla {c.email_template_name ?? "—"}{c.connector_name ? ` · sale por ${c.connector_name}` : ""}</p>
+            <p className="mb-2 text-[13.5px] text-muted">Correo · plantilla {c.email_template_name ?? "—"}{c.connector_name ? ` · sale por ${c.connector_name}` : ""}</p>
             <div className="space-y-1 rounded-xl border border-line bg-surface p-3 text-[13px]">
               <p><span className="text-muted">Asunto:</span> <strong>{c.email_subject}</strong></p>
               {c.email_preheader && <p className="text-muted">{c.email_preheader}</p>}
-              <p className="text-[12px] text-muted">Con el enlace para darse de baja con un clic al pie.</p>
+              <p className="text-[13.5px] text-muted">Con el enlace para darse de baja con un clic al pie.</p>
             </div>
           </> : <>
-          <p className="mb-2 text-[12.5px] text-muted">{c.channel_name} · {c.channel_number} · plantilla {c.template_name}</p>
+          <p className="mb-2 text-[13.5px] text-muted">{c.channel_name} · {c.channel_number} · plantilla {c.template_name}</p>
           <div className="rounded-xl bg-[#e7f7e1] p-3 text-[13.5px] text-[#14290f] dark:bg-[#1d3a1a] dark:text-[#e2f5dc]">{c.template_body}</div>
           </>}
           {c.coupon_code && <p className="mt-2 text-[13px]">Cupón <span className="font-mono font-semibold">{c.coupon_code}</span> · atribución {c.attribution_window_days} días</p>}

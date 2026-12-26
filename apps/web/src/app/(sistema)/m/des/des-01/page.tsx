@@ -23,7 +23,7 @@ export default function Plantillas() {
   const lista = useListado<Fila>("/v1/des/plantillas", { orden: "species", filtros: { status: estado, species: especie } });
   const columnas: Column<Fila>[] = [
     { key: "code", header: "Código", sortable: true, render: (t) => <span className="font-mono font-semibold">{t.code}</span> },
-    { key: "name", header: "Plantilla", sortable: true, cardTitle: true, render: (t) => <div className="min-w-[180px]"><p className="font-medium">{t.name}</p><p className="text-[12px] text-muted">Entra {t.input_variant_name} · {t.brand_name ?? ""}</p></div> },
+    { key: "name", header: "Plantilla", sortable: true, cardTitle: true, render: (t) => <div className="min-w-[180px]"><p className="font-medium">{t.name}</p><p className="text-[13.5px] text-muted">Entra {t.input_variant_name} · {t.brand_name ?? ""}</p></div> },
     { key: "species", header: "Especie", sortable: true, render: (t) => ESPECIE[t.species] ?? t.species },
     { key: "version", header: "Versión", align: "right", sortable: true, render: (t) => `v${t.version}` },
     { key: "cuts", header: "Cortes", align: "right" },

@@ -26,11 +26,11 @@ export default function Supervision() {
   if (error) return <ErrorCarga error={error} que="La supervisión la llevan los supervisores y RR. HH." />;
   const r = datos?.resumen;
   const columnas: Column<Caso>[] = [
-    { key: "trabajador", header: "Trabajador", cardTitle: true, render: (c) => <span className="flex flex-col"><span className="font-medium">{c.trabajador}</span><span className="text-[12px] text-muted">{c.supervisor ? `Supervisa ${c.supervisor}` : "Sin supervisor"}</span></span> },
-    { key: "origen", header: "Origen", render: (c) => <span className="flex flex-col"><span>{c.origen}</span><span className="text-[12px] text-muted">{fecha(c.raised_at)} {hora(c.raised_at)}</span></span> },
-    { key: "summary", header: "Qué pasó", render: (c) => <span className="line-clamp-3 text-[12.5px]">{c.summary}</span> },
+    { key: "trabajador", header: "Trabajador", cardTitle: true, render: (c) => <span className="flex flex-col"><span className="font-medium">{c.trabajador}</span><span className="text-[13.5px] text-muted">{c.supervisor ? `Supervisa ${c.supervisor}` : "Sin supervisor"}</span></span> },
+    { key: "origen", header: "Origen", render: (c) => <span className="flex flex-col"><span>{c.origen}</span><span className="text-[13.5px] text-muted">{fecha(c.raised_at)} {hora(c.raised_at)}</span></span> },
+    { key: "summary", header: "Qué pasó", render: (c) => <span className="line-clamp-3 text-[13.5px]">{c.summary}</span> },
     { key: "severity", header: "Gravedad", render: (c) => <Estado s={c.severity} labels={SEVERIDAD} /> },
-    { key: "accion", header: "Acción", hideOnMobile: true, render: (c) => c.accion ? <span className="flex flex-col text-[12.5px]"><span>{c.accion}</span><span className="text-muted">{c.registro} · {fecha(c.action_at)}</span></span> : "—" },
+    { key: "accion", header: "Acción", hideOnMobile: true, render: (c) => c.accion ? <span className="flex flex-col text-[13.5px]"><span>{c.accion}</span><span className="text-muted">{c.registro} · {fecha(c.action_at)}</span></span> : "—" },
     { key: "status", header: "Estado", render: (c) => <Estado s={c.status} labels={ESTADO_SUP} /> },
     { key: "acc", header: "", render: (c) => c.status === "OPEN" && c.puede_registrar && <Button size="sm" variant="primary" onClick={(e) => { e.stopPropagation(); setCaso(c); }}>Registrar acción</Button> },
   ];

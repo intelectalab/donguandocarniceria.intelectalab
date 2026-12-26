@@ -39,14 +39,14 @@ function Pantalla() {
     { key: "label", header: "Documento", cardTitle: true, render: (x) => (
       <span className="flex flex-col">
         <span className="font-medium">{x.label}</span>
-        {x.detail && <span className="text-[12px] text-muted">{x.detail}</span>}
+        {x.detail && <span className="text-[13.5px] text-muted">{x.detail}</span>}
       </span>) },
     { key: "date", header: "Fecha", render: (x) => (x.date ? fecha(x.date) : "—") },
     { key: "origen", header: "Origen", render: (x) => <Badge>{x.origen}</Badge> },
     { key: "dimension", header: "Dimensión", hideOnMobile: true, render: (x) => <span className="flex flex-col"><span>{x.dimension}</span>
-      <span className={`text-[12px] ${x.sin_linea ? "text-warn" : "text-muted"}`}>Línea: {x.linea}</span></span> },
+      <span className={`text-[13.5px] ${x.sin_linea ? "text-warn" : "text-muted"}`}>Línea: {x.linea}</span></span> },
     { key: "flota", header: "Flota", hideOnMobile: true, render: (x) => (x.flota ? <span className="flex flex-col"><span>{x.flota.tipo}{x.flota.placa ? ` · ${x.flota.placa}` : ""}</span>
-      {x.flota.texto && <span className="text-[12px] text-muted">{x.flota.texto}</span>}</span> : "—") },
+      {x.flota.texto && <span className="text-[13.5px] text-muted">{x.flota.texto}</span>}</span> : "—") },
     { key: "amount", header: "Importe sin IGV", align: "right", render: (x) => <span className={x.amount < 0 ? "text-bad" : ""}>{s0(x.amount)}</span> },
   ];
   return (
