@@ -161,7 +161,7 @@ function Contenido() {
             <h2 className={T2}>Míralo funcionando</h2>
             <p className="mt-3 text-[20px] text-muted">Videos cortos, grabados en el sistema real y con subtítulos. Para que veas cómo se usa antes de probarlo.</p>
             <h3 className={`${T3} mt-6`}>Cómo funciona la caja</h3>
-            <p className="mt-1.5">Cobros, conciliación y cierre del día. Dura tres minutos y medio.</p>
+            <p className="mt-1.5">Cobros, conciliación y cierre del día. Dura tres minutos.</p>
             <Link href="/videos" className={`${ENLACE} mt-6 inline-block text-[19px]`}>Ver los videos</Link>
           </div>
           <PosterVideo />

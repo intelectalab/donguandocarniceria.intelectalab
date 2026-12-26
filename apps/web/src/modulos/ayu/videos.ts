@@ -18,7 +18,7 @@ export const VIDEOS: VideoAyuda[] = [
   {
     modulo: "CAJ",
     titulo: "Cómo funciona Caja: cobros, conciliación y cierre",
-    duracion: "3 min y medio",
+    duracion: "3 min",
     archivo: "/videos-ayuda/caja.mp4",
     portada: "/videos-ayuda/caja.jpg",
     claves: ["caja", "concilia", "abono"],

@@ -24,9 +24,9 @@ export function PosterVideo() {
 
 const PARTES = [
   { t: 0, hora: "0:00", titulo: "Dónde está el dinero: cajas, Yape, bancos" },
-  { t: 32, hora: "0:32", titulo: "Registrar un cobro y su número de operación", foto: "video-26" },
-  { t: 96, hora: "1:36", titulo: "Conciliar lo cobrado con lo que llegó al banco", foto: "video-100" },
-  { t: 188, hora: "3:08", titulo: "El cierre del día, cuenta por cuenta", foto: "video-200" },
+  { t: 35, hora: "0:35", titulo: "Registrar un cobro y su número de operación", foto: "video-26" },
+  { t: 91, hora: "1:31", titulo: "Conciliar lo cobrado con lo que llegó al banco", foto: "video-100" },
+  { t: 173, hora: "2:53", titulo: "El cierre del día, cuenta por cuenta", foto: "video-200" },
 ];
 
 /** El video de la caja con sus partes: cada una lleva al minuto en que empieza. Solo se descarga al reproducirlo. */
@@ -52,7 +52,7 @@ export function VideoCaja() {
         </div>
         <div>
           <h2 className="font-display text-[clamp(30px,3vw,40px)] leading-[1.05] font-extrabold">Cómo funciona la caja: cobros, conciliación y cierre</h2>
-          <p className="mt-2.5 mb-4 text-muted">3 minutos y medio</p>
+          <p className="mt-2.5 mb-4 text-muted">3 minutos</p>
           {PARTES.map((x) => (
             <button key={x.t} type="button" onClick={() => ir(x.t)} className="flex w-full cursor-pointer gap-4 border-t border-line py-3 text-left leading-snug hover:text-primary">
               <strong className="min-w-11 text-primary">{x.hora}</strong>{x.titulo}
