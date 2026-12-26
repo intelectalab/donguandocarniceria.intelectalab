@@ -75,6 +75,7 @@ class PrototipoSeeder extends Seeder
             fn ($t, $h) => ['id' => 'th-local-'.$t, 'tenant_ref' => $t, 'hostname' => $h, 'is_primary' => false, 'status' => 'ACTIVE'],
             array_keys(self::DOMINIOS_LOCALES), self::DOMINIOS_LOCALES
         ));
+        $filas['ui_themes'] = array_map(fn ($r) => $this->coloresDeLaGuia($r), $filas['ui_themes']);
         $filas = $this->hijas($this->completarEmpresas($filas));
 
         // Tablas a sembrar: las que existen en la base y que el prototipo trae.
@@ -263,6 +264,23 @@ class PrototipoSeeder extends Seeder
         }
 
         return $f;
+    }
+
+    /** El vino y el crema de la guía de marca de dic 2026: el prototipo traía otro vino y, en Don Guando, un crema amarillo. */
+    private function coloresDeLaGuia(array $r): array
+    {
+        $propios = [
+            'Tema de la empresa' => ['light' => ['primary' => '#6E1423', 'primary_dark' => '#6E1423'], 'dark' => []],
+            'Don Guando (donguando.com)' => [
+                'light' => ['primary_dark' => '#6E1423', 'background' => '#FBF8F0', 'surface' => '#FFFEFB'], 'dark' => ['text' => '#F3E9E3'],
+            ],
+        ][$r['name'] ?? ''] ?? null;
+        foreach ($propios ?? [] as $modo => $colores) {
+            $actual = is_string($r[$modo]) ? json_decode($r[$modo], true) : $r[$modo];
+            $r[$modo] = is_string($r[$modo]) ? json_encode(array_merge($actual, $colores)) : array_merge($actual, $colores);
+        }
+
+        return $r;
     }
 
     /** Líneas de pedido, de comprobante y aplicaciones de cobro: en el prototipo van dentro del padre. */

@@ -61,7 +61,7 @@ final class Temas
     {
         return self::decodificar(DB::table('ui_themes')->where('status', 'ACTIVE')
             ->where(fn ($q) => $brandId ? $q->where('brand_id', $brandId) : $q->whereNull('brand_id'))
-            ->orderByDesc('created_at')->first());
+            ->orderByDesc('created_at')->orderByDesc('id')->first());   // a igual fecha, el mismo que toman /me y los Excel
     }
 
     /** El que rige para la marca: el suyo o, si no tiene, el de la empresa. */

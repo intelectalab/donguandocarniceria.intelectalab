@@ -49,7 +49,7 @@ class MeController extends Controller
         // con el de la marca elegida arriba, o con el de la empresa (RN-PLT-23).
         $temas = DB::table('ui_themes')->where('status', 'ACTIVE')
             ->where(fn ($q) => $q->whereNull('brand_id')->orWhereIn('brand_id', $brands->pluck('id')))
-            ->orderBy('created_at')->get(['brand_id', 'light', 'dark']);
+            ->orderBy('created_at')->orderBy('id')->get(['brand_id', 'light', 'dark']);
         $tema = fn ($t) => ['light' => json_decode($t->light, true), 'dark' => json_decode($t->dark, true)];
         $empresa = $temas->whereNull('brand_id')->last();
 

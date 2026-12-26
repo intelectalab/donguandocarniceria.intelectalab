@@ -153,6 +153,11 @@ class Rmd
         foreach ($tablas as $t) {
             $this->comoDueno('ALTER TABLE "'.$t.'" DISABLE TRIGGER USER');
         }
+        // Los colores de una marca de demostración se van con ella. Sin su marca quedarían como colores generales de la empresa.
+        $n = $this->db->affectingStatement("DELETE FROM ui_themes WHERE tenant_id = ? AND brand_id IN (SELECT id FROM brands WHERE tenant_id = ? AND code <> 'DG')", [$this->tenantId, $this->tenantId]);
+        if ($n) {
+            $this->conteo['borrado ui_themes (de la demostración)'] = $n;
+        }
         // Las referencias que se pueden dejar en blanco (columna opcional) se limpian antes: así se rompen los
         // ciclos entre tablas que se borran, y lo que se conserva deja de apuntar a datos de la demostración.
         $borrar = array_flip($tablas);
@@ -164,6 +169,10 @@ class Rmd
             foreach ($llaves as $k) {
                 $tabla = trim($k->tabla, '"');
                 $destino = trim($k->destino, '"');
+                // Los colores que quedan son los generales y los de Don Guando, que se conserva: siguen siendo suyos.
+                if ($tabla === 'ui_themes' && $destino === 'brands') {
+                    continue;
+                }
                 if (! isset($borrar[$destino]) || ! $k->opcional || $tabla === $destino || isset($borrar[$tabla]) === $conservadas) {
                     continue;
                 }

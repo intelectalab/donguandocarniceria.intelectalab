@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\Mantenimiento;
 use App\Support\Traspaso\DumpMysql;
 use App\Support\Traspaso\Rmd;
 use Tests\TestCase;
@@ -61,6 +62,25 @@ class TraspasoRmdTest extends TestCase
         $this->assertSame(Rmd::id('client_guando', 7), Rmd::id('client_guando', '7'));
         $this->assertNotSame(Rmd::id('client_guando', 7), Rmd::id('tb_producto', 7));
         $this->assertMatchesRegularExpression('/^[0-9a-f-]{36}$/', Rmd::id('tb_producto', 1));
+    }
+
+    public function test_al_vaciar_los_colores_de_una_marca_de_demostracion_no_quedan_como_generales(): void
+    {
+        $db = Mantenimiento::db();
+        Mantenimiento::entrar($db);
+        $empresa = $db->table('brands')->where('code', 'DG')->value('tenant_id');
+        $db->beginTransaction();
+        try {
+            $activos = fn () => $db->table('ui_themes')->where(['tenant_id' => $empresa, 'status' => 'ACTIVE'])->get();
+            $this->assertCount(3, $activos(), 'La siembra trae los generales, los de Don Guando y los de Gourmet');
+            (new Rmd(new DumpMysql($this->archivo), $empresa))->ejecutar([], true);
+            Mantenimiento::entrar($db);
+            $this->assertSame(['Tema de la empresa'], $activos()->whereNull('brand_id')->pluck('name')->all());
+            $this->assertSame([$db->table('brands')->where(['tenant_id' => $empresa, 'code' => 'DG'])->value('id')], $activos()->whereNotNull('brand_id')->pluck('brand_id')->all());
+        } finally {
+            $db->rollBack();
+            Mantenimiento::entrar($db);
+        }
     }
 
     public function test_el_comando_no_escribe_si_la_base_no_es_la_indicada(): void

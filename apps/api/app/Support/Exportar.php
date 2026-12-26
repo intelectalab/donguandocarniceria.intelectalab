@@ -285,7 +285,7 @@ final class Exportar
     private static function colores(): array
     {
         $base = ['primary' => '6E1423', 'primary_dark' => '6D102B', 'accent' => 'B9781A'];
-        $tema = DB::table('ui_themes')->whereNull('brand_id')->where('status', 'ACTIVE')->orderByDesc('created_at')->value('light');
+        $tema = DB::table('ui_themes')->whereNull('brand_id')->where('status', 'ACTIVE')->orderByDesc('created_at')->orderByDesc('id')->value('light');
         foreach (array_keys($base) as $k) {
             $c = $tema ? (json_decode($tema, true)[$k] ?? null) : null;
             if (is_string($c) && preg_match('/^#([0-9A-Fa-f]{6})$/', $c, $m)) {

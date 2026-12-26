@@ -74,9 +74,22 @@ class PltTemasTest extends TestCase
         $m2 = $this->marca('M2');
         $me = $this->gerente()->getJson('/api/v1/me')->assertOk();
 
-        $this->assertSame('#6D102B', $me->json('themes.empresa.light.primary'));
+        $this->assertSame('#6E1423', $me->json('themes.empresa.light.primary'));   // el vino de la guía de marca
         $this->assertSame('#922242', $me->json("themes.brands.{$dg}.light.primary"));
+        $this->assertSame('#FBF8F0', $me->json("themes.brands.{$dg}.light.background"));   // el crema del sistema
         $this->assertNull($me->json("themes.brands.{$m2}")); // usa la de la empresa
+    }
+
+    public function test_con_dos_generales_de_la_misma_fecha_la_pantalla_y_el_sistema_usan_el_mismo(): void
+    {
+        $this->marca('DG');   // contexto de la empresa para leer la base
+        $general = DB::table('ui_themes')->whereNull('brand_id')->where('status', 'ACTIVE')->first();
+        foreach (['00000000-0000-4000-8000-000000000001' => '#111111', 'ffffffff-ffff-4fff-bfff-ffffffffffff' => '#222222'] as $id => $color) {
+            DB::table('ui_themes')->insert(['id' => $id, 'light' => json_encode(['primary' => $color] + json_decode($general->light, true))] + (array) $general);
+        }
+        $pantalla = $this->gerente()->getJson('/api/v1/plt/temas')->assertOk()->json('tema.light.primary');
+        $this->assertSame('#222222', $pantalla);
+        $this->assertSame($pantalla, $this->gerente()->getJson('/api/v1/me')->assertOk()->json('themes.empresa.light.primary'));
     }
 
     public function test_sin_el_permiso_no_cambia_colores(): void
