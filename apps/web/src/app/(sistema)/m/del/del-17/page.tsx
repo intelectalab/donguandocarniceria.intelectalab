@@ -63,13 +63,13 @@ function DeRuta({ id }: { id: string }) {
       <div className="grid grid-cols-2 gap-3">
         <div className="relative rounded-xl border border-line bg-surface p-3.5 shadow-card">
           <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[13px] font-semibold text-primary">MÍO</span>
-          <p className="min-h-[28px] pr-10 text-[13px] font-boldr text-muted">Gastado hoy</p>
+          <p className="min-h-[28px] pr-10 text-[13px] font-bold text-muted">Gastado hoy</p>
           <p className="mt-1.5 font-display text-[22px] leading-tight font-bold text-ink tabular-nums">{soles(gastadoHoy)}</p>
           <p className="mt-0.5 text-[13.5px] text-muted">{activos.length} {activos.length === 1 ? "registro" : "registros"}</p>
         </div>
         <div className="relative rounded-xl border border-line border-l-[3px] border-l-warn bg-surface p-3.5 shadow-card">
           <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[13px] font-semibold text-primary">MÍO</span>
-          <p className="min-h-[28px] pr-10 text-[13px] font-boldr text-muted">Efectivo por rendir</p>
+          <p className="min-h-[28px] pr-10 text-[13px] font-bold text-muted">Efectivo por rendir</p>
           <p className="mt-1.5 font-display text-[22px] leading-tight font-bold text-warn tabular-nums">{soles(e?.efectivo ?? 0)}</p>
           <p className="mt-0.5 text-[13.5px] text-muted">Cobrado {soles(e?.cobrado_efectivo ?? 0)} − gastos</p>
         </div>

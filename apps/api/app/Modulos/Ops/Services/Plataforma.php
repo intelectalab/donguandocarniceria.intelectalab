@@ -30,6 +30,7 @@ final class Plataforma
         'SUBSCRIPTION_STATUS' => 'Cambio de estado de suscripción', 'TRIAL_EXTENDED' => 'Prueba extendida', 'SUBSCRIPTION_DISCOUNT' => 'Descuento pactado',
         'PLAN_DRAFT_CREATED' => 'Borrador de plan', 'PLAN_DRAFT_DELETED' => 'Borrador de plan borrado', 'PLAN_PUBLISHED' => 'Plan publicado',
         'PLAN_RETIRED' => 'Plan retirado', 'PARAMETER_CHANGED' => 'Parámetro cambiado', 'CATALOG_IMPORTED' => 'Catálogo global importado',
+        'COMPLAINT_RECEIVED' => 'Hoja del Libro de Reclamaciones recibida', 'COMPLAINT_ANSWERED' => 'Hoja del Libro de Reclamaciones respondida',
         'TENANT_SIGNUP' => 'Empresa creada por registro', 'SIGNUP_REJECTED' => 'Registro rechazado', 'ONB_REMINDER_SENT' => 'Recordatorio de pasos del alta', 'DEMO_ATTENDED' => 'Pedido de demo atendido', 'DEMO_REOPENED' => 'Pedido de demo reabierto',
         'DUNNING_RUN' => 'Proceso de mora ejecutado', 'HEALTH_RECOMPUTED' => 'Salud de las empresas recalculada', 'DUNNING_REMINDER' => 'Recordatorio de pago enviado', 'DUNNING_EXTENSION' => 'Prórroga de mora',
         'TICKET_ANSWERED' => 'Ticket respondido', 'TICKET_ASSIGNED' => 'Ticket asignado', 'TICKET_FILE_DOWNLOADED' => 'Adjunto de ticket descargado',

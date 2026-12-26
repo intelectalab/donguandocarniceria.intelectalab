@@ -551,7 +551,7 @@ export default function AppCampoShell({ rol, children }: { rol: RolCampo; childr
 
             {puedeCambiarContexto && (
               <div className="rounded-xl border border-line bg-bg/70 p-3">
-                <p className="mb-2 text-[11px] font-boldr text-muted">Cambiar marca o local</p>
+                <p className="mb-2 text-[11px] font-bold text-muted">Cambiar marca o local</p>
                 <div className="flex flex-wrap gap-2">
                   <ContextSelectors variant="header" />
                 </div>

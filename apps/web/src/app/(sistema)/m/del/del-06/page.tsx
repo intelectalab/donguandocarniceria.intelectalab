@@ -68,13 +68,13 @@ function LiquidacionCampo({ rutaParam }: { rutaParam: string | null }) {
       <div className="grid grid-cols-2 gap-3">
         <div className="relative rounded-xl border border-line bg-surface p-3.5 shadow-card">
           <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[13px] font-semibold text-primary">MÍO</span>
-          <p className="min-h-[28px] pr-10 text-[13px] font-boldr text-muted">Efectivo esperado</p>
+          <p className="min-h-[28px] pr-10 text-[13px] font-bold text-muted">Efectivo esperado</p>
           <p className="mt-1.5 font-display text-[22px] leading-tight font-bold text-ink tabular-nums">{soles(e.cobrado_efectivo)}</p>
           <p className="mt-0.5 text-[13.5px] text-muted">cobros contra entrega</p>
         </div>
         <div className="relative rounded-xl border border-line border-l-[3px] border-l-ok bg-surface p-3.5 shadow-card">
           <span className="absolute top-2.5 right-2.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[13px] font-semibold text-primary">MÍO</span>
-          <p className="min-h-[28px] pr-10 text-[13px] font-boldr text-muted">Digital (Yape y Plin)</p>
+          <p className="min-h-[28px] pr-10 text-[13px] font-bold text-muted">Digital (Yape y Plin)</p>
           <p className="mt-1.5 font-display text-[22px] leading-tight font-bold text-ok tabular-nums">{soles(e.digital)}</p>
           <p className="mt-0.5 text-[13.5px] text-muted">validado contra la cuenta</p>
         </div>
