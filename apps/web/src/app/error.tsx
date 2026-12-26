@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AlertTriangle, Home, RefreshCw } from "lucide-react";
-import { esErrorDeChunk, reportarErrorWeb } from "@/lib/erroresWeb";
+import { esErrorDeChunk, recargarPorVersionNueva, reportarErrorWeb } from "@/lib/erroresWeb";
 
 /** Pantalla de recuperación para errores no controlados dentro de las rutas de la aplicación. */
 export default function ErrorApp({
@@ -13,6 +13,7 @@ export default function ErrorApp({
   reset: () => void;
 }) {
   const [requestId, setRequestId] = useState<string>("");
+  const [recargando, setRecargando] = useState(false);
   const esChunk = esErrorDeChunk(error?.message || "");
 
   useEffect(() => {
@@ -23,6 +24,7 @@ export default function ErrorApp({
       kind: esChunk ? "ChunkLoadError" : error?.name || "NextRouteError",
     });
     setRequestId(id);
+    if (esChunk && recargarPorVersionNueva()) setRecargando(true);
   }, [error, esChunk]);
 
   return (
@@ -34,17 +36,19 @@ export default function ErrorApp({
           </span>
           <div>
             <h1 className="font-display text-[19px] font-bold text-ink">
-              {esChunk ? "Hay una actualización disponible" : "Ocurrió un error inesperado"}
+              {recargando ? "Actualizando el sistema…" : esChunk ? "Hay una actualización disponible" : "Ocurrió un error inesperado"}
             </h1>
             <p className="text-[13px] text-muted">
-              {esChunk
+              {recargando
+                ? "Hay una versión nueva: la página se recarga sola en un momento."
+                : esChunk
                 ? "Publicamos una nueva versión del sistema. Recarga la página para cargar los archivos actualizados."
                 : "Ya registramos el problema automáticamente para que el equipo lo revise."}
             </p>
           </div>
         </div>
 
-        {requestId && (
+        {requestId && !recargando && (
           <div className="mb-5 rounded-lg border border-line bg-bg px-3.5 py-2.5 text-[13.5px] text-muted">
             Identificador de la solicitud:{" "}
             <span className="font-mono font-semibold text-ink select-all">{requestId}</span>

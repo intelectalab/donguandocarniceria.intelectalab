@@ -50,6 +50,27 @@ export function esErrorDeChunk(mensaje: string): boolean {
   );
 }
 
+const CLAVE_RECARGA = "gc-recarga-version";
+const ESPERA_RECARGA_MS = 60_000;
+
+/**
+ * Hay versión nueva y esta pestaña pide un archivo que ya no existe: recarga la página una sola vez.
+ * Devuelve false (y queda el botón «Recargar página») si acaba de recargar, si no hay señal
+ * o si el navegador no deja recordar la recarga: así nunca entra en un bucle.
+ */
+export function recargarPorVersionNueva(): boolean {
+  if (typeof window === "undefined" || !navigator.onLine) return false;
+  try {
+    const previa = Number(window.sessionStorage.getItem(CLAVE_RECARGA) || 0);
+    if (Date.now() - previa < ESPERA_RECARGA_MS) return false;
+    window.sessionStorage.setItem(CLAVE_RECARGA, String(Date.now()));
+  } catch {
+    return false;
+  }
+  window.location.reload();
+  return true;
+}
+
 function debeIgnorar(mensaje: string, stack?: string): boolean {
   const texto = `${mensaje} ${stack ?? ""}`;
   return PATRONES_IGNORADOS.some((p) => texto.includes(p));
