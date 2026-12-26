@@ -127,7 +127,7 @@ export default function Inicio() {
   const pct = alta ? Math.min(100, Math.max(0, Math.round(alta.progress.pct))) : 0;
 
   return (
-    <div className="max-w-[1180px] space-y-9">
+    <div className="space-y-9">
       <div>
         <p className="text-[16px] text-muted first-letter:uppercase">{enLima({ weekday: "long", day: "numeric", month: "long" })}</p>
         <h1 className="mt-1 max-w-[24ch] font-display text-[clamp(34px,4.2vw,56px)] leading-none font-extrabold text-ink">
