@@ -158,7 +158,7 @@ export default function Onb05LocalesAlmacenesPage() {
       <PageHeader description="Locales con código de anexo SUNAT y tipo; almacenes por local (cámara, congeladora, tienda) con su rango de temperatura." />
       <CabeceraPaso step={datos?.step_establishments} secondStep={datos?.step_warehouses} />
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="space-y-4">
           <h2 className="text-[15px] font-semibold">Locales</h2>
           <DataTable<Local>

@@ -94,7 +94,7 @@ export default function Header({ open, onToggle, user, onLogout, tenantName, scr
           <span className="block text-[13px] leading-tight text-muted">Empresa</span>
           <span className="block max-w-[200px] truncate text-[16px] leading-tight font-semibold text-ink">{tenantName ?? "GestionCarnica"}</span>
         </div>
-        {ready && <div className="hidden items-center gap-5 lg:flex"><ContextSelectors variant="header" /></div>}
+        {ready && <div className="hidden min-w-0 items-center gap-5 lg:flex"><ContextSelectors variant="header" /></div>}
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -124,8 +124,8 @@ export default function Header({ open, onToggle, user, onLogout, tenantName, scr
             className="flex cursor-pointer items-center gap-2 rounded-lg p-1 transition-colors hover:bg-surface-2 md:max-lg:pr-3.5 min-[1360px]:pr-3.5">
             {avatar}
             <span className="hidden min-w-0 text-left md:max-lg:grid min-[1360px]:grid">
-              <strong className="max-w-[180px] truncate text-[15px] leading-tight font-semibold text-ink">{userName}</strong>
-              <small className="max-w-[180px] truncate text-[13px] leading-tight text-muted">{userRole}</small>
+              <strong className="max-w-[140px] 2xl:max-w-[180px] truncate text-[15px] leading-tight font-semibold text-ink">{userName}</strong>
+              <small className="max-w-[140px] 2xl:max-w-[180px] truncate text-[13px] leading-tight text-muted">{userRole}</small>
             </span>
           </button>
         )}

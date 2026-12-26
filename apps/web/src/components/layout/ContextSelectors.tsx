@@ -113,12 +113,12 @@ function Selector({ variant, etiqueta, todas, valor, onChange, opciones, tipo }:
   return (
     <>
       {variant === "header" ? (
-        <button {...disparador} className="flex min-w-0 shrink-0 cursor-pointer flex-col items-start rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+        <button {...disparador} className="flex min-w-0 cursor-pointer flex-col items-start rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
           <span className="flex items-center gap-1.5 text-[13px] leading-tight text-muted">
             {punto && <span aria-hidden="true" className="block size-[7px] rounded-full" style={{ background: punto }} />}
             {etiqueta}
           </span>
-          <span className="flex max-w-[200px] items-center gap-1 text-[16px] leading-tight font-semibold text-ink">
+          <span className="flex w-full max-w-[200px] min-w-0 items-center gap-1 text-[16px] leading-tight font-semibold text-ink">
             <span className="truncate">{elegida.nombre}</span>
             <ChevronDown size={15} aria-hidden="true" className={`shrink-0 transition-transform ${abierto ? "rotate-180" : ""}`} />
           </span>

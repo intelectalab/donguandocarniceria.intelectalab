@@ -107,7 +107,7 @@ export default function Onb15SalidaProduccionPage() {
       <PageHeader description="Checklist final, primer comprobante real aceptado por SUNAT y fecha de inicio de operación." />
       <CabeceraPaso step={stepGoLive} />
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="space-y-3 rounded-xl border border-line bg-surface p-5 shadow-card">
           <h2 className="text-[15px] font-semibold">Checklist final</h2>
           <div className="divide-y divide-line">

@@ -213,7 +213,7 @@ export default function Onb06SeriesOsePage() {
         />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <form onSubmit={enviarPrueba} className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-card">
           <h2 className="text-[15px] font-semibold">Credenciales del OSE</h2>
           <Field label="Proveedor">

@@ -67,6 +67,8 @@ class MeController extends Controller
                     'role_name' => DB::table('roles')->where('code', $user->role)->value('name') ?? $user->role],
             'tenant' => TenantContext::tenant() + ['logo_url' => TenantController::urlLogo()],
             'roles' => $access['roles'],
+            // El nombre de cada rol, en el mismo orden: es lo que se muestra; el código es solo para los permisos.
+            'role_names' => $this->nombresDeRoles($access['roles']),
             // Pantallas que no existen en este ambiente: el simulador de integraciones solo fuera de producción.
             'pantallas_ocultas' => \App\Modulos\Int\Services\Simulador::disponible() ? [] : ['INT-13'],
             // Sin los permisos de los módulos apagados (RN-PLT-07): la web los oculta igual que la API.
@@ -103,5 +105,13 @@ class MeController extends Controller
         $access = Access::for($user);
 
         return response()->json(\App\Http\Inicio\InicioPorRol::para($user, $access));
+    }
+
+    /** @param array<int, string> $codigos */
+    private function nombresDeRoles(array $codigos): array
+    {
+        $nombres = DB::table('roles')->whereIn('code', $codigos)->pluck('name', 'code');
+
+        return array_map(fn ($c) => $nombres[$c] ?? $c, $codigos);
     }
 }

@@ -109,7 +109,7 @@ export default function Onb07PagosCajasPage() {
       <PageHeader description="Efectivo, Yape, Plin, POS de tarjeta, pasarela web y transferencia; cajas por local." />
       <CabeceraPaso step={datos?.step} />
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-card">
           <h2 className="text-[15px] font-semibold">Medios de pago</h2>
           <div className="space-y-2.5">

@@ -53,6 +53,7 @@ class PlataformaTest extends TestCase
 
         $me = $this->desde(self::DG, $token)->getJson('/api/v1/me')->assertOk()
             ->assertJsonPath('roles', ['GERENTE'])
+            ->assertJsonPath('role_names', ['Gerencia'])
             ->assertJsonCount(40, 'modules')
             ->assertJsonCount(5, 'brands')
             ->assertJsonCount(2, 'establishments');

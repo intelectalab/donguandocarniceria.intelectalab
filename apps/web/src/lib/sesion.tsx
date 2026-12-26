@@ -19,6 +19,8 @@ export type Me = {
   user: { id: string; name: string; email: string; role: string; default_brand_id: string | null; ui_theme_mode?: string | null; must_change_password: boolean; password_vencida?: boolean; menu_favs?: string[]; menu_corto?: boolean | null; role_name?: string };
   tenant: { id: string; name: string; short: string; plan: string; logo_url?: string | null };
   roles: string[];
+  /** El nombre de cada rol, para mostrar; `roles` lleva los códigos. */
+  role_names?: string[];
   permissions: string[];
   modules: { code: string; name: string; phase: number; enabled: boolean; actions: string }[];
   brands: { id: string; code: string; name: string; primary_color: string; logo_url: string | null }[];

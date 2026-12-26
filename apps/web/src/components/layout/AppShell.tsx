@@ -261,7 +261,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const manualAyuda = useManual();
   const conAyuda = tieneAyuda(pantallaAbierta, manualAyuda);
 
-  const user = sesion ? { name: sesion.me.user.name, email: sesion.me.user.email, role: sesion.me.soporte ? "Soporte GestionCarnica" : sesion.me.roles.join(", ") } : null;
+  const user = sesion ? { name: sesion.me.user.name, email: sesion.me.user.email, role: sesion.me.soporte ? "Soporte GestionCarnica" : (sesion.me.role_names ?? sesion.me.roles).join(", ") } : null;
   // La pantalla de Módulos (con la lista de activación de Telefonía), no la portada de Plataforma.
   const modulesHref = sesion?.puede("PLT", "E") ? "/m/plt/plt-12" : null;
 

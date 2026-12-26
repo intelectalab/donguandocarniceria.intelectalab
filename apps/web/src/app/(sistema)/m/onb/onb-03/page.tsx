@@ -121,7 +121,7 @@ export default function Onb03EmpresaPage() {
       <PageHeader description="Datos fiscales traídos de SUNAT (la razón social y el RUC no se editan), nombre comercial, domicilio, régimen, logo y colores." />
       <CabeceraPaso step={datos?.step} />
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <form onSubmit={guardar} className="space-y-4 rounded-xl border border-line bg-surface p-5 shadow-card lg:col-span-2">
           <h2 className="text-[15px] font-semibold">Datos de la empresa</h2>
           <div className="grid gap-4 sm:grid-cols-3">
