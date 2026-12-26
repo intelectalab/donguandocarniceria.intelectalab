@@ -7,7 +7,7 @@ import { MarcoPublico, useMarco } from "./MarcoPublico";
 import { Banda, Boton, ENLACE, Foto, Pregunta, T2, T3, claseBoton } from "./piezas";
 import { Planes } from "./Planes";
 import { PREGUNTAS_INICIO } from "./preguntas";
-import { PosterVideo } from "./VideoCaja";
+import { PosterVideo } from "./VideoPublico";
 import { enlaceWhatsApp } from "./WhatsApp";
 
 const RAZONES = [

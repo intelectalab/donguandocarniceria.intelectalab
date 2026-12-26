@@ -16,6 +16,22 @@ export type VideoAyuda = {
 
 export const VIDEOS: VideoAyuda[] = [
   {
+    modulo: "POS",
+    titulo: "Cómo funciona Mostrador: abrir turno, vender por peso y cerrar la caja",
+    duracion: "2 min",
+    archivo: "/videos-ayuda/mostrador.mp4",
+    portada: "/videos-ayuda/mostrador.jpg",
+    claves: ["mostrador", "turno", "vuelto", "arqueo"],
+  },
+  {
+    modulo: "PED",
+    titulo: "Cómo funciona Pedidos: del chat de WhatsApp al pedido listo",
+    duracion: "2 min",
+    archivo: "/videos-ayuda/pedidos.mp4",
+    portada: "/videos-ayuda/pedidos.jpg",
+    claves: ["pedido"],
+  },
+  {
     modulo: "CAJ",
     titulo: "Cómo funciona Caja: cobros, conciliación y cierre",
     duracion: "3 min",
