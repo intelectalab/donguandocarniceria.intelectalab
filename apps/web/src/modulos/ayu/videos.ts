@@ -32,12 +32,28 @@ export const VIDEOS: VideoAyuda[] = [
     claves: ["repart", "ruta", "entrego"],
   },
   {
+    modulo: "DES",
+    titulo: "Cómo funciona Despiece: cuánto rinde una pieza y cuánto cuesta cada corte",
+    duracion: "2 min",
+    archivo: "/videos-ayuda/despiece.mp4",
+    portada: "/videos-ayuda/despiece.jpg",
+    claves: ["despiec", "rendimiento", "rinde"],
+  },
+  {
     modulo: "ALM",
     titulo: "Cómo funciona Almacén: recibir un lote y sacar primero lo que vence",
     duracion: "1 min y medio",
     archivo: "/videos-ayuda/almacen.mp4",
     portada: "/videos-ayuda/almacen.jpg",
     claves: ["almacen", "lote", "recepcion", "mercaderia"],
+  },
+  {
+    modulo: "FAC",
+    titulo: "Cómo funciona Comprobantes: boleta, factura y nota de crédito",
+    duracion: "1 min y medio",
+    archivo: "/videos-ayuda/comprobantes.mp4",
+    portada: "/videos-ayuda/comprobantes.jpg",
+    claves: ["comprobante", "boleta", "factur", "sunat"],
   },
   {
     modulo: "PED",

@@ -25,6 +25,7 @@ final class Listado
      * @param  string[]  $buscar  columnas donde busca ?q
      * @param  string[]  $ordenar  columnas por las que se permite ordenar (lo demás se ignora)
      * @param  string  $porDefecto  orden sin ?sort, con el mismo formato ('campo' o '-campo')
+     * @param  string  $desempate  segundo orden, para las filas que empatan en el primero
      */
     public static function de(
         Builder|EloquentBuilder $query,
@@ -32,6 +33,7 @@ final class Listado
         array $buscar = [],
         array $ordenar = [],
         string $porDefecto = '-created_at',
+        string $desempate = '',
     ): LengthAwarePaginator {
         $q = trim((string) $request->query('q', ''));
         if ($q !== '' && $buscar) {
@@ -50,6 +52,10 @@ final class Listado
         [$campo, $direccion] = self::orden((string) $request->query('sort', ''), $ordenar)
             ?? self::orden($porDefecto, [ltrim($porDefecto, '-')]);
         $query->orderBy($campo, $direccion);
+        $segundo = ltrim($desempate, '-');
+        if ($segundo !== '' && $segundo !== $campo) {
+            $query->orderBy($segundo, str_starts_with($desempate, '-') ? 'desc' : 'asc');
+        }
 
         $porPagina = max(1, min((int) $request->query('per_page', 20), self::MAX_POR_PAGINA));
 

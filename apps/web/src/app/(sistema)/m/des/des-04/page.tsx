@@ -13,7 +13,7 @@ export default function DespieceEnCurso() {
       <Seccion titulo="Avance por corte">
         <Tabla cabeza={["Corte", "Rol", "Pesado", "Real", "Estándar", "Desvío"]}
           filas={d.lines.map((l) => [l.name, ROL_SALIDA[l.role], kg(l.progress?.weight_kg ?? 0), porcentaje(l.progress?.actual_pct, 2), porcentaje(l.standard_yield_pct, 1),
-            l.progress ? <Badge key="d" tone={l.progress.out_of_standard ? "bad" : "ok"}>{pp(l.progress.deviation_pp)}</Badge> : "—"])} />
+            Number(l.progress?.weight_kg ?? 0) > 0 && l.progress ? <Badge key="d" tone={l.progress.out_of_standard ? "bad" : "ok"}>{pp(l.progress.deviation_pp)}</Badge> : "—"])} />
       </Seccion>
       {f.consumptions.length === 0 && <PanelConsumo f={f} onCambio={recargar} />}
       <PanelProduccion f={f} onCambio={recargar} />

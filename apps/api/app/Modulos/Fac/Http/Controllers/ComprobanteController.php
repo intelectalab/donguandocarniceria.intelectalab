@@ -24,7 +24,7 @@ class ComprobanteController extends Controller
         $q = Consultas::comprobantes($request, $request->user())->select(Consultas::columnas());
 
         return response()->json(Listado::de($q, $request, buscar: ['d.full_number', 'd.customer_name', 'd.customer_doc_number', 'd.pos_ticket'],
-            ordenar: ['issue_date', 'issued_at', 'full_number', 'total', 'customer_name', 'sunat_status', 'doc_type'], porDefecto: '-issue_date'));
+            ordenar: ['issue_date', 'issued_at', 'full_number', 'total', 'customer_name', 'sunat_status', 'doc_type'], porDefecto: '-issue_date', desempate: '-issued_at'));
     }
 
     public function resumen(Request $request)

@@ -674,4 +674,17 @@ class FacTest extends TestCase
         // La vendedora (solo lectura) no emite.
         $this->directa('RECEIPT', $this->varios(), 10, [], 'ana.torres@donguando.pe')->assertForbidden();
     }
+
+    public function test_la_lista_muestra_primero_lo_ultimo_emitido_del_dia(): void
+    {
+        $filas = $this->como(self::ADMINISTRACION)->getJson('/api/v1/fac/comprobantes?per_page=100')->assertOk()->json('data');
+        $this->assertGreaterThan(1, count($filas));
+        for ($i = 1; $i < count($filas); $i++) {
+            [$a, $b] = [$filas[$i - 1], $filas[$i]];
+            $this->assertGreaterThanOrEqual($b['issue_date'], $a['issue_date']);
+            if ($a['issue_date'] === $b['issue_date'] && $a['issued_at'] && $b['issued_at']) {
+                $this->assertTrue(Carbon::parse($a['issued_at'])->gte(Carbon::parse($b['issued_at'])), "{$a['full_number']} va antes que {$b['full_number']}");
+            }
+        }
+    }
 }

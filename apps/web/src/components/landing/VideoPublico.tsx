@@ -76,6 +76,29 @@ export const ALMACEN: VideoPublico = {
   ],
 };
 
+export const DESPIECE: VideoPublico = {
+  archivo: "despiece", nombre: "Despiece", titulo: "Despiece: cuánto rinde una pieza y cuánto cuesta cada corte", duracion: "2 minutos",
+  partes: [
+    { t: 0, hora: "0:00", titulo: "Qué cortes salen de cada pieza" },
+    { t: 17, hora: "0:17", titulo: "Registrar la pieza que entra" },
+    { t: 31, hora: "0:31", titulo: "Pesar cada corte y la merma" },
+    { t: 69, hora: "1:09", titulo: "Ver si el peso cuadra" },
+    { t: 78, hora: "1:18", titulo: "Cuánto cuesta cada corte" },
+    { t: 98, hora: "1:38", titulo: "Cuánto rinde en el mes" },
+  ],
+};
+
+export const COMPROBANTES: VideoPublico = {
+  archivo: "comprobantes", nombre: "Comprobantes", titulo: "Comprobantes: boleta, factura y nota de crédito", duracion: "1 minuto y medio",
+  partes: [
+    { t: 0, hora: "0:00", titulo: "Los pedidos sin comprobante" },
+    { t: 10, hora: "0:10", titulo: "Emitir una boleta" },
+    { t: 30, hora: "0:30", titulo: "Emitir una factura a crédito" },
+    { t: 49, hora: "0:49", titulo: "Hacer una nota de crédito" },
+    { t: 78, hora: "1:18", titulo: "Lo que respondió SUNAT" },
+  ],
+};
+
 /** Un video con sus partes: cada una lleva al minuto en que empieza. Solo se descarga al reproducirlo. */
 export function VideoConPartes({ v: x }: { v: VideoPublico }) {
   const video = useRef<HTMLVideoElement>(null);
