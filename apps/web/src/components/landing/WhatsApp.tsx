@@ -1,12 +1,6 @@
-// WhatsApp de ventas de GestionCarnica en la página pública. El número sale de NEXT_PUBLIC_WHATSAPP_VENTAS (solo
-// dígitos, con el código del país: 51987654321); sin él, los botones no se muestran. El enlace abre
-// WhatsApp (wa.me) con un mensaje listo, en otra pestaña y sin pasarle datos de esta página.
-
-const NUMERO = (process.env.NEXT_PUBLIC_WHATSAPP_VENTAS ?? "").replace(/\D/g, "");
-const MENSAJE = "Hola, quiero ver una demo de GestionCarnica";
-
-/** Enlace a WhatsApp, o null si el número no está configurado o no es válido. */
-export const enlaceWhatsApp = /^\d{8,15}$/.test(NUMERO) ? `https://wa.me/${NUMERO}?text=${encodeURIComponent(MENSAJE)}` : null;
+// WhatsApp de ventas de GestionCarnica en la página pública. El número se pone en Consola → Datos del negocio; sin él,
+// los botones no se muestran. El enlace abre WhatsApp (wa.me) en otra pestaña y sin pasarle datos de esta página.
+import { useNegocio } from "./Negocio";
 
 function Icono({ size = 22 }: { size?: number }) {
   return (
@@ -18,9 +12,10 @@ function Icono({ size = 22 }: { size?: number }) {
 
 /** Botón redondo fijo abajo a la derecha, como en el prototipo. */
 export function BotonWhatsAppFlotante() {
-  if (!enlaceWhatsApp) return null;
+  const { whatsappUrl } = useNegocio();
+  if (!whatsappUrl) return null;
   return (
-    <a href={enlaceWhatsApp} target="_blank" rel="noopener noreferrer" aria-label="Escríbenos por WhatsApp" title="Escríbenos por WhatsApp"
+    <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="Escríbenos por WhatsApp" title="Escríbenos por WhatsApp"
       className="fixed right-5 bottom-5 z-30 grid size-14 place-items-center rounded-full bg-[#25d366] text-white shadow-[0_6px_18px_rgba(0,0,0,.22)] hover:brightness-105">
       <Icono size={28} />
     </a>

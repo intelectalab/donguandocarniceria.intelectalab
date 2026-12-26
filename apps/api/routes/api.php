@@ -62,6 +62,8 @@ Route::prefix('v1/publico')->group(function () {
     Route::get('/lotes/{token}', [\App\Modulos\Etq\Http\Controllers\PublicoController::class, 'show'])->middleware('throttle:60,1,publico-lotes-token-get')->where('token', '[A-Za-z0-9]{8,64}');
     // Términos del servicio y política de privacidad: la versión publicada (sin sesión).
     Route::get('/legal/{pagina}', [\App\Modulos\Ops\Http\Controllers\DocumentoLegalController::class, 'publico'])->middleware('throttle:120,1,publico-legal')->where('pagina', 'terminos|privacidad');
+    // Datos del negocio (RUC, dirección, WhatsApp…): los pide el servidor de la web en cada página, por eso el límite es alto.
+    Route::get('/negocio', [\App\Modulos\Ops\Http\Controllers\DatosNegocioController::class, 'publico'])->middleware('throttle:1200,1,publico-negocio');
     // Libro de Reclamaciones virtual: la hoja se registra sin sesión, con límite por IP y trampa contra robots.
     Route::post('/reclamaciones', [\App\Modulos\Ops\Http\Controllers\ReclamacionController::class, 'registrar'])->middleware('throttle:5,10,publico-reclamaciones-post');
     // Blog de la página y boletín (sin sesión): solo lo publicado; la suscripción con límite por IP y trampa contra robots.
@@ -152,6 +154,8 @@ Route::prefix('v1/consola')->group(function () {
         // OPS-13 Bitácora, OPS-16 Parámetros de plataforma y catálogos globales (RN-MAE-11)
         Route::get('/bitacora', [PlataformaController::class, 'bitacora']);
         Route::get('/parametros', [PlataformaController::class, 'parametros']);
+        Route::get('/negocio', [\App\Modulos\Ops\Http\Controllers\DatosNegocioController::class, 'ver']);
+        Route::put('/negocio', [\App\Modulos\Ops\Http\Controllers\DatosNegocioController::class, 'guardar'])->middleware('throttle:20,1,consola-negocio');
         Route::put('/parametros/{key}', [PlataformaController::class, 'cambiarParametro'])->where('key', '[a-z0-9_]{3,60}');
         Route::post('/catalogos/revisar', [PlataformaController::class, 'revisarCatalogo'])->middleware('throttle:20,1,consola-catalogos-revisar-post');
         Route::post('/catalogos/importar', [PlataformaController::class, 'importarCatalogo'])->middleware('throttle:10,1,consola-catalogos-importar-post');

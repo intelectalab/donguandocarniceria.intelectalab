@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type React from "react";
+import { ConNegocio } from "@/components/landing/Negocio";
+import { datosDelNegocio } from "@/modulos/legal/negocio";
 import { IMAGEN_COMPARTIR, origenPublico } from "@/lib/sitio";
 
 // Base de las direcciones de la página pública (canónicas y Open Graph), según el dominio por el que se entra.
@@ -11,6 +13,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function LayoutPublico({ children }: { children: React.ReactNode }) {
-  return children;
+export default async function LayoutPublico({ children }: { children: React.ReactNode }) {
+  return <ConNegocio datos={await datosDelNegocio()}>{children}</ConNegocio>;
 }

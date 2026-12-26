@@ -4,11 +4,11 @@ import Link from "next/link";
 import { UltimosArticulos } from "@/components/blog/Ultimos";
 import { BalanzaDePrueba } from "./BalanzaDePrueba";
 import { MarcoPublico, useMarco } from "./MarcoPublico";
+import { useNegocio } from "./Negocio";
 import { Banda, Boton, ENLACE, Foto, Pregunta, T2, T3, claseBoton } from "./piezas";
 import { Planes } from "./Planes";
 import { PREGUNTAS_INICIO } from "./preguntas";
 import { PosterVideo } from "./VideoPublico";
-import { enlaceWhatsApp } from "./WhatsApp";
 
 const RAZONES = [
   ["Está hecho para la carne", "Peso variable, lotes con vencimiento, despiece y merma vienen de fábrica. No adaptas un sistema de bodega."],
@@ -61,6 +61,7 @@ export default function Landing() {
 
 function Contenido() {
   const { planes, pruebaDias, cargando, probar } = useMarco();
+  const { whatsappUrl } = useNegocio();
   return (
     <main>
       <section className="grid bg-[var(--cabecera-web)] text-white lg:min-h-[600px] lg:grid-cols-[1.08fr_1fr]">
@@ -209,7 +210,7 @@ function Contenido() {
           </div>
           <div className="grid gap-3.5">
             <Boton href="/contacto">Agenda una demo</Boton>
-            {enlaceWhatsApp && <a href={enlaceWhatsApp} target="_blank" rel="noopener noreferrer" className={claseBoton("linea")}>Escríbenos por WhatsApp</a>}
+            {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className={claseBoton("linea")}>Escríbenos por WhatsApp</a>}
           </div>
         </div>
       </Banda>

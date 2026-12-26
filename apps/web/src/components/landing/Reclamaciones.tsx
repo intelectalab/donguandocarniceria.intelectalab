@@ -4,8 +4,8 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { api, erroresDe, mensajeDe } from "@/lib/api";
 import { fechaHora } from "@/lib/formato";
-import { NEGOCIO } from "./datos";
 import { MarcoPublico } from "./MarcoPublico";
+import { useNegocio } from "./Negocio";
 import { Banda, campo, casilla, claseBoton, errorCaja, errorCampo, etiqueta, T1 } from "./piezas";
 
 const DOCUMENTOS = [["DNI", "DNI"], ["CE", "Carné de extranjería"], ["PASSPORT", "Pasaporte"], ["RUC", "RUC"]];
@@ -26,6 +26,7 @@ function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
 }
 
 function Contenido() {
+  const n = useNegocio();
   const [v, setV] = useState(VACIO);
   const [menor, setMenor] = useState(false);
   const [acepto, setAcepto] = useState(false);
@@ -83,7 +84,7 @@ function Contenido() {
         <h1 className={T1}>Libro de Reclamaciones</h1>
         <p className="mt-5 max-w-[34em] text-[20px]">Conforme al Código de Protección y Defensa del Consumidor, puedes registrar aquí tu reclamo o queja sobre nuestro servicio. Te respondemos en un máximo de 15 días hábiles.</p>
         <dl className="mt-7 flex flex-wrap gap-x-10 gap-y-1.5 border-y border-line py-4">
-          {[["Proveedor", `${NEGOCIO.razonSocial}, RUC ${NEGOCIO.ruc}`], ["Domicilio", NEGOCIO.direccion], ["Hoja N.º", "se asigna al enviar"]].map(([t, d]) => <div key={t}><dt className="inline font-bold">{t}: </dt><dd className="inline">{d}</dd></div>)}
+          {[["Proveedor", [n.razon_social, n.ruc && `RUC ${n.ruc}`].filter(Boolean).join(", ")], ["Domicilio", n.direccion], ["Hoja N.º", "se asigna al enviar"]].filter(([, d]) => d).map(([t, d]) => <div key={t}><dt className="inline font-bold">{t}: </dt><dd className="inline">{d}</dd></div>)}
         </dl>
 
         <form onSubmit={enviar} noValidate className="relative mt-10 grid gap-9">

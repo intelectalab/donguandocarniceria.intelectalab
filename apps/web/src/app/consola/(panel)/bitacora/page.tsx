@@ -22,6 +22,8 @@ const ETIQUETAS: Record<string, string> = {
   number: "Número", kind: "Tipo", category: "Categoría", title: "Título", file: "Archivo", version: "Versión", published_at: "Publicación", status: "Estado",
   request_id: "Solicitud", duracion: "Duración", modulos: "Módulos", codigos_anulados: "Códigos anulados", razon_social_actualizada: "Razón social actualizada",
   ruc_de_la_razon_social_sin_cambiar: "RUC de la razón social sin cambiar", name: "Nombre", short: "Nombre comercial", business_type: "Rubro",
+  razon_social: "Razón social", direccion: "Dirección", telefono: "Teléfono", whatsapp: "WhatsApp", horario: "Horario", correo_soporte: "Correo de soporte",
+  correo_privacidad: "Correo de privacidad", correo_reclamos: "Correo que recibe los reclamos", facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube",
   address: "Dirección", phone: "Teléfono", website: "Sitio web",
 };
 const TIPOS_HOJA: Record<string, string> = { RECLAMO: "Reclamo", QUEJA: "Queja" };

@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KeyRound } from "lucide-react";
+import { KeyRound, Search } from "lucide-react";
 import { Alert, Button, Checkbox, Field, Input, Modal, Select, Textarea, toast } from "@/components/ui";
 import { useUsuarioConsola } from "@/components/consola/sesion";
 import { erroresDe, mensajeDe } from "@/lib/api";
 import { apiConsola } from "@/lib/consola";
 import { setToken } from "@/lib/auth";
 import { MODULOS } from "@/lib/modulos";
+
+const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 type Opciones = { empresas: { id: string; short: string }[]; modulos: string[]; tickets: { id: string; number: string; subject: string }[]; max_horas: number; minutos_supervisor?: number };
 
@@ -20,6 +22,7 @@ type Opciones = { empresas: { id: string; short: string }[]; modulos: string[]; 
 export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: string; ticket?: string; onClose: () => void; onPedido: () => void }) {
   const yo = useUsuarioConsola();
   const [f, setF] = useState({ tenant_id: empresa ?? "", ticket_id: ticket ?? "", reason: "", level: "RO", modules: [] as string[], can_export: false, hours: "8" });
+  const [buscar, setBuscar] = useState("");
   const [op, setOp] = useState<Opciones | null>(null);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [guardando, setGuardando] = useState(false);
@@ -32,9 +35,14 @@ export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: 
   const supervisor = f.level === "RO" && !f.can_export;
   const minutos = op?.minutos_supervisor ?? 30;
   const nombre = (c: string) => MODULOS.find((m) => m.code === c)?.name ?? c;
-  const modulos = op?.modulos ?? [];
+  const modulos = [...(op?.modulos ?? [])].sort((a, b) => nombre(a).localeCompare(nombre(b), "es"));
   const todos = modulos.length > 0 && modulos.every((c) => f.modules.includes(c));
-  const algunos = f.modules.length > 0 && !todos;
+  // Con el buscador escrito, la casilla de arriba marca o desmarca solo lo encontrado.
+  const q = sinTildes(buscar.trim());
+  const vistos = modulos.filter((c) => !q || sinTildes(nombre(c)).includes(q));
+  const vistosMarcados = vistos.filter((c) => f.modules.includes(c)).length;
+  const todosVistos = vistos.length > 0 && vistosMarcados === vistos.length;
+  const alternarVistos = () => setF({ ...f, modules: todosVistos ? f.modules.filter((c) => !vistos.includes(c)) : [...new Set([...f.modules, ...vistos])] });
   const marcar = (c: string) => setF({ ...f, modules: f.modules.includes(c) ? f.modules.filter((m) => m !== c) : [...f.modules, c] });
 
   async function enviar(e: React.FormEvent) {
@@ -63,7 +71,7 @@ export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: 
       <form id="f-acceso" onSubmit={enviar} className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Empresa" required error={errores.tenant_id}>
-            <Select value={f.tenant_id} onChange={(e) => setF({ ...f, tenant_id: e.target.value, ticket_id: "", modules: [] })} placeholder="Elige la empresa"
+            <Select value={f.tenant_id} onChange={(e) => { setF({ ...f, tenant_id: e.target.value, ticket_id: "", modules: [] }); setBuscar(""); }} placeholder="Elige la empresa"
               options={(op?.empresas ?? []).map((t) => ({ value: t.id, label: t.short }))} />
           </Field>
           <Field label="Ticket" error={errores.ticket_id}>
@@ -94,13 +102,20 @@ export function PedirAcceso({ empresa, ticket, onClose, onPedido }: { empresa?: 
             <div className="overflow-hidden rounded-lg border border-line">
               {modulos.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-2 px-2.5 py-1.5">
-                  <Checkbox checked={todos} indeterminate={algunos} onChange={() => setF({ ...f, modules: todos ? [] : [...modulos] })}
-                    label={<span className="font-semibold">Seleccionar todos</span>} />
+                  <Checkbox checked={todosVistos} indeterminate={vistosMarcados > 0 && !todosVistos} onChange={alternarVistos} disabled={!vistos.length}
+                    label={<span className="font-semibold">{q ? "Seleccionar los encontrados" : "Seleccionar todos"}</span>} />
                   <span className="text-[12px] text-muted">{f.modules.length} de {modulos.length} marcados</span>
+                  <div className="relative w-full">
+                    <Search size={15} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 text-muted" />
+                    {/* Enter aquí no envía el formulario: solo se está buscando. */}
+                    <Input type="search" aria-label="Buscar módulo" placeholder="Buscar módulo…" value={buscar} onChange={(e) => setBuscar(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} className="pl-9" />
+                  </div>
                 </div>
               )}
+              {q && !vistos.length && <p role="status" className="p-2.5 text-[13.5px] text-muted">Ningún módulo coincide con «{buscar.trim()}».</p>}
               <div className="grid max-h-52 grid-cols-2 gap-x-3 gap-y-1.5 overflow-y-auto p-2.5 sm:grid-cols-3">
-                {modulos.map((c) => <Checkbox key={c} checked={f.modules.includes(c)} onChange={() => marcar(c)} label={nombre(c)} />)}
+                {vistos.map((c) => <Checkbox key={c} checked={f.modules.includes(c)} onChange={() => marcar(c)} label={nombre(c)} />)}
               </div>
             </div>
           )}

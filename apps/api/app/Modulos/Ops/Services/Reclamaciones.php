@@ -70,7 +70,7 @@ final class Reclamaciones
         ]));
         $vence = Carbon::parse($h['due_date'])->format('d/m/Y');
 
-        $equipo = config('services.libro_reclamaciones.correo');
+        $equipo = DatosNegocio::correoReclamos();
         if ($equipo) {
             rescue(fn () => Correo::enviar($equipo, "Libro de Reclamaciones: hoja {$h['number']}", [
                 'titulo' => "Nuevo {$tipo}: hoja {$h['number']}",

@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { NEGOCIO } from "./datos";
 import { FormDemo } from "./FormDemo";
 import { MarcoPublico, useMarco } from "./MarcoPublico";
 import { Banda, ENLACE, Foto, T1 } from "./piezas";
-import { enlaceWhatsApp } from "./WhatsApp";
+import { useNegocio } from "./Negocio";
 
 export default function PaginaContacto() {
   return <MarcoPublico actual="contacto"><Contenido /></MarcoPublico>;
@@ -13,14 +12,17 @@ export default function PaginaContacto() {
 
 function Contenido() {
   const { planes, plan, setPlan } = useMarco();
+  const n = useNegocio();
   const correo = (v: string) => <a href={`mailto:${v}`} className={`${ENLACE} [overflow-wrap:anywhere]`}>{v}</a>;
-  const datos: [string, React.ReactNode][] = [
-    ["Ventas y demos", enlaceWhatsApp ? <a key="w" href={enlaceWhatsApp} target="_blank" rel="noopener noreferrer" className={ENLACE}>WhatsApp {NEGOCIO.telefono}</a> : NEGOCIO.telefono],
-    ["Soporte para clientes", correo(NEGOCIO.correoSoporte)],
-    ["Datos personales", correo(NEGOCIO.correoPrivacidad)],
-    ["Horario", NEGOCIO.horario],
-    ["Oficina", NEGOCIO.direccion],
-  ];
+  // Solo lo que está puesto en la consola (Datos del negocio).
+  const datos = ([
+    ["Ventas y demos", n.whatsappUrl && <a key="w" href={n.whatsappUrl} target="_blank" rel="noopener noreferrer" className={ENLACE}>WhatsApp {n.whatsappTexto}</a>],
+    ["Teléfono", n.telefono],
+    ["Soporte para clientes", n.correo_soporte && correo(n.correo_soporte)],
+    ["Datos personales", n.correo_privacidad && correo(n.correo_privacidad)],
+    ["Horario", n.horario],
+    ["Oficina", n.direccion],
+  ] as [string, React.ReactNode][]).filter(([, d]) => d);
   return (
     <main>
       <Banda>

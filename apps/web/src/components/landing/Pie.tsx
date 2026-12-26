@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { abrirPreferencias, conAnalitica } from "./Analitica";
 import { Logo } from "./Cabecera";
-import { NEGOCIO, REDES } from "./datos";
-import { enlaceWhatsApp } from "./WhatsApp";
+import { useNegocio } from "./Negocio";
 
 const COLUMNAS: { titulo: string; enlaces: [string, string][] }[] = [
   { titulo: "Producto", enlaces: [["Todas las funciones", "/funciones"], ["Pedidos por WhatsApp", "/funciones#pedidos"], ["Mostrador y balanza", "/funciones#mostrador"], ["Reparto con rutas", "/funciones#reparto"],
@@ -15,6 +14,7 @@ const enlace = "block py-1.5 text-[#fff4e6] underline-offset-4 hover:underline";
 
 /** Pie de la página pública: contacto, páginas, documentos legales y el Libro de Reclamaciones, siempre a la vista. */
 export function Pie({ conSesion }: { conSesion: boolean }) {
+  const n = useNegocio();
   return (
     <footer className="bg-[#2a0912] text-[17px] leading-snug text-[#fff4e6]">
       <div className="mx-auto max-w-[1240px] px-5 pt-14 pb-8 sm:px-7">
@@ -23,10 +23,11 @@ export function Pie({ conSesion }: { conSesion: boolean }) {
             <Logo fondo="oscuro" />
             <p className="mt-4 max-w-[24em]">El sistema para vender, repartir y facturar en carnicerías, avícolas y distribuidoras de carne del Perú.</p>
             <address className="mt-5 leading-relaxed not-italic">
-              {enlaceWhatsApp ? <a href={enlaceWhatsApp} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">WhatsApp: {NEGOCIO.telefono}</a> : <>Teléfono: {NEGOCIO.telefono}</>}<br />
-              <a href={`mailto:${NEGOCIO.correoSoporte}`} className="[overflow-wrap:anywhere] underline underline-offset-4">{NEGOCIO.correoSoporte}</a><br />
-              {NEGOCIO.horario}<br />
-              {NEGOCIO.direccion}
+              {n.whatsappUrl && <p><a href={n.whatsappUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">WhatsApp: {n.whatsappTexto}</a></p>}
+              {n.telefono && <p>Teléfono: {n.telefono}</p>}
+              {n.correo_soporte && <p><a href={`mailto:${n.correo_soporte}`} className="[overflow-wrap:anywhere] underline underline-offset-4">{n.correo_soporte}</a></p>}
+              {n.horario && <p>{n.horario}</p>}
+              {n.direccion && <p>{n.direccion}</p>}
             </address>
           </div>
           {COLUMNAS.map((c) => (
@@ -46,15 +47,15 @@ export function Pie({ conSesion }: { conSesion: boolean }) {
             <span><strong className="text-[18px]">Libro de Reclamaciones</strong><br />Registra un reclamo o una queja</span>
           </Link>
           <p className="min-w-0 flex-[1_1_260px]">Pagas tu plan con tarjeta a través de Mercado Pago. Emitimos comprobante por cada pago.</p>
-          {REDES.length > 0 && (
+          {n.redes.length > 0 && (
             <div className="flex flex-wrap gap-x-5 gap-y-1">
-              {REDES.map((r) => <a key={r.nombre} href={r.url} target="_blank" rel="noopener noreferrer" className="py-1.5 underline underline-offset-4">{r.nombre}</a>)}
+              {n.redes.map((r) => <a key={r.nombre} href={r.url} target="_blank" rel="noopener noreferrer" className="py-1.5 underline underline-offset-4">{r.nombre}</a>)}
             </div>
           )}
         </div>
 
         <div className="mt-7 flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-[#6e1423] pt-5 text-[16px] text-[#e3b9c1]">
-          <span>© {new Date().getFullYear()} GestionCarnica. Un producto de {NEGOCIO.razonSocial}, RUC {NEGOCIO.ruc}.</span>
+          <span>© {new Date().getFullYear()} GestionCarnica. {n.razon_social && <>Un producto de {n.razon_social}{n.ruc && <>, RUC {n.ruc}</>}.</>}</span>
           {conAnalitica && <button type="button" onClick={abrirPreferencias} className="cursor-pointer underline underline-offset-4">Preferencias de cookies</button>}
         </div>
       </div>

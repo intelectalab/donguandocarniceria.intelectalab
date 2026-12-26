@@ -254,6 +254,20 @@ export const pantallasConsola2: Record<string, AyudaPantalla> = {
     claves: ["usuarios de plataforma", "personal", "equipo intelectalab", "roles", "segundo factor", "dar de baja", "invitar"],
   },
 
+  "/consola/negocio": {
+    queHaces: "Pones los datos de GestionCarnica que ven las personas en la página: razón social, RUC, dirección, WhatsApp, teléfono, horario, correos y redes. Al guardar cambian en el pie, Contacto, el botón de WhatsApp, el Libro de Reclamaciones y los documentos legales.",
+    acciones: [
+      { boton: "«Guardar datos»", hace: "Revisa los datos y los publica al momento. Queda en la bitácora con lo que había antes. Solo quien administra la plataforma." },
+      { boton: "«Ver la página»", hace: "Abre Contacto en otra pestaña para comprobar cómo se ven." },
+    ],
+    pasos: ["Escribe o corrige los datos.", "Pulsa «Guardar datos».", "Abre «Ver la página» y comprueba que salgan bien."],
+    dudas: [
+      { pregunta: "¿Qué pasa si dejo un dato vacío?", respuesta: "No se muestra en la página. En los documentos legales queda el corchete, por ejemplo [RUC], para que se note que falta." },
+      { pregunta: "¿Quién recibe el aviso de un reclamo?", respuesta: "El correo que pongas en «Correo que recibe los reclamos». Ese correo no sale en la página." },
+    ],
+    claves: ["datos del negocio", "ruc de gestioncarnica", "dirección", "whatsapp de ventas", "redes sociales", "correo de soporte", "pie de página"],
+  },
+
   "/consola/parametros": {
     queHaces:
       "Ves y cambias los valores que valen para toda la plataforma, agrupados en «Consola, soporte y operación», «Suscripciones y cobro» y «Registro de empresas». Entre ellos: duración de la sesión de la consola, redes permitidas para entrar, dominios de correo del personal, días de prueba por defecto y su tope, cierre automático de tickets, horas máximas de un acceso de soporte, plazo para avisar incidentes, anticipación de los mantenimientos, pesos y cortes de la salud de las empresas, días de vencimiento de comprobantes, días de gracia y de solo lectura de la mora, máximo de prórroga, y RUC y nombre con que factura Intelectalab. Cada uno muestra su nombre técnico, descripción, valor, si está modificado o por defecto y su último cambio. Hay buscador (nombre, descripción o valor) y, abajo, el historial de cambios (fecha, parámetro, antes, después, motivo y quién).",

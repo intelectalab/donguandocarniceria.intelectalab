@@ -29,7 +29,7 @@ final class Plataforma
         'TENANT_ADMIN_DISABLED' => 'Acceso del administrador deshabilitado', 'TENANT_ADMIN_ENABLED' => 'Acceso del administrador habilitado', 'TENANT_ADMIN_INVITED' => 'Acceso del administrador reenviado', 'TENANT_SUSPENDED' => 'Empresa suspendida', 'TENANT_REACTIVATED' => 'Empresa reactivada',
         'SUBSCRIPTION_STATUS' => 'Cambio de estado de suscripción', 'TRIAL_EXTENDED' => 'Prueba extendida', 'SUBSCRIPTION_DISCOUNT' => 'Descuento pactado',
         'PLAN_DRAFT_CREATED' => 'Borrador de plan', 'PLAN_DRAFT_DELETED' => 'Borrador de plan borrado', 'PLAN_PUBLISHED' => 'Plan publicado',
-        'PLAN_RETIRED' => 'Plan retirado', 'PARAMETER_CHANGED' => 'Parámetro cambiado', 'CATALOG_IMPORTED' => 'Catálogo global importado',
+        'PLAN_RETIRED' => 'Plan retirado', 'PARAMETER_CHANGED' => 'Parámetro cambiado', 'BUSINESS_DATA_CHANGED' => 'Datos del negocio cambiados', 'CATALOG_IMPORTED' => 'Catálogo global importado',
         'COMPLAINT_RECEIVED' => 'Hoja del Libro de Reclamaciones recibida', 'COMPLAINT_ANSWERED' => 'Hoja del Libro de Reclamaciones respondida',
         'TENANT_SIGNUP' => 'Empresa creada por registro', 'SIGNUP_REJECTED' => 'Registro rechazado', 'ONB_REMINDER_SENT' => 'Recordatorio de pasos del alta', 'DEMO_ATTENDED' => 'Pedido de demo atendido', 'DEMO_REOPENED' => 'Pedido de demo reabierto',
         'DUNNING_RUN' => 'Proceso de mora ejecutado', 'HEALTH_RECOMPUTED' => 'Salud de las empresas recalculada', 'DUNNING_REMINDER' => 'Recordatorio de pago enviado', 'DUNNING_EXTENSION' => 'Prórroga de mora',
@@ -155,7 +155,8 @@ final class Plataforma
         $nombres = DB::table('platform_users')->pluck('full_name', 'id');
         $cambiados = DB::table('platform_parameter_history')->distinct()->pluck('key')->flip();
 
-        return DB::table('platform_parameters')->orderBy('key')->get()->map(fn ($p) => [
+        // Los datos del negocio tienen su propia pantalla.
+        return DB::table('platform_parameters')->where('key', '<>', DatosNegocio::CLAVE)->orderBy('key')->get()->map(fn ($p) => [
             'key' => $p->key, 'value' => json_decode($p->value, true), 'description' => trim(preg_replace('/\s*\((RN|D)-[A-Z]+-\d+\)/', '', $p->description)), 'updated_at' => $p->updated_at,
             'updated_by' => $p->updated_by ? ($nombres[$p->updated_by] ?? null) : null, 'regla' => self::REGLAS[$p->key] ?? null,
             'modificado' => isset($cambiados[$p->key]),
@@ -169,7 +170,7 @@ final class Plataforma
     /** Historial general de cambios de parámetros (los últimos 200), como la tarjeta del prototipo. */
     public static function historialParametros(): array
     {
-        return DB::table('platform_parameter_history')->orderByDesc('changed_at')->limit(200)->get(['key', 'old_value', 'new_value', 'reason', 'changed_by_name', 'changed_at'])
+        return DB::table('platform_parameter_history')->where('key', '<>', DatosNegocio::CLAVE)->orderByDesc('changed_at')->limit(200)->get(['key', 'old_value', 'new_value', 'reason', 'changed_by_name', 'changed_at'])
             ->map(fn ($h) => array_merge((array) $h, ['old_value' => json_decode($h->old_value ?? 'null', true), 'new_value' => json_decode($h->new_value, true),
                 'changed_by_name' => $h->changed_by_name === 'Servidor (ops:crear-admin)' ? UsuariosPlataforma::INSTALACION : $h->changed_by_name]))->all();
     }
