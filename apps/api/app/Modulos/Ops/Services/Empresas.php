@@ -5,6 +5,7 @@ namespace App\Modulos\Ops\Services;
 use App\Modulos\Alm\Permisos as PermisosAlm;
 use App\Modulos\Equ\Permisos as PermisosEqu;
 use App\Modulos\Rsp\Permisos as PermisosRsp;
+use App\Modulos\Ped\Services\MotivosBase;
 use App\Modulos\Plt\Services\Ruc;
 use App\Modulos\Seg\Services\Usuarios;
 use App\Support\RuleError;
@@ -265,6 +266,9 @@ final class Empresas
         self::modulosDelPlan($db, $id, $e['plan'], $e['actor']);
         // Inicio por rol (01-inicio-por-rol): los tableros de cada rol, como en las empresas que ya existían.
         $db->select('SELECT tab_seed_dashboards()');
+
+        // Motivos de cancelación y de no entrega: sin ellos no se puede cancelar un pedido ni marcar «no entregado».
+        MotivosBase::sembrar($id);
 
         // Administrador: activo con su contraseña (registro público) o invitado con un código (consola, como SEG-08).
         $usuario = (string) Uuid::uuid4();

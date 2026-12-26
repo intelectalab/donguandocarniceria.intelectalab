@@ -276,6 +276,12 @@ class OpsTest extends TestCase
         $this->assertSame('INVITED', DB::table('users')->where('email', 'rosa.medina@carnesdelnorte.pe')->value('status'));
         // Inicio por rol: la empresa nueva tiene los tableros de cada rol, como las que ya existían.
         $this->assertTrue(DB::table('dashboards')->where('code', 'DELIVERY')->exists());
+        // Motivos: puede cancelar pedidos y cada motivo del repartidor tiene el suyo en el catálogo.
+        $motivos = DB::table('order_cancel_reasons')->where('status', 'ACTIVE')->whereIn('applies_to', ['NOT_DELIVERED', 'BOTH'])->pluck('code')->all();
+        foreach (\App\Modulos\Del\Services\Base::MOTIVOS as $clave => [, $codigoPed]) {
+            $this->assertContains($codigoPed, $motivos, "El repartidor puede elegir {$clave}");
+        }
+        $this->assertTrue(DB::table('order_cancel_reasons')->where('code', 'CLIENTE_DESISTIO')->exists());
         TenantContext::set(null);
 
         // La administradora crea su contraseña con el código y entra a su empresa.
