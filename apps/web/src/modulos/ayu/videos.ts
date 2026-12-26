@@ -24,6 +24,22 @@ export const VIDEOS: VideoAyuda[] = [
     claves: ["mostrador", "turno", "vuelto", "arqueo"],
   },
   {
+    modulo: "DEL",
+    titulo: "Cómo funciona Reparto: la ruta del día desde el celular",
+    duracion: "2 min",
+    archivo: "/videos-ayuda/reparto.mp4",
+    portada: "/videos-ayuda/reparto.jpg",
+    claves: ["repart", "ruta", "entrego"],
+  },
+  {
+    modulo: "ALM",
+    titulo: "Cómo funciona Almacén: recibir un lote y sacar primero lo que vence",
+    duracion: "1 min y medio",
+    archivo: "/videos-ayuda/almacen.mp4",
+    portada: "/videos-ayuda/almacen.jpg",
+    claves: ["almacen", "lote", "recepcion", "mercaderia"],
+  },
+  {
     modulo: "PED",
     titulo: "Cómo funciona Pedidos: del chat de WhatsApp al pedido listo",
     duracion: "2 min",

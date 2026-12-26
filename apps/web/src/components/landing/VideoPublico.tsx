@@ -55,6 +55,27 @@ export const PEDIDOS: VideoPublico = {
   ],
 };
 
+export const REPARTO: VideoPublico = {
+  archivo: "reparto", nombre: "Reparto", titulo: "Reparto: la ruta del día desde el celular", duracion: "2 minutos",
+  partes: [
+    { t: 0, hora: "0:00", titulo: "La ruta de hoy, en el celular del repartidor" },
+    { t: 15, hora: "0:15", titulo: "Escanear las bolsas y salir" },
+    { t: 43, hora: "0:43", titulo: "Entregar y cobrar en efectivo o con Yape" },
+    { t: 89, hora: "1:29", titulo: "Si no hay nadie: el motivo y la foto" },
+    { t: 108, hora: "1:48", titulo: "Volver a la tienda y entregar el efectivo" },
+  ],
+};
+
+export const ALMACEN: VideoPublico = {
+  archivo: "almacen", nombre: "Almacén", titulo: "Almacén: recibir un lote y sacar primero lo que vence", duracion: "1 minuto y medio",
+  partes: [
+    { t: 0, hora: "0:00", titulo: "Registrar lo que llega, con su peso y su temperatura" },
+    { t: 49, hora: "0:49", titulo: "Revisar el lote y liberarlo" },
+    { t: 68, hora: "1:08", titulo: "Cuál lote sale primero" },
+    { t: 81, hora: "1:21", titulo: "Los avisos de lo que está por vencer" },
+  ],
+};
+
 /** Un video con sus partes: cada una lleva al minuto en que empieza. Solo se descarga al reproducirlo. */
 export function VideoConPartes({ v: x }: { v: VideoPublico }) {
   const video = useRef<HTMLVideoElement>(null);
