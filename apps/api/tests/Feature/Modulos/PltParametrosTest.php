@@ -30,7 +30,7 @@ class PltParametrosTest extends TestCase
         $this->assertSame('DEFAULT', $p['plt_period_close_day']['source']);
         $this->assertSame('95', $p['plt_series_alert_pct']['value']);
         $this->assertSame('TENANT', $p['plt_series_alert_pct']['source']);
-        $this->assertSame(273, $r->json('resumen.total'));   // 271 del prototipo + seg_mfa_enforce (segundo factor obligatorio) + api_calls_per_day (límite diario de la API)
+        $this->assertSame(274, $r->json('resumen.total'));   // 271 del prototipo + seg_mfa_enforce (segundo factor obligatorio) + api_calls_per_day (límite diario de la API) + del_pod_requires_code_or_signature (código o firma en la entrega)
 
         // Los que no son números recuperaron su valor por defecto.
         $alm = collect($this->gerente()->getJson('/api/v1/plt/parametros?module=ALM')->json('parametros'))->keyBy('key');
