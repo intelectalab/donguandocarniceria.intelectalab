@@ -19,8 +19,21 @@ const ETIQUETAS: Record<string, string> = {
   desde: "Desde", hasta: "Hasta", de: "De", to: "A", from: "De", dias: "Días", trial_days: "Días de prueba", estado: "Estado", nivel: "Nivel",
   modules: "Módulos", monto: "Monto", total: "Total", bruto: "Bruto", pct: "Porcentaje", price_pen: "Precio", publico: "Público", severidad: "Severidad",
   filas: "Filas", lista: "Lista", intento: "Intento", abono: "Abono", cobros: "Cobros", comprobantes: "Comprobantes", emitidos: "Emitidos", mrr: "MRR", ip: "IP",
+  number: "Número", kind: "Tipo", category: "Categoría", title: "Título", file: "Archivo", version: "Versión", published_at: "Publicación", status: "Estado",
+  request_id: "Solicitud", duracion: "Duración", modulos: "Módulos", codigos_anulados: "Códigos anulados", razon_social_actualizada: "Razón social actualizada",
+  ruc_de_la_razon_social_sin_cambiar: "RUC de la razón social sin cambiar", name: "Nombre", short: "Nombre comercial", business_type: "Rubro",
+  address: "Dirección", phone: "Teléfono", website: "Sitio web",
 };
+const TIPOS_HOJA: Record<string, string> = { RECLAMO: "Reclamo", QUEJA: "Queja" };
 const etiqueta = (k: string) => ETIQUETAS[k] ?? (k.charAt(0).toUpperCase() + k.slice(1)).replace(/_/g, " ");
+/** El valor como se lee en pantalla: sí/no, «—» si está vacío, y las listas y los grupos sin llaves ni comillas. */
+const legible = (v: unknown, k = ""): string => {
+  if (v === null || v === undefined || v === "") return "—";
+  if (typeof v === "boolean") return v ? "Sí" : "No";
+  if (Array.isArray(v)) return v.map((x) => legible(x)).join(", ") || "—";
+  if (typeof v === "object") return Object.entries(v).map(([c, x]) => `${etiqueta(c)}: ${legible(x, c)}`).join(", ") || "—";
+  return k === "kind" ? TIPOS_HOJA[String(v)] ?? String(v) : String(v);
+};
 
 /** OPS-13 Bitácora de la consola: toda acción con quién, empresa, motivo, IP y detalle. Solo lectura (RN-OPS-05). */
 export default function BitacoraConsola() {
@@ -49,7 +62,7 @@ export default function BitacoraConsola() {
       <div className="max-w-[420px]">
         {a.reason && <p className="text-[13px] text-ink">{a.reason}</p>}
         {a.detail && Object.keys(a.detail).length > 0 && (
-          <p className="text-[12px] break-words text-muted">{Object.entries(a.detail).map(([k, v]) => `${etiqueta(k)}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`).join(" · ")}</p>
+          <p className="text-[12px] break-words text-muted">{Object.entries(a.detail).map(([k, v]) => `${etiqueta(k)}: ${legible(v, k)}`).join(" · ")}</p>
         )}
       </div>
     ) },
@@ -102,7 +115,7 @@ function DetalleAccion({ a, onClose }: { a: Fila; onClose: () => void }) {
         {detalle && (
           <div className="grid gap-2">
             <p className="text-[13px] font-semibold text-ink">Detalle</p>
-            <DetailList items={Object.entries(detalle).map(([k, v]) => ({ label: etiqueta(k), value: typeof v === "object" && v !== null ? JSON.stringify(v) : String(v) }))} />
+            <DetailList items={Object.entries(detalle).map(([k, v]) => ({ label: etiqueta(k), value: legible(v, k) }))} />
             <details className="rounded-lg border border-line">
               <summary className="cursor-pointer px-3 py-2 text-[12.5px] text-muted">Ver el registro completo</summary>
               <pre className="max-h-[50vh] overflow-auto border-t border-line bg-surface-2 p-3 text-[12px] text-ink">{JSON.stringify({ accion: a.action_name, cuando: a.occurred_at, quien: a.actor_name,

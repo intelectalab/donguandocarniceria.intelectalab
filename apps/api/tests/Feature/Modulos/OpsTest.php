@@ -319,6 +319,10 @@ class OpsTest extends TestCase
 
         $f = $this->consola($token)->getJson("/api/v1/consola/empresas/{$id}")->assertOk();
         $f->assertJsonPath('suscripcion.status', 'TRIAL')->assertJsonPath('contact_email', 'rosa.medina@carnesdelnorte.pe');
+        $f->assertJsonPath('address', 'Av. Industrial 123, Trujillo');   // el domicilio fiscal del alta, mientras nadie la corrija
+        // Corregir solo el teléfono, con la dirección que muestra el formulario, no cuenta como cambio de dirección.
+        $this->consola($token)->putJson("/api/v1/consola/empresas/{$id}", ['name' => $f->json('name'), 'short' => $f->json('short'), 'ruc' => $f->json('ruc'),
+            'business_type' => $f->json('business_type'), 'address' => $f->json('address'), 'phone' => '044 612345'])->assertOk()->assertJsonPath('cambios', ['phone']);
         $this->assertNotEmpty($f->json('modulos_encendidos'));
         $this->assertSame('TENANT_CREATED', $f->json('acciones_consola.0.action'));
         $this->assertArrayNotHasKey('customers', $f->json());

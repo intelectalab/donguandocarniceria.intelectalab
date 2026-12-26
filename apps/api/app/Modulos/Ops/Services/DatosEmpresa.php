@@ -75,6 +75,9 @@ final class DatosEmpresa
         if ($nuevo['ruc'] !== $t->ruc && DB::selectOne('SELECT platform_ruc_in_use_by_other(?, ?) AS si', [$nuevo['ruc'], $id])->si) {
             RuleError::fail('RN-ONB-02', 'Ese RUC ya es de otra empresa de la plataforma.');
         }
+        if ($nuevo['address'] !== null) {
+            $t->address = self::direccion($t);   // el «antes» es la dirección que se veía en la ficha
+        }
         $antes = array_intersect_key((array) $t, $nuevo);
         $cambios = array_keys(array_filter($nuevo, fn ($v, $k) => ($antes[$k] ?? null) !== $v, ARRAY_FILTER_USE_BOTH));
         if (! $cambios) {
@@ -118,6 +121,16 @@ final class DatosEmpresa
                 'razon_social_actualizada' => (bool) $razon, 'ruc_de_la_razon_social_sin_cambiar' => (bool) ($razon['ruc_sin_cambiar'] ?? false)]]);
 
         return ['cambios' => $cambios, 'razon_social_actualizada' => (bool) $razon, 'ruc_sin_cambiar' => (bool) ($razon['ruc_sin_cambiar'] ?? false)];
+    }
+
+    /** Su dirección: la que corrigió la consola o, si no hay, el domicilio fiscal de su razón social con el RUC del alta. */
+    public static function direccion(object $t): ?string
+    {
+        if ($t->address !== null || ! $t->ruc) {
+            return $t->address;
+        }
+
+        return self::enLaEmpresa($t->id, fn () => self::texto(DB::table('companies')->where('ruc', $t->ruc)->value('fiscal_address')));
     }
 
     /** ¿Su razón social del alta ya emitió comprobantes? Entonces «Editar datos» no le cambia el RUC (se avisa en la pantalla). */
