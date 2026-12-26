@@ -10,17 +10,18 @@ export const RESUMEN_CONSOLA =
 export const AYUDA_CONSOLA: Record<string, AyudaPantalla> = {
   "/consola": {
     queHaces:
-      "Es la entrada de la consola: al abrirla te lleva directo a la lista de Empresas. A la izquierda está el menú por grupos (Clientes, Cobranza, Operación, Producto y Plataforma) con tu nombre y tu rol arriba; la barra se puede plegar a íconos y lo recuerda el navegador. Arriba tienes el cambio de tema claro u oscuro y el menú de tu cuenta para cerrar sesión. La sesión de la consola es aparte de la de las empresas: dura mientras el navegador está abierto y se cierra sola tras un rato sin uso; al vencer vuelves al ingreso.",
+      "Es la entrada de la consola. En «Lo que te espera» salen los reclamos por responder, los tickets sin primera respuesta, las empresas con pago vencido y los pedidos de demo, cada uno con un botón que lleva a su pantalla. Los reclamos solo los ve quien puede atenderlos. En «Cómo va el negocio» están las empresas activas, las que están en prueba, el ingreso al mes sin IGV, las pruebas que terminan en los próximos 7 días y si el sistema funciona. A la izquierda está el menú con tu nombre y tu rol arriba: Inicio, Métricas, Clientes y Atención van siempre a la vista, con el número de pendientes al lado, y los demás grupos (Cobranza y planes, Página web, Sistema y Configuración) se abren al tocarlos; el manual está abajo, junto a «Cerrar sesión»; la barra se puede plegar a íconos y lo recuerda el navegador. Arriba tienes el buscador de empresas y pantallas, el cambio de tema claro u oscuro y el menú de tu cuenta para cerrar sesión. La sesión de la consola es aparte de la de las empresas: dura mientras el navegador está abierto y se cierra sola tras un rato sin uso; al vencer vuelves al ingreso.",
     acciones: [
       { boton: "Menú lateral", hace: "Lleva a cada pantalla. Todas las cuentas ven todas las pantallas; lo que cambia según tu rol son los botones que aparecen dentro de cada una." },
+      { boton: "«Buscar empresa…» (Ctrl K)", hace: "Encuentra una empresa por su nombre o RUC, desde 3 letras, y cualquier pantalla de la consola. Al elegirla, la abre." },
       { boton: "Botón de menú (tres rayas)", hace: "Pliega la barra a íconos o la despliega. En el celular la abre como panel." },
       { boton: "«Cambiar tema»", hace: "Pasa entre modo claro y oscuro en este navegador." },
       { boton: "«Cerrar sesión»", hace: "Cierra tu sesión de la consola y vuelve al ingreso. No toca nada de las empresas." },
     ],
     pasos: [
       "Entra con tu correo, tu contraseña y el código de tu app autenticadora.",
-      "Llegas a Empresas: desde ahí ves a todos los clientes.",
-      "Usa el menú de la izquierda para ir a cobranza, operación, producto o plataforma.",
+      "Mira «Lo que te espera» y pulsa el botón de lo más urgente.",
+      "Usa el menú de la izquierda o el buscador para ir a las demás pantallas.",
       "Al terminar, pulsa «Cerrar sesión», sobre todo en equipos compartidos.",
     ],
     dudas: [

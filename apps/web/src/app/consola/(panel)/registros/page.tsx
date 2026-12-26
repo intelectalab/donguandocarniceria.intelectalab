@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { BellRing, CalendarClock, CheckCircle2, Clock, ListChecks, MessageSquare, RotateCcw, Timer, XCircle } from "lucide-react";
 import { Badge, Button, Cifra, confirmAction, DataTable, FiltroSelect, PageHeader, StatusBadge, Tabs, toast, type Column } from "@/components/ui";
@@ -52,9 +53,10 @@ function Barras({ items }: { items: { label: string; value: number }[] }) {
 const INTERESES: Record<string, string> = { PEDIDOS: "Pedidos", MOSTRADOR: "Mostrador", REPARTO: "Reparto", COMPROBANTES: "Boletas", DESPIECE: "Despiece", CONSIGNACION: "Consignación" };
 
 /** Registros desde la página pública (quién se registró con su RUC y en qué quedó) y pedidos de demo para atender. */
-export default function RegistrosYDemos() {
+function RegistrosYDemos() {
+  const pedida = useSearchParams().get("tab");
   const yo = useUsuarioConsola();
-  const [tab, setTab] = useState<"altas" | "registros" | "demos">("altas");
+  const [tab, setTab] = useState<"altas" | "registros" | "demos">(pedida === "demos" || pedida === "registros" ? pedida : "altas");
   const [registros, setRegistros] = useState<RegistroFila[] | null>(null);
   const [altas, setAltas] = useState<{ data: Alta[]; cifras: { en_curso: number; mediana_dias: number | null } } | null>(null);
   const [fa, setFa] = useState({ status: "", search: "" });
@@ -240,4 +242,8 @@ export default function RegistrosYDemos() {
       )}
     </div>
   );
+}
+
+export default function Page() {
+  return <Suspense><RegistrosYDemos /></Suspense>;
 }

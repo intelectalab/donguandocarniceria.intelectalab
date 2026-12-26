@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Modulos;
 
+use App\Modulos\Ops\Services\InicioConsola;
 use App\Modulos\Ops\Services\Reclamaciones;
 use App\Modulos\Ops\Services\UsuariosPlataforma;
+use App\Support\TenantContext;
 use App\Support\Totp;
 use Illuminate\Database\QueryException;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -91,5 +93,25 @@ class OpsReclamacionesTest extends TestCase
     public function test_sin_sesion_de_consola_no_se_leen(): void
     {
         $this->consola()->getJson('/api/v1/consola/reclamaciones')->assertUnauthorized();
+    }
+
+    public function test_el_inicio_cuenta_lo_pendiente_y_los_reclamos_solo_los_ve_quien_los_atiende(): void
+    {
+        $this->consola()->getJson('/api/v1/consola/inicio')->assertUnauthorized();
+        $this->consola()->getJson('/api/v1/consola/pendientes')->assertUnauthorized();
+
+        $token = $this->admin();
+        $antes = $this->consola($token)->getJson('/api/v1/consola/inicio')->assertOk()->assertJsonPath('reclamos.n', 0)->assertJsonPath('reclamos.vence', null)
+            ->assertJsonStructure(['tickets' => ['n', 'vencidos', 'desde'], 'demos' => ['n'], 'pagos' => ['n', 'deuda'], 'negocio' => ['activas', 'total', 'prueba', 'pruebas_por_terminar', 'mrr'], 'sistema' => ['caidos', 'incidentes']]);
+        // El mismo número que la pantalla Empresas.
+        $this->assertSame(count($this->consola($token)->getJson('/api/v1/consola/empresas')->json('data')), $antes->json('negocio.total'));
+
+        $this->consola()->postJson('/api/v1/publico/reclamaciones', $this->hoja())->assertCreated();
+        $this->consola($token)->getJson('/api/v1/consola/pendientes')->assertOk()->assertJsonPath('reclamos.n', 1)->assertJsonPath('reclamos.vencidos', 0)->assertJsonMissingPath('negocio');
+        $this->travel(40)->days();
+        $quien = ['id' => null, 'role' => 'PLATFORM_ADMIN', 'status' => 'ACTIVE'];
+        TenantContext::platform();
+        $this->assertSame(1, InicioConsola::pendientes($quien)['reclamos']['vencidos']);
+        $this->assertNull(InicioConsola::pendientes(['role' => 'READ_ONLY'] + $quien)['reclamos'], 'Solo consulta no ve ni cuántos reclamos hay');
     }
 }

@@ -4,6 +4,7 @@ namespace App\Modulos\Ops\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modulos\Ops\Services\Consola;
+use App\Modulos\Ops\Services\InicioConsola;
 use App\Modulos\Ops\Services\UsuariosPlataforma;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -51,6 +52,18 @@ class ConsolaController extends Controller
     public function yo(Request $request)
     {
         return response()->json(UsuariosPlataforma::publico($request->attributes->get('consola_usuario')));
+    }
+
+    /** Inicio de la consola: lo pendiente y cómo va el negocio. */
+    public function inicio(Request $request)
+    {
+        return response()->json(InicioConsola::resumen($this->quien($request)));
+    }
+
+    /** Los números que lleva el menú. */
+    public function pendientes(Request $request)
+    {
+        return response()->json(InicioConsola::pendientes($this->quien($request)));
     }
 
     public function salir(Request $request)

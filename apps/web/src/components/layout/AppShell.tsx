@@ -22,6 +22,7 @@ import { Button, Modal, UiHost, toast } from "@/components/ui";
 import { api, apiImagen, mensajeDe } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import { limpiarCacheOffline } from "@/modulos/del/comunes";
+import { RutaTitulo, type Miga } from "./RutaTitulo";
 import { MODULOS, menuDe, rutaPantalla } from "@/lib/modulos";
 import { pantallasDelDia } from "@/lib/menuDia";
 import { useEstadoSesion } from "@/lib/sesion";
@@ -196,10 +197,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const cuenta = [...OTRAS].sort((a, b) => b.href.length - a.href.length).find((c) => pathname.startsWith(c.href));
   // Título: la pantalla (o el módulo, en su ficha); migas: grupo · módulo.
   const currentSection = currentScreen?.label ?? currentItem?.label ?? cuenta?.label ?? "Inicio";
-  const crumbs = currentItem && currentItem.group !== "Inicio"
+  // El grupo abre la lista de sus módulos encendidos; el módulo lleva a su portada. Todo sale del menú de la persona.
+  const grupoMiga = (nombre: string): Miga => ({ texto: nombre, opciones: items.filter((it) => it.group === nombre && !it.locked).map((it) => ({ label: it.label, href: it.href })) });
+  const migas: Miga[] = currentItem && currentItem.group !== "Inicio"
     // Si el módulo se llama igual que su grupo (Plataforma · Plataforma), va una sola vez.
-    ? currentScreen && currentItem.label !== currentItem.group ? [currentItem.group, currentItem.label] : [currentItem.group]
-    : cuenta && (CUENTA.includes(cuenta) || RESPALDOS.includes(cuenta)) ? ["Cuenta"] : [];
+    ? currentScreen && currentItem.label !== currentItem.group ? [grupoMiga(currentItem.group), { texto: currentItem.label, href: currentItem.href }] : [grupoMiga(currentItem.group)]
+    : cuenta && (CUENTA.includes(cuenta) || RESPALDOS.includes(cuenta)) ? [{ texto: "Cuenta", href: "/perfil" }] : [];
   const tenantName = sesion?.me.tenant.short;
   // Logo del cliente: la imagen pide sesión, así que se trae con el token y se muestra como URL local.
   const urlLogo = sesion?.me.tenant.logo_url;
@@ -317,7 +320,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </Modal>
       )}
         {sesion?.me.suscripcion && !sesion.me.soporte && <FranjaSuscripcion a={sesion.me.suscripcion} puedePagar={sesion.can("sus.payment_method.manage") || sesion.can("sus.subscription.view")} />}
-        <Header open={sidebarOpen || mobileOpen} currentSection={currentSection} crumbs={crumbs} onToggle={toggleSidebar}
+        <Header open={sidebarOpen || mobileOpen} currentSection={currentSection} crumbs={migas.map((m) => m.texto)} onToggle={toggleSidebar}
           user={user} onLogout={handleLogout} tenantName={tenantName} screens={searchScreens} ready={Boolean(sesion)} modulosDelDia={modulosDelDia}
           soporte={Boolean(sesion && ["ops.ticket.create", "ops.ticket.view_all", "ops.support_access.approve", "ops.support_access.revoke", "ops.support_access.view_log"].some((p) => sesion.can(p)))}
           suscripcion={Boolean(sesion && ["sus.subscription.view", "sus.invoice.view", "sus.payment_method.manage", "sus.subscription.cancel"].some((p) => sesion.can(p)))}
@@ -347,20 +350,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               {/* Título de la pantalla con sus migas, como el prototipo 2.5 (el inicio ya saluda con su propio título). */}
               {pathname !== "/inicio" && (
                 <div className="mb-5 min-w-0">
-                  <nav aria-label="Ruta" className="flex flex-wrap items-center gap-1.5 text-[14.5px] text-muted">
-                    {/* La casita lleva de vuelta al inicio. */}
-                    <Link href="/inicio" className="flex items-center gap-1 rounded transition-colors hover:text-primary">
-                      <Home size={13} aria-hidden="true" />
-                      Inicio
-                    </Link>
-                    {/* La clave es la posición: un grupo y su módulo pueden llamarse igual. */}
-                    {crumbs.map((c, i) => (
-                      <span key={i} className="flex items-center gap-1.5">
-                        <span aria-hidden="true">›</span>
-                        {c}
-                      </span>
-                    ))}
-                  </nav>
+                  <RutaTitulo inicio="/inicio" migas={migas} ruta={pathname} />
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
                     <h1 className="font-display text-[clamp(30px,3vw,40px)] leading-none font-extrabold text-ink">{currentSection}</h1>
                     {conAyuda && (

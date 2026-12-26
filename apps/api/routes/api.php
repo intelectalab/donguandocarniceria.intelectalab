@@ -119,6 +119,8 @@ Route::prefix('v1/consola')->group(function () {
     Route::middleware(['consola', 'throttle:120,1'])->group(function () {
         Route::get('/yo', [ConsolaController::class, 'yo']);
         Route::post('/salir', [ConsolaController::class, 'salir']);
+        Route::get('/inicio', [ConsolaController::class, 'inicio']);
+        Route::get('/pendientes', [ConsolaController::class, 'pendientes']);
         // OPS-12 Usuarios de plataforma (solo PLATFORM_ADMIN cambia; lo valida el servicio, RN-OPS-10)
         Route::get('/usuarios', [ConsolaController::class, 'usuarios']);
         Route::post('/usuarios', [ConsolaController::class, 'crearUsuario'])->middleware('throttle:20,1,consola-usuarios-post');

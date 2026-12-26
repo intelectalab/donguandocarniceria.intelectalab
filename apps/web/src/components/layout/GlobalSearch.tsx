@@ -10,14 +10,22 @@ export type SearchScreen = { label: string; href: string; group?: string; code?:
 
 /** Respuesta de GET /v1/plt/buscar (PLT-02). */
 export type ResultadoBusqueda = { tipo: string; modulo: string; id: string; titulo: string; detalle: string | null; url: string };
-type RespuestaBusqueda = { q: string; corta: boolean; total: number; resultados: ResultadoBusqueda[]; tipos: Record<string, string> };
+export type RespuestaBusqueda = { q: string; corta: boolean; total: number; resultados: ResultadoBusqueda[]; tipos: Record<string, string> };
+
+/** «página» también se encuentra escribiendo «pagina». */
+export const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /**
  * Botón de la cabecera + diálogo de búsqueda (Ctrl K o «/»): pantallas a las que la persona puede
  * entrar y, desde 3 letras, clientes, pedidos, comprobantes, productos, trabajadores y lo que
  * publican los módulos (PLT-02). La API respeta módulos, permisos y alcance.
  */
-export default function GlobalSearch({ screens }: { screens: SearchScreen[] }) {
+export default function GlobalSearch({ screens, buscar, textos }: {
+  screens: SearchScreen[];
+  /** Otra fuente de registros (la consola busca empresas). Sin ella, la búsqueda del sistema. Debe ser estable (fuera del componente). */
+  buscar?: (q: string) => Promise<RespuestaBusqueda>;
+  textos?: { boton: string; campo: string; titulo: string };
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -33,11 +41,11 @@ export default function GlobalSearch({ screens }: { screens: SearchScreen[] }) {
     let vigente = true;
     const t = setTimeout(() => {
       setBuscando(true);
-      api<RespuestaBusqueda>(`/v1/plt/buscar?q=${encodeURIComponent(term)}`)
+      (buscar ? buscar(term) : api<RespuestaBusqueda>(`/v1/plt/buscar?q=${encodeURIComponent(term)}`))
         .then((r) => vigente && setBusqueda(r)).catch(() => {}).finally(() => vigente && setBuscando(false));
     }, 250);
     return () => { vigente = false; clearTimeout(t); };
-  }, [open, term]);
+  }, [open, term, buscar]);
 
   function close() {
     setOpen(false);
@@ -70,8 +78,8 @@ export default function GlobalSearch({ screens }: { screens: SearchScreen[] }) {
   }, [open]);
 
   const entries = useMemo(() => {
-    const needle = term.toLowerCase();
-    const pantallas = screens.filter((s) => !needle || `${s.label} ${s.group ?? ""} ${s.code ?? ""}`.toLowerCase().includes(needle))
+    const needle = sinTildes(term);
+    const pantallas = screens.filter((s) => !needle || sinTildes(`${s.label} ${s.group ?? ""} ${s.code ?? ""}`).includes(needle))
       .map((s) => ({ ...s, group: s.group ? `Pantallas · ${s.group}` : "Pantallas" }));
     // Los registros solo si la respuesta es de lo que está escrito ahora.
     const registros: SearchScreen[] = busqueda && busqueda.q === term && term.length >= 3
@@ -82,7 +90,7 @@ export default function GlobalSearch({ screens }: { screens: SearchScreen[] }) {
     return [...orden.flatMap((g) => registros.filter((r) => r.group === g)), ...pantallas];
   }, [screens, term, busqueda]);
 
-  const verTodo = term.length >= 3 ? `/m/plt/plt-02?q=${encodeURIComponent(term)}` : null;
+  const verTodo = term.length >= 3 && !buscar ? `/m/plt/plt-02?q=${encodeURIComponent(term)}` : null;
 
   function choose(s: SearchScreen) {
     router.push(s.href);
@@ -108,7 +116,7 @@ export default function GlobalSearch({ screens }: { screens: SearchScreen[] }) {
       <button type="button" onClick={() => setOpen(true)} aria-label="Buscar (Ctrl+K)"
         className="hidden h-10 w-[min(280px,17vw)] cursor-pointer items-center gap-2 rounded-lg border border-line bg-bg pr-2 pl-3 text-[15px] text-muted transition-colors hover:border-primary lg:flex">
         <Search size={17} className="shrink-0" />
-        <span className="flex-1 truncate text-left">Buscar pedido, cliente, producto…</span>
+        <span className="flex-1 truncate text-left">{textos?.boton ?? "Buscar pedido, cliente, producto…"}</span>
         <kbd className="rounded-[5px] border border-line bg-surface px-1.5 py-px text-[10.5px]">Ctrl K</kbd>
       </button>
       <button type="button" onClick={() => setOpen(true)} aria-label="Buscar"
@@ -119,12 +127,12 @@ export default function GlobalSearch({ screens }: { screens: SearchScreen[] }) {
       {open && createPortal(
         <div className="fixed inset-0 z-[300] flex items-start justify-center bg-[var(--overlay)] px-4 pt-[12vh]"
           onMouseDown={(event) => event.target === event.currentTarget && close()}>
-          <div role="dialog" aria-modal="true" aria-label="Buscar en el sistema"
+          <div role="dialog" aria-modal="true" aria-label={textos?.titulo ?? "Buscar en el sistema"}
             className="w-full max-w-[560px] overflow-hidden rounded-xl border border-line bg-surface shadow-[0_20px_50px_rgba(40,8,18,0.28)]">
             <div className="flex items-center gap-2.5 border-b border-line px-4">
               <Search size={18} className="shrink-0 text-muted" />
               <input ref={inputRef} value={query} onChange={(e) => { setQuery(e.target.value); setSelected(0); }} onKeyDown={onInputKeyDown}
-                placeholder="Busca clientes, pedidos, comprobantes, productos o pantallas…" aria-label="Texto a buscar"
+                placeholder={textos?.campo ?? "Busca clientes, pedidos, comprobantes, productos o pantallas…"} aria-label="Texto a buscar"
                 className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-muted" />
               <kbd className="rounded-[5px] border border-line bg-surface-2 px-1.5 py-px text-[10.5px] text-muted">Esc</kbd>
             </div>

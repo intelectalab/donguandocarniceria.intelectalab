@@ -6,23 +6,22 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CircleHelp } from "lucide-react";
 import { Modal } from "@/components/ui";
-import { GRUPOS, OTRAS } from "@/components/consola/menu";
+import { ARRIBA, GRUPOS, MANUAL, OTRAS } from "@/components/consola/menu";
 import { FichaPantalla } from "./componentes";
 import { AYUDA_CONSOLA, PREGUNTAS_CONSOLA, RESUMEN_CONSOLA } from "./contenido/consola";
 import type { ModuloConAyuda, PantallaConAyuda } from "./manual";
 
 export { PREGUNTAS_CONSOLA, RESUMEN_CONSOLA };
 
-const INICIO = { href: "/consola", label: "Inicio de la consola" };
-
 /** Resumen de cada grupo del menú (lo que se ve en la lista del manual). */
 const RESUMENES: Record<string, string> = {
-  Consola: "El tablero con el que empieza el día: cómo van las empresas, los cobros y la plataforma.",
-  Clientes: "Las empresas clientes: su alta, sus suscripciones, los registros y demos, los tickets y los accesos de soporte.",
-  Cobranza: "Lo que se factura y se cobra a las empresas por el servicio, la conciliación de los cobros y la mora.",
-  Operación: "La salud de la plataforma, los incidentes, los anuncios a las empresas, el blog y el manual.",
-  Producto: "Lo que se vende: planes, complementos y los catálogos que comparten todas las empresas.",
-  Plataforma: "El equipo de la consola, los parámetros, los respaldos, el mantenimiento y la bitácora.",
+  Consola: "El inicio con lo pendiente del día, las métricas del negocio y este manual.",
+  Clientes: "Las empresas clientes, sus suscripciones, los registros y demos, y los accesos de soporte.",
+  "Atención": "Los tickets, los reclamos y los anuncios a las empresas.",
+  "Cobranza y planes": "Lo que se factura y se cobra a las empresas, la mora, y los planes y complementos que se venden.",
+  "Página web": "Los datos del negocio, el blog y los documentos legales.",
+  Sistema: "La salud de la plataforma, los incidentes, los errores, el mantenimiento y los respaldos.",
+  "Configuración": "El equipo de la consola, los parámetros, los catálogos globales, el contenido del manual y la bitácora.",
 };
 
 const pantalla = (href: string, name: string, grupo: string): PantallaConAyuda | null =>
@@ -30,7 +29,7 @@ const pantalla = (href: string, name: string, grupo: string): PantallaConAyuda |
 
 /** El manual de la consola en el orden del menú: cada grupo con sus pantallas (las páginas internas van tras su lista). */
 export function manualConsola(): ModuloConAyuda[] {
-  const grupos = [{ name: "Consola", items: [INICIO] }, ...GRUPOS];
+  const grupos = [{ name: "Consola", items: [...ARRIBA, MANUAL] }, ...GRUPOS];
   return grupos.map((g) => {
     const pantallas: PantallaConAyuda[] = [];
     for (const it of g.items) {

@@ -81,7 +81,7 @@ export default function CatalogosGlobales() {
   }
 
   if (!yo.puede["catalogs.import"]) {
-    return <div className="grid gap-4"><h1 className="font-display text-[22px] font-bold text-ink">Catálogos globales</h1><Alert tone="warn">Solo un administrador de plataforma importa catálogos globales.</Alert></div>;
+    return <div className="grid gap-4"><Alert tone="warn">Solo un administrador de plataforma importa catálogos globales.</Alert></div>;
   }
 
   return (
