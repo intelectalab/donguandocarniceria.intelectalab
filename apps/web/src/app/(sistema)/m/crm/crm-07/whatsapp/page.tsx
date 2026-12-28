@@ -170,7 +170,7 @@ function Formulario({ c, datos, frase, onGuardado, onProbado }: { c: Conexion | 
         <div className="grid min-w-0 content-start gap-5">
           <Tarjeta titulo="1. Tu número">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Número de WhatsApp" required error={errores.number} hint={c?.channel_id ? "No cambia: otro número se conecta aparte." : "Por ejemplo 987 654 321."}>
+              <Field label="Número de WhatsApp" required error={errores.number} hint={c?.channel_id ? "No cambia: otro número se conecta aparte." : "Por ejemplo +51 987 654 321. También vale sin el +51."}>
                 <Input inputMode="tel" maxLength={30} value={d.number} disabled={Boolean(c?.channel_id)} onChange={(e) => poner("number")(e.target.value)} />
               </Field>
               <Field label="Nombre para reconocerlo" required error={errores.display_name} hint="Por ejemplo «Ventas».">
