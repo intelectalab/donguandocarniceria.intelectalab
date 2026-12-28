@@ -146,6 +146,15 @@ class RspPlataformaTest extends TestCase
         $this->travel(11)->minutes();
         $this->bajar($e->json('url'))->assertForbidden();
 
+        // Con su segundo factor desactivado, descarga sin código.
+        $admin = $this->entrar('ana.rios@intelectalab.com');
+        $this->assertTrue($this->consola($admin)->getJson('/api/v1/consola/respaldos')->json('puede.pide_codigo'));
+        $this->consola($admin)->postJson("/api/v1/consola/respaldos/{$id}/enlace", ['parte' => 'base'])->assertStatus(422)->assertJsonValidationErrors('codigo');
+        $this->consola($admin)->postJson('/api/v1/consola/mi-segundo-factor/desactivar', ['codigo' => $this->codigo('ana.rios@intelectalab.com')])->assertOk();
+        $this->assertFalse($this->consola($admin)->getJson('/api/v1/consola/respaldos')->json('puede.pide_codigo'));
+        $e = $this->consola($admin)->postJson("/api/v1/consola/respaldos/{$id}/enlace", ['parte' => 'base'])->assertOk();
+        $this->bajar($e->json('url'))->assertOk();
+
         // Probar la restauración: huellas y contenido (sin base de prueba configurada).
         $t = ['ENGINEER' => $this->entrar('engineer@intelectalab.com')];
         $p = $this->consola($t['ENGINEER'])->postJson("/api/v1/consola/respaldos/{$id}/probar")->assertOk();

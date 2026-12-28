@@ -233,14 +233,16 @@ export const pantallasConsola2: Record<string, AyudaPantalla> = {
 
   "/consola/usuarios": {
     queHaces:
-      "Administras al personal de Intelectalab que entra a la consola. Cada cuenta se activa con su contraseña y el segundo factor obligatorio, y el rol define lo que hace (administrador de plataforma, cobranza, soporte nivel 1, soporte nivel 2, ingeniería o solo consulta). La tabla muestra usuario (nombre, correo y «tú»), rol, estado (activo, invitado, bloqueado o de baja, con el motivo), segundo factor (configurado o pendiente), último ingreso y sesiones abiertas. Abajo, «Qué hace cada rol» lista en palabras lo que puede cada uno. Los correos deben ser de los dominios permitidos (se cambian en Parámetros de plataforma).",
+      "Administras al personal de Intelectalab que entra a la consola. Cada cuenta se activa con su contraseña y su segundo factor, que después se puede desactivar por persona, y el rol define lo que hace (administrador de plataforma, cobranza, soporte nivel 1, soporte nivel 2, ingeniería o solo consulta). La tabla muestra usuario (nombre, correo y «tú»), rol, estado (activo, invitado, bloqueado o de baja, con el motivo), segundo factor (activo, desactivado o pendiente), último ingreso y sesiones abiertas. Abajo, «Qué hace cada rol» lista en palabras lo que puede cada uno. Los correos deben ser de los dominios permitidos (se cambian en Parámetros de plataforma).",
     acciones: [
       { boton: "«Nuevo usuario»", hace: "Crea la cuenta con correo, nombre y rol; queda como invitado y le llega un código para activar su cuenta. Solo quien administra la plataforma." },
       { boton: "«Editar nombre o rol»", hace: "Cambia nombre y rol; el correo no cambia. Nadie cambia su propio rol. Solo administración de plataforma." },
       { boton: "«Reenviar invitación»", hace: "Manda un código nuevo a un usuario invitado. Solo administración." },
       { boton: "«Bloquear» / «Dar de baja»", hace: "Con motivo; cierran sus sesiones abiertas de la consola. No puedes hacerlo contigo, ni dejar la plataforma sin ningún administrador activo. Solo administración." },
-      { boton: "«Reactivar»", hace: "Devuelve a activo a un bloqueado o de baja que ya tiene segundo factor. Con motivo. Solo administración." },
-      { boton: "«Reiniciar segundo factor»", hace: "Para quien perdió el celular: vuelve a invitado, se cierran sus sesiones y le llega un código para configurar contraseña y app de nuevo. No para el tuyo propio ni para alguien de baja. Solo administración." },
+      { boton: "«Reactivar»", hace: "Devuelve a activo a un bloqueado o de baja que ya había activado su cuenta. Con motivo. Solo administración." },
+      { boton: "«Desactivar segundo factor»", hace: "Con motivo: esa persona entra solo con su correo y su contraseña, y se cierran sus sesiones. Quien consiga esa contraseña podrá entrar con su rol, así que úsalo solo si hace falta. Solo administración." },
+      { boton: "«Tu segundo factor»", hace: "Desactiva el tuyo con un código de tu app, o lo vuelve a activar escaneando el código QR. Lo usa cualquier rol." },
+      { boton: "«Reiniciar segundo factor» / «Reiniciar acceso»", hace: "Para quien perdió el celular o su contraseña: vuelve a invitado, se cierran sus sesiones y le llega un código para configurar contraseña y app de nuevo. No para el tuyo propio ni para alguien de baja. Solo administración." },
     ],
     pasos: [
       "Pulsa «Nuevo usuario», escribe correo, nombre y rol, y guarda.",
@@ -293,7 +295,7 @@ export const pantallasConsola2: Record<string, AyudaPantalla> = {
     acciones: [
       { boton: "«Respaldar ahora»", hace: "Pide un respaldo con motivo: tarda unos minutos y no detiene el sistema. Uno a la vez y con límite por hora. Administración de plataforma e ingeniería." },
       { boton: "«Probar» / «Probar restauración»", hace: "Revisa las huellas y el contenido; si hay base de prueba, lo restaura allí (nunca en producción). Administración e ingeniería." },
-      { boton: "«Descargar»", hace: "Baja la base o los archivos con el código de tu app autenticadora, cada vez; el enlace vale pocos minutos. Trae los datos de todas las empresas: guárdalo cifrado. Queda en la bitácora, también los códigos errados. Solo quien administra la plataforma." },
+      { boton: "«Descargar»", hace: "Baja la base o los archivos. Pide el código de tu app autenticadora cada vez, salvo que hayas desactivado tu segundo factor; el enlace vale pocos minutos. Trae los datos de todas las empresas: guárdalo cifrado. Queda en la bitácora, también los códigos errados. Solo quien administra la plataforma." },
     ],
     pasos: [
       "Revisa que el último respaldo sea de esta madrugada y esté correcto.",

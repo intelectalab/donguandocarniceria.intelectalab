@@ -9,7 +9,7 @@ Lo que se vio y se dejó para después, para no perderlo. Cada punto dice qué f
 
 **Cómo lo plantea el prototipo.** El superadmin **no es un rol de empresa**:
 - Usuarios propios en `platform_users`, separados de `users`.
-- Login propio (OPS-01, RN-OPS-01): bloqueo a los 5 intentos y **segundo factor obligatorio**.
+- Login propio (OPS-01, RN-OPS-01): bloqueo a los 5 intentos y **segundo factor obligatorio** (desde el 28/12/2026 se puede desactivar por persona en Usuarios de plataforma).
 - Roles propios: `PLATFORM_ADMIN` (todo), `BILLING`, `SUPPORT_L1`, `SUPPORT_L2`, `ENGINEER`, `READ_ONLY`.
 - No ve datos de una empresa por defecto: pide un **acceso temporal que la empresa aprueba** (OPS-05, OPS-06, OPS-14), revocable y auditado en los dos lados.
 

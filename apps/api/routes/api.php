@@ -110,7 +110,7 @@ Route::post('/v1/errores-web', [ErrorPlataformaController::class, 'reportarWeb']
     ->middleware('throttle:20,1,errores-web-post');
 
 // OPS · Consola de Intelectalab: sin empresa (no pasa por «tenant» ni por Sanctum). Usuarios de plataforma con
-// su propio ingreso, segundo factor obligatorio y sesión «gcc_…» (middleware «consola»). Ver docs/cambios.
+// su propio ingreso, segundo factor (al activar la cuenta; luego se puede desactivar por persona) y sesión «gcc_…» (middleware «consola»). Ver docs/cambios.
 Route::prefix('v1/consola')->group(function () {
     Route::post('/ingreso', [ConsolaController::class, 'ingresar'])->middleware('throttle:10,1,consola-ingreso-post');
     Route::post('/activar/preparar', [ConsolaController::class, 'prepararActivacion'])->middleware('throttle:10,1,consola-activar-preparar-post');
@@ -127,6 +127,10 @@ Route::prefix('v1/consola')->group(function () {
         Route::put('/usuarios/{id}', [ConsolaController::class, 'editarUsuario'])->whereUuid('id');
         Route::post('/usuarios/{id}/estado', [ConsolaController::class, 'estadoUsuario'])->whereUuid('id');
         Route::post('/usuarios/{id}/reiniciar-2fa', [ConsolaController::class, 'reiniciarSegundoFactor'])->whereUuid('id');
+        Route::post('/usuarios/{id}/desactivar-2fa', [ConsolaController::class, 'desactivarSegundoFactor'])->whereUuid('id');
+        Route::post('/mi-segundo-factor/preparar', [ConsolaController::class, 'prepararMiSegundoFactor'])->middleware('throttle:10,1,consola-mi-2fa-preparar-post');
+        Route::post('/mi-segundo-factor/activar', [ConsolaController::class, 'activarMiSegundoFactor'])->middleware('throttle:10,1,consola-mi-2fa-activar-post');
+        Route::post('/mi-segundo-factor/desactivar', [ConsolaController::class, 'desactivarMiSegundoFactor'])->middleware('throttle:10,1,consola-mi-2fa-desactivar-post');
         Route::post('/usuarios/{id}/reenviar', [ConsolaController::class, 'reenviarInvitacion'])->middleware('throttle:10,1,consola-usuarios-reenviar-post')->whereUuid('id');
         // OPS-02 Empresas, OPS-03 Ficha y alta de empresa (solo PLATFORM_ADMIN da de alta; lo valida el servicio)
         Route::get('/empresas', [EmpresaController::class, 'index']);

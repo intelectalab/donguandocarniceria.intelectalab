@@ -52,10 +52,10 @@ class ConsolaRespaldoController extends Controller
     {
         $d = $request->validate([
             'parte' => ['required', Rule::in(array_keys(RespaldosPlataforma::PARTES))],
-            'codigo' => ['required', 'string', 'max:10'],
+            'codigo' => ['nullable', 'string', 'max:10'],
         ], [], ['parte' => 'parte', 'codigo' => 'código']);
 
-        return response()->json(RespaldosPlataforma::enlace($this->quien($request), $id, $d['parte'], $d['codigo']));
+        return response()->json(RespaldosPlataforma::enlace($this->quien($request), $id, $d['parte'], $d['codigo'] ?? ''));
     }
 
     /** Descarga con el enlace firmado (sin sesión de consola). */

@@ -14,7 +14,9 @@ use Illuminate\Validation\ValidationException;
  * OPS-01 y OPS-12: personal de Intelectalab en la consola.
  *  - Alta como invitado con un código de un solo uso; al activarse crea su contraseña y su segundo factor
  *    (RN-OPS-01: sin segundo factor la cuenta no se activa).
- *  - Ingreso con correo, contraseña y código de la app autenticadora; bloqueo al quinto intento fallido;
+ *  - Después, el segundo factor se puede desactivar por persona: cada quien el suyo con un código de su app, o un
+ *    administrador el de otra con motivo. Queda la fecha (twofa_disabled_at) y se vuelve a activar con el QR.
+ *  - Ingreso con correo y contraseña y, si la cuenta lo tiene, el código de la app autenticadora; bloqueo al quinto intento fallido;
  *    solo desde las redes permitidas si la lista no está vacía (RN-OPS-16).
  *  - Sesión propia (platform_sessions): vence por inactividad (ops_console_session_minutes) o al tope de horas.
  */
@@ -27,6 +29,9 @@ final class UsuariosPlataforma
 
     private const INTENTOS = 5;
 
+    /** Minutos que vale el QR al volver a activar el segundo factor. */
+    private const MINUTOS_QR = 15;
+
     private const CREDENCIALES = 'El correo, la contraseña o el código no son correctos.';
 
     /** Solo para el comando de la primera cuenta y las pruebas: el último código de activación generado. */
@@ -38,7 +43,7 @@ final class UsuariosPlataforma
     {
         return DB::table('platform_users')->orderByRaw("CASE status WHEN 'ACTIVE' THEN 0 WHEN 'INVITED' THEN 1 WHEN 'LOCKED' THEN 2 ELSE 3 END")
             ->orderBy('full_name')
-            ->get(['id', 'email', 'full_name', 'role', 'status', 'twofa_enabled_at', 'failed_logins', 'last_login_at', 'disabled_reason', 'created_at'])
+            ->get(['id', 'email', 'full_name', 'role', 'status', 'twofa_enabled_at', 'twofa_disabled_at', 'failed_logins', 'last_login_at', 'disabled_reason', 'created_at'])
             ->map(fn ($u) => (array) $u + [
                 'role_name' => Consola::ROLES[$u->role], 'status_name' => Consola::ESTADOS[$u->status],
                 'sesiones' => DB::table('platform_sessions')->where('platform_user_id', $u->id)->whereNull('ended_at')->where('expires_at', '>', now())->count(),
@@ -130,8 +135,8 @@ final class UsuariosPlataforma
         if ($u['id'] === $quien['id']) {
             RuleError::fail('RN-OPS-10', 'No puedes bloquearte, darte de baja ni reactivarte a ti mismo.');
         }
-        if ($estado === 'ACTIVE' && ! $u['twofa_enabled_at']) {
-            RuleError::fail('RN-OPS-01', 'Sin segundo factor la cuenta no se activa: reenvía la invitación para que lo configure.');
+        if ($estado === 'ACTIVE' && ! $u['twofa_enabled_at'] && ! $u['twofa_disabled_at']) {
+            RuleError::fail('RN-OPS-01', 'La cuenta nunca se activó: reinicia su acceso para que le llegue un código nuevo.');
         }
         if ($estado !== 'ACTIVE' && $u['role'] === 'PLATFORM_ADMIN' && $u['status'] === 'ACTIVE') {
             self::noDejarSinAdministrador($u['id']);
@@ -168,7 +173,8 @@ final class UsuariosPlataforma
         }
         DB::transaction(function () use ($u, $motivo, $quien) {
             DB::table('platform_users')->where('id', $u['id'])->update([
-                'status' => 'INVITED', 'totp_secret' => null, 'twofa_enabled_at' => null, 'totp_last_step' => null, 'password' => null,
+                'status' => 'INVITED', 'totp_secret' => null, 'twofa_enabled_at' => null, 'twofa_disabled_at' => null, 'totp_last_step' => null,
+                'totp_pending' => null, 'totp_pending_at' => null, 'password' => null,
                 'failed_logins' => 0, 'locked_until' => null, 'updated_at' => now(),
             ]);
             self::cerrarSesiones($u['id'], 'Segundo factor reiniciado');
@@ -177,6 +183,76 @@ final class UsuariosPlataforma
         });
 
         return self::buscar($id);
+    }
+
+    /** Un administrador se lo quita a otra persona: entra solo con su contraseña hasta que lo vuelva a activar. */
+    public static function desactivarSegundoFactor(string $id, string $motivo, array $quien): array
+    {
+        Consola::exigir($quien, 'users.manage');
+        $u = self::buscar($id);
+        if ($u['id'] === $quien['id']) {
+            RuleError::fail('RN-OPS-10', 'El tuyo se desactiva en «Tu segundo factor», con un código de tu app.');
+        }
+        if ($u['status'] !== 'ACTIVE') {
+            RuleError::fail('RN-OPS-01', 'Solo se desactiva en una cuenta activa.');
+        }
+        self::exigirConSegundoFactor($u);
+        self::quitarSegundoFactor($u, $motivo, $quien);
+
+        return self::buscar($id);
+    }
+
+    /* ------------------------------------------------------------------ el segundo factor propio */
+
+    public static function tieneSegundoFactor(array $u): bool
+    {
+        return (bool) $u['twofa_enabled_at'] && (string) $u['totp_secret'] !== '';
+    }
+
+    /** Desactivar el propio, con un código de la app. Un código errado cuenta como intento fallido de ingreso. */
+    public static function desactivarElMio(string $codigo, array $quien, string $sesionId): array
+    {
+        $u = self::buscar($quien['id']);
+        self::exigirConSegundoFactor($u);
+        if (self::paso($u, $codigo) === null) {
+            self::fallo($u, 'Código incorrecto al desactivar su segundo factor');
+            throw ValidationException::withMessages(['codigo' => ['El código no es correcto o ya se usó. Escribe el que se ve ahora en tu app.']]);
+        }
+        self::quitarSegundoFactor($u, 'Desactivó su propio segundo factor', $quien, $sesionId);
+
+        return self::buscar($u['id']);
+    }
+
+    /** Volver a activarlo, paso 1: el QR. No cambia nada hasta confirmar el primer código. */
+    public static function prepararElMio(array $quien): array
+    {
+        $u = self::buscar($quien['id']);
+        self::exigirSinSegundoFactor($u);
+        $secreto = Totp::secreto();
+        DB::table('platform_users')->where('id', $u['id'])->update(['totp_pending' => Crypt::encryptString($secreto), 'totp_pending_at' => now(), 'updated_at' => now()]);
+
+        return ['secreto' => $secreto, 'enlace' => Totp::enlace($secreto, $u['email']), 'vence_en_minutos' => self::MINUTOS_QR];
+    }
+
+    /** Paso 2: el primer código de la app lo deja activo. */
+    public static function activarElMio(string $codigo, array $quien): array
+    {
+        $u = self::buscar($quien['id']);
+        self::exigirSinSegundoFactor($u);
+        if (! $u['totp_pending'] || now()->subMinutes(self::MINUTOS_QR)->gt($u['totp_pending_at'])) {
+            throw ValidationException::withMessages(['codigo' => ['El código QR venció. Cierra esta ventana y empieza de nuevo.']]);
+        }
+        $paso = Totp::verificar(Crypt::decryptString($u['totp_pending']), preg_replace('/\D+/', '', $codigo));
+        if ($paso === null) {
+            throw ValidationException::withMessages(['codigo' => ['El código de la app no es correcto o ya venció. Escribe el que se ve ahora.']]);
+        }
+        DB::transaction(function () use ($u, $paso, $quien) {
+            DB::table('platform_users')->where('id', $u['id'])->update(['totp_secret' => $u['totp_pending'], 'totp_pending' => null, 'totp_pending_at' => null,
+                'twofa_enabled_at' => now(), 'twofa_disabled_at' => null, 'totp_last_step' => $paso, 'updated_at' => now()]);
+            Consola::bitacora('PLATFORM_USER_2FA_ENABLED', $quien, ['entity' => 'platform_users', 'entity_id' => $u['id'], 'reason' => 'Activó su segundo factor']);
+        });
+
+        return self::buscar($u['id']);
     }
 
     public static function reenviarInvitacion(string $id, array $quien): void
@@ -220,7 +296,7 @@ final class UsuariosPlataforma
         }
         DB::transaction(function () use ($u, $password, $paso) {
             DB::table('platform_users')->where('id', $u['id'])->update([
-                'password' => Hash::make($password), 'twofa_enabled_at' => now(), 'totp_last_step' => $paso, 'status' => 'ACTIVE',
+                'password' => Hash::make($password), 'twofa_enabled_at' => now(), 'twofa_disabled_at' => null, 'totp_last_step' => $paso, 'status' => 'ACTIVE',
                 'failed_logins' => 0, 'locked_until' => null, 'disabled_reason' => null, 'updated_at' => now(),
             ]);
             DB::table('platform_user_tokens')->where('platform_user_id', $u['id'])->whereNull('used_at')->whereNull('voided_at')->update(['used_at' => now()]);
@@ -231,11 +307,16 @@ final class UsuariosPlataforma
 
     /* ------------------------------------------------------------------ OPS-01 ingreso y sesión */
 
-    /** @return array{token: string, expires_at: string, usuario: array} */
-    public static function ingresar(string $email, string $password, string $totp, ?string $ip, ?string $agente): array
+    /**
+     * Con segundo factor y sin código todavía, la contraseña correcta solo devuelve «pide_codigo»: no abre sesión.
+     *
+     * @return array{token: string, expires_at: string, usuario: array}|array{pide_codigo: true}
+     */
+    public static function ingresar(string $email, string $password, ?string $totp, ?string $ip, ?string $agente): array
     {
         $fila = DB::table('platform_users')->whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->first();
-        $falla = fn (string $msg = self::CREDENCIALES) => throw ValidationException::withMessages(['email' => [$msg]]);
+        $credenciales = trim((string) $totp) === '' ? 'El correo o la contraseña no son correctos.' : self::CREDENCIALES;
+        $falla = fn (?string $msg = null) => throw ValidationException::withMessages(['email' => [$msg ?? $credenciales]]);
         if (! $fila) {
             Consola::bitacora('CONSOLE_LOGIN_FAILED', null, ['actor' => 'Desconocido', 'reason' => 'Correo no registrado', 'detail' => ['email' => mb_substr($email, 0, 120)]]);
             Hash::make($password);   // mismo tiempo de respuesta que con un correo registrado
@@ -249,19 +330,27 @@ final class UsuariosPlataforma
         }
         if ($u['status'] === 'LOCKED') {
             Consola::bitacora('CONSOLE_LOGIN_BLOCKED', $u, ['reason' => 'Cuenta bloqueada', 'entity' => 'platform_users', 'entity_id' => $u['id']]);
-            $falla($claveOk ? 'Tu cuenta está bloqueada. Un administrador de plataforma la reactiva en Usuarios de plataforma.' : self::CREDENCIALES);
+            $falla($claveOk ? 'Tu cuenta está bloqueada. Un administrador de plataforma la reactiva en Usuarios de plataforma.' : null);
         }
         if ($u['status'] === 'DISABLED') {
-            $falla($claveOk ? 'Tu cuenta está dada de baja.' : self::CREDENCIALES);
+            $falla($claveOk ? 'Tu cuenta está dada de baja.' : null);
         }
         if ($u['status'] !== 'ACTIVE' || ! $claveOk) {
             self::fallo($u, 'Contraseña incorrecta');
             $falla();
         }
-        $paso = Totp::verificar(Crypt::decryptString($u['totp_secret']), $totp, $u['totp_last_step'] !== null ? (int) $u['totp_last_step'] : null);
-        if ($paso === null) {
-            self::fallo($u, 'Código de segundo factor incorrecto o ya usado');
-            $falla();
+        $paso = $u['totp_last_step'];
+        if (self::tieneSegundoFactor($u)) {
+            if (trim((string) $totp) === '') {
+                return ['pide_codigo' => true];
+            }
+            $paso = self::paso($u, $totp);
+            if ($paso === null) {
+                self::fallo($u, 'Código de segundo factor incorrecto o ya usado');
+                $falla();
+            }
+        } elseif (! $u['twofa_disabled_at']) {
+            $falla('Tu cuenta no tiene segundo factor configurado: pide a un administrador que reinicie tu acceso.');
         }
         $lista = (array) Consola::param('ops_console_ip_allowlist', []);
         if (! Consola::ipPermitida($ip, $lista)) {
@@ -328,7 +417,7 @@ final class UsuariosPlataforma
     public static function publico(array $u): array
     {
         return ['id' => $u['id'], 'email' => $u['email'], 'full_name' => $u['full_name'], 'role' => $u['role'], 'role_name' => Consola::ROLES[$u['role']],
-            'status' => $u['status'], 'puede' => collect(Consola::acciones())->mapWithKeys(fn ($c) => [$c => Consola::puede($u, $c)])->all()];
+            'status' => $u['status'], 'twofa_activo' => self::tieneSegundoFactor($u), 'puede' => collect(Consola::acciones())->mapWithKeys(fn ($c) => [$c => Consola::puede($u, $c)])->all()];
     }
 
     /* ------------------------------------------------------------------ internos */
@@ -363,9 +452,39 @@ final class UsuariosPlataforma
         }
     }
 
-    private static function cerrarSesiones(string $usuarioId, string $motivo): void
+    /** El paso del código si es correcto y no se usó antes; si no, null. */
+    private static function paso(array $u, string $codigo): ?int
     {
-        DB::table('platform_sessions')->where('platform_user_id', $usuarioId)->whereNull('ended_at')->update(['ended_at' => now(), 'end_reason' => $motivo]);
+        return Totp::verificar(Crypt::decryptString($u['totp_secret']), preg_replace('/\D+/', '', $codigo), $u['totp_last_step'] !== null ? (int) $u['totp_last_step'] : null);
+    }
+
+    private static function exigirConSegundoFactor(array $u): void
+    {
+        if (! self::tieneSegundoFactor($u)) {
+            RuleError::fail('RN-OPS-01', 'El segundo factor ya está desactivado.');
+        }
+    }
+
+    private static function exigirSinSegundoFactor(array $u): void
+    {
+        if (self::tieneSegundoFactor($u)) {
+            RuleError::fail('RN-OPS-01', 'Tu segundo factor ya está activo.');
+        }
+    }
+
+    private static function quitarSegundoFactor(array $u, string $motivo, array $quien, ?string $conservarSesion = null): void
+    {
+        DB::transaction(function () use ($u, $motivo, $quien, $conservarSesion) {
+            DB::table('platform_users')->where('id', $u['id'])->update(['totp_secret' => null, 'twofa_enabled_at' => null, 'totp_last_step' => null,
+                'totp_pending' => null, 'totp_pending_at' => null, 'twofa_disabled_at' => now(), 'updated_at' => now()]);
+            self::cerrarSesiones($u['id'], 'Segundo factor desactivado', $conservarSesion);
+            Consola::bitacora('PLATFORM_USER_2FA_DISABLED', $quien, ['entity' => 'platform_users', 'entity_id' => $u['id'], 'reason' => $motivo]);
+        });
+    }
+
+    private static function cerrarSesiones(string $usuarioId, string $motivo, ?string $menos = null): void
+    {
+        DB::table('platform_sessions')->where('platform_user_id', $usuarioId)->whereNull('ended_at')->when($menos, fn ($q) => $q->where('id', '<>', $menos))->update(['ended_at' => now(), 'end_reason' => $motivo]);
     }
 
     private static function fallo(array $u, string $motivo): void

@@ -25,6 +25,7 @@ final class Plataforma
         'PLATFORM_USER_CREATED' => 'Alta de usuario de plataforma', 'PLATFORM_USER_UPDATED' => 'Usuario de plataforma editado',
         'PLATFORM_USER_INVITED' => 'Invitación enviada', 'PLATFORM_USER_ACTIVATED' => 'Cuenta activada', 'PLATFORM_USER_ACTIVE' => 'Usuario reactivado',
         'PLATFORM_USER_LOCKED' => 'Usuario bloqueado', 'PLATFORM_USER_DISABLED' => 'Usuario dado de baja', 'PLATFORM_USER_2FA_RESET' => 'Segundo factor reiniciado',
+        'PLATFORM_USER_2FA_DISABLED' => 'Segundo factor desactivado', 'PLATFORM_USER_2FA_ENABLED' => 'Segundo factor activado',
         'TENANT_CREATED' => 'Alta de empresa', 'TENANT_EDITED' => 'Datos de la empresa corregidos', 'TENANT_ADMIN_EDITED' => 'Datos del administrador corregidos',
         'TENANT_ADMIN_DISABLED' => 'Acceso del administrador deshabilitado', 'TENANT_ADMIN_ENABLED' => 'Acceso del administrador habilitado', 'TENANT_ADMIN_INVITED' => 'Acceso del administrador reenviado', 'TENANT_SUSPENDED' => 'Empresa suspendida', 'TENANT_REACTIVATED' => 'Empresa reactivada',
         'SUBSCRIPTION_STATUS' => 'Cambio de estado de suscripción', 'TRIAL_EXTENDED' => 'Prueba extendida', 'SUBSCRIPTION_DISCOUNT' => 'Descuento pactado',

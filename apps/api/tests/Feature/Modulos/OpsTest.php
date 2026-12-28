@@ -184,6 +184,71 @@ class OpsTest extends TestCase
         $this->assertNotNull(UsuariosPlataforma::$ultimoCodigo);
     }
 
+    public function test_un_administrador_desactiva_el_segundo_factor_de_otra_persona(): void
+    {
+        [$tokenAdmin] = $this->admin();
+        [$id, $token] = $this->cuenta($tokenAdmin, 'soporte@intelectalab.com', 'SUPPORT_L2');
+        $url = "/api/v1/consola/usuarios/{$id}/desactivar-2fa";
+        $anaId = DB::table('platform_users')->where('email', 'ana.rios@intelectalab.com')->value('id');
+
+        // Con motivo, solo administración, y el propio se desactiva aparte (con el código de la app).
+        $this->consola($tokenAdmin)->postJson($url, [])->assertStatus(422)->assertJsonValidationErrors('reason');
+        $this->consola($token)->postJson("/api/v1/consola/usuarios/{$anaId}/desactivar-2fa", ['reason' => 'Quiero entrar fácil'])->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');
+        $this->consola($tokenAdmin)->postJson("/api/v1/consola/usuarios/{$anaId}/desactivar-2fa", ['reason' => 'Mi propia cuenta'])->assertStatus(422)->assertJsonPath('code', 'RN-OPS-10');
+
+        // Con segundo factor, la contraseña sola no abre sesión: pide el código.
+        $clave = ['email' => 'soporte@intelectalab.com', 'password' => self::CLAVE_CONSOLA];
+        $this->consola()->postJson('/api/v1/consola/ingreso', $clave)->assertOk()->assertJsonPath('pide_codigo', true)->assertJsonMissingPath('token');
+
+        $this->consola($tokenAdmin)->postJson($url, ['reason' => 'No tiene celular'])->assertOk()->assertJsonPath('status', 'ACTIVE')->assertJsonPath('twofa_activo', false);
+        $this->consola($token)->getJson('/api/v1/consola/yo')->assertStatus(401);
+        $u = DB::table('platform_users')->where('id', $id)->first();
+        $this->assertNull($u->totp_secret);
+        $this->assertNotNull($u->twofa_disabled_at);
+        $this->assertDatabaseHas('platform_audit_log', ['action' => 'PLATFORM_USER_2FA_DISABLED', 'entity_id' => $id, 'reason' => 'No tiene celular']);
+        $this->consola($tokenAdmin)->postJson($url, ['reason' => 'Otra vez igual'])->assertStatus(422)->assertJsonPath('code', 'RN-OPS-01');
+
+        // Entra solo con la contraseña correcta; bloquear y reactivar no le devuelve ni le exige el segundo factor.
+        $this->consola()->postJson('/api/v1/consola/ingreso', ['password' => 'Otra#Clave2026'] + $clave)->assertStatus(422)->assertJsonValidationErrors('email');
+        $this->assertNotEmpty($this->consola()->postJson('/api/v1/consola/ingreso', $clave)->assertOk()->json('token'));
+        foreach (['LOCKED', 'ACTIVE'] as $estado) {
+            $this->consola($tokenAdmin)->postJson("/api/v1/consola/usuarios/{$id}/estado", ['status' => $estado, 'reason' => 'Prueba de estado'])->assertOk();
+        }
+        $this->consola()->postJson('/api/v1/consola/ingreso', $clave)->assertOk()->assertJsonStructure(['token']);
+
+        // Reiniciar el acceso la deja invitada y la cuenta nueva vuelve a configurar su app.
+        $this->consola($tokenAdmin)->postJson("/api/v1/consola/usuarios/{$id}/reiniciar-2fa", ['reason' => 'Olvidó su contraseña'])->assertOk();
+        $this->assertNull(DB::table('platform_users')->where('id', $id)->value('twofa_disabled_at'));
+    }
+
+    public function test_cada_persona_desactiva_y_vuelve_a_activar_su_segundo_factor(): void
+    {
+        [$token, $secreto] = $this->admin();
+        $otra = $this->entrar('ana.rios@intelectalab.com', $secreto);
+        $mio = '/api/v1/consola/mi-segundo-factor';
+        $clave = ['email' => 'ana.rios@intelectalab.com', 'password' => self::CLAVE_CONSOLA];
+
+        $this->consola($token)->postJson("{$mio}/preparar")->assertStatus(422)->assertJsonPath('code', 'RN-OPS-01');
+        $this->consola($token)->postJson("{$mio}/desactivar", ['codigo' => '000000'])->assertStatus(422)->assertJsonValidationErrors('codigo');
+        $this->assertSame(1, (int) DB::table('platform_users')->where('email', $clave['email'])->value('failed_logins'));
+        $this->travel(31)->seconds();
+        $this->consola($token)->postJson("{$mio}/desactivar", ['codigo' => Totp::codigo($secreto, Totp::pasoActual())])->assertOk()->assertJsonPath('twofa_activo', false);
+        $this->consola($token)->getJson('/api/v1/consola/yo')->assertOk()->assertJsonPath('twofa_activo', false);
+        $this->consola($otra)->getJson('/api/v1/consola/yo')->assertStatus(401);
+        $this->assertNotEmpty($this->consola()->postJson('/api/v1/consola/ingreso', $clave)->assertOk()->json('token'));
+
+        // Volver a activarlo: el código de antes no cambia nada hasta confirmar con el nuevo secreto, y el QR vence.
+        $nuevo = $this->consola($token)->postJson("{$mio}/preparar")->assertOk()->json('secreto');
+        $this->assertStringNotContainsString($nuevo, (string) DB::table('platform_users')->where('email', $clave['email'])->value('totp_pending'));
+        $this->consola($token)->postJson("{$mio}/activar", ['codigo' => '000000'])->assertStatus(422)->assertJsonValidationErrors('codigo');
+        $this->travel(16)->minutes();
+        $this->consola($token)->postJson("{$mio}/activar", ['codigo' => Totp::codigo($nuevo, Totp::pasoActual())])->assertStatus(422)->assertJsonValidationErrors('codigo');
+        $nuevo = $this->consola($token)->postJson("{$mio}/preparar")->assertOk()->json('secreto');
+        $this->consola($token)->postJson("{$mio}/activar", ['codigo' => Totp::codigo($nuevo, Totp::pasoActual())])->assertOk()->assertJsonPath('twofa_activo', true);
+        $this->consola()->postJson('/api/v1/consola/ingreso', $clave)->assertOk()->assertJsonPath('pide_codigo', true);
+        $this->entrar('ana.rios@intelectalab.com', $nuevo);
+    }
+
     public function test_la_sesion_vence_por_inactividad_y_respeta_las_redes_permitidas(): void
     {
         [$token] = $this->admin();

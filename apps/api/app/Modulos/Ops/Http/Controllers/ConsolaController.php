@@ -19,10 +19,10 @@ class ConsolaController extends Controller
         $d = $request->validate([
             'email' => ['required', 'email', 'max:120'],
             'password' => ['required', 'string', 'max:200'],
-            'codigo' => ['required', 'string', 'max:10'],
+            'codigo' => ['nullable', 'string', 'max:10'],
         ], [], ['codigo' => 'código de la app']);
 
-        return response()->json(UsuariosPlataforma::ingresar($d['email'], $d['password'], $d['codigo'], $request->ip(), $request->userAgent()));
+        return response()->json(UsuariosPlataforma::ingresar($d['email'], $d['password'], $d['codigo'] ?? null, $request->ip(), $request->userAgent()));
     }
 
     public function prepararActivacion(Request $request)
@@ -121,6 +121,34 @@ class ConsolaController extends Controller
         $d = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:200']], [], ['reason' => 'motivo']);
 
         return response()->json(UsuariosPlataforma::publico(UsuariosPlataforma::reiniciarSegundoFactor($id, trim($d['reason']), $this->quien($request))));
+    }
+
+    public function desactivarSegundoFactor(Request $request, string $id)
+    {
+        $d = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:200']], [], ['reason' => 'motivo']);
+
+        return response()->json(UsuariosPlataforma::publico(UsuariosPlataforma::desactivarSegundoFactor($id, trim($d['reason']), $this->quien($request))));
+    }
+
+    /* El segundo factor propio: cualquier rol, solo el suyo. */
+
+    public function prepararMiSegundoFactor(Request $request)
+    {
+        return response()->json(UsuariosPlataforma::prepararElMio($this->quien($request)));
+    }
+
+    public function activarMiSegundoFactor(Request $request)
+    {
+        $d = $request->validate(['codigo' => ['required', 'string', 'max:10']], [], ['codigo' => 'código de la app']);
+
+        return response()->json(UsuariosPlataforma::publico(UsuariosPlataforma::activarElMio($d['codigo'], $this->quien($request))));
+    }
+
+    public function desactivarMiSegundoFactor(Request $request)
+    {
+        $d = $request->validate(['codigo' => ['required', 'string', 'max:10']], [], ['codigo' => 'código de la app']);
+
+        return response()->json(UsuariosPlataforma::publico(UsuariosPlataforma::desactivarElMio($d['codigo'], $this->quien($request), $request->attributes->get('consola_sesion'))));
     }
 
     public function reenviarInvitacion(Request $request, string $id)

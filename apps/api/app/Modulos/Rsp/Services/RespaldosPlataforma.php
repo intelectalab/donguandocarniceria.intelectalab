@@ -3,6 +3,7 @@
 namespace App\Modulos\Rsp\Services;
 
 use App\Modulos\Ops\Services\Consola;
+use App\Modulos\Ops\Services\UsuariosPlataforma;
 use App\Modulos\Rsp\Jobs\GenerarRespaldoPlataforma;
 use App\Modulos\Rsp\Jobs\ProbarRespaldoPlataforma;
 use App\Support\Paginas;
@@ -64,7 +65,8 @@ final class RespaldosPlataforma
             'conservar' => self::conservar(),
             'base_prueba' => (bool) self::basePrueba(),
             'fallidos_7d' => DB::table('platform_backups')->where('status', 'FAILED')->where('created_at', '>=', now()->subDays(7))->count(),
-            'puede' => ['respaldar' => Consola::puede($quien, 'backup.manage'), 'descargar' => Consola::puede($quien, 'backup.download')],
+            'puede' => ['respaldar' => Consola::puede($quien, 'backup.manage'), 'descargar' => Consola::puede($quien, 'backup.download'),
+                'pide_codigo' => UsuariosPlataforma::tieneSegundoFactor($quien)],
         ];
     }
 
@@ -395,10 +397,13 @@ final class RespaldosPlataforma
         ];
     }
 
-    /** El código de la app de la persona de la consola, como al ingresar (nunca el mismo paso dos veces). */
+    /** El código de la app, como al ingresar (nunca el mismo paso dos veces). A quien desactivó su segundo factor no se le pide. */
     private static function confirmarCodigo(array $quien, string $codigo): void
     {
-        $u = DB::table('platform_users')->where('id', $quien['id'])->first(['id', 'totp_secret', 'totp_last_step']);
+        $u = DB::table('platform_users')->where('id', $quien['id'])->first(['id', 'totp_secret', 'totp_last_step', 'twofa_enabled_at', 'twofa_disabled_at']);
+        if ($u && $u->twofa_disabled_at && ! UsuariosPlataforma::tieneSegundoFactor((array) $u)) {
+            return;
+        }
         $digitos = preg_replace('/\D+/', '', $codigo);
         $paso = $u && $u->totp_secret && strlen($digitos) === 6
             ? Totp::verificar(Crypt::decryptString($u->totp_secret), $digitos, $u->totp_last_step !== null ? (int) $u->totp_last_step : null) : null;

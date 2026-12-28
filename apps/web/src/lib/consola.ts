@@ -11,6 +11,7 @@ export type UsuarioConsola = {
   role: string;
   role_name: string;
   status: string;
+  twofa_activo: boolean;
   puede: Record<string, boolean>;
 };
 

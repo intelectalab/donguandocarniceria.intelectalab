@@ -25,7 +25,7 @@ type Ficha = Respaldo & {
 };
 type Tablero = {
   ultimo: Respaldo | null; en_curso: Respaldo | null; base: { bytes: number; tablas: number }; disco: { libre: number; total: number };
-  en_servidor: { cantidad: number; bytes: number }; conservar: number; base_prueba: boolean; fallidos_7d: number; puede: { respaldar: boolean; descargar: boolean };
+  en_servidor: { cantidad: number; bytes: number }; conservar: number; base_prueba: boolean; fallidos_7d: number; puede: { respaldar: boolean; descargar: boolean; pide_codigo: boolean };
 };
 type Lista = Pagina<Respaldo> & { estados: Record<string, string>; origenes: Record<string, string> };
 
@@ -38,7 +38,7 @@ const duracion = (s: number | null) => (s === null ? "—" : s < 60 ? `${s} s` :
 
 /**
  * Respaldos de la plataforma: la aplicación respalda sola cada madrugada y a pedido (base completa y archivos subidos).
- * Descargar trae los datos de todas las empresas: solo administración, con el código de su app.
+ * Descargar trae los datos de todas las empresas: solo administración, con el código de su app si tiene segundo factor.
  */
 export default function RespaldosPlataforma() {
   const yo = useUsuarioConsola();
@@ -150,7 +150,7 @@ export default function RespaldosPlataforma() {
           <FiltroFecha etiqueta="Hasta" value={f.hasta} min={f.desde || undefined} onChange={(v) => setF({ ...f, hasta: v })} />
         </>} />
       {abierto && <FichaRespaldo id={abierto} onClose={() => setAbierto(null)} onBajar={(r, parte) => setBajar({ r, parte })} onProbar={(r) => { setAbierto(null); probar(r); }} />}
-      {bajar && yo && <Descargar r={bajar.r} parteInicial={bajar.parte} onClose={() => setBajar(null)} onListo={() => { setBajar(null); cargar(); }} />}
+      {bajar && yo && <Descargar r={bajar.r} pideCodigo={t?.puede.pide_codigo ?? true} parteInicial={bajar.parte} onClose={() => setBajar(null)} onListo={() => { setBajar(null); cargar(); }} />}
     </div>
   );
 }
@@ -222,8 +222,8 @@ function FichaRespaldo({ id, onClose, onBajar, onProbar }: { id: string; onClose
   );
 }
 
-/** Descargar una parte: con el código de la app, cada vez. El enlace vale pocos minutos. */
-function Descargar({ r, parteInicial, onClose, onListo }: { r: Respaldo; parteInicial: string; onClose: () => void; onListo: () => void }) {
+/** Descargar una parte: con el código de la app, cada vez (si la persona tiene segundo factor). El enlace vale pocos minutos. */
+function Descargar({ r, pideCodigo, parteInicial, onClose, onListo }: { r: Respaldo; pideCodigo: boolean; parteInicial: string; onClose: () => void; onListo: () => void }) {
   const [parte, setParte] = useState(parteInicial);
   const [codigo, setCodigo] = useState("");
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -234,7 +234,7 @@ function Descargar({ r, parteInicial, onClose, onListo }: { r: Respaldo; parteIn
     setEnviando(true);
     setErrores({});
     try {
-      const x = await apiConsola<{ url: string }>(`/respaldos/${r.id}/enlace`, { method: "POST", body: { parte, codigo } });
+      const x = await apiConsola<{ url: string }>(`/respaldos/${r.id}/enlace`, { method: "POST", body: { parte, codigo: pideCodigo ? codigo : undefined } });
       window.location.href = x.url;
       toast.ok("Descarga iniciada");
       onListo();
@@ -263,9 +263,9 @@ function Descargar({ r, parteInicial, onClose, onListo }: { r: Respaldo; parteIn
             </button>
           ))}
         </div>
-        <Field label="Código de tu app" required error={errores.codigo} hint="Los 6 dígitos que se ven ahora en tu app autenticadora.">
+        {pideCodigo && <Field label="Código de tu app" required error={errores.codigo} hint="Los 6 dígitos que se ven ahora en tu app autenticadora.">
           <Input inputMode="numeric" autoComplete="one-time-code" maxLength={7} autoFocus value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/[^\d ]/g, ""))} />
-        </Field>
+        </Field>}
       </form>
     </Modal>
   );

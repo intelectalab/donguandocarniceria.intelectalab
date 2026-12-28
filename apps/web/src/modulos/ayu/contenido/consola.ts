@@ -19,14 +19,14 @@ export const AYUDA_CONSOLA: Record<string, AyudaPantalla> = {
       { boton: "«Cerrar sesión»", hace: "Cierra tu sesión de la consola y vuelve al ingreso. No toca nada de las empresas." },
     ],
     pasos: [
-      "Entra con tu correo, tu contraseña y el código de tu app autenticadora.",
+      "Entra con tu correo y tu contraseña, y con el código de tu app autenticadora si tienes activo el segundo factor.",
       "Mira «Lo que te espera» y pulsa el botón de lo más urgente.",
       "Usa el menú de la izquierda o el buscador para ir a las demás pantallas.",
       "Al terminar, pulsa «Cerrar sesión», sobre todo en equipos compartidos.",
     ],
     dudas: [
       { pregunta: "¿Por qué no veo algunos botones que ve mi compañero?", respuesta: "Porque dependen del rol. Administración de plataforma puede todo; cobranza, soporte nivel 1, soporte nivel 2 e ingeniería tienen cada uno lo suyo, y solo consulta ve todo sin cambiar nada. La lista exacta está en Usuarios de plataforma, en «Qué hace cada rol»." },
-      { pregunta: "¿Por qué me sacó de la consola?", respuesta: "La sesión vence por tiempo sin uso y por duración máxima (se ajustan en Parámetros de plataforma), y también al cerrar el navegador. Vuelve a ingresar con tu código." },
+      { pregunta: "¿Por qué me sacó de la consola?", respuesta: "La sesión vence por tiempo sin uso y por duración máxima (se ajustan en Parámetros de plataforma), y también al cerrar el navegador. Vuelve a ingresar." },
     ],
     claves: ["inicio", "consola", "menú", "panel de plataforma", "cerrar sesión", "modo oscuro", "intelectalab"],
   },
@@ -334,6 +334,6 @@ export const PREGUNTAS_CONSOLA: DudaAyuda[] = [
   {
     pregunta: "¿Cómo se entra a la consola y qué pasa si pierdo el celular?",
     respuesta:
-      "Con correo, contraseña y el código de la app autenticadora, que es obligatorio. Si pierdes el celular, pide a un administrador de plataforma que reinicie tu segundo factor en Usuarios de plataforma: vuelves a invitado y te llega un código para configurarlo de nuevo. Nadie puede reiniciar el suyo propio.",
+      "Con correo y contraseña y, si tienes activo el segundo factor, el código de la app autenticadora. Se desactiva o se vuelve a activar en Usuarios de plataforma. Si pierdes el celular, pide a otro administrador de plataforma que lo desactive o lo reinicie: al reiniciarlo vuelves a invitado y te llega un código para configurarlo de nuevo.",
   },
 ];
