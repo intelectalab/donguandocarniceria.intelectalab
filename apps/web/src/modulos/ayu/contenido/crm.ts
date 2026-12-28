@@ -283,7 +283,7 @@ export const ayudaCrm: AyudaModulo = {
       acciones: [
         {
           boton: "Conectar WhatsApp",
-          hace: "Abre un solo formulario con todos los datos que da Meta: número, nombre, marca, identificador del número, identificador de la cuenta, clave de acceso, clave secreta de la aplicación y aviso de registro. «Probar y guardar» comprueba con Meta el número, la clave de acceso, la clave secreta y la cuenta, y la enlaza con tu app para recibir mensajes: si algo no está bien, no cambia nada. «Probar conexión» dice si puedes enviar y recibir. Las claves guardadas se ven como «•••••••• (guardada)»; en blanco se conservan. También da la dirección y la frase que se pegan en Meta para recibir mensajes. Lo ven quienes administran los números y las integraciones (gerencia y administrador del sistema).",
+          hace: "Abre un solo formulario con todos los datos que da Meta: número, nombre, marca, identificador del número, identificador de la cuenta, clave de acceso, clave secreta de la aplicación y aviso de registro. «Probar y guardar» comprueba con Meta el número, la clave de acceso, la clave secreta y la cuenta, y la enlaza con tu app para recibir mensajes: si algo no está bien, no cambia nada. «Probar conexión» dice si puedes enviar y recibir. Las claves guardadas se ven como «•••••••• (guardada)»; en blanco se conservan. Al conectar otro número, «Claves de Meta» permite usar las mismas de uno ya conectado. También da la dirección y la frase que se pegan en Meta para recibir mensajes. Lo ven quienes administran los números y las integraciones (gerencia y administrador del sistema).",
         },
         {
           boton: "Conectar número o cuenta",
@@ -300,6 +300,7 @@ export const ayudaCrm: AyudaModulo = {
       ],
       pasos: [
         "Para WhatsApp: pulsa «Conectar WhatsApp», llena los datos de Meta y pulsa «Probar y guardar». Después pega en Meta la dirección y la frase que aparecen a la derecha.",
+        "Para otro número de WhatsApp: en «¿Qué número vas a conectar?» elige «Otro número nuevo», escribe su número, nombre, marca e identificador, deja «Claves de Meta» en «Usar las mismas de…» si está en la misma app de Meta, y pulsa «Probar y guardar». Después elige quién lo atiende en Equipos y turnos.",
         "Para Messenger, Instagram o TikTok: pide al administrador que cargue las credenciales en Integraciones.",
         "Pulsa «Conectar número o cuenta» y elige la red.",
         "Escribe el número o la cuenta, el nombre visible y la marca.",
