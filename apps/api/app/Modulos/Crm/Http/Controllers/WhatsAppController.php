@@ -25,6 +25,8 @@ class WhatsAppController extends Controller
         $d = $request->validate([
             'channel_id' => ['nullable', 'uuid'],
             'connector_id' => ['nullable', 'uuid'],
+            // Usar las claves de otro número ya conectado: entonces no se escriben.
+            'copiar_de' => ['nullable', 'uuid', 'prohibits:access_token,app_secret'],
             'number' => ['required_without:channel_id', 'nullable', 'string', 'max:30'],
             'display_name' => ['required', 'string', 'min:3', 'max:80'],
             'brand_id' => ['required', 'uuid'],
@@ -38,6 +40,7 @@ class WhatsAppController extends Controller
             'verify_token' => ['nullable', 'string', 'min:8', 'max:100', 'regex:/^[A-Za-z0-9._-]+$/'],
         ], [
             'number.required_without' => 'Escribe el número de WhatsApp de la empresa.',
+            'copiar_de.prohibits' => 'Elige una de las dos: usar las claves de otro número o escribirlas.',
             'external_id.regex' => 'El Identificador del número son solo dígitos (en Meta, «Phone number ID»). No es el teléfono.',
             'external_id.different' => 'El Identificador del número y el de la cuenta son distintos: copia cada uno de su lugar en Meta.',
             'waba_id.regex' => 'El Identificador de la cuenta son solo dígitos (en Meta, «WhatsApp Business Account ID»).',

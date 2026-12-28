@@ -46,7 +46,8 @@ final class ConexionWhatsApp
     }
 
     /**
-     * Guarda, prueba con Meta y activa. Las claves en blanco conservan las guardadas.
+     * Guarda, prueba con Meta y activa. Las claves en blanco conservan las guardadas. Con «copiar_de» se usan las de otro número
+     * ya conectado (misma app de Meta): se copian aquí, nunca pasan por la pantalla.
      *
      * @return array{mensaje: string, conexion: array, verify_token: ?string} La frase solo vuelve si se acaba de crear o cambiar.
      */
@@ -55,6 +56,8 @@ final class ConexionWhatsApp
         $canal = ! empty($d['channel_id'])
             ? (Canales::visibles($u)->where('c.kind', 'WHATSAPP')->where('c.id', $d['channel_id'])->first(['c.*']) ?? abort(404)) : null;
         $actual = self::conectorDe($canal, $d['connector_id'] ?? null);
+
+        [$d, $vence] = self::conClavesDe($d, $u);
 
         $falta = [];
         if (empty($d['access_token']) && ! ($actual && self::tieneToken($actual->id))) {
@@ -68,13 +71,13 @@ final class ConexionWhatsApp
         }
 
         try {
-            return DB::transaction(function () use ($canal, $actual, $d, $u) {
+            return DB::transaction(function () use ($canal, $actual, $d, $u, $vence) {
                 $id = $actual->id ?? Conectores::crear(['provider' => self::PROVEEDOR, 'environment' => 'PRODUCTION',
                     'name' => mb_substr('WhatsApp · '.trim($d['display_name']), 0, 80), 'brand_id' => $d['brand_id']], $u->name, ['by' => $u->id])['id'];
                 $webhook = self::webhook($id) ?? Conectores::crearWebhook($id, self::PROVEEDOR, false, 'CRM');
 
                 if (! empty($d['access_token'])) {
-                    self::credencial($id, 'access_token', $d['access_token'], $u);
+                    self::credencial($id, 'access_token', $d['access_token'], $u, $vence);
                 }
                 $frase = null;
                 if (! empty($d['verify_token']) || ! Credenciales::secreto($id, 'verify_token')) {
@@ -100,7 +103,8 @@ final class ConexionWhatsApp
                     Conectores::cambiarEstado($id, true, 'Conectado desde «Conectar WhatsApp»', $u);
                 }
                 Conectores::reportar($id, true, null, $r['latencia']);
-                Events::emit('channel.whatsapp_connected', 'messaging_channels', $guardado['id'], ['by' => $u->id, 'connector' => $id]);
+                Events::emit('channel.whatsapp_connected', 'messaging_channels', $guardado['id'], ['by' => $u->id, 'connector' => $id]
+                    + (empty($d['copiar_de']) ? [] : ['claves_de' => $d['copiar_de']]));
 
                 return ['mensaje' => 'WhatsApp conectado: Meta reconoció el número y la clave secreta, y la cuenta quedó enlazada.'
                     .($corregida ? ' El «Identificador de la cuenta» no era el de este número: se puso el correcto.' : ''), 'verify_token' => $frase,
@@ -112,6 +116,29 @@ final class ConexionWhatsApp
             }
             RuleError::fail('RN-CRM-01', 'No se guardó nada: '.$e->getMessage());
         }
+    }
+
+    /**
+     * Las claves del número elegido en «copiar_de», si la persona lo ve y está conectado de verdad. Devuelve los datos con las
+     * claves puestas y la fecha en que vence la de acceso (la copia vence el mismo día).
+     *
+     * @return array{0: array, 1: ?string}
+     */
+    private static function conClavesDe(array $d, User $u): array
+    {
+        if (empty($d['copiar_de'])) {
+            return [$d, null];
+        }
+        $c = Canales::visibles($u)->where('c.kind', 'WHATSAPP')->where('c.id', $d['copiar_de'])->first(['c.*']) ?? abort(404);
+        $i = $c->connector_id ? Conectores::fila($c->connector_id) : null;
+        $w = $i ? self::webhook($i->id) : null;
+        if (! $i || ! self::real($i) || ! self::tieneToken($i->id) || ! self::conSecreto($w)) {
+            RuleError::fail('RN-CRM-01', 'Ese número no tiene sus claves guardadas: elige otro o escribe las claves.');
+        }
+        $nombre = Credenciales::secreto($i->id, 'access_token') !== null ? 'access_token' : 'system_user_token';
+        $vence = DB::table('integration_credentials')->where('connector_id', $i->id)->where('name', $nombre)->where('status', 'ACTIVE')->value('expires_at');
+
+        return [['access_token' => self::token($i->id), 'app_secret' => self::secretoDe($w)] + $d, $vence];
     }
 
     /**
@@ -256,11 +283,11 @@ final class ConexionWhatsApp
         return Credenciales::secreto($conector, 'access_token') !== null || Credenciales::secreto($conector, 'system_user_token') !== null;
     }
 
-    private static function credencial(string $conector, string $nombre, string $secreto, User $u): void
+    private static function credencial(string $conector, string $nombre, string $secreto, User $u, ?string $vence = null): void
     {
         $vigente = DB::table('integration_credentials')->where('connector_id', $conector)->where('name', $nombre)->where('status', 'ACTIVE')->value('id');
-        $vigente ? Credenciales::rotar($vigente, ['secret' => $secreto], $u)
-            : Credenciales::cargar(['connector_id' => $conector, 'name' => $nombre, 'secret' => $secreto], $u);
+        $vigente ? Credenciales::rotar($vigente, ['secret' => $secreto, 'expires_at' => $vence], $u)
+            : Credenciales::cargar(['connector_id' => $conector, 'name' => $nombre, 'secret' => $secreto, 'expires_at' => $vence], $u);
     }
 
     /** «987 654 321» o «+51 987-654-321» → «+51987654321» (lo demás lo revisa CRM-07). */

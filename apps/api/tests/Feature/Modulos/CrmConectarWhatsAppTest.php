@@ -251,6 +251,44 @@ class CrmConectarWhatsAppTest extends TestCase
         });
     }
 
+    public function test_un_numero_nuevo_usa_las_claves_de_otro_ya_conectado(): void
+    {
+        $this->metaFalso();
+        $uno = $this->como(self::ADMIN)->postJson('/api/v1/int/whatsapp', $this->datos())->assertOk()->json('conexion');
+        $vence = now()->addDays(40)->toDateString();
+        $this->enEmpresa(fn () => DB::table('integration_credentials')->where('connector_id', $uno['connector_id'])->where('name', 'access_token')->update(['expires_at' => $vence]));
+        $nuevo = ['number' => '911222444', 'display_name' => 'Delivery', 'external_id' => self::NUMERO_2, 'waba_id' => null, 'copiar_de' => $uno['channel_id']];
+        $sin = array_diff_key($this->datos($nuevo), ['access_token' => 1, 'app_secret' => 1]);
+
+        // O se copian o se escriben, no las dos cosas; y si Meta no acepta el número, no queda nada.
+        $this->como(self::ADMIN)->postJson('/api/v1/int/whatsapp', $this->datos($nuevo))->assertStatus(422)->assertJsonValidationErrors('copiar_de');
+        $antes = $this->cuentas();
+        $this->como(self::ADMIN)->postJson('/api/v1/int/whatsapp', ['external_id' => '999999999999'] + $sin)->assertStatus(422);
+        $this->assertSame($antes, $this->cuentas());
+
+        $r = $this->como(self::ADMIN)->postJson('/api/v1/int/whatsapp', $sin)->assertOk()->assertJsonPath('conexion.waba_id', self::WABA);
+        $dos = $r->json('conexion');
+        $this->assertNotSame($uno['connector_id'], $dos['connector_id']);
+        foreach ([self::TOKEN, self::SECRETO] as $clave) {
+            $this->assertStringNotContainsString($clave, $r->getContent());
+        }
+        $this->enEmpresa(function () use ($uno, $dos, $vence) {
+            foreach ([$uno, $dos] as $c) {
+                $this->assertSame(self::TOKEN, Credenciales::secreto($c['connector_id'], 'access_token'));
+            }
+            $this->assertStringStartsWith($vence, (string) DB::table('integration_credentials')->where('connector_id', $dos['connector_id'])->where('name', 'access_token')->value('expires_at'));
+            $this->assertFalse(DB::table('domain_events')->where('payload', 'like', '%'.self::TOKEN.'%')->orWhere('payload', 'like', '%'.self::SECRETO.'%')->exists());
+        });
+
+        // Uno sin claves (el de prueba) no sirve, uno que no existe tampoco, y otra empresa no llega a las claves.
+        $prueba = collect($this->como(self::ADMIN)->getJson('/api/v1/int/whatsapp')->json('conexiones'))->firstWhere('number', '+51987650101');
+        $this->como(self::ADMIN)->postJson('/api/v1/int/whatsapp', ['number' => '911222555', 'copiar_de' => $prueba['channel_id']] + $sin)->assertStatus(422);
+        $this->como(self::ADMIN)->postJson('/api/v1/int/whatsapp', ['number' => '911222555', 'copiar_de' => '00000000-0000-4000-8000-000000000001'] + $sin)->assertNotFound();
+        $otra = $this->desde(self::CS, $this->ingresar(self::CS, 'hsalas@carnesselectas.pe'));
+        $marca = $otra->getJson('/api/v1/int/whatsapp')->assertOk()->json('marcas.0.value');
+        $otra->postJson('/api/v1/int/whatsapp', ['number' => '911222666', 'brand_id' => $marca] + $sin)->assertNotFound();
+    }
+
     public function test_si_meta_se_corta_no_se_muestra_la_clave(): void
     {
         $this->metaFalso();

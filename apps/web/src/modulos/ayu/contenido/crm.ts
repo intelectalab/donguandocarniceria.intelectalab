@@ -318,7 +318,7 @@ export const ayudaCrm: AyudaModulo = {
         },
         {
           pregunta: "¿Puedo conectar varios números de WhatsApp?",
-          respuesta: "Sí: en «Conectar WhatsApp» elige «Otro número nuevo» y guarda sus datos. Si los números están en la misma app de Meta, la dirección y la frase se pegan una sola vez y cada mensaje llega a su número. Cuentan el límite de tu plan y el de Meta.",
+          respuesta: "Sí: en «Conectar WhatsApp» elige «Otro número nuevo» y guarda sus datos. En «Claves de Meta» puedes usar las mismas de un número ya conectado, sin volver a pegarlas; si más adelante cambias la clave de uno, cámbiala también en los otros. Si los números están en la misma app de Meta, la dirección y la frase se pegan una sola vez y cada mensaje llega a su número. Cuentan el límite de tu plan y el de Meta.",
         },
         {
           pregunta: "¿Qué pasa si un número queda en «solo app»?",

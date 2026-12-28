@@ -112,6 +112,10 @@ function Formulario({ c, datos, frase, onGuardado, onProbado }: { c: Conexion | 
     connection_mode: c?.connection_mode ?? "CLOUD_API", external_id: c?.external_id ?? "", waba_id: c?.waba_id ?? "",
     recording_notice_text: c?.recording_notice_text ?? AVISO, access_token: "", app_secret: "", verify_token: "",
   };
+  // Números ya conectados cuyas claves sirven para otro de la misma app de Meta (las copia la API: aquí nunca se ven).
+  const conClaves = c?.con_token || c?.con_secreto ? [] : datos.conexiones.filter((x) => x.channel_id && x.con_token && x.con_secreto && x.estado !== "CON_ERROR");
+  const [origen, setOrigen] = useState(conClaves[0]?.channel_id ?? "");
+  const copia = conClaves.some((x) => x.channel_id === origen) ? origen : "";
   const [d, setD] = useState(inicial);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
@@ -128,6 +132,7 @@ function Formulario({ c, datos, frase, onGuardado, onProbado }: { c: Conexion | 
     try {
       const body: Record<string, string> = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v !== ""));
       if (c?.channel_id) { body.channel_id = c.channel_id; delete body.number; } else if (c?.connector_id) body.connector_id = c.connector_id;
+      if (copia) { body.copiar_de = copia; delete body.access_token; delete body.app_secret; }
       const r = await api<Guardado>("/v1/int/whatsapp", { method: "POST", body });
       toast.ok(r.mensaje);
       // Las claves no se quedan en la pantalla.
@@ -187,12 +192,20 @@ function Formulario({ c, datos, frase, onGuardado, onProbado }: { c: Conexion | 
             <Field label="Identificador de la cuenta" error={errores.waba_id} hint="En el mismo lugar: «Identificador de la cuenta de WhatsApp Business». Si lo dejas en blanco o no es el correcto, el sistema busca el del número.">
               <Input inputMode="numeric" maxLength={40} autoComplete="off" className="font-mono" value={d.waba_id} onChange={(e) => poner("waba_id")(e.target.value.trim())} />
             </Field>
-            <Field label="Clave de acceso" required={!c?.con_token} error={errores.access_token} hint={c?.con_token ? conservar : "El texto largo que empieza con EAA. Usa una permanente: la temporal vence en 24 horas."}>
+            {conClaves.length > 0 && (
+              <Field label="Claves de Meta" error={errores.copiar_de} hint={copia ? "Sirven si el número nuevo está en la misma app de Meta. Si Meta no las acepta, no se guarda nada." : "Escribe abajo las dos claves de este número."}>
+                <Select value={copia} onChange={(e) => setOrigen(e.target.value)} options={[
+                  ...conClaves.map((x) => ({ value: x.channel_id!, label: `Usar las mismas de ${x.display_name} · ${x.number}` })),
+                  { value: "", label: "Escribir otras claves" },
+                ]} />
+              </Field>
+            )}
+            {!copia && <><Field label="Clave de acceso" required={!c?.con_token} error={errores.access_token} hint={c?.con_token ? conservar : "El texto largo que empieza con EAA. Usa una permanente: la temporal vence en 24 horas."}>
               <CampoSecreto value={d.access_token} onChange={poner("access_token")} placeholder={guardada(c?.con_token)} />
             </Field>
             <Field label="Clave secreta de la aplicación" required={!c?.con_secreto} error={errores.app_secret} hint={c?.con_secreto ? conservar : "Corta, de 32 letras y números; no es la clave de acceso. En Meta: tu app › Configuración › Básica."}>
               <CampoSecreto value={d.app_secret} onChange={poner("app_secret")} placeholder={guardada(c?.con_secreto)} />
-            </Field>
+            </Field></>}
             <Field label="Frase de verificación (opcional)" error={errores.verify_token} hint={c?.con_frase ? `${conservar} Si la olvidaste, escribe una nueva.` : "Una frase sin espacios que tú inventas. Si la dejas en blanco, el sistema crea una y te la muestra."}>
               <CampoSecreto value={d.verify_token} onChange={poner("verify_token")} placeholder={guardada(c?.con_frase)} />
             </Field>
