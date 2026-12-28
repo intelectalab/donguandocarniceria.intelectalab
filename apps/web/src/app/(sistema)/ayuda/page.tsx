@@ -36,7 +36,7 @@ function Centro() {
   const todas = filtrados.flatMap((m) => m.pantallas);
   const pantalla = todas.find((p) => p.code === pedida) ?? todas[0] ?? null;
   const modulo = pantalla ? filtrados.find((m) => m.code === pantalla.modulo) : undefined;
-  const video = videoDe(modulo?.code);
+  const video = videoDe(modulo?.code, pantalla?.code);
   const elegir = (codigo: string) => router.replace(`/ayuda?pantalla=${codigo.toLowerCase()}`, { scroll: false });
   // Desde la lista o las destacadas, la ficha se trae a la vista (en el celular queda debajo de la lista).
   const ficha = useRef<HTMLElement>(null);

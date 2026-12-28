@@ -55,7 +55,7 @@ function Contenido({ actual, elegida, onElegir, vista, onVista, onCerrar }: {
   const codigo = elegida ?? actual;
   const pantalla = ayudaDePantalla(modulos, codigo);
   const modulo = pantalla ? modulos.find((m) => m.code === pantalla.modulo) : undefined;
-  const video = videoDe(modulo?.code);
+  const video = videoDe(modulo?.code, pantalla?.code);
   const filtrados = filtrarAyuda(modulos, q);
 
   return (
