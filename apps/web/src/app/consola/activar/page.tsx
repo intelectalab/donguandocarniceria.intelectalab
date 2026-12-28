@@ -8,6 +8,8 @@ import AuthShell, { authButton, authError, authInput, authLabel } from "@/compon
 import { mensajeDe } from "@/lib/api";
 import { apiConsola } from "@/lib/consola";
 
+/** Sin «secreto» cuando a la cuenta no se le pide segundo factor: ya quedó activa. */
+type Respuesta = Partial<Preparada> & { activa?: boolean };
 type Preparada = { secreto: string; enlace: string; nombre: string };
 
 /** Contraseña con el botón del ojo para mostrarla u ocultarla, como en el ingreso. */
@@ -44,7 +46,7 @@ function Qr({ texto }: { texto: string }) {
 
 /**
  * Activación de una cuenta de la consola (parte de OPS-01 y OPS-12): con el código de la invitación crea su
- * contraseña y configura la app autenticadora. Sin segundo factor la cuenta no se activa (RN-OPS-01).
+ * contraseña y configura la app autenticadora (RN-OPS-01), salvo que la hayan invitado sin segundo factor.
  */
 export default function ActivarCuenta() {
   const [email, setEmail] = useState("");
@@ -63,7 +65,9 @@ export default function ActivarCuenta() {
     if (password !== confirmar) return setError("Las dos contraseñas no coinciden.");
     setCargando(true);
     try {
-      setPreparada(await apiConsola<Preparada>("/activar/preparar", { method: "POST", body: { email, codigo, password, password_confirmation: confirmar } }));
+      const r = await apiConsola<Respuesta>("/activar/preparar", { method: "POST", body: { email, codigo, password, password_confirmation: confirmar } });
+      if (r.activa) setLista(true);
+      else setPreparada(r as Preparada);
     } catch (err) {
       setError(mensajeDe(err));
     } finally {
@@ -88,10 +92,10 @@ export default function ActivarCuenta() {
 
   if (lista) {
     return (
-      <AuthShell empresa={null} title="Cuenta activa" subtitle="Ya puedes ingresar a la consola con tu correo, tu contraseña y el código de tu app.">
+      <AuthShell empresa={null} title="Cuenta activa" subtitle={`Ya puedes ingresar a la consola con tu correo${preparada ? ", tu contraseña y el código de tu app" : " y tu contraseña"}.`}>
         <div className="grid gap-4">
           <div className="flex items-center gap-2.5 rounded-lg border border-ok/25 bg-ok-soft px-3 py-3 text-[16px] text-ok">
-            <CheckCircle2 size={18} /> Contraseña y segundo factor configurados.
+            <CheckCircle2 size={18} /> {preparada ? "Contraseña y segundo factor configurados." : "Contraseña creada."}
           </div>
           <Link href="/consola/ingreso" className={authButton}>Ir al ingreso de la consola</Link>
         </div>

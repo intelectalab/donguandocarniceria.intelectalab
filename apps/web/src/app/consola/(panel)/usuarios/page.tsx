@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { KeyRound, Lock, Mail, Pencil, Plus, RotateCcwKey, ShieldOff, Unlock, UserX } from "lucide-react";
-import { Badge, Button, DataTable, Field, IconButton, Input, Modal, PageHeader, Select, StatusBadge, confirmAction, toast, type Column } from "@/components/ui";
+import { Badge, Button, Checkbox, DataTable, Field, IconButton, Input, Modal, PageHeader, Select, StatusBadge, confirmAction, toast, type Column } from "@/components/ui";
 import { MiSegundoFactor } from "@/components/consola/MiSegundoFactor";
 import { useUsuarioConsola } from "@/components/consola/sesion";
 import { erroresDe, mensajeDe } from "@/lib/api";
@@ -49,7 +49,7 @@ export default function UsuariosPlataforma() {
 
   async function reiniciar(u: Usuario) {
     const r = await confirmAction({ title: u.twofa_enabled_at ? `¿Reiniciar el segundo factor de ${u.full_name}?` : `¿Reiniciar el acceso de ${u.full_name}?`, danger: true, confirmLabel: "Reiniciar",
-      message: "Vuelve a invitado, se cierran sus sesiones y le llega un código nuevo para crear su contraseña y configurar su app.", reason: { min: 5 } });
+      message: `Vuelve a invitado, se cierran sus sesiones y le llega un código nuevo para crear su contraseña${u.twofa_enabled_at ? " y configurar su app" : ""}.`, reason: { min: 5 } });
     if (!r) return;
     try {
       await apiConsola(`/usuarios/${u.id}/reiniciar-2fa`, { method: "POST", body: { reason: r.reason } });
@@ -61,8 +61,10 @@ export default function UsuariosPlataforma() {
   }
 
   async function desactivar(u: Usuario) {
-    const r = await confirmAction({ title: `¿Desactivar el segundo factor de ${u.full_name}?`, danger: true, confirmLabel: "Desactivar",
-      message: "Entrará solo con su correo y su contraseña. Quien consiga esa contraseña podrá entrar a la consola con su rol. Se cierran sus sesiones abiertas.", reason: { min: 5 } });
+    const invitado = u.status === "INVITED";
+    const r = await confirmAction({ title: invitado ? `¿No pedir segundo factor a ${u.full_name}?` : `¿Desactivar el segundo factor de ${u.full_name}?`, danger: true,
+      confirmLabel: invitado ? "No pedirlo" : "Desactivar",
+      message: invitado ? "Activará su cuenta solo con su contraseña, con el mismo código que ya le llegó. Quien consiga esa contraseña podrá entrar a la consola con su rol." : "Entrará solo con su correo y su contraseña. Quien consiga esa contraseña podrá entrar a la consola con su rol. Se cierran sus sesiones abiertas.", reason: { min: 5 } });
     if (!r) return;
     try {
       await apiConsola(`/usuarios/${u.id}/desactivar-2fa`, { method: "POST", body: { reason: r.reason } });
@@ -109,8 +111,8 @@ export default function UsuariosPlataforma() {
         {u.status === "INVITED" && <IconButton icon={Mail} label="Reenviar invitación" onClick={() => reenviar(u)} />}
         {u.status === "ACTIVE" && <IconButton icon={Lock} label="Bloquear" onClick={() => estado(u, "LOCKED")} />}
         {(u.status === "LOCKED" || u.status === "DISABLED") && (u.twofa_enabled_at || u.twofa_disabled_at) && <IconButton icon={Unlock} label="Reactivar" onClick={() => estado(u, "ACTIVE")} />}
-        {u.status !== "DISABLED" && (u.twofa_enabled_at || u.twofa_disabled_at) && <IconButton icon={RotateCcwKey} label={u.twofa_enabled_at ? "Reiniciar segundo factor" : "Reiniciar acceso"} onClick={() => reiniciar(u)} />}
-        {u.status === "ACTIVE" && u.twofa_enabled_at && <IconButton icon={ShieldOff} label="Desactivar segundo factor" onClick={() => desactivar(u)} />}
+        {(u.status === "ACTIVE" || u.status === "LOCKED") && <IconButton icon={RotateCcwKey} label={u.twofa_enabled_at ? "Reiniciar segundo factor" : "Reiniciar acceso"} onClick={() => reiniciar(u)} />}
+        {((u.status === "ACTIVE" && u.twofa_enabled_at) || (u.status === "INVITED" && !u.twofa_disabled_at)) && <IconButton icon={ShieldOff} label={u.status === "INVITED" ? "No pedir segundo factor" : "Desactivar segundo factor"} onClick={() => desactivar(u)} />}
         {u.status !== "DISABLED" && <IconButton icon={UserX} label="Dar de baja" onClick={() => estado(u, "DISABLED")} />}
       </div>
     ) }] : []),
@@ -119,7 +121,7 @@ export default function UsuariosPlataforma() {
   return (
     <div className="grid gap-5">
       <PageHeader
-        description="Personal de Intelectalab en la consola. Cada cuenta se activa con su contraseña y su segundo factor, que después se puede desactivar; el rol define lo que hace (administrador, cobranza, soporte, ingeniería o solo consulta)."
+        description="Personal de Intelectalab en la consola. Cada cuenta se activa con su contraseña y, si se le pide, su segundo factor; el rol define lo que hace (administrador, cobranza, soporte, ingeniería o solo consulta)."
         actions={puede ? <Button variant="primary" icon={Plus} onClick={() => setEditando("nuevo")}>Nuevo usuario</Button> : undefined} />
       {!puede && datos && (
         <p className="flex items-center gap-2 text-[13px] text-muted"><KeyRound size={14} /> Solo un administrador de plataforma crea o cambia cuentas. Tú puedes consultarlas.</p>
@@ -153,6 +155,7 @@ function FormularioUsuario({ usuario, roles, dominios, onClose, onGuardado }: {
   const [email, setEmail] = useState(usuario?.email ?? "");
   const [nombre, setNombre] = useState(usuario?.full_name ?? "");
   const [rol, setRol] = useState(usuario?.role ?? "SUPPORT_L1");
+  const [segundoFactor, setSegundoFactor] = useState(true);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [general, setGeneral] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -164,7 +167,7 @@ function FormularioUsuario({ usuario, roles, dominios, onClose, onGuardado }: {
     setGuardando(true);
     try {
       if (usuario) await apiConsola(`/usuarios/${usuario.id}`, { method: "PUT", body: { full_name: nombre, role: rol } });
-      else await apiConsola("/usuarios", { method: "POST", body: { email, full_name: nombre, role: rol } });
+      else await apiConsola("/usuarios", { method: "POST", body: { email, full_name: nombre, role: rol, segundo_factor: segundoFactor } });
       toast.ok(usuario ? "Usuario actualizado" : `Usuario creado: le llegó a ${email} el código para activar su cuenta`);
       onGuardado();
     } catch (err) {
@@ -190,6 +193,8 @@ function FormularioUsuario({ usuario, roles, dominios, onClose, onGuardado }: {
         <Field label="Rol" required error={errores.role} hint="Administrador: todo. Cobranza: planes, cobros y suspender por pago. Soporte 1 y 2: tickets y accesos. Ingeniería: salud e incidentes.">
           <Select value={rol} onChange={(e) => setRol(e.target.value)} options={roles.map((r) => ({ value: r.code, label: r.name }))} />
         </Field>
+        {!usuario && <Checkbox checked={segundoFactor} onChange={setSegundoFactor} label="Pedir segundo factor"
+          hint={segundoFactor ? "Al activar su cuenta configura una app autenticadora, y al ingresar se le pide el código." : "Entrará solo con su correo y su contraseña: quien consiga esa contraseña podrá entrar con su rol."} />}
         {general && <p role="alert" className="rounded-lg border border-bad/25 bg-bad-soft px-3 py-2 text-[13px] text-bad">{general}</p>}
       </form>
     </Modal>

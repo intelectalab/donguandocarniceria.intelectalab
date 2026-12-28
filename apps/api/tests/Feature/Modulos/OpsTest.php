@@ -216,9 +216,41 @@ class OpsTest extends TestCase
         }
         $this->consola()->postJson('/api/v1/consola/ingreso', $clave)->assertOk()->assertJsonStructure(['token']);
 
-        // Reiniciar el acceso la deja invitada y la cuenta nueva vuelve a configurar su app.
+        // Reiniciar el acceso la deja invitada y conserva que no se le pide segundo factor.
         $this->consola($tokenAdmin)->postJson("/api/v1/consola/usuarios/{$id}/reiniciar-2fa", ['reason' => 'Olvidó su contraseña'])->assertOk();
-        $this->assertNull(DB::table('platform_users')->where('id', $id)->value('twofa_disabled_at'));
+        $this->activarSinApp('soporte@intelectalab.com', UsuariosPlataforma::$ultimoCodigo);
+    }
+
+    /** Activa una cuenta a la que no se le pide segundo factor: basta la contraseña, y entra con ella. */
+    private function activarSinApp(string $email, string $codigo): void
+    {
+        $this->consola()->postJson('/api/v1/consola/activar/preparar', ['email' => $email, 'codigo' => $codigo,
+            'password' => self::CLAVE_CONSOLA, 'password_confirmation' => self::CLAVE_CONSOLA])
+            ->assertOk()->assertJsonPath('activa', true)->assertJsonMissingPath('secreto');
+        $this->assertNotEmpty($this->consola()->postJson('/api/v1/consola/ingreso', ['email' => $email, 'password' => self::CLAVE_CONSOLA])->assertOk()->json('token'));
+    }
+
+    public function test_invitar_sin_segundo_factor_o_quitarlo_antes_de_que_active(): void
+    {
+        [$tokenAdmin] = $this->admin();
+        $datos = ['full_name' => 'Persona de Prueba', 'role' => 'PLATFORM_ADMIN'];
+        $id = $this->consola($tokenAdmin)->postJson('/api/v1/consola/usuarios', $datos + ['email' => 'nueva@intelectalab.com', 'segundo_factor' => false])->assertCreated()->json('id');
+        $codigo = UsuariosPlataforma::$ultimoCodigo;
+        // Sin contraseña creada no se reactiva a mano, y una clave débil no la activa.
+        $this->consola($tokenAdmin)->postJson("/api/v1/consola/usuarios/{$id}/estado", ['status' => 'ACTIVE', 'reason' => 'Activar a mano'])->assertStatus(422)->assertJsonPath('code', 'RN-OPS-01');
+        $this->consola()->postJson('/api/v1/consola/activar/preparar', ['email' => 'nueva@intelectalab.com', 'codigo' => $codigo,
+            'password' => 'corta1A', 'password_confirmation' => 'corta1A'])->assertStatus(422)->assertJsonValidationErrors('password');
+        $this->activarSinApp('nueva@intelectalab.com', $codigo);
+        // El código de la invitación sirve una sola vez.
+        $this->consola()->postJson('/api/v1/consola/activar/preparar', ['email' => 'nueva@intelectalab.com', 'codigo' => $codigo,
+            'password' => self::CLAVE_CONSOLA, 'password_confirmation' => self::CLAVE_CONSOLA])->assertStatus(422);
+
+        // Ya invitada con segundo factor: se le quita y su mismo código sirve.
+        $otra = $this->consola($tokenAdmin)->postJson('/api/v1/consola/usuarios', $datos + ['email' => 'otra@intelectalab.com'])->assertCreated()->json('id');
+        $codigo = UsuariosPlataforma::$ultimoCodigo;
+        $this->consola($tokenAdmin)->postJson("/api/v1/consola/usuarios/{$otra}/desactivar-2fa", ['reason' => 'No usará la app'])->assertOk()->assertJsonPath('status', 'INVITED');
+        $this->consola($tokenAdmin)->postJson("/api/v1/consola/usuarios/{$otra}/desactivar-2fa", ['reason' => 'No usará la app'])->assertStatus(422);
+        $this->activarSinApp('otra@intelectalab.com', $codigo);
     }
 
     public function test_cada_persona_desactiva_y_vuelve_a_activar_su_segundo_factor(): void

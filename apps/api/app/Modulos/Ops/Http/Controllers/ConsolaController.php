@@ -91,7 +91,8 @@ class ConsolaController extends Controller
             'email' => ['required', 'email', 'max:120'],
             'full_name' => ['required', 'string', 'min:3', 'max:120'],
             'role' => ['required', Rule::in(array_keys(Consola::ROLES))],
-        ], [], ['full_name' => 'nombre completo', 'role' => 'rol']);
+            'segundo_factor' => ['sometimes', 'boolean'],
+        ], [], ['full_name' => 'nombre completo', 'role' => 'rol', 'segundo_factor' => 'pedir segundo factor']);
 
         return response()->json(UsuariosPlataforma::publico(UsuariosPlataforma::crear($d, $this->quien($request))), 201);
     }
