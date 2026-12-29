@@ -235,7 +235,7 @@ final class Documentacion
     }
 
     /** Especificación OpenAPI 3.0.3 completa para ver y descargar en API-08. */
-    public static function openapi(string $baseUrl = 'https://gestioncarnica.intelectalab.com'): array
+    public static function openapi(string $baseUrl = 'https://gestioncarnica.com'): array
     {
         $mesesAviso = (int) (Params::get('api_version_deprecation_months') ?? 12);
         $paths = [];
@@ -329,7 +329,7 @@ final class Documentacion
     }
 
     /** Datos completos para la pantalla API-08 Documentación. */
-    public static function ver(string $baseUrl = 'https://gestioncarnica.intelectalab.com'): array
+    public static function ver(string $baseUrl = 'https://gestioncarnica.com'): array
     {
         $tolerancia = (int) (Params::get('api_signature_tolerance_seconds') ?? 300);
         $mesesAviso = (int) (Params::get('api_version_deprecation_months') ?? 12);
@@ -578,7 +578,7 @@ final class Documentacion
             'X-Request-Id' => $reqId,
             'GestionCarnica-Api-Version' => 'v1',
         ] + $extraHeaders;
-        $host = str_starts_with($prefijo, 'ak_test_') ? Sandbox::HOST : 'https://gestioncarnica.intelectalab.com';
+        $host = str_starts_with($prefijo, 'ak_test_') ? Sandbox::HOST : rtrim((string) config('app.url'), '/');
         $rutaCompleta = '/api/publica/v1'.$soloRuta.($qs ? "?{$qs}" : '');
         $curl = "curl -X {$metodo} '{$host}{$rutaCompleta}' \\\n  -H 'Authorization: Bearer {$prefijo}_••••' \\\n  -H 'Content-Type: application/json'";
         if ($idem !== '') {

@@ -261,7 +261,11 @@ class ApiWebhooksSandboxTest extends TestCase
         ])->assertCreated();
         $probar = fn (string $quien, array $extra) => $this->como($quien)->postJson('/api/v1/api/consola/probar', $extra + ['key_id' => $live->json('clave.id'), 'ip' => '181.65.70.12'])->assertOk();
         $this->assertSame(403, $probar(self::AUDITOR, ['method' => 'GET', 'path' => '/orders?limit=1'])->json('status'));
-        $this->assertSame(200, $probar(self::GERENTE, ['method' => 'GET', 'path' => '/orders?limit=1'])->json('status'));
+        // El ejemplo para copiar apunta al dominio oficial de la instalación.
+        config(['app.url' => 'https://gestioncarnica.com']);
+        $lectura = $probar(self::GERENTE, ['method' => 'GET', 'path' => '/orders?limit=1']);
+        $this->assertSame(200, $lectura->json('status'));
+        $this->assertStringContainsString("'https://gestioncarnica.com/api/publica/v1/orders?limit=1'", $lectura->json('curl'));
         $escribir = ['method' => 'POST', 'path' => '/customers', 'idempotency_key' => 'consola-live-1', 'body' => ['full_name' => 'Cliente Consola', 'phone' => '987654321']];
         $this->assertSame(403, $probar(self::GERENTE, $escribir)->json('status'));
         $this->assertSame(0, $this->enEmpresa(fn () => DB::table('customers')->where('full_name', 'Cliente Consola')->count()));
