@@ -12,6 +12,7 @@ use App\Support\RuleError;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
@@ -292,6 +293,50 @@ class B2bTest extends TestCase
         // El gerente que abre una pantalla del portal recibe la explicación, no un «sin acceso» seco.
         $m = $this->como(self::GERENTE)->getJson('/api/v1/b2b/portal/pedidos')->assertStatus(403)->json('message');
         $this->assertStringContainsString('Accesos al portal', $m);
+    }
+
+    public function test_un_cliente_invitado_al_portal_recibe_su_codigo_crea_su_clave_y_entra(): void
+    {
+        $correos = [];
+        Mail::shouldReceive('send')->andReturnUsing(function ($vistas, array $datos) use (&$correos) {
+            $correos[] = $datos['codigo'];
+        });
+        $clave = 'Parrilla2026Nueva';
+        $crear = fn (string $email, string $codigo) => $this->desde(self::DG)->postJson('/api/v1/auth/reset', ['email' => $email, 'code' => $codigo, 'password' => $clave]);
+
+        // La empresa invita: queda invitado y sale un solo correo con su código.
+        $a = $this->como(self::GERENTE)->postJson('/api/v1/b2b/accesos', ['customer_id' => self::PICANTERIA, 'name' => 'Rosa Portal', 'email' => 'Rosa@Picanteria.test', 'portal_role' => 'OWNER'])
+            ->assertCreated()->assertJsonPath('status', 'INVITED')->assertJsonPath('portal_role', 'OWNER');
+        $this->assertCount(1, $correos);
+        $this->desde(self::DG)->postJson('/api/v1/auth/login', ['email' => 'rosa@picanteria.test', 'password' => $clave])->assertUnprocessable();
+
+        // Con el código crea su contraseña, entra y ve solo su empresa.
+        $crear('rosa@picanteria.test', $correos[0])->assertOk();
+        $duena = $this->ingresar(self::DG, 'rosa@picanteria.test', $clave);
+        $this->desde(self::DG, $duena)->getJson('/api/v1/b2b/portal/resumen')->assertOk();
+        $this->desde(self::DG, $duena)->getJson('/api/v1/b2b/portal/usuarios')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.status', 'ACTIVE');
+        $this->desde(self::DG, $duena)->getJson('/api/v1/b2b/clientes')->assertStatus(403);
+
+        // La dueña invita a contabilidad desde el portal.
+        $b = $this->desde(self::DG, $duena)->postJson('/api/v1/b2b/portal/usuarios', ['name' => 'Conta Portal', 'email' => 'conta@picanteria.test', 'portal_role' => 'ACCOUNTING'])->assertCreated()->json('id');
+        $this->assertCount(2, $correos);
+
+        // Si la desactiva y la vuelve a activar antes de que cree su clave, recibe un código nuevo y el anterior ya no vale.
+        foreach ([false, true] as $v) {
+            $this->desde(self::DG, $duena)->postJson("/api/v1/b2b/portal/usuarios/{$b}/activo", ['active' => $v])->assertOk()->assertJsonPath('status', $v ? 'INVITED' : 'DISABLED');
+        }
+        $this->assertCount(3, $correos);
+        $crear('conta@picanteria.test', $correos[1])->assertUnprocessable();
+        $crear('conta@picanteria.test', $correos[2])->assertOk();
+        $conta = $this->ingresar(self::DG, 'conta@picanteria.test', $clave);
+        $this->desde(self::DG, $conta)->getJson('/api/v1/b2b/portal/cuenta')->assertOk();
+
+        // Quien ya tiene clave, al reactivarse queda activo sin otro correo.
+        foreach ([false, true] as $v) {
+            $this->como(self::GERENTE)->postJson('/api/v1/b2b/accesos/'.$a->json('id').'/activo', ['active' => $v])->assertOk()->assertJsonPath('status', $v ? 'ACTIVE' : 'DISABLED');
+        }
+        $this->assertCount(3, $correos);
+        $this->ingresar(self::DG, 'rosa@picanteria.test', $clave);
     }
 
     public function test_las_pantallas_responden_con_datos_de_demo(): void

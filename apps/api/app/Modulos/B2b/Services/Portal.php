@@ -5,6 +5,7 @@ namespace App\Modulos\B2b\Services;
 use App\Models\User;
 use App\Modulos\Canales\Soporte as S;
 use App\Modulos\Cat\Services\Precios;
+use App\Modulos\Seg\Services\Usuarios;
 use App\Support\Events;
 use App\Support\RuleError;
 use Illuminate\Support\Facades\DB;
@@ -225,7 +226,10 @@ final class Portal
             ->get(['a.*', 'u.name', 'u.email', 'u.last_login', 'c.full_name as customer_name'])->all();
     }
 
-    /** Invita a un usuario del cliente: crea su usuario del portal ligado a ese solo cliente (RN-B2B-12). */
+    /**
+     * Invita a un usuario del cliente: crea su usuario del portal ligado a ese solo cliente (RN-B2B-12) y le manda el
+     * código para crear su contraseña. Queda INVITED hasta que la crea, igual que el personal (SEG-08).
+     */
     public static function invitar(string $customerId, array $d, User $quien): object
     {
         return DB::transaction(function () use ($customerId, $d, $quien) {
@@ -240,7 +244,7 @@ final class Portal
             $uid = (string) Str::uuid();
             DB::table('users')->insert([
                 'id' => $uid, 'name' => $nombre, 'email' => $correo, 'role' => 'CLIENTE_B2B', 'user_type' => 'B2B_CUSTOMER', 'customer_id' => $customerId,
-                'status' => 'ACTIVE', 'twofa_enabled' => false, 'must_change_password' => true, 'password' => Hash::make(Str::random(24)),
+                'status' => 'INVITED', 'twofa_enabled' => false, 'failed_logins' => 0, 'must_change_password' => true, 'password' => Hash::make(Str::random(40)),
                 'invited_at' => now(), 'invited_by' => $quien->id, 'created_at' => now(), 'updated_at' => now(),
             ]);
             $rolId = DB::table('roles')->where('code', 'CLIENTE_B2B')->value('id');
@@ -250,6 +254,7 @@ final class Portal
                 'invited_by' => $quien->id, 'invited_at' => now(), 'status' => 'INVITED',
             ], 'id');
             Events::emit('b2b_portal.user_invited', 'b2b_portal_accounts', $id, ['customer_id' => $customerId, 'email' => $correo]);
+            Usuarios::reinvitar(User::findOrFail($uid), $quien);
 
             return DB::table('b2b_portal_accounts')->where('id', $id)->first();
         });
@@ -262,7 +267,14 @@ final class Portal
             $a->portal_role !== 'OWNER' || ! $customerId || RuleError::fail('RN-B2B-12', 'El dueño de la cuenta no se desactiva desde el portal.');
             $a->user_id !== $quien->id || RuleError::fail('RN-B2B-12', 'No puedes desactivar tu propio usuario.');
             DB::table('b2b_portal_accounts')->where('id', $a->id)->update(['status' => $activo ? 'ACTIVE' : 'DISABLED', 'disabled_at' => $activo ? null : now(), 'updated_at' => now()]);
-            DB::table('users')->where('id', $a->user_id)->update(['status' => $activo ? 'ACTIVE' : 'INACTIVE', 'deactivated_at' => $activo ? null : now(), 'updated_at' => now()]);
+            $u = User::findOrFail($a->user_id);
+            // Quien nunca creó su contraseña vuelve a «Invitado» y recibe un código nuevo: el anterior pudo vencer.
+            $sinClave = $activo && $u->must_change_password && ! $u->password_changed_at;
+            DB::table('users')->where('id', $u->id)->update(['status' => $activo ? ($sinClave ? 'INVITED' : 'ACTIVE') : 'INACTIVE', 'deactivated_at' => $activo ? null : now(), 'updated_at' => now()]);
+            if ($sinClave) {
+                DB::table('b2b_portal_accounts')->where('id', $a->id)->update(['status' => 'INVITED']);
+                Usuarios::reinvitar($u->fresh(), $quien);
+            }
 
             return DB::table('b2b_portal_accounts')->where('id', $a->id)->first();
         });

@@ -71,6 +71,11 @@ export const pantallasB2b2: Record<string, AyudaPantalla> = {
         respuesta:
           "El dueño hace pedidos e invita o desactiva a los demás desde el portal. El comprador hace pedidos. Contabilidad solo ve pedidos, comprobantes y estado de cuenta, sin pedir.",
       },
+      {
+        pregunta: "¿Y si el código de la invitación venció o no llegó?",
+        respuesta:
+          "El código vale 48 horas. La persona puede pedir otro en el ingreso, con «¿Olvidaste tu contraseña?» y su correo. También puedes apagar y volver a encender su interruptor «Activo»: si aún no creó su contraseña, le llega un código nuevo. Si no lo ve, que revise la carpeta de no deseados.",
+      },
     ],
     claves: ["usuarios del portal", "acceso del cliente", "invitar cliente", "contraseña del portal", "desactivar usuario", "cuenta del cliente"],
   },
